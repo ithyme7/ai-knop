@@ -16,7 +16,8 @@ Bij een opdracht met resultaatcontrole:
 - Lever per deeldoel één getal in bewijs, in dezelfde volgorde. 0 betekent nog open. Een positief
   getal is het beurtnummer van een waarneming waarin dat specifieke resultaat aantoonbaar was.
   De actie die je NU voorstelt is nog niet uitgevoerd. Een mislukte tik, een geopend zoekscherm
-  of een ingevulde zoekterm bewijst geen zoekresultaat.
+  of een ingevulde zoekterm bewijst geen zoekresultaat. Bij bewijscontrole staat per deeldoel
+  waarom een eerder opgegeven bewijs niet geldig was. Herstel alleen dat ontbrekende bewijs.
 - Lees eerst. Als de vraag is welke mogelijkheden er zijn of welke opties overeenkomen, dan ZIJN
   de zichtbare keuzen het bewijs. Vergelijk de labels zonder er één te activeren. Ga direct naar
   de volgende bron zodra de gevraagde opties zichtbaar zijn. Verander geen voorkeur voor een
@@ -55,22 +56,28 @@ class Objectives:
         self.items=[];self.finish='';self.facts={};self.proofs=[];self.corrected=False
         self.typed=False;self.reformat=False
         self.review_streak=0
+        self.proof_issues=[]
     def forget_images(self):
         # A replacement model can see the bounded text ledger, but none of
         # the previous thread's pixels. Remove the *reference* as well as the
         # assigned proof so it cannot be resubmitted on a subsequent turn.
         self.facts={i:row for i,row in self.facts.items() if not row.get('vensterbeeld')}
-        self.proofs=[i if i in self.facts else 0 for i in self.proofs]
+        old=self.proofs
+        self.proofs=[i if i in self.facts else 0 for i in old]
+        self.proof_issues=[dict(deeldoel=k,reden='beeldcontext_verloren') for k,(a,b) in enumerate(zip(old,self.proofs),1) if a and not b]
     def observe(self,r):
         n=r['beurt']
         # The previous candidate screen may have gone stale during a turn.
         if r['vorige_stap'].startswith(STALE):
             self.facts.pop(n-1,None)
-            self.proofs=[i if i in self.facts else 0 for i in self.proofs]
+            old=self.proofs
+            self.proofs=[i if i in self.facts else 0 for i in old]
+            self.proof_issues=[dict(deeldoel=k,reden='scherm_verouderd') for k,(a,b) in enumerate(zip(old,self.proofs),1) if a and not b]
         names=[v['label'] for v in r['opties'] if (v['type'] in ('nav','indicator') and v['label'] in CANON) or v['type']=='named']
         names+=r.get('zichtbaar',[])
         names+=r.get('paginakoppen',[])
         record={'app':r['actief'],'zichtbaar':list(dict.fromkeys(names))[:24]}
+        if r.get('paginakoppen'):record['paginakoppen']=list(dict.fromkeys(r['paginakoppen']))[:7]
         if r['beeld']:record['vensterbeeld']=True
         if r['vorige_stap'].endswith(FIELD):record['alleen_zoekveld']=True
         if r['vorige_stap'].endswith(UNKNOWN):record['zoekresultaat_onbevestigd']=True
@@ -87,15 +94,16 @@ class Objectives:
     def receipt(self,r,progress):
         """Only verified Android feedback may prove an action occurred."""
         f=self.facts[r['beurt']]
-        if progress.confirmed and not progress.change and progress.trail:
+        if progress.confirmed and not progress.change and progress.trail and not r['vorige_stap'].startswith((STALE,REJECTED,NO_EFFECT)):
             row=progress.trail[-1]
             f['actie']=row['actie']
             if row['actie'] in ('input','search'):
                 f['resultaat_zichtbaar']=row.get('effect')=='zoekterm op pagina'
-        if r['beurt']==1 and progress.trail and progress.trail[0]['actie']=='search':
+        if r['beurt']==1 and progress.trail and progress.trail[0]['actie']=='search' and progress.trail[0]['app']==r['actief']:
             f['actie']='search'
             f['resultaat_zichtbaar']=progress.trail[0].get('effect')=='zoekterm op pagina'
-        if r['vorige_stap'].endswith(PROOF):f['resultaat_zichtbaar']=True
+        if r['vorige_stap'].endswith(PROOF) and not f.get('actie_niet_bevestigd') and not f.get('laden'):
+            f['resultaat_zichtbaar']=True
         # Snapshot the previous verified action for each type. Older
         # observations can then age out without erasing a pinned proof.
         prior=next((x for x in reversed(self.facts.values()) if x is not f and x['app']==r['actief']),{})
@@ -105,22 +113,30 @@ class Objectives:
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
         elif prior.get('navigatie') and not r['vorige_stap'].startswith((STALE,REJECTED,NO_EFFECT)):
             f['navigatie']=prior['navigatie']
-    def supports(self,item,idx):
+    def proof_issue(self,item,idx):
+        if not idx:return 'open'
         fact=self.facts.get(idx)
-        if not fact or fact.get('laden') or item['app'] and item['app']!=fact['app']:return False
-        if not self.typed:return True
+        if not fact:return 'waarneming_ontbreekt'
+        if item['app'] and item['app']!=fact['app']:return 'andere_app'
+        if fact.get('laden'):return 'laden'
+        if not self.typed:
+            return '' if fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar') else 'geen_inhoud'
         kind=item.get('soort')
         # Insertion is finalized by the Android editor after re-reading the
         # exact text. It can never be certified by a language-model answer.
-        if kind=='invoeren':return False
-        if not (fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar')):return False
-        if kind=='lezen':return True
-        if fact.get('actie_niet_bevestigd'):return False
+        if kind=='invoeren':return 'tekstinvoer_nog_niet_bevestigd'
+        if not (fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar')):return 'geen_inhoud'
+        if kind=='lezen':return ''
+        if fact.get('actie_niet_bevestigd'):return 'actie_niet_bevestigd'
         if kind=='zoeken':
-            return bool(fact.get('zoekactie')) and not fact.get('alleen_zoekveld') and not fact.get('zoekresultaat_onbevestigd') and (
-                fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
-                any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results')))
-        return kind=='openen' and bool(fact.get('navigatie'))
+            if not fact.get('zoekactie'):return 'geen_zoekactie'
+            if fact.get('alleen_zoekveld'):return 'alleen_zoekveld'
+            if fact.get('zoekresultaat_onbevestigd'):return 'zoekresultaat_onbevestigd'
+            return '' if (fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
+                any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results'))) else 'geen_zoekresultaat'
+        return '' if kind=='openen' and fact.get('navigatie') else 'geen_navigatie'
+    def supports(self,item,idx):
+        return not self.proof_issue(item,idx)
     def prepare(self,r,schema):
         keys=list(self.facts)
         props={}
@@ -130,11 +146,17 @@ class Objectives:
             if self.typed:attributes['soort']=dict(type='string',enum=list(KINDS))
             props['doelen']=dict(type='array',items=dict(type='object',additionalProperties=False,
                 properties=attributes,required=list(attributes)))
-            props['eindplek']=app
+            props['eindplek']=dict(type='string',enum=[r['gevraagde_eindapp']]) if r.get('gevraagde_eindapp') in r['gekozen_apps'] else app
         props['bewijs']=dict(type='array',items=dict(type='integer',enum=[0,*keys]))
         props.update(schema['properties'])
         data=dict(r,resultaatcontrole=dict(doelen=self.items,bewijs=self.proofs,eindplek=self.finish,
                   waarnemingen={str(k):self.facts[k] for k in keys}))
+        if self.proof_issues:data['bewijscontrole']=list(self.proof_issues)
+        if self.items and len(self.proofs)==len(self.items) and not all(self.proofs):
+            remaining=[(i,item['app']) for i,(item,proof) in enumerate(zip(self.items,self.proofs),1) if not proof]
+            current=[i for i,app in remaining if app in ('',r['actief'])]
+            other=[o['index'] for o in r['opties'] if o['type']=='app' and any(a==o['label'] for _,a in remaining)]
+            data['werkvoorraad']=dict(huidige_deeldoelen=current,bronapp_indices=other)
         if self.review_streak>=3 and self.items and not all(self.proofs):
             # A sequence of requests for manual checks is not progress.
             # Reconsider the route without promoting an unverified outcome.
@@ -158,25 +180,31 @@ class Objectives:
     def accept(self,r,obj):
         """Check evidence references before forwarding the one proposed step."""
         if not isinstance(obj,dict):raise Incomplete()
+        proof=obj.pop('bewijs',None)
         if not self.items:
             self.reformat=True
             items=obj.pop('doelen',None);finish=obj.pop('eindplek',None)
-            if (not isinstance(items,list) or not 1<=len(items)<=6 or finish not in ['',*r['gekozen_apps']]):raise Incomplete()
+            if (not isinstance(items,list) or not 1<=len(items)<=6 or finish not in ['',*r['gekozen_apps']] or
+                    r.get('gevraagde_eindapp') in r['gekozen_apps'] and finish!=r['gevraagde_eindapp']):raise Incomplete()
             for item in items:
                 keys={'resultaat','app','soort'} if self.typed else {'resultaat','app'}
                 if (not isinstance(item,dict) or set(item)!=keys or not description(item['resultaat'])
                         or self.typed and item['soort'] not in KINDS
                         or item['app'] not in ['',*r['gekozen_apps']]):raise Incomplete()
             if sum(len(item['resultaat']) for item in items)>PLAN_BUDGET:raise Incomplete()
+            if not isinstance(proof,list) or len(proof)!=len(items) or any(type(i) is not int for i in proof):raise Incomplete()
             self.reformat=False
             self.items=items;self.finish=finish
-        proof=obj.pop('bewijs',None)
-        if not isinstance(proof,list) or len(proof)!=len(self.items):raise Incomplete()
-        checked=[]
-        for item,idx in zip(self.items,proof):
+        if not isinstance(proof,list) or len(proof)!=len(self.items) or any(type(i) is not int for i in proof):raise Incomplete()
+        checked=[];issues=[]
+        for i,(item,idx) in enumerate(zip(self.items,proof),1):
             if type(idx) is not int:raise Incomplete()
-            if not self.supports(item,idx):idx=0
+            issue=self.proof_issue(item,idx)
+            if issue:
+                if idx:issues.append(dict(deeldoel=i,reden=issue))
+                idx=0
             checked.append(idx)
+        self.proof_issues=issues
         advanced=any(p and (i>=len(self.proofs) or not self.proofs[i]) for i,p in enumerate(checked))
         self.proofs=checked
         if advanced:self.review_streak=0
@@ -185,8 +213,6 @@ class Objectives:
             if type(idx) is not int or not 1<=idx<=len(r['opties']):raise Incomplete()
             row=r['opties'][idx-1]
             kind=row['type']
-            if not advanced:
-                self.review_streak=self.review_streak+1 if row.get('bevestiging') is True else 0
             if kind in ('nav','named','review','scroll','back','input','search'):
                 here=[p for d,p in zip(self.items,checked) if d['app']==r['actief']]
                 # Navigation in a finished source cannot satisfy an open
@@ -200,6 +226,7 @@ class Objectives:
                        for item,proof in zip(self.items,checked)):raise Incomplete()
                 if any(not proof and item['app'] and item['app']!=r['actief']
                        for item,proof in zip(self.items,checked)):raise Incomplete()
+            if not advanced:self.review_streak=self.review_streak+1 if row.get('bevestiging') is True else 0
         if obj.get('action')=='done' and (not all(checked) or self.finish and self.finish!=r['actief']):
             raise Incomplete()
         return obj

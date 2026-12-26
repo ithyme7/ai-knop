@@ -7,6 +7,7 @@ import re
 from live_progress import FIELD,UNKNOWN,PROOF,REJECTED,STALE,NO_EFFECT
 from live_route import norm
 from live_limits import Limits
+from live_evidence import search_apps,search_terms
 
 LOOK=re.compile(r"\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer|laat zien waar)\b")
 COMPARE=re.compile(r"\b(?:vergelijk|overeenkomst(?:en)?|verschil(?:len)?|in (?:alle|beide)|per app|elk van)\b")
@@ -83,10 +84,12 @@ class Task:
         if (COMPARE.search(goal) or re.match(r'^(?:please )?compare\b',goal)) and not re.search(r'\b(?:of|tenzij|eventueel|indien|or|unless|if)\b',goal):
             self.required=[a for a in self.apps if re.search(r'(?<!\w)'+re.escape(norm(a))+r'(?!\w)',goal)]
             if len(self.required)<2:self.required=[]
-        end=END.search(goal) or re.search(r'\b(?:finish in|end in|return to|leave) (.+?)(?: open)?[.! ]*$',goal)
+        end=END.search(evidence_scope(goal)) or re.search(r'\b(?:finish in|end in|return to|leave) (.+?)(?: open)?[.! ]*$',evidence_scope(goal))
         self.finish=next((a for a in self.apps if end and norm(a)==end[1]),'')
         self.point=bool(LOOK.search(goal) or re.match(r'^(?:please )?(?:point (?:to|out)|show me where|where is)\b',goal))
         required=evidence_scope(goal)
+        if re.search(r'\b(?:do not|don[’\']t|never|unless|if)\b',goal):
+            required=re.sub(r'(?m)(?:^|[.!?;] *)[^.!?;]*\b(?:do not|don[’\']t|never|unless|if)\b[^.!?;]*','',required).strip()
         self.writing=bool(WRITE.search(required) and draft_goal(req['doel']) and re.search(r'\b(?:notitie|notities|notes|tekstvak|concept)\b',required))
         destinations=[a for a in self.apps if re.search(
             r'\b(?:maak|schrijf|noteer|typ|type|voer|zet) (?:dit |het resultaat |de uitkomst |de tekst )?'
@@ -98,12 +101,17 @@ class Task:
             # editor in the destination when checking other apps below.
             self.required=list(self.apps)
         click=CLICK.fullmatch(required) or CLICK_EN.fullmatch(required)
-        self.target=click[1] if click else ''
+        self.target=click[1].strip().strip('‘’“”\"\'«»').strip() if click else ''
         self.require_detail=bool(DETAIL.search(required) or re.match(r'^(?:please )?(?:open|view|show) (?:the )?(?:first|second|third|last|best|top) (?:search )?(?:result|article|item|video|photo)\b',required))
         self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required) or SEARCH_EN.search(required)))
+        self.search_apps=search_apps(required,self.apps) if self.search and not re.search(r'\b(?:of|or|tenzij|unless|indien|if)\b',goal) else []
+        self.search_terms=search_terms(required,self.search_apps) if len(self.search_apps)>1 else {}
         self.lookup_at=0
+        self.lookup_sources={}
+        self.lookup_visual_sources=set()
         self.asked=required
         self.search_pending={}
+        self.search_missing=list(self.search_apps)
         self.choices=[]
         self.open_detail=None
         self.clicked=False
@@ -131,18 +139,23 @@ class Task:
     def forget_images(self):
         for app in self.visual_sources:self.sources.pop(app,None)
         if self.visual_lookup:self.lookup_at=0
+        for app in self.lookup_visual_sources:self.lookup_sources.pop(app,None)
+        self.lookup_visual_sources.clear()
         self.visual_sources.clear()
         self.visual_lookup=False
     def observe(self,r,progress):
         last=r['vorige_stap'];tick=r['beurt']
         if last.startswith(STALE):
             if self.lookup_at==tick-1:self.lookup_at=0
+            for app,seen in list(self.lookup_sources.items()):
+                if seen==tick-1:
+                    self.lookup_sources.pop(app,None);self.lookup_visual_sources.discard(app)
             if self.require_detail:
                 self.open_detail=self.deferred_detail=None
                 self.original_rows=frozenset()
             for app,seen in list(self.sources.items()):
                 if seen==tick-1:del self.sources[app]
-        if not r.get('bezig_met_laden') and (r['beeld'] or r.get('zichtbaar') or any(o['type'] in ('nav','named','indicator') for o in r['opties'])):
+        if not r.get('bezig_met_laden') and (r['beeld'] or r.get('zichtbaar') or r.get('paginakoppen') or any(o['type'] in ('nav','named','indicator') for o in r['opties'])):
             self.sources[r['actief']]=tick
             if r['beeld']:self.visual_sources.add(r['actief'])
             else:self.visual_sources.discard(r['actief'])
@@ -163,7 +176,7 @@ class Task:
         self.pending_rows=frozenset()
         if self.original_rows:
             current=content_rows(r)
-            if r.get('bezig_met_laden') or current==self.original_rows or len(self.original_rows & current)>=2:
+            if r.get('bezig_met_laden') or current==self.original_rows or self.original_rows<=current or len(self.original_rows & current)>=2:
                 if self.open_detail:self.deferred_detail=self.open_detail
                 self.open_detail=None
             elif self.deferred_detail and last=='Wacht op de app' and not current and r['actief']==self.deferred_detail:
@@ -172,7 +185,14 @@ class Task:
         # A delayed load, inspection request or wait must not erase the
         # outstanding search. Opening a toolbar alone is never the result.
         here=r['actief']
-        if self.search and not r.get('bezig_met_laden') and not last.startswith((NO_EFFECT,REJECTED,STALE)):
+        # A confirmed fresh query invalidates its previous evidence immediately,
+        # even when the new result is still loading.
+        step=progress.trail[-1] if progress.confirmed and not progress.change else {}
+        if self.search and (not self.search_apps or here in self.search_apps) and step.get('actie') in ('search','input'):
+            self.lookup_sources.pop(here,None);self.lookup_visual_sources.discard(here)
+            self.lookup_at=0;self.visual_lookup=False
+            self.search_pending[here]='invoer'
+        if self.search and (not self.search_apps or here in self.search_apps) and not r.get('bezig_met_laden') and not last.startswith((NO_EFFECT,REJECTED,STALE)):
             step=progress.trail[-1] if progress.confirmed and not progress.change else {}
             if (step.get('actie')=='nav' and step.get('keuze') in ('Zoeken','Zoek','Search') and
                 any(o['type']=='input' for o in r['opties'])):
@@ -181,18 +201,23 @@ class Task:
                 self.search_pending[here]='invoer'
                 if self.lookup_at and (step.get('actie') in ('search','input') or last.endswith(FIELD)):
                     self.lookup_at=0;self.visual_lookup=False
+                if step.get('actie') in ('search','input') or last.endswith(FIELD):
+                    self.lookup_sources.pop(here,None);self.lookup_visual_sources.discard(here)
             # The launcher, a toolbar, an editable field and an app switch
             # do not establish that the requested item was found. Count a
             # matching page, an opened item or actual visual content. An
             # interpretation from pixels is explicitly labelled by Android.
+            asked=self.search_terms.get(here) or self.asked
             chosen=norm(step.get('keuze',''))
             movement=step.get('actie') in ('nav','named','review','scroll') and chosen not in ENTRY
-            relevant=movement and chosen and re.search(r'(?<!\w)'+re.escape(chosen)+r'(?!\w)',self.asked)
+            relevant=movement and chosen and re.search(r'(?<!\w)'+re.escape(chosen)+r'(?!\w)',asked)
             active_name=norm(here)
             visible=any(v not in ENTRY and v!=active_name and
-                        re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',self.asked)
-                        for v in map(norm,r.get('zichtbaar',[])))
+                        re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',asked)
+                        for v in map(norm,[*r.get('zichtbaar',[]),*r.get('paginakoppen',[])]))
             results=any(o['type']=='nav' and o['label'] in ('Zoekresultaten','Search results') for o in r['opties'])
+            if self.search_terms and here not in self.search_pending and here not in self.lookup_sources:
+                results=False
             content=any(o.get('inhoud') for o in r['opties'])
             picture_only=(self.search_pending.get(here)=='invoer' and not last.endswith(FIELD)
                           and all(o['type'] in ('scroll','back','app','search') for o in r['opties']))
@@ -205,7 +230,11 @@ class Task:
                     (self.open_detail==here or visible or results or relevant)):
                 self.search_pending.pop(here,None)
                 self.lookup_at=tick
-                self.visual_lookup=r['beeld'] and not last.endswith(PROOF)
+                self.visual_lookup=bool(r['beeld'] and not (last.endswith(PROOF) or not last.endswith((FIELD,UNKNOWN)) and (visible or relevant)))
+                self.lookup_sources[here]=tick
+                if self.visual_lookup:self.lookup_visual_sources.add(here)
+                else:self.lookup_visual_sources.discard(here)
+        self.search_missing=[a for a in self.search_apps if a not in self.lookup_sources]
         self.open=[a for a in self.required if a not in self.sources]
         self.notes=[]
         self.outstanding=0
@@ -221,6 +250,7 @@ class Task:
         if self.require_detail and self.open_detail!=r['actief']:
             need(16,'De oorspronkelijke lijst is nog zichtbaar. Een andere volgorde bewijst geen geopende detailpagina. Controleer het resultaat.'
                  if self.deferred_detail else 'Er is nog geen geopend resultaat bevestigd. Open de juiste inhoudsrij en controleer de detailpagina.')
+        if self.search_missing:need(32,'Nog geen zoekresultaat bevestigd in '+', '.join(self.search_missing)+'.')
         if self.search_pending:
             need(32,'Controleer de zoekresultaten in '+', '.join(self.search_pending)+'. Een zoekveld of de invoer alleen is onvoldoende.')
         elif self.search and not self.lookup_at:
@@ -235,6 +265,7 @@ class Task:
     def describe(self,r):
         current=dict(r)
         if self.notes:current['nog_te_controleren']=self.notes
+        if self.finish:current['gevraagde_eindapp']=self.finish
         if self.limits.rules:
             current['harde_eisen']=self.limits.hints()
         if self.next_hint:current['herstelroute']=self.next_hint
@@ -294,7 +325,7 @@ class Task:
                 return status('wait','Ik controleer in welke app de tekst hoort.','controle')
             if option['type'] in ('write','compose'):
                 # Do not even create an empty note before reading its sources.
-                if (any(app!=r['actief'] for app in self.open) or self.search_pending or
+                if (any(app!=r['actief'] for app in self.open) or self.search_pending or self.search_missing or
                         self.search and not self.lookup_at or r.get('bezig_met_laden')):
                     self.cause=3
                     self.next_hint='De tekst is nog niet ingevoerd. Controleer eerst de ontbrekende bronnen of zoekresultaten.'
@@ -316,7 +347,8 @@ class Task:
                 option['type']=='nav' and option['label']=='Details')
             if self.require_detail and self.pending_detail and option.get('inhoud'):
                 self.pending_rows=content_rows(r)
-            if self.target and option['type'] in ('nav','named','review') and norm(option['label'])==self.target:
+            if (self.target and option['type'] in ('nav','named','review') and norm(option['label'])==self.target and
+                    (r['beeld'] or sum(norm(o['label'])==self.target for o in r['opties'])==1)):
                 self.pending_target=True
             return choice
         if action=='wait':

@@ -115,11 +115,13 @@ class Guide:
         if search:out['zoekmogelijkheden']=search
         if rows and (progress.change or self.screens.get(self.current,0)>1):
             out['routegeheugen']=rows
-        needed=[o['index'] for o in r['opties'] if o['type']=='app' and o['label'] in getattr(task,'open',[]) and o['label']!=r['actief'] and o['index'] not in progress.forbidden]
+            unexplored=[o['index'] for o in rows if o['route']=='onbekend']
+            if progress.change and unexplored:out['onbekende_ingangen']=unexplored
+        needed=[o['index'] for o in r['opties'] if o['type']=='app' and o['label'] in [*getattr(task,'open',[]),*getattr(task,'search_missing',[])] and o['label']!=r['actief'] and o['index'] not in progress.forbidden]
         if needed:out['open_bronapps']=needed
         if r.get('paginakoppen'):out['bevestigde_paginatitels']=list(r['paginakoppen'])
         if (task.finish and task.finish!=r['actief'] and task.finish in r['gekozen_apps'] and
-                not getattr(task,'open',[]) and not task.search_pending and not task.writing):
+                not getattr(task,'open',[]) and not getattr(task,'search_missing',[]) and not task.search_pending and not task.writing):
             matches=[o['index'] for o in r['opties'] if o['type']=='app' and o['label']==task.finish and o['index'] not in progress.forbidden]
             if len(matches)==1:out['eindapp_index']=matches[0]
         exact=self.exact(r,progress,task)

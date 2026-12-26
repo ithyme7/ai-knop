@@ -37,7 +37,9 @@ def scroll_target(req):
 
 def signature(req):
     # Ignore ordering. A button can move without becoming a new way forward.
-    return (req['actief'],tuple(sorted((o['type'],o['label']) for o in req['opties'])))
+    return (req['actief'],tuple(sorted((o['type'],o['label']) for o in req['opties'])),
+            tuple(sorted(req.get('zichtbaar',[]))),tuple(sorted(req.get('paginakoppen',[]))),
+            tuple(sorted((o['type'],o['label'],bool(o.get('bevestiging')),bool(o.get('inhoud'))) for o in req['opties'])))
 
 def confirmed(last,expected):
     if last==expected:return True
@@ -116,7 +118,7 @@ class Progress:
         frame=(here,screen,terms,hashlib.sha256(images[0]).digest()) if req['beeld'] and images else None
         self.last_frame=frame
         if last.startswith(STALE):
-            self.visual_hops.clear()
+            self.visual_hops.clear();self.visits.clear()
         elif self.last_terms is not None and self.last_terms[0]==here:
             previous_terms=self.last_terms[1]
             added=[v for v in terms if v not in previous_terms]
@@ -168,6 +170,7 @@ class Progress:
                         self.visual_hops.append((old_frame,kind,label,frame))
                 else:self.visual_hops.clear()
             else:
+                self.visits.clear();self.visual_hops.clear()
                 self.change='De vorige keuze is niet bevestigd. Controleer het huidige scherm.'
         # Cycle detection compares the two most recent paths. Bound both
         # allocation and comparison cost independently of total task length.
@@ -214,7 +217,7 @@ class Progress:
         if self.failed and moved and kind=='nav' and not self.change and not req['beeld']:
             for o in req['opties']:
                 if o['type']!='nav' or o['label'] not in CANON or names.count(o['label'])!=1:continue
-                for (pkg,items),previous,failed in self.failed:
+                for (pkg,items,*_),previous,failed in self.failed:
                     if pkg!=here or previous!='nav' or failed!=o['label']:continue
                     prior={name for typ,name in items if typ=='nav' and name in CANON}
                     new=set(names)
@@ -244,6 +247,12 @@ class Progress:
         options=[o for o in req['opties'] if o['type']=='scroll' and o['label']==direction]
         if len(options)!=1:return None
         return dict(action='choose',index=options[0]['index'],x=0,y=0,value='',answer='Ik kijk verder in de lijst.')
+
+    def forget_images(self):
+        self.last_frame=None
+        self.visual_hops.clear()
+        self.same_frame_failures.clear()
+        self.delta.pop('zelfde_vensterbeeld',None)
 
     def describe(self,req):
         if req['modus']!='Bedienen':return req

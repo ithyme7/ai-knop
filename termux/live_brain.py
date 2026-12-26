@@ -112,6 +112,7 @@ Bij een mislukte stap behoud je bewezen resultaten en verander je alleen de volg
 * orientatie is een lokaal, tijdelijk overzicht van routes. routegeheugen geeft per huidige index
   aan of een structurele route bezocht, mislukt of onbekend is. bekende_route geeft de eerste
   huidige index van een eerder geziene route, niet een garantie dat die pagina nog bestaat.
+  onbekende_ingangen zijn uitsluitend nog niet bevestigde huidige routes na een probleem.
   Gebruik een onbekende route alleen als deze past bij het doel. Controleer elk resultaat opnieuw.
   letterlijke_doelknop wijst naar een eenduidige huidige knop die letterlijk in de opdracht staat;
   gelijke_labels zijn groepen die alleen het actuele beeld of een gerichte vraag kan onderscheiden.
@@ -665,11 +666,12 @@ class Brain:
         facts=getattr(old,'observed',None)
         old.close()
         if self.guide:self.guide.forget_images()
+        if self.progress:self.progress.forget_images()
+        if self.task:self.task.forget_images()
         self.opening=self.route=self.followup=None
         self.server=self.factory()
         if isinstance(self.server,Server):
             self.server.task=True
-            if self.task:self.task.forget_images()
             if facts is not None:
                 facts.forget_images()
                 self.server.observed=facts
