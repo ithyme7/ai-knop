@@ -113,3 +113,7 @@ payload=dict(beurt=20,uitgevoerd=list(range(15)))
 assert len(incremental(payload,19)['uitgevoerd'])==5
 for k in ('antwoord_op_vraag','eerdere_keuzes','herlezing','routecontrole','doelen_herstellen'):
     special=dict(payload,**{k:'recovery'});assert incremental(special,19) is special
+
+server=live.Server();server.setup={};server.isolated=True
+for response in ({},dict(thread=dict(ephemeral=True,id=''),sandbox=dict(type='readOnly')),dict(thread=[],sandbox=[])):
+    server.rpc=lambda *a:response;rejects(server.start_thread)

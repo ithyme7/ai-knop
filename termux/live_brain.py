@@ -413,7 +413,9 @@ class Server:
             params.update(cwd=self.temp.name,approvalPolicy='never',sandbox='read-only',
                     config={'web_search':'disabled','project_doc_max_bytes':0})
         r=self.rpc('thread/start',params)
-        if r['thread'].get('ephemeral') is not True or r['sandbox'].get('type')!='readOnly':
+        if (not isinstance(r,dict) or not isinstance(r.get('thread'),dict) or not isinstance(r.get('sandbox'),dict)
+                or not isinstance(r['thread'].get('id'),str) or not r['thread']['id']
+                or r['thread'].get('ephemeral') is not True or r['sandbox'].get('type')!='readOnly'):
             raise LiveError('Een tijdelijke modelsessie is niet beschikbaar.')
         self.thread=r['thread']['id'];self.model=r.get('model','')
     def not_applied(self,tick,reason):
