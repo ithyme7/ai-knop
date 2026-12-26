@@ -42,3 +42,20 @@ for reused in (False,True):
     samples.append((time.perf_counter()-started)*1000)
 print('Synthetic long goal, 40 observations: repeated predicates %.1f ms; exact memo %.1f ms'%tuple(samples))
 print('OK | immutable goal predicates only, fresh screen and exact scope still enforced')
+
+# The model's decision validator can reuse only the exact goal predicates.
+# Current option scope, indices and requested literal value remain checked.
+from unittest.mock import patch
+m=live.GoalChecks()
+g='exact 001234567890123456789 '+('voorbeeld '*8000)
+m.begin('run',g)
+r={'doel':g,'opties':[{'type':'search'}],'modus':'Bedienen','beeld':False}
+o=dict(action='choose',index=1,x=0,y=0,value='001234567890123456789',answer='Ik zoek.')
+with patch.object(live,'literal',wraps=live.literal) as search:
+    for _ in range(10):assert live.decision_object(o,r,m)['value']==o['value']
+    assert search.call_count==1
+    try:live.decision_object(o,dict(r,doel='anders'),m)
+    except live.LiveError:pass
+    else:raise AssertionError
+    assert search.call_count==2
+print('OK | repeat literal selection checks share only exact goal predicates, not screen authorization')

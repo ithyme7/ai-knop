@@ -255,7 +255,7 @@ def decision(raw,req):
         raise LiveError('Codex gaf geen bruikbare stap. De telefoon is gepauzeerd.') from exc
     return decision_object(o,req)
 
-def decision_object(o,req):
+def decision_object(o,req,checks=None):
     try:
         check(isinstance(o,dict) and set(o)==set(REPLY['required']))
         what,idx,x,y,val=(o[k] for k in ('action','index','x','y','value'))
@@ -267,14 +267,15 @@ def decision_object(o,req):
         check(valid(single,350,True) and isinstance(o['answer'],str))
         answer=' '.join(o['answer'].split())
         check(valid(answer,650))
+        if checks is not None and (checks.key is None or checks.key[1]!=req['doel']):checks=None
         if what=='choose':
             check(1<=idx<=len(req['opties']))
             option=req['opties'][idx-1]
             check(option['type'] not in ('indicator','zonder_effect') and (req['modus']=='Bedienen' or option['type'] in ('mark','named')))
             if option['type'] in ('input','search'):
-                check(literal(req['doel'],val))
+                check(checks.literal(val) if checks is not None else literal(req['doel'],val))
             elif option['type']=='write':
-                check(draft_goal(req['doel']) and valid(single,350))
+                check((checks.writing() if checks is not None else draft_goal(req['doel'])) and valid(single,350))
             else:val=''
         else:idx=0;val=''
         if what=='point':check(req['beeld'] and 0<=x<=1000 and 0<=y<=1000)
@@ -314,7 +315,7 @@ def decode_reply(raw,req,schema):
     except (TypeError,ValueError,RecursionError) as error:raise LiveError('Geen leesbare reactie van Codex.') from error
     return decode_reply_object(reply,req,schema)
 
-def decode_reply_object(reply,req,schema):
+def decode_reply_object(reply,req,schema,checks=None):
     check(isinstance(reply,dict) and set(reply)==set(schema['required']))
     fields=schema['properties']
     check(reply['action'] in fields['action']['enum'] and reply['index'] in fields['index']['enum'])
@@ -333,10 +334,10 @@ def decode_reply_object(reply,req,schema):
             if len(targets)!=1 or targets[0]['type'] not in ('review','named','nav'):
                 return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer opnieuw welke knop hier staat.')
             i=targets[0]['index']
-        result=decision_object(dict({'value':'',**reply},action='choose',index=i,x=0,y=0),req)
+        result=decision_object(dict({'value':'',**reply},action='choose',index=i,x=0,y=0),req,checks)
         if browse:result['browse']=True
         return result
-    return decision_object({'x':0,'y':0,'value':'',**reply},req)
+    return decision_object({'x':0,'y':0,'value':'',**reply},req,checks)
 
 class ModelCatalog:
     """Short-lived positive capability cache, private to one linked Brain.
@@ -404,7 +405,7 @@ class Server:
         self.early=deque();self.early_bytes=0;self.last_wire_size=0
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
-        self.catalog=None
+        self.catalog=None;self.goal_checks=None
         self.warm_slot=None;self.initializing=False;self.initialized=False;self.hello_quiet=True
         self.catalog_pending=False;self.catalog_prepared=None;self.catalog_cursor=None
         self.sent_bytes=0;self.received_bytes=0;self.last_round=None
@@ -846,7 +847,7 @@ class Server:
                 fields={key:proposed.pop(key) for key in schema['required']}
                 staged=fields.get('value','') if draft and target==live_draft_route.NEW else ''
                 if staged:fields['value']=''
-                choice=decode_reply_object(fields,request,schema)
+                choice=decode_reply_object(fields,request,schema,self.goal_checks)
                 if (choice['action']=='ask' and self.tools and self.tools.reason in BLOCKERS):
                     return choice
                 # Source receipts and a result check are independent. Rows from
@@ -1143,7 +1144,7 @@ class Brain:
     def new_server(self):
         server=self.factory()
         if isinstance(server,Server):
-            server.catalog=self.catalog;server.warm_slot=self.warm_slot
+            server.catalog=self.catalog;server.warm_slot=self.warm_slot;server.goal_checks=self.goal_checks
         return server
     def reconnect(self):
         old=self.server
