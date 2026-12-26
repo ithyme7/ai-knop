@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Repeatable local model-pipeline CPU/transport benchmark. No model or phone."""
+from pathlib import Path
+import argparse
+import copy
+import json
+import os
+import statistics
+import struct
+import sys
+import tempfile
+import time
+import zlib
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'termux'))
+import android_runtime as runtime
+import brief
+import live_brain as live
+
+GOAL='012345678901234567890123456789 '*3100+' Schrijf in Noord exact 000000000000000000001.'
+OP=dict(run='c'*32,tick=1,task=True,fullBrief=True,goal=GOAL,apps=['Notities'],current=0,
+        mode='assist',vision=False,options=[dict(type='named',label='Noord'),
+        dict(type='write',label='Leeg tekstveld'),dict(type='compose',label='Concept')],seen=['Noord'])
+FACTS={str(i):dict(app='Noord',zichtbaar=[str(i),'Week','Maand']) for i in range(1,33)}
+DATA=dict(beurt=32,resultaatcontrole=dict(bewijs=[1,32],waarnemingen=FACTS),
+          uitgevoerd=[dict(app='Noord',actie='nav',keuze=str(i)) for i in range(12)])
+
+def benchmark(label,baseline,optimized,repeats):
+    baseline();optimized()  # equal warmup; no timing threshold in correctness tests
+    samples=[[],[]]
+    for i in range(repeats):
+        # Alternate order to reduce drift from system load and CPU frequency.
+        for j in (i%2,1-i%2):
+            start=time.perf_counter_ns()
+            (baseline,optimized)[j]()
+            samples[j].append((time.perf_counter_ns()-start)/1e6)
+    old,new=map(statistics.median,samples)
+    print(f'{label:<35} {old:10.2f} {new:10.2f} {old/max(new,.000001):8.2f}x')
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--iterations',type=int,default=80)
+    parser.add_argument('--repeats',type=int,default=5)
+    args=parser.parse_args()
+    if not 2<=args.iterations<=1000 or not 1<=args.repeats<=20:parser.error('Use 2–1000 iterations and 1–20 repeats.')
+    n=args.iterations
+    print(f'Synthetic local benchmark: {n} iterations, median of {args.repeats} samples; no network, inference or device.')
+    print(f'{"Operation":<35} {"Full (ms)":>10} {"Reuse (ms)":>10} {"Ratio":>9}')
+    def goals(reuse):
+        memo=live.GoalChecks() if reuse else None
+        for i in range(n):
+            req=live.observation(dict(OP,tick=i+1),[],memo)
+            assert req['doel']==GOAL and req['beurt']==i+1
+    benchmark('Exact long-goal predicates',lambda:goals(False),lambda:goals(True),args.repeats)
+
+    with tempfile.TemporaryFile() as f:
+        payload=GOAL.encode('utf-8')
+        frames=[struct.pack('>III',i+1,len(payload),0)+payload for i in range(n)]
+        def body(reuse):
+            cache=brief.BodyCache() if reuse else None
+            for i,raw in enumerate(frames):
+                os.pwrite(f.fileno(),raw,brief.OFFSET)
+                op=dict(kind='step',run=OP['run'],tick=i+1,seq=i+1,goal='',
+                        body=[len(raw),zlib.crc32(raw)])
+                brief.read(f.fileno(),op,35,cache)
+                assert op['goal']==GOAL
+        benchmark('Long body (read + CRC + decode)',lambda:body(False),lambda:body(True),args.repeats)
+
+    def ledger(reuse):
+        state=runtime.EvidenceLedger()
+        for i in range(n):
+            if reuse:state.record(DATA,DATA)
+            else:
+                state.rows=copy.deepcopy(FACTS)
+                state.steps=copy.deepcopy(DATA['uitgevoerd'])
+        assert state.rows==FACTS and state.steps==DATA['uitgevoerd']
+    benchmark('Exact evidence snapshots',lambda:ledger(False),lambda:ledger(True),args.repeats)
+
+    req=live.observation(OP,[])
+    decision=dict(action='choose',index=1,answer='Ik open Noord.',x=0,y=0,value='')
+    assert live.decision(json.dumps(decision),req)==live.decision_object(decision,req)
+    def validate(reuse):
+        for i in range(n*10):
+            result=(live.decision_object(decision,req) if reuse else live.decision(json.dumps(decision),req))
+            assert result['index']==1
+    benchmark('Decoded decision validation',lambda:validate(False),lambda:validate(True),args.repeats)
+    print('Ratios measure only these isolated local operations; they are not end-to-end speedups.')
+
+if __name__=='__main__':main()

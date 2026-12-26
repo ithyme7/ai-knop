@@ -73,6 +73,12 @@ Termux toont na een nieuwe modelronde een numerieke regel `modelronde` met total
 
 De tests `check_model_rounds.py` en `check_runtime.py` herhalen de protocolgebeurtenissen zonder modelquotum of telefoontoegang. Een herhaalde start bespaart één catalogusaanvraag, een succesvolle directe correctie één nieuwe schermwaarneming. Dit zijn aantallen op protocolniveau, geen gemeten winst in seconden op een toestel. Vergelijk voor echte end-to-end-tijden dezelfde opdracht, hetzelfde model, dezelfde seed en dezelfde verbinding met de routeproef hieronder.
 
+### Lokale modelpipeline opnieuw meten
+
+Draai `python tools/check_offline.py` voor de volledige offline regressies, inclusief echte lokale pipes, expliciet shellakkoord, onvolledige modelberichten, contextcompactie en STOP. `python tools/benchmark_model_pipeline.py` vergelijkt op dezelfde machine de volledige en hergebruikte verwerking van exacte lange opdrachten, bewijzen en gedecodeerde modelbeslissingen. De medians zijn CPU/transportmetingen met fictieve data, zonder provider of telefoon. Er worden geen snelheidsdrempels gebruikt om correctness-tests te laten slagen.
+
+De modelstream begrenst de werkelijk gebufferde bytes over beide eventlezers, verwerkt beschikbare pipebytes zonder extra readiness-syscall en gebruikt bij hoge descriptornummers een poll-fallback. Een expliciete afwijzing van de optionele stille handshake wordt alleen kort onthouden nadat de oorspronkelijke handshake werkelijk is gelukt; een nieuwe koppeling wist deze en de modelcataloguscache. Bij een gewijzigde modelkeuze door de provider wordt de oude positieve cache ongeldig, maar een al gestarte thread wordt nooit dubbel gestart. Beide in-turn correctiepaden controleren de beschikbare tijd en modelmeldingen. Een bevestigd lokaal commando wordt niet uitgevoerd als de modelbeurt ondertussen is gesloten of niet betrouwbaar kan worden gecontroleerd. De tekstinhoud, het ingestelde model, de effort en de actuele telefooncontroles blijven ongewijzigd.
+
 ## Optionele proef met Codex
 
 Met [de routeproef](tools/route_trial.py) kan een andere ontwikkelaar dezelfde opdracht met een echte modelverbinding herhalen. Hiervoor heb je een aangemelde Codex CLI, `ffmpeg` met `drawtext` en een van de ondersteunde lettertypen nodig. De proef gebruikt je eigen modelquotum. Hij verstuurt alleen de proefopdracht, gegenereerde appbeelden en bedieningsopties naar het model. Er is geen telefoon nodig.
