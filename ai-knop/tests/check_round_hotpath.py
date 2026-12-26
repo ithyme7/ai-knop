@@ -111,8 +111,11 @@ else:raise AssertionError('STOP during parsing should prevent delivery')
 from android_runtime import incremental
 payload=dict(beurt=20,uitgevoerd=list(range(15)))
 assert len(incremental(payload,19)['uitgevoerd'])==5
-for k in ('antwoord_op_vraag','eerdere_keuzes','herlezing','routecontrole','doelen_herstellen'):
+for k in ('herlezing','routecontrole','doelen_herstellen'):
     special=dict(payload,**{k:'recovery'});assert incremental(special,19) is special
+for k in ('antwoord_op_vraag','eerdere_keuzes'):
+    special=dict(payload,**{k:'previous choice'});result=incremental(special,19)
+    assert result[k]==special[k] and len(result['uitgevoerd'])==5
 
 server=live.Server();server.setup={};server.isolated=True
 for response in ({},dict(thread=dict(ephemeral=True,id=''),sandbox=dict(type='readOnly')),dict(thread=[],sandbox=[])):

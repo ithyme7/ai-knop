@@ -92,7 +92,7 @@ def incremental(data,previous):
     if (not previous or tick<=previous or
             any(data.get(key) for key in ('bijsturen','herstelroute','hercontrole','niet_uitgevoerd',
                                           'andere_ingang','reeks','bezig_met_laden','eerder',
-                                          'antwoord_op_vraag','eerdere_keuzes','herlezing','routecontrole','doelen_herstellen'))):
+                                          'herlezing','routecontrole','doelen_herstellen'))):
         return data
     gap=tick-previous
     if gap>8:return data
