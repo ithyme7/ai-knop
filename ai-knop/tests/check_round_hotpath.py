@@ -249,3 +249,21 @@ host=ToolHost()
 for ident in (None, '', [], True):
     host.event=dict(method='item/started',params=dict(threadId='thread',turnId='turn',item=dict(type='dynamicToolCall',tool='android_step',id=ident)))
     rejects(AndroidTurn().step,host,dict(req,beurt=1),[],form,'low')
+
+# Compact and full model replies must agree for each visible index, including
+# after screen-local options move. The model never gets to name a stale index.
+import random
+rng=random.Random(31050)
+for _ in range(200):
+    labels=['Menu','Details','Bibliotheek','Overzicht','Thema']
+    rng.shuffle(labels)
+    screen=dict(req,opties=[dict(index=i+1,type='nav',label=x) for i,x in enumerate(labels)])
+    idx=labels.index('Thema')+1
+    proposal=dict(action='choose',index=idx,answer='Open Thema')
+    compact=live.response_schema(screen)
+    expanded=live.response_schema(screen,False)
+    result=live.decode_reply_object(proposal,screen,compact)
+    assert result==live.decode_reply(json.dumps(dict(proposal,x=0,y=0,value='')),screen,expanded)
+    assert screen['opties'][result['index']-1]['label']=='Thema'
+    rejects(live.decode_reply_object,dict(proposal,index=6),screen,compact)
+print('Model round hot path: 200 shuffled screens, strict protocol recovery and IPC cancellation OK')
