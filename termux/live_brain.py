@@ -237,13 +237,14 @@ def decision_object(o,req):
 
 def response_schema(req,compact=True):
     """Constrain the model before decoding, as well as validating its answer."""
-    indexes=[o['index'] for o in req['opties'] if o['type'] not in ('indicator','zonder_effect')]
+    available=[o for o in req['opties'] if o['type'] not in ('indicator','zonder_effect')]
+    indexes=[o['index'] for o in available]
     actions=['ask','wait']
     if req.get('beeld_mogelijk') and not req['beeld'] and req['modus']=='Bedienen':actions.append('inspect')
     if indexes:actions.append('choose')
     if req['beeld'] and req['modus']=='Bedienen':
-        if any('rect' in o and o['index'] in indexes for o in req['opties']):actions.append('tap')
-        if any(o.get('inhoud') and o['index'] in indexes for o in req['opties']):actions.append('browse')
+        if any('rect' in o for o in available):actions.append('tap')
+        if any(o.get('inhoud') for o in available):actions.append('browse')
     if req['beeld']:actions.append('point')
     if req['modus']=='Meekijken':actions.append('watch')
     if not req.get('nog_niet_zichtbaar'):actions.append('done')

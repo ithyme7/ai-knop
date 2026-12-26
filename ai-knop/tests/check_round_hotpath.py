@@ -61,3 +61,8 @@ def rejects(fn,*args):
     raise AssertionError('Malformed response accepted')
 rejects(live.decode_reply_object,dict(short,index=True),req,form)
 rejects(live.decode_reply_object,dict(short,index=[]),req,form)
+
+blocked=dict(req,beeld=True,opties=[dict(index=1,type='indicator',label='Menu',rect=[1,1,2,2],inhoud=True)])
+assert 'tap' not in live.response_schema(blocked)['properties']['action']['enum']
+assert 'browse' not in live.response_schema(blocked)['properties']['action']['enum']
+assert live.response_schema(blocked)['properties']['index']['enum']==[0]
