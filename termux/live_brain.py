@@ -143,6 +143,10 @@ def observation(op,images):
     check(valid(outcome,150,True))
     options=op.get('options')
     check(isinstance(options,list) and len(options)<=MAX_OPTIONS)
+    literal_labels={}
+    def named(label):
+        if label not in literal_labels:literal_labels[label]=literal(goal,label)
+        return literal_labels[label]
     rows=[]
     writing=None
     for i,entry in enumerate(options):
@@ -153,7 +157,7 @@ def observation(op,images):
         if kind in ('write','compose'):
             if writing is None:writing=draft_goal(goal)
             check(writing and (kind!='write' or name=='Leeg tekstveld'))
-        if kind=='named':check(3<=len(name)<=56 and literal(goal,name))
+        if kind=='named':check(3<=len(name)<=56 and named(name))
         if not vision:check(kind not in ('review',))
         row={'index':i+1,'type':kind,'label':name}
         if entry.get('confirm') is True:
@@ -190,13 +194,13 @@ def observation(op,images):
     if 'routeTitles' in op:
         labels=op['routeTitles']
         check(task and mode=='assist' and len(apps)==1 and isinstance(labels,list) and 1<=len(labels)<=7)
-        check(all(isinstance(t,str) and t in CANON and literal(goal,t) for t in labels))
+        check(all(isinstance(t,str) and t in CANON and named(t) for t in labels))
         check(len(set(labels))==len(labels))
         req['paginakoppen']=labels
     if 'seen' in op:
         seen=op['seen']
         check(isinstance(seen,list) and len(seen)<=6)
-        check(all(valid(t,56) and len(t)>=3 and literal(goal,t) for t in seen))
+        check(all(valid(t,56) and len(t)>=3 and named(t) for t in seen))
         check(len(set(t.casefold() for t in seen))==len(seen))
         req['zichtbaar']=list(seen)
     return req
