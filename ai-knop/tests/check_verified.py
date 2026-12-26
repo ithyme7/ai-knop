@@ -140,3 +140,9 @@ class Verified(unittest.TestCase):
         self.assertIsNone(self.b.server)
         self.begin()
         self.fallback(self.first(current=1))
+    def test_duplicate_label_and_duplicate_marker(self):
+        for options in ([nav('Bibliotheek'),nav('Bibliotheek'),nav('Help')],
+                        [nav('Bibliotheek'),nav('Help'),nav('Help')],
+                        [nav('Bibliotheek'),nav('bibliotheek'),nav('Help')]):
+            self.begin()
+            self.fallback(self.step(2,options,tap('Menu')))
