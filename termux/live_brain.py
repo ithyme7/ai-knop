@@ -847,7 +847,11 @@ class Server:
                 fields={key:proposed.pop(key) for key in schema['required']}
                 staged=fields.get('value','') if draft and target==live_draft_route.NEW else ''
                 if staged:fields['value']=''
-                choice=decode_reply_object(fields,request,schema,self.goal_checks)
+                try:choice=decode_reply_object(fields,request,schema,self.goal_checks)
+                except LiveError as exc:
+                    # Scope/format rejection of this proposal is not an
+                    # executed step. Reuse the one existing repair budget.
+                    raise Incomplete() from exc
                 if (choice['action']=='ask' and self.tools and self.tools.reason in BLOCKERS):
                     return choice
                 # Source receipts and a result check are independent. Rows from
