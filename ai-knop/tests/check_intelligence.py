@@ -92,3 +92,6 @@ assert g.icons(screen(options=[option(1,'review','Pictogram'),option(2,'nav','Me
 
 x=screen(options=[option(1,'review','Maan',inhoud=True),option(2,'review','Keuze',bevestiging=True),option(3,'named','Meer',inhoud=True)])
 assert g.content(x,SimpleNamespace(forbidden={3}))==[1]
+
+x=screen(options=[option(1,'search','Zoeken in deze app'),option(2,'input','Leeg zoekveld',rol='leeg veld met focus'),option(3,'nav','Zoeken')])
+assert g.search_options(x,SimpleNamespace(forbidden={3}))==[dict(index=1,soort='appzoeken'),dict(index=2,soort='veld',focus=True)]

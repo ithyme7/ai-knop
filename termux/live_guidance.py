@@ -103,6 +103,8 @@ class Guide:
         if icons:out['naamloze_pictogrammen']=icons
         content=self.content(r,progress)
         if content and (task.require_detail or task.search):out['inhoudsrijen']=content
+        search=self.search_options(r,progress) if task.search else []
+        if search:out['zoekmogelijkheden']=search
         if rows and (progress.change or self.screens.get(self.current,0)>1):
             out['routegeheugen']=rows
         if task.finish and task.finish!=r['actief'] and task.finish in r['gekozen_apps']:
@@ -144,3 +146,13 @@ class Guide:
     def content(self,r,progress):
         return [o['index'] for o in r['opties'] if o.get('inhoud') is True and
                 o['type'] in ('named','review') and not o.get('bevestiging') and o['index'] not in progress.forbidden]
+
+    def search_options(self,r,progress):
+        out=[]
+        for o in r['opties']:
+            if o['index'] in progress.forbidden:continue
+            if o['type']=='input':out.append(dict(index=o['index'],soort='veld',focus=o.get('rol')=='leeg veld met focus'))
+            elif o['type']=='search':out.append(dict(index=o['index'],soort='appzoeken'))
+            elif o['type']=='nav' and norm(o['label']) in ('zoeken','zoek','search'):
+                out.append(dict(index=o['index'],soort='zoekpagina'))
+        return out
