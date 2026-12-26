@@ -62,3 +62,11 @@ class ReplayTests(unittest.TestCase):
             self.assertTrue(run.local(screens[1],lambda *_:True))
             self.assertTrue(run.observed(screens[2]))
             self.assertTrue(run.local(screens[2],lambda *_:True))
+
+    def test_replan_abandons_route_and_learning_without_stopping_external_planner(self):
+        run,screens=armed(self.store)
+        run.replan()
+        self.assertFalse(run.stopped)
+        self.assertFalse(run.hints().entries)
+        self.assertFalse(run.local(screens[1],lambda *_:self.fail('recovery tap')))
+        self.assertFalse(run.finish(Outcome(run.token,4,True,(1,2,3)),NOW+1))
