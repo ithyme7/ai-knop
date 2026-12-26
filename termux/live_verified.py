@@ -40,3 +40,20 @@ def parse(raw):
         steps.append(Step(label,marker))
     if len({s.label for s in steps})!=len(steps):return ()
     return tuple(steps)
+
+def window_token(op):
+    # Local-only Android window identity. Never forwarded to the model.
+    value=op.get('lookaheadWindow')
+    return value if type(value) is int and 0<=value<=2147483647 else None
+
+def plain(req):
+    # No content row, text field, control requiring consent, arbitrary label,
+    # checkable preference, or requested evidence may be skipped.
+    if req.get('zichtbaar') or req.get('paginakoppen'):return False
+    for option in conditions(req)['opties']:
+        kind=option['type']
+        if option.get('inhoud') or option.get('bevestiging') or option.get('rol') in ('inhoudsrij','rij met tekst'):return False
+        if kind=='nav' and option['label'] in (*PAGES,*CHROME):continue
+        if kind in ('back','app'):continue
+        return False
+    return True
