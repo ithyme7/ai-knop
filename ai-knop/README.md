@@ -281,6 +281,8 @@ Een expliciete opdracht zoals ‘open Insta’ gaat naar de lokale bediening. De
 
 ## Technische controle
 
+Voor een snelle controle van de Python-logica zonder telefoon, Android-SDK of modelverbinding kun je vanuit de hoofdmap van de repository `python tools/check_offline.py` uitvoeren. Deze selectie draait in een tijdelijke kopie met fictieve gegevens. Een geslaagde controle vervangt geen Android-build of test op de telefoon.
+
 Termux bewaart de index met namen van starticonen in ~/.cache/ai-knop/namen.json. De launcher controleert vóór de start of het gekozen starticoon nog bestaat. De balk gebruikt lokaal de knoppen die Android toegankelijk maakt. Niet iedere app geeft deze gegevens door. Voor een AI-vraag gebruikt ~/.local/share/ai/model_link.py een tijdelijk privébestand. Bij koppeling verwijdert Termux de bestandsnaam. De beide processen werken met hun geopende bestand. Termux wacht op een schrijfsignaal voor dat ene bestand. Als dat ontbreekt, controleert Termux met korte tussenpozen of er een bericht is. Zie de [testresultaten van de Termux-koppeling](RESULTATEN-TERMUX.md).
 
 Voer in deze map de volgende opdrachten uit om te bouwen en te testen.
