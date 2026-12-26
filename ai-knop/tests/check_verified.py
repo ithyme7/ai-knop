@@ -152,3 +152,10 @@ class Verified(unittest.TestCase):
                     dict(type='nav',label='Bibliotheek',role=3)):
             self.begin()
             self.fallback(self.step(2,[nav('Help'),nav('Bibliotheek'),row],tap('Menu')))
+    def test_failed_or_reordered_scroll_and_navigation_receipts(self):
+        for last in (STALE,NO_EFFECT,REJECTED,'','Scroll omlaag',tap('Info')):
+            self.begin()
+            self.fallback(self.step(2,[nav('Help'),nav('Bibliotheek')],last))
+        self.begin()
+        self.local(self.first(),2)
+        self.fallback(self.step(3,[nav('Info'),dict(type='scroll',label='Omlaag'),nav('Collecties')],tap('Bibliotheek')))
