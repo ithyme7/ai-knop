@@ -117,3 +117,7 @@ assert not task.lookup_at and task.search_pending
 
 task.lookup_at=1;task.visual_lookup=True;observe(task,p,y)
 assert not task.lookup_at and not task.visual_lookup
+
+from live_progress import UNKNOWN
+z=dict(y,beurt=3,vorige_stap='Wacht op de app '+UNKNOWN,zichtbaar=['Maan'])
+observe(task,p,z);assert not task.lookup_at
