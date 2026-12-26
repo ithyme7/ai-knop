@@ -88,7 +88,7 @@ class Objectives:
     def receipt(self,r,progress):
         """Only verified Android feedback may prove an action occurred."""
         f=self.facts[r['beurt']]
-        if progress.confirmed and not progress.change and progress.trail:
+        if progress.confirmed and not progress.change and progress.trail and not f.get('actie_niet_bevestigd'):
             row=progress.trail[-1]
             f['actie']=row['actie']
             if row['actie'] in ('input','search'):
@@ -96,10 +96,12 @@ class Objectives:
         if r['beurt']==1 and progress.trail and progress.trail[0]['actie']=='search':
             f['actie']='search'
             f['resultaat_zichtbaar']=progress.trail[0].get('effect')=='zoekterm op pagina'
-        if r['vorige_stap'].endswith(PROOF):f['resultaat_zichtbaar']=True
+        if r['vorige_stap'].endswith(PROOF) and not f.get('actie_niet_bevestigd'):
+            f['resultaat_zichtbaar']=True
         # Snapshot the previous verified action for each type. Older
         # observations can then age out without erasing a pinned proof.
-        prior=next((x for x in reversed(self.facts.values()) if x is not f and x['app']==r['actief']),{})
+        prior=next((x for tick,x in reversed(self.facts.items()) if tick<r['beurt'] and x['app']==r['actief']),{})
+        if f.get('actie_niet_bevestigd'):return
         if f.get('actie') in ('input','search'):f['zoekactie']=r['beurt']
         elif prior.get('zoekactie'):f['zoekactie']=prior['zoekactie']
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
