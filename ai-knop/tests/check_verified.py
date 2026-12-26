@@ -131,3 +131,12 @@ class Verified(unittest.TestCase):
         self.assertIsNone(old.ahead)
         self.fallback(self.first())
         self.assertIsNot(old,self.b.server)
+    def test_changed_goal_and_run_cannot_replay(self):
+        self.begin()
+        old=self.b.server
+        with self.assertRaises(live.LiveError):
+            self.first(goal='Geef de categorie voor reizen in Atlas.')
+        self.assertIsNone(old.ahead)
+        self.assertIsNone(self.b.server)
+        self.begin()
+        self.fallback(self.first(current=1))
