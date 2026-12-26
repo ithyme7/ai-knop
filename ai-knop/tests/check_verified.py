@@ -78,3 +78,10 @@ class Verified(unittest.TestCase):
     def test_window_token_strict_type(self):
         for token in (None,False,True,'17',-1,2**40):
             self.assertIsNone(verified.window_token({'lookaheadWindow':token}))
+    def test_relevant_information_interrupts_prediction(self):
+        self.begin(goal='Geef de categorie voor lectuur in Atlas, inclusief Thema.')
+        self.fallback(self.first(seen=['Thema']))
+        self.assertEqual(self.b.server.calls,2)
+    def test_missing_screen_witness(self):
+        self.begin()
+        self.fallback(self.step(2,[nav('Info'),nav('Bibliotheek')],tap('Menu')))
