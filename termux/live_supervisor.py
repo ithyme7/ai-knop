@@ -297,6 +297,11 @@ class Task:
             if reason=='keuze':
                 if self.answers>=3:
                     return status('ask','Ik heb meerdere keuzes ontvangen maar de resterende route blijft onduidelijk.','route')
+                prior=next((c for c in reversed(self.choices) if norm(c['vraag'])==norm(choice['answer'])),None)
+                if prior and self.repairs<2:
+                    self.repairs+=1
+                    self.next_hint='Deze vraag is al beantwoord. Gebruik eerdere_keuzes of antwoord_op_vraag en controleer de resterende taak.'
+                    return status('wait','Ik ga verder met de keuze die je al hebt gegeven.','controle')
                 self.pending=choice['answer']
             return dict(choice,reason=reason)
         if action=='ask' and not self.cause:self.cause=2
