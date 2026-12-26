@@ -167,3 +167,5 @@ from live_progress import signature as progress_signature
 x=screen(options=[option(1,'nav','Menu')],zichtbaar=['Maan'])
 assert progress_signature(x)!=progress_signature(dict(x,zichtbaar=['Zon']))
 assert progress_signature(x)!=progress_signature(dict(x,paginakoppen=['Details']))
+
+assert progress_signature(x)!=progress_signature(dict(x,opties=[option(1,'nav','Menu',bevestiging=True)]))

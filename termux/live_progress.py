@@ -38,7 +38,8 @@ def scroll_target(req):
 def signature(req):
     # Ignore ordering. A button can move without becoming a new way forward.
     return (req['actief'],tuple(sorted((o['type'],o['label']) for o in req['opties'])),
-            tuple(sorted(req.get('zichtbaar',[]))),tuple(sorted(req.get('paginakoppen',[]))))
+            tuple(sorted(req.get('zichtbaar',[]))),tuple(sorted(req.get('paginakoppen',[]))),
+            tuple(sorted((o['type'],o['label'],bool(o.get('bevestiging')),bool(o.get('inhoud'))) for o in req['opties'])))
 
 def confirmed(last,expected):
     if last==expected:return True
