@@ -48,3 +48,12 @@ with tempfile.NamedTemporaryFile() as temp:
         print(out['kind'],out.get('apps'),out.get('vision'),out.get('answer'),round(time.monotonic()-start,2),'s')
         assert out['kind']=='advice' and out['apps']
 print('OK goal-only planning, no app inventory, STOP, client compatibility')
+
+from unittest.mock import patch
+import goal_advice
+import model_link
+raw=json.dumps(dict(answer='Open Notities.',apps=['Notities'],vision=False,rows=2,font=17))
+with patch('model_link.json.dumps',side_effect=AssertionError('redundant serialization')):
+    assert model_link.chat_answer(raw,True)['apps']==['Notities']
+assert goal_advice.checked_object(dict(apps=['Notities'],beeld=False,voorstel='Open Notities.'))['vision'] is False
+print('OK | text-route app proposals share exact validation without JSON roundtrip')

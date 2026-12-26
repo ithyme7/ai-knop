@@ -25,8 +25,14 @@ Doe geen voorstellen voor betalingen, aankopen, geheimen, persoonlijke of financ
 inloggen, de beveiliging veranderen, verzenden, plaatsen of wissen. Geef daarvoor apps leeg en leg
 kort de grens uit. Nooit beweren dat er iets uitgevoerd is. Maximaal 370 tekens. Geen markdown."""
 def checked(raw):
+    try:o=json.loads(raw)
+    except (ValueError,TypeError,RecursionError) as e:
+        raise LiveError('Geen duidelijk voorstel. Kies zelf een app of pas je doel aan.') from e
+    return checked_object(o)
+def checked_object(o):
     try:
-        o=json.loads(raw);names=o['apps'];answer=o['voorstel']
+        if not isinstance(o,dict):raise ValueError()
+        names=o['apps'];answer=o['voorstel']
         if (set(o)!={'apps','beeld','voorstel'} or type(o['beeld']) is not bool or not valid(answer,500)
             or not isinstance(names,list) or len(names)>3 or any(not valid(n,56) or
                 not re.fullmatch(r"[\w][\w ’'+-]*",n) for n in names)

@@ -109,8 +109,8 @@ def chat_answer(raw,routing=False):
         out=dict(answer=msg,rows=rows if type(rows) is int and 2<=rows<=12 else 0,
                  font=font if type(font) is int and 14<=font<=22 else 17)
         if routing and result.get('apps'):
-            from goal_advice import checked
-            out.update(checked(json.dumps(dict(apps=result['apps'],beeld=result.get('vision'),voorstel=msg))))
+            from goal_advice import checked_object
+            out.update(checked_object(dict(apps=result['apps'],beeld=result.get('vision'),voorstel=msg)))
         return out
     except (ValueError,TypeError) as e:
         raise LinkError('Geen leesbaar antwoord.') from e
