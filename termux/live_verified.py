@@ -57,3 +57,20 @@ def plain(req):
         if kind in ('back','app'):continue
         return False
     return True
+
+BLOCKERS=('eerder','reeks','bezig_met_laden','bijsturen','herstelroute','hercontrole',
+          'andere_ingang','antwoord_op_vraag','eerdere_keuzes','nog_niet_zichtbaar','harde_eisen')
+
+def eligible(req,plan,window):
+    if window is None or req['modus']!='Bedienen' or not plain(req):return False
+    if any(req.get(k) for k in BLOCKERS) or not live_ahead.no_navigation_limit(req,False):return False
+    if plan is None or not plan.typed or plan.corrected:return False
+    if plan.items and not pending_read(req,plan):return False
+    return any(o['type']=='nav' and o['label'] in PAGES for o in req['opties'])
+
+def pending_read(req,plan):
+    # All unfinished outcomes must be reading/opening, including other apps.
+    pending=[item for item,proof in zip(plan.items,plan.proofs) if not proof]
+    return (len(plan.items)==len(plan.proofs) and bool(pending)
+        and all(item.get('soort') in ('lezen','openen') for item in pending)
+        and any(item['app'] in ('',req['actief']) for item in pending))
