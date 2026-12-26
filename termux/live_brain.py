@@ -3,6 +3,7 @@ There is no network listener, command interface or device execution in this file
 """
 from __future__ import annotations
 import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
+from collections import deque
 from live_route import Route,conditions,Followup,Itinerary,Opening,CANON
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
@@ -277,6 +278,7 @@ class Server:
         self.objectives=None
         self.observed=Objectives()
         self.p=None;self.temp=None;self.buf=bytearray();self.counter=0;self.thread=None
+        self.early=deque()
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
     def close(self):
@@ -299,7 +301,7 @@ class Server:
                     p.wait(timeout=2)
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
-        self.buf.clear();self.thread=None;self.page_wait=None
+        self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
@@ -314,6 +316,14 @@ class Server:
                 if k<=0:raise TemporaryFailure('Codex is gestopt.')
                 data=data[k:]
     def read(self,phone=False):
+        self.check_time()
+        if self.early:
+            row=self.early.popleft()
+            if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
+                raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
+            return row
+        return self._read_wire(phone)
+    def _read_wire(self,phone=False):
         scanned=0
         while True:
             self.check_time()
@@ -334,12 +344,35 @@ class Server:
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
             self.buf.extend(chunk)
     def rpc(self,method,params):
+        if self.early:raise LiveError('De vorige modelbeurt is nog niet verwerkt.')
         self.counter+=1;self.write(dict(id=self.counter,method=method,params=params))
+        # Notifications can precede the turn/start JSON-RPC response. Losing
+        # item/started or turn/completed here hangs a fast model until timeout.
+        # Only preserve events consumed by our turn readers, for this thread.
+        turn_start=method=='turn/start'
+        phone=turn_start and self.tools is not None
+        queued=0
         while True:
-            o=self.read()
-            if o.get('id')!=self.counter:continue
-            if 'error' in o or 'result' not in o:raise LiveError('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
-            return o['result']
+            o=self._read_wire(phone)
+            if 'method' not in o and 'id' in o:
+                if type(o['id']) is not int or o['id']!=self.counter:
+                    raise LiveError('Onverwacht antwoord van Codex.')
+                if 'error' in o or 'result' not in o:
+                    self.early.clear()
+                    raise LiveError('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
+                return o['result']
+            if 'id' in o and not (phone and o.get('method')=='item/tool/call'):
+                raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
+            if turn_start and o.get('method') in ('item/started','item/completed','turn/completed','error','item/tool/call'):
+                p=o.get('params')
+                if not isinstance(p,dict):raise LiveError('Onleesbaar antwoord.')
+                if p.get('threadId')!=params.get('threadId'):
+                    if 'id' in o:raise LiveError('Verlopen telefoonaanvraag.')
+                    continue
+                queued+=len(json.dumps(o,ensure_ascii=True,separators=(',',':')))
+                if len(self.early)>=64 or queued>3_000_000:
+                    raise LiveError('Te groot antwoord vóór de modelbevestiging.')
+                self.early.append(o)
     def boot(self):
         self.temp=tempfile.TemporaryDirectory(prefix='ai-live-')
         args=['codex','app-server','--stdio','--log-dir',self.temp.name]
