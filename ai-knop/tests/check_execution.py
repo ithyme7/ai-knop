@@ -141,3 +141,7 @@ o.forget_images();assert o.proofs==[0,2] and o.proof_issues==[dict(deeldoel=1,re
 o=Objectives();x=screen(options=[option(1,'nav','Menu')]);o.observe(x);o.proofs=[1]
 y=dict(x,beurt=2,vorige_stap=STALE);o.observe(y)
 assert o.proofs==[0] and o.proof_issues==[dict(deeldoel=1,reden='scherm_verouderd')]
+
+o=Objectives();x=screen(apps=['Atlas','Noord'],options=[option(1,'app','Noord')]);o.observe(x)
+o.items=[dict(app='Atlas',resultaat='a'),dict(app='Noord',resultaat='b')];o.proofs=[0,0]
+assert o.prepare(x,live.response_schema(x))[0]['werkvoorraad']==dict(huidige_deeldoelen=[1],bronapp_indices=[1])

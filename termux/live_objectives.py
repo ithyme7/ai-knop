@@ -152,6 +152,11 @@ class Objectives:
         data=dict(r,resultaatcontrole=dict(doelen=self.items,bewijs=self.proofs,eindplek=self.finish,
                   waarnemingen={str(k):self.facts[k] for k in keys}))
         if self.proof_issues:data['bewijscontrole']=list(self.proof_issues)
+        if self.items and len(self.proofs)==len(self.items) and not all(self.proofs):
+            remaining=[(i,item['app']) for i,(item,proof) in enumerate(zip(self.items,self.proofs),1) if not proof]
+            current=[i for i,app in remaining if app in ('',r['actief'])]
+            other=[o['index'] for o in r['opties'] if o['type']=='app' and any(a==o['label'] for _,a in remaining)]
+            data['werkvoorraad']=dict(huidige_deeldoelen=current,bronapp_indices=other)
         if self.review_streak>=3 and self.items and not all(self.proofs):
             # A sequence of requests for manual checks is not progress.
             # Reconsider the route without promoting an unverified outcome.
