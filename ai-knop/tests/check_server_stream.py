@@ -241,3 +241,13 @@ with patch('live_brain.time.perf_counter_ns',side_effect=[5000,35000]),patch('li
     wait.assert_called_once_with([],[],.01)
 assert server.wait_ns==30000
 print('OK | pipe backpressure and provider waits recorded without changing STOP checks or deadlines')
+
+server=Server();server.last_round=(20,4,10,20,0);server.last_wire_timing=(3,5,7)
+class Repair:
+    def repair_result(self,host,*a):
+        host.encode_ns+=10000;host.decode_ns+=20000;host.wait_ns+=30000
+        return 'fixed'
+server.tools=Repair()
+assert server.repair_model_choice({}, {}, '')=='fixed'
+assert server.last_wire_timing==(13,25,37)
+print('OK | the repair budget also includes the local wire timing of the correction')

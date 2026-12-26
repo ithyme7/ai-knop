@@ -916,7 +916,8 @@ class Server:
         # diagnostics. The original turn deadline is not reset.
         start=time.monotonic()
         sent,received=self.sent_bytes,self.received_bytes
-        prior=self.last_round
+        prior=self.last_round;wire=self.last_wire_timing
+        timings=self.encode_ns,self.decode_ns,self.wait_ns
         try:return self.tools.repair_result(self,data,form,detail)
         finally:
             elapsed=max(0,round((time.monotonic()-start)*1000))
@@ -924,6 +925,9 @@ class Server:
                 total,boot,out,inside,warm=prior
                 self.last_round=(total+elapsed,boot,out+self.sent_bytes-sent,
                                  inside+self.received_bytes-received,warm)
+            if wire is not None:
+                self.last_wire_timing=tuple(v+max(0,(a-b)//1000) for v,a,b in zip(wire,
+                    (self.encode_ns,self.decode_ns,self.wait_ns),timings))
     def structured(self,request,images,cancel,schema,effort='low'):
         # Numeric, link-local timing only. A round includes startup if any,
         # model service/network wait, wire handling and local parsing. Do not
