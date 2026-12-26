@@ -42,13 +42,18 @@ def useful(req):
     s=req['doel'].casefold()
     return len(s.split())>=9 or bool(re.search(r'\b(?:vergelijk|welke|waarom|hoeveel|verschil|daarna|vervolgens|onderzoek|controleer|vat samen|beste|goedkoopste|snelste|vind uit|en dan)\b',s))
 
-def short(s):
-    return isinstance(s,str) and 1<=len(s.strip())<=110 and not any(unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in s)
+# A single longer description must not invalidate an otherwise valid
+# search. Bound the total context copied forward, including whitespace.
+# This budget concerns model-written metadata, never the user's goal.
+PLAN_BUDGET=4096
+def description(s):
+    return isinstance(s,str) and 0<len(s)<=PLAN_BUDGET and bool(s.strip()) and not any(
+        unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in s)
 
 class Objectives:
     def __init__(self):
         self.items=[];self.finish='';self.facts={};self.proofs=[];self.corrected=False
-        self.typed=False
+        self.typed=False;self.reformat=False
     def forget_images(self):
         # A replacement model can see the bounded text ledger, but none of
         # the previous thread's pixels. Remove the *reference* as well as the
@@ -125,6 +130,10 @@ class Objectives:
         props.update(schema['properties'])
         data=dict(r,resultaatcontrole=dict(doelen=self.items,bewijs=self.proofs,eindplek=self.finish,
                   waarnemingen={str(k):self.facts[k] for k in keys}))
+        if self.reformat and not self.items:
+            data['doelen_herstellen']=('Geef opnieuw 1 tot 6 doelen met elk een korte, niet-lege regel tekst. '
+                'Gebruik in totaal hoogstens '+str(PLAN_BUDGET)+' tekens voor de omschrijvingen. '
+                'Behoud het oorspronkelijke doel en alle voorwaarden. Er is niets uitgevoerd.')
         allowed=list(props['action']['enum'])
         if self.finish and self.finish!=r['actief'] and 'done' in allowed:allowed.remove('done')
         # A pointer ends an Android session. An action goal must first be verified.
@@ -136,13 +145,16 @@ class Objectives:
         """Check evidence references before forwarding the one proposed step."""
         if not isinstance(obj,dict):raise Incomplete()
         if not self.items:
+            self.reformat=True
             items=obj.pop('doelen',None);finish=obj.pop('eindplek',None)
             if (not isinstance(items,list) or not 1<=len(items)<=6 or finish not in ['',*r['gekozen_apps']]):raise Incomplete()
             for item in items:
                 keys={'resultaat','app','soort'} if self.typed else {'resultaat','app'}
-                if (not isinstance(item,dict) or set(item)!=keys or not short(item['resultaat'])
+                if (not isinstance(item,dict) or set(item)!=keys or not description(item['resultaat'])
                         or self.typed and item['soort'] not in KINDS
                         or item['app'] not in ['',*r['gekozen_apps']]):raise Incomplete()
+            if sum(len(item['resultaat']) for item in items)>PLAN_BUDGET:raise Incomplete()
+            self.reformat=False
             self.items=items;self.finish=finish
         proof=obj.pop('bewijs',None)
         if not isinstance(proof,list) or len(proof)!=len(self.items):raise Incomplete()
