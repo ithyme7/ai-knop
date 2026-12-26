@@ -152,3 +152,5 @@ with tempfile.TemporaryFile() as f:
     session.cancelled=lambda:True
     session.process(dict(kind='step',seq=1,tick=1,images=['not a valid image length']))
     assert link.read_frame(session.fd,link.REPLY,True)['kind']=='busy'
+
+b=live.Brain();assert b.step({},[],lambda:True) is None and b.active is None

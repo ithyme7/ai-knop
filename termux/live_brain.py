@@ -656,6 +656,7 @@ class Brain:
                 self.server.instructions=RULES+INSTRUCTIONS
     def step(self,op,images,cancel):
         try:
+            if cancel():raise Interrupted()
             request=observation(op,images)
             immediate=op.get('instant',False)
             check(type(immediate) is bool)
