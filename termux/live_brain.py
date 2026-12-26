@@ -386,7 +386,7 @@ class Server:
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
         self.catalog=None
-        self.warm_slot=None;self.initializing=False;self.initialized=False
+        self.warm_slot=None;self.initializing=False;self.initialized=False;self.hello_quiet=True
         self.catalog_pending=False;self.catalog_prepared=None
         self.sent_bytes=0;self.received_bytes=0;self.last_round=None
         self.boot_ms=0;self.warmed=False
@@ -585,6 +585,7 @@ class Server:
             if quiet:caps['optOutNotificationMethods']=list(QUIET_NOTIFICATIONS)
         return hello
     def initialize(self,quiet=True):
+        self.hello_quiet=quiet
         self.rpc('initialize',self.initialize_params(quiet))
         self.accept_initialize()
     def accept_initialize(self):
@@ -595,21 +596,27 @@ class Server:
         # Only the small client handshake is sent. No task, model request,
         # selected apps, thread or screen exists in this spare process.
         self.launch()
-        self.begin_rpc('initialize',self.initialize_params())
+        self.hello_quiet=self.quiet_supported()
+        self.begin_rpc('initialize',self.initialize_params(self.hello_quiet))
         self.initializing=True
     def finish_initialize(self):
         if not self.initializing:raise LiveError('Geen modelverbinding voorbereid.')
         self.finish_rpc('initialize',{})
         self.accept_initialize()
+    def quiet_supported(self):
+        supported=getattr(self.warm_slot,'quiet_supported',None)
+        return supported() if supported is not None else True
+    def initialize_legacy(self):
+        self.close_transport();self.check_time()
+        self.launch();self.initialize(False)
+        verified=getattr(self.warm_slot,'note_legacy',None)
+        if verified is not None:verified()
     def initialize_cold(self):
         self.launch()
-        try:self.initialize()
+        try:self.initialize(self.quiet_supported())
         except RpcRejected:
-            if not self.isolated:raise
-            self.close_transport()
-            self.check_time()
-            self.launch()
-            self.initialize(False)
+            if not self.isolated or not self.hello_quiet:raise
+            self.initialize_legacy()
     def boot(self):
         prepared=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
         self.warmed=prepared
@@ -622,9 +629,9 @@ class Server:
             except RpcRejected:
                 # The optional capability is explicitly rejected, not a
                 # model-turn failure: the legacy handshake is safe.
+                if not self.hello_quiet:raise
                 self.warmed=False
-                self.close_transport();self.check_time()
-                self.launch();self.initialize(False)
+                self.initialize_legacy()
             except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
                 # If the spare dies, use the same cold handshake path,
                 # including compatibility with older App Servers.
@@ -932,7 +939,9 @@ class WarmSlot:
     """
     TTL=20
     def __init__(self,factory=Server):
-        self.factory=factory;self.spare=None;self.until=0;self.catalog_target=None
+        self.factory=factory;self.spare=None;self.until=0;self.catalog_target=None;self.legacy_until=0
+    def quiet_supported(self):return time.monotonic()>=self.legacy_until
+    def note_legacy(self):self.legacy_until=time.monotonic()+90
     def close(self):
         spare,self.spare=self.spare,None
         self.until=0;self.catalog_target=None
@@ -946,7 +955,7 @@ class WarmSlot:
         if catalog is not None:self.catalog_target=catalog
         if self.spare is not None:return
         spare=self.factory()
-        spare.isolated=True
+        spare.isolated=True;spare.warm_slot=self
         spare.cancel=cancel;spare.until=time.monotonic()+.5
         try:spare.prepare()
         except (LiveError,Interrupted,OSError,sp.SubprocessError):
@@ -1003,7 +1012,7 @@ class WarmSlot:
         target.p,spare.p=spare.p,None
         target.temp,spare.temp=spare.temp,None
         target.buf,spare.buf=spare.buf,bytearray()
-        target.counter=spare.counter;target.initializing=spare.initializing;target.initialized=spare.initialized
+        target.counter=spare.counter;target.initializing=spare.initializing;target.initialized=spare.initialized;target.hello_quiet=spare.hello_quiet
         if same_catalog:
             target.catalog_pending=spare.catalog_pending;target.catalog_prepared=spare.catalog_prepared
         self.close()

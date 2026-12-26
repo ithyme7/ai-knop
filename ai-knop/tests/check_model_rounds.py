@@ -278,3 +278,18 @@ assert s.history.count('launch')==2 and s.history.count('thread')==1
 assert s.history[-3][1]['capabilities']=={'experimentalApi':True}
 assert not s.warmed
 print('OK | interrupted spare falls back through the same bounded legacy handshake path')
+
+from live_brain import WarmSlot
+compat=WarmSlot()
+s=InitServer(RpcRejected());s.warm_slot=compat;s.boot()
+assert not compat.quiet_supported()
+s=InitServer();s.warm_slot=compat;s.boot()
+assert s.history.count('launch')==1 and s.history[1][1]['capabilities']=={'experimentalApi':True}
+with patch('live_brain.time.monotonic',return_value=compat.legacy_until+1):
+    assert compat.quiet_supported()
+# An unsuccessful legacy handshake must not be cached.
+class RejectBoth(InitServer):
+    def rpc(self,m,p):raise RpcRejected()
+fresh=WarmSlot();s=RejectBoth();s.warm_slot=fresh
+rejected(s.boot);assert fresh.quiet_supported()
+print('OK | verified legacy handshake avoids repeating an incompatible optional capability')
