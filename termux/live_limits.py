@@ -175,8 +175,10 @@ class Limits:
         q=norm(question);a=norm(answer).strip(' .!')
         a=re.sub(r'^(?:doe maar|graag|ik kies(?: voor)?|ik wil) ','',a)
         a=re.sub(r',? (?:graag|aub|alsjeblieft)$','',a)
-        for name,sign in list(self.unresolved.items()):
-            if not re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',q):continue
+        named=[name for name in self.unresolved if re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',q)]
+        if len(named)!=1:return
+        for name in named:
+            sign=self.unresolved[name]
             value=a
             if a in ('de eerste','de tweede','1','2'):
                 pair=answer_pair(q,name)
