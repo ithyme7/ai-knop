@@ -101,3 +101,9 @@ assert link.decode_frame(frame)=={}
 
 server=live.Server();server.until=time.monotonic()+1;server.buf.extend(malformed+b'\n')
 rejects(server.read)
+
+server=live.Server();server.until=time.monotonic()+1;server.buf.extend(b'{"ok":true}\n')
+checks=iter([False,True]);server.cancel=lambda:next(checks)
+try:server.read()
+except live.Interrupted:pass
+else:raise AssertionError('STOP during parsing should prevent delivery')

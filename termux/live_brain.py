@@ -359,6 +359,7 @@ class Server:
                 except (ValueError,UnicodeError,RecursionError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
                 del self.buf[:i+1]
                 if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
+                self.check_time()
                 if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
                     raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
                 return row
