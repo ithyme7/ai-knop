@@ -12,6 +12,7 @@ MAX_VIEWS=4
 LONG_VIEWS=8
 HINT=(' Bij een lees- of vergelijktaak op een lange pagina: kies Omlaag en vul na_openen met '
       '"Lees verder" om enkele opeenvolgende schermdelen in één keer te lezen (hoogstens acht). '
+      'Kies dit ook na zoeken of openen zodra die stappen bewezen zijn en je alleen nog hoeft te lezen. '
       'Gebruik dat als informatie verderop kan staan en er tussendoor niets aangetikt hoeft te worden. '
       'Laat dit leeg voor één stap, bij een stopvoorwaarde of een andere actie.')
 # This is a restriction on *extra motion*. All other tasks still use the
@@ -29,10 +30,52 @@ def permitted(req):
         not any(req.get(k) for k in ('eerder','reeks','bezig_met_laden','bijsturen','herstelroute',
             'hercontrole','andere_ingang','antwoord_op_vraag','eerdere_keuzes','nog_niet_zichtbaar')) and
         not any(o['type'] in ('write','compose','app') for o in req['opties']))
-def reading(plan):
-    return plan is not None and plan.typed and not plan.corrected and bool(plan.items) and (
-            len(plan.items)==len(plan.proofs) and not all(plan.proofs)
-            and all(item.get('soort')=='lezen' for item in plan.items))
+def reading(plan,observation=0):
+    # A verified search or navigation may precede a read. At offer time
+    # only, the newest Android receipt may still need a model-assigned
+    # proof. Arm/advance require the checked proof itself. Never allow
+    # pending navigation, draft work, corrected or wholly finished plans.
+    if (plan is None or not plan.typed or plan.corrected or not plan.items
+            or len(plan.items)!=len(plan.proofs)):return False
+    pending=False
+    for item,proof in zip(plan.items,plan.proofs):
+        kind=item.get('soort')
+        if kind=='lezen':
+            if not proof:pending=True
+        elif (kind not in ('zoeken','openen') or not (proof or observation)
+                or not plan.supports(item,proof or observation)):
+            return False
+    return pending
+class Interruption:
+    """Track only the number of skipped views and turn numbers.
+
+    Never send discarded images. After a break require a fresh read of
+    earlier content or an independently confirmed navigation, not a wait.
+    The planner still evaluates the content and any remaining conditions.
+    """
+    def __init__(self,tick,count):
+        self.start=tick-count
+        self.end=tick-1
+        self.remaining=count
+    def check(self,req,progress):
+        if (req['beurt']>self.end+1 and req['beeld'] and not req.get('bezig_met_laden')
+                and progress.confirmed and not progress.change and progress.trail
+                and progress.delta.get('zelfde_vensterbeeld') is False):
+            last=progress.trail[-1]
+            if last['actie']=='scroll' and last['keuze']=='Omhoog':
+                self.remaining-=1
+            elif last['actie'] in ('nav','named','review','back','input','search'):
+                # Alternative source. Let the usual result, action and goal
+                # checks decide whether this new route supplies the answer.
+                self.remaining=0
+        return self.remaining>0
+    def hint(self):
+        count='één stap' if self.remaining==1 else f'{self.remaining} stappen'
+        return (f'De beelden van beurt {self.start} t/m {self.end} zijn niet aan je getoond. '
+                'Gebruik ze niet als bewijs. Bekijk de ontbrekende gegevens opnieuw. '
+                f'Ga zo nodig {count} omhoog voor deze ontbrekende delen, '
+                'of raadpleeg een andere toegestane bron. Controleer het volledige antwoord.')
+
 def wipe(buffers):
     for image in buffers:image[:]=b'\x00'*len(image)
     buffers.clear()
@@ -47,9 +90,14 @@ class Group:
         self.limit=MAX_VIEWS
         self.start=0
         self.keys=set()
+    def barrier(self,req,plan):
+        if not permitted(req):return 'scope'
+        if not down(req):return 'direction'
+        if (plan is None or not plan.typed or plan.corrected or
+            plan.items and not reading(plan,req['beurt'])):return 'plan'
+        return ''
     def offer(self,req,plan):
-        return (plan is not None and plan.typed and not plan.corrected and
-                (not plan.items or reading(plan)) and permitted(req) and bool(down(req)))
+        return not self.barrier(req,plan)
     def arm(self,req,choice,plan):
         self.clear()
         if (self.offer(req,plan) and reading(plan) and choice['action']=='choose' and

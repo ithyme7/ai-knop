@@ -136,6 +136,28 @@ def run():
             assert send('stop',report='gestopt',count=0)['kind']=='ready'
         finally:s.brain.close()
     print('OK • framed app results, model handover, false finish, rejected index, pause/resume and I/O failure')
+def reading_trace():
+    with tempfile.TemporaryDirectory() as h:
+        a=t.Trace(h)
+        # Keep legacy decision rows valid, and permit only a bounded
+        # numeric diagnostic on new ones. Never copy unknown model data.
+        for n,note in enumerate([canary,{},7,True,*t.SCAN[1:]],1):
+            a.take(54,[[0,0,1],[9,0,43]] if n==1 else [[n*200,0,43]],n,0)
+            a.choice('choose','scroll','',note=='local',89,2,3,0,1,6,True,0,note)
+        a.stop(54,[[4000,0,40]],'gestopt',0,[],[])
+        d=a.store.recent()[1][0]
+        events=[r for r in d['rows'] if r[2]==t.DEC]
+        assert [len(r) for r in events[:4]]==[16]*4
+        assert [r[16] for r in events[4:]]==list(range(1,len(t.SCAN)))
+        assert all(not t.row_ok(events[0]+[v]) for v in (-1,True,canary,len(t.SCAN)))
+        assert not t.row_ok(events[-1]+[3])
+        report=t.speed(d)
+        assert not any('Wachten op dezelfde' in l for l in report)
+        for label in t.SCAN_LABEL[1:]:
+            assert any(label in l for l in report),label
+            assert any(label in t.detail(r) for r in events),label
+        clean(h)
+    print('Reading diagnostics • old rows, fixed numeric codes, unknown data discarded and correct timing')
 def storage():
     with tempfile.TemporaryDirectory() as h:
         a=t.Trace(h);s=a.store
@@ -238,4 +260,4 @@ if __name__=='__main__':
     source=(src/'ai-knop/RunSignals.java').read_text()
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
-    run();storage();contention();cli()
+    run();reading_trace();storage();contention();cli()
