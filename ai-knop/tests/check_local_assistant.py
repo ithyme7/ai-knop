@@ -65,7 +65,6 @@ with tempfile.TemporaryFile() as f:
 print('OK | fresh local clock, date rollover, no model, original requests, thread isolation and STOP')
 
 # Exact values, arithmetic precedence, fractions, and input preservation.
-from fractions import Fraction
 import random
 
 for query, value in (
@@ -90,3 +89,29 @@ for _ in range(250):
     result = j.answer(f'Bereken ({a} plus {b}) keer {c}')
     assert result == f'De uitkomst is {(a + b) * c}.'
 print('OK | 250 exact integer operations, decimal and fraction math, strict fallbacks')
+
+# Device observations are fresh, local and never become a phone command.
+import jarvis_device as device
+from types import SimpleNamespace
+from unittest.mock import mock_open
+with patch.object(device.Path, 'open', mock_open(read_data='37\n')):
+    assert j.answer('Jarvis, hoeveel batterij heb ik nog?') == 'De batterij staat op 37%.'
+for invalid in ('-1', '101', 'unknown', '42%'):
+    with patch.object(device.Path, 'open', mock_open(read_data=invalid)):
+        assert 'niet lokaal beschikbaar' in j.answer('Batterijstatus')
+with patch.object(device.Path, 'open', side_effect=PermissionError()):
+    assert 'niet lokaal beschikbaar' in j.answer('Batterijstatus')
+with patch.object(device.shutil, 'disk_usage', return_value=SimpleNamespace(free=21*10**9, total=100*10**9)), \
+     patch.object(device.time, 'clock_gettime', return_value=90061), \
+     patch.object(device, 'battery', return_value=14):
+    status = j.answer('Wat is mijn toestelstatus?')
+    assert all(x in status for x in ('14%', '21,0 GB vrij van 100,0 GB', '1 dag, 1 uur en 1 minuut'))
+    assert j.answer('Hoeveel opslag heb ik nog?') in status
+with patch.object(device.shutil, 'disk_usage', side_effect=OSError()), \
+     patch.object(device.time, 'clock_gettime', side_effect=OSError()):
+    assert 'niet beschikbaar' in j.answer('Opslagstatus')
+    assert 'niet lokaal beschikbaar' in j.answer('Systeem uptime')
+for q in ('Batterijstatus en zet hem op spaarstand', 'Hoeveel opslag op mijn Google Drive?',
+          'Hoe lang staat mijn telefoon aan sinds gisteren?', 'Open batterijstatus'):
+    assert j.answer(q) is None
+print('OK | fresh device facts, permission failures and no unintended actions')

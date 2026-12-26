@@ -6,6 +6,7 @@ original request back to the normal planner, including every constraint.
 from datetime import datetime, timedelta
 import re
 import jarvis_math
+import jarvis_device
 
 DAYS = ('maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag')
 MONTHS = ('januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus',
@@ -37,7 +38,7 @@ def answer(question, *, clock=None):
     if q in GREETING:
         return 'Ik ben er. Wat kan ik voor je doen?'
     if q not in CLOCK | DATE | TOMORROW | YESTERDAY:
-        return jarvis_math.answer(q)
+        return jarvis_device.answer(q) or jarvis_math.answer(q)
     now = (clock or (lambda: datetime.now().astimezone()))()
     if q in CLOCK:
         return 'Het is ' + now.strftime('%H:%M') + ' volgens de lokale klok.'
