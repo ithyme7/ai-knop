@@ -265,6 +265,7 @@ class Task:
     def describe(self,r):
         current=dict(r)
         if self.notes:current['nog_te_controleren']=self.notes
+        if self.finish:current['gevraagde_eindapp']=self.finish
         if self.limits.rules:
             current['harde_eisen']=self.limits.hints()
         if self.next_hint:current['herstelroute']=self.next_hint

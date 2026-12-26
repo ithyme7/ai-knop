@@ -146,7 +146,7 @@ class Objectives:
             if self.typed:attributes['soort']=dict(type='string',enum=list(KINDS))
             props['doelen']=dict(type='array',items=dict(type='object',additionalProperties=False,
                 properties=attributes,required=list(attributes)))
-            props['eindplek']=app
+            props['eindplek']=dict(type='string',enum=[r['gevraagde_eindapp']]) if r.get('gevraagde_eindapp') in r['gekozen_apps'] else app
         props['bewijs']=dict(type='array',items=dict(type='integer',enum=[0,*keys]))
         props.update(schema['properties'])
         data=dict(r,resultaatcontrole=dict(doelen=self.items,bewijs=self.proofs,eindplek=self.finish,

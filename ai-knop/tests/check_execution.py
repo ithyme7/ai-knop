@@ -150,3 +150,7 @@ o=Objectives();x=screen(options=[option(1,'nav','Menu')]);o.observe(x)
 expect_incomplete(lambda:o.accept(x,dict(action='wait',doelen=[dict(app='Atlas',resultaat='Lees menu')],eindplek='',bewijs=[True])))
 assert not o.items and o.reformat
 o.accept(x,dict(action='wait',doelen=[dict(app='Atlas',resultaat='Lees menu')],eindplek='',bewijs=[1]));assert o.counts()==(1,1)
+
+x=screen(goal='Vergelijk Atlas en Noord. Eindig in Noord.',apps=['Atlas','Noord']);task=Task(x);p=Progress(x);observe(task,p,x);current=task.describe(x)
+o=Objectives();o.observe(x);_,form=o.prepare(current,live.response_schema(x))
+assert form['properties']['eindplek']['enum']==['Noord']
