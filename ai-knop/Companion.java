@@ -136,14 +136,14 @@ final class Companion {
     }
     void write(){
         resultVisible=false;hush();c.typed=true;c.layout(WRITE);if(c.closing)return;
-        EditText field=new EditText(c);c.input=field;
+        EditText field=new GlowInput(c,c::typingGlow);c.input=field;
         field.setHint(Recording.visible()?"● Film · typ je opdracht…":ModelLink.testActive()?"LOG · je opdracht…":earlier!=null||follow?"Vervolg…":forceQuestion?"Je vraag…":"Je opdracht…");
         field.setContentDescription("Vraag of opdracht aan AI-knop");
         field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         field.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
         field.setTextColor(Color.WHITE);field.setHintTextColor(Neon.FOG);
         field.setTextSize(16);field.setSingleLine(true);field.setGravity(Gravity.CENTER_VERTICAL);
-        field.setBackground(Neon.surface(c,Neon.WELL,0,18));field.setPadding(dp(12),0,dp(7),0);
+        field.setBackground(Neon.surface(c,0xff10191f,0xff25383e,15));field.setPadding(dp(12),0,dp(7),0);
         GradientDrawable cursor=Neon.surface(c,MINT,0,1);cursor.setSize(dp(2),dp(22));field.setTextCursorDrawable(cursor);
         field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         field.setImeOptions(EditorInfo.IME_ACTION_GO|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_FULLSCREEN);
