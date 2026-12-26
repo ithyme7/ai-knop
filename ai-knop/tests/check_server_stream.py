@@ -112,3 +112,22 @@ try:
     assert server.read(phone=True)=={'x':'a'*140000}
 finally:server.p.stdout.close();os.close(wr)
 print('OK | nonblocking suspended-turn inspection, partial messages, bounded queue and exact FIFO')
+
+# The idle startup reader never blocks on a partial response and uses the
+# same RPC identity check as the foreground reader.
+from live_brain import NO_RPC_REPLY
+rd,wr=os.pipe()
+server=Server();server.p=Process(os.fdopen(rd,'rb',buffering=0));server.until=time.monotonic()+5
+server.counter=1
+try:
+    raw=b'{"id":1,"result":{}}\n'
+    os.write(wr,raw[:8])
+    assert server.poll_rpc() is NO_RPC_REPLY
+    os.write(wr,raw[8:])
+    assert server.poll_rpc()=={}
+    os.write(wr,b'{"id":2,"result":{}}\n')
+    try:server.poll_rpc()
+    except LiveError:pass
+    else:raise AssertionError('Unexpected idle RPC identity accepted')
+finally:server.p.stdout.close();os.close(wr)
+print('OK | nonblocking idle handshake, exact RPC identity and partial response')

@@ -110,3 +110,44 @@ with tempfile.TemporaryDirectory() as folder:
         session.warm_idle();assert session.warm.spare is None
     assert all(p.poll() is not None for p in launched)
 print('OK | unassigned process, single-use, private pipes, text/Live isolation, expiry, STOP and cold fallback')
+
+# The existing link inotify loop can wake on the unassigned process's
+# stdout, complete the handshake in idle time, and still handle STOP first.
+import threading,select
+with tempfile.TemporaryDirectory() as folder:
+    logfile=Path(folder)/'wire';launched=[]
+    with tempfile.NamedTemporaryFile() as f:
+        session=link.Session(f.fileno(),'c'*32,prewarm=True,ttl=8)
+        session.warm=session.brain.warm_slot=session.writer.warm_slot=WarmSlot(Pipe)
+        worker=threading.Thread(target=session.loop);worker.start()
+        try:
+            def send(seq,kind,**extra):
+                link.write_frame(f.fileno(),0,dict(v=1,key=session.key,seq=seq,kind=kind,**extra))
+                end=time.monotonic()+3
+                while time.monotonic()<end:
+                    if link.read_frame(f.fileno(),link.REPLY).get('seq')==seq:return
+                    time.sleep(.005)
+                raise AssertionError('No link reply')
+            send(1,'link',client=31,controls=True,capture=True)
+            wait_for(2)
+            assert [x['method'] for x in methods()]==['initialize','initialized']
+            assert session.warm.spare is not None and session.warm.spare.initialized
+            assert session.warm.wait_fd() is None
+            p=session.warm.spare.p
+            send(2,'stop')
+            assert session.warm.spare is None and p.poll() is not None
+            link.write_frame(f.fileno(),0,dict(v=1,key=session.key,seq=3,kind='bye'))
+        finally:
+            session.closed=True;worker.join(3)
+            assert not worker.is_alive()
+    # Claim a completely initialized spare with no extra handshake.
+    logfile.unlink()
+    slot=WarmSlot(Pipe);slot.prime(lambda:False)
+    assert select.select([slot.wait_fd()],[],[],3)[0]
+    slot.advance();assert slot.spare.initialized and slot.wait_fd() is None
+    target=Phone();target.warm_slot=slot;target.until=time.monotonic()+5
+    target.boot()
+    wait_for(4)
+    assert [x['method'] for x in methods()]==['initialize','initialized','model/list','thread/start']
+    target.close()
+print('OK | idle event-driven handshake completes before task; one adopted process, no speculative model call')

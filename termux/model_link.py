@@ -326,13 +326,20 @@ class SlotWatch:
     def close(self):
         if self.fd>=0:os.close(self.fd);self.fd=-1
         if getattr(self,'wake',-1)>=0:os.close(self.wake);self.wake=-1
-    def wait(self,delay,fallback=.22):
+    def wait(self,delay,fallback=.22,extra=None):
         if self.fd<0:
-            if delay>0:time.sleep(min(delay,fallback))
+            if delay>0:
+                pause=min(delay,fallback)
+                if extra is None:time.sleep(pause)
+                else:
+                    try:select.select([extra],[],[],pause)
+                    except (OSError,ValueError):time.sleep(pause)
             return 0
         mask=0
         try:
-            ready=select.select([self.fd,self.wake],[],[],max(0.,delay))[0]
+            streams=[self.fd,self.wake]
+            if extra is not None:streams.append(extra)
+            ready=select.select(streams,[],[],max(0.,delay))[0]
             if self.fd not in ready:return 0
             raw=os.read(self.fd,4096);pos=0
             while pos+16<=len(raw):
@@ -720,6 +727,7 @@ class Session:
         if self.prime_pending:
             self.prime_pending=False
             if self.connected and not self.ended():self.warm.prime(self.cancelled)
+        self.warm.advance()
     def loop(self):
         idle=time.monotonic()
         self.events=SlotWatch(self.fd)
@@ -760,7 +768,11 @@ class Session:
                     self.record('retry')
                     if self.trace is not None and self.trace.pending:deadline=min(deadline,now+.12)
                 # Timer fallback covers vendor kernels where inotify is absent.
-                flags=self.events.wait(min(30.,max(0.,deadline-now)),.075 if now-idle<8 else .38)
+                delay=min(30.,max(0.,deadline-now));fallback=.075 if now-idle<8 else .38
+                extra=self.warm.wait_fd() if self.warm is not None else None
+                # A spare response wakes the existing link waiter. Android
+                # messages are still processed first on the next iteration.
+                flags=self.events.wait(delay,fallback,extra=extra) if extra is not None else self.events.wait(delay,fallback)
                 if self.peer_closed(flags):self.lost_peer=True;self.closed=True
         finally:
             self.cancel_warm();self.writer.close();self.brain.close()

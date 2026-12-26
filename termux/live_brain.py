@@ -331,6 +331,7 @@ class ModelCatalog:
 # The UI consumes completed items and tool requests, never streamed token
 # fragments. Exact notification names from the App Server initialize schema.
 # Do not suppress completion, errors, compaction, approvals or tool events.
+NO_RPC_REPLY=object()
 QUIET_NOTIFICATIONS=(
     'item/agentMessage/delta','item/plan/delta',
     'item/reasoning/summaryTextDelta','item/reasoning/summaryPartAdded',
@@ -357,7 +358,7 @@ class Server:
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
         self.catalog=None
-        self.warm_slot=None;self.initializing=False
+        self.warm_slot=None;self.initializing=False;self.initialized=False
         self.sent_bytes=0;self.received_bytes=0;self.last_round=None
         self.boot_ms=0;self.warmed=False
     def close(self):
@@ -384,7 +385,7 @@ class Server:
                     p.wait(timeout=2)
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
-        self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None;self.counter=0;self.initializing=False
+        self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None;self.counter=0;self.initializing=False;self.initialized=False
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
@@ -467,6 +468,39 @@ class Server:
     def rpc(self,method,params):
         self.begin_rpc(method,params)
         return self.finish_rpc(method,params)
+    def rpc_result(self,o):
+        if 'method' in o or 'id' not in o:return NO_RPC_REPLY
+        if type(o['id']) is not int or o['id']!=self.counter:
+            raise LiveError('Onverwacht antwoord van Codex.')
+        if 'error' in o:
+            self.early.clear()
+            if transient_error(o['error']) or account_error(o['error']):raise model_failure(o['error'])
+            if not isinstance(o['error'],dict):raise LiveError('Onleesbare modelfout.')
+            raise RpcRejected('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
+        if 'result' not in o:raise LiveError('Onvolledig modelantwoord.')
+        return o['result']
+    def poll_rpc(self):
+        # Only used by the unassigned, tool-free spare. Never wait for more
+        # bytes on the link loop; the real request may finish the same RPC.
+        budget=131072
+        while budget>0:
+            self.check_time()
+            i=self.buf.find(b'\n')
+            if i>=0:
+                if i>3_000_000:raise LiveError('Te groot antwoord.')
+                if i+1>budget:break
+                row=self.pop_wire(i,False)
+                budget-=i+1
+                result=self.rpc_result(row)
+                if result is not NO_RPC_REPLY:return result
+                continue
+            if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
+            if len(self.buf)>=budget or not select.select([self.p.stdout],[],[],0)[0]:break
+            chunk=os.read(self.p.stdout.fileno(),min(65536,budget-len(self.buf)))
+            if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
+            self.received_bytes+=len(chunk)
+            self.buf.extend(chunk)
+        return NO_RPC_REPLY
     def finish_rpc(self,method,params):
         # Notifications can precede the turn/start JSON-RPC response. Losing
         # item/started or turn/completed here hangs a fast model until timeout.
@@ -476,16 +510,8 @@ class Server:
         queued=0
         while True:
             o=self._read_wire(phone)
-            if 'method' not in o and 'id' in o:
-                if type(o['id']) is not int or o['id']!=self.counter:
-                    raise LiveError('Onverwacht antwoord van Codex.')
-                if 'error' in o:
-                    self.early.clear()
-                    if transient_error(o['error']) or account_error(o['error']):raise model_failure(o['error'])
-                    if not isinstance(o['error'],dict):raise LiveError('Onleesbare modelfout.')
-                    raise RpcRejected('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
-                if 'result' not in o:raise LiveError('Onvolledig modelantwoord.')
-                return o['result']
+            result=self.rpc_result(o)
+            if result is not NO_RPC_REPLY:return result
             if 'id' in o and not (phone and o.get('method')=='item/tool/call'):
                 raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
             if turn_start and o.get('method') in ('item/started','item/completed','turn/completed','error','item/tool/call','thread/compacted'):
@@ -517,7 +543,11 @@ class Server:
         return hello
     def initialize(self,quiet=True):
         self.rpc('initialize',self.initialize_params(quiet))
+        self.accept_initialize()
+    def accept_initialize(self):
+        self.initializing=False
         self.write({'method':'initialized','params':{}})
+        self.initialized=True
     def prepare(self):
         # Only the small client handshake is sent. No task, model request,
         # selected apps, thread or screen exists in this spare process.
@@ -527,14 +557,15 @@ class Server:
     def finish_initialize(self):
         if not self.initializing:raise LiveError('Geen modelverbinding voorbereid.')
         self.finish_rpc('initialize',{})
-        self.initializing=False
-        self.write({'method':'initialized','params':{}})
+        self.accept_initialize()
     def boot(self):
         prepared=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
         self.warmed=prepared
         if not prepared:self.launch()
         try:
-            if prepared:self.finish_initialize()
+            if prepared:
+                if self.initializing:self.finish_initialize()
+                elif not self.initialized:raise LiveError('Onvolledige modelverbinding.')
             else:self.initialize()
         except RpcRejected:
             if not self.isolated:raise
@@ -831,8 +862,8 @@ class WarmSlot:
     """One unassigned process, single-use, private to the current link.
 
     Popen and a small nonblocking initialize write happen during UI idle;
-    reading the acknowledgement is deferred to the actual model request.
-    Never retain an initialized conversation or send a speculative turn.
+    the idle loop may finish the local handshake as soon as its reply is
+    readable. Never start a conversation or send a speculative turn.
     """
     TTL=20
     def __init__(self,factory=Server):
@@ -854,11 +885,25 @@ class WarmSlot:
         except (LiveError,Interrupted,OSError,sp.SubprocessError):
             spare.close();return
         self.spare=spare;self.until=time.monotonic()+self.TTL
+    def wait_fd(self):
+        spare=self.spare
+        return spare.p.stdout.fileno() if spare is not None and spare.initializing and len(spare.buf)<131072 else None
+    def advance(self):
+        self.expire()
+        spare=self.spare
+        if spare is None or not spare.initializing:return
+        # A partial response stays buffered. No new task, model thread or
+        # inference has been started, even after 'initialized'.
+        spare.until=min(self.until,time.monotonic()+.1)
+        try:
+            if spare.poll_rpc() is not NO_RPC_REPLY:spare.accept_initialize()
+        except (LiveError,Interrupted,OSError,sp.SubprocessError):
+            self.close()
     def take(self,target):
         self.expire()
         spare=self.spare
         if (spare is None or not target.isolated or target.p is not None or
-                not spare.initializing or spare.counter!=1 or spare.thread is not None or
+                (spare.initializing==spare.initialized) or spare.counter!=1 or spare.thread is not None or
                 spare.tools is not None or spare.early):return False
         target.check_time()
         # Transfer only the transport and outstanding handshake, not model
@@ -866,7 +911,7 @@ class WarmSlot:
         target.p,spare.p=spare.p,None
         target.temp,spare.temp=spare.temp,None
         target.buf,spare.buf=spare.buf,bytearray()
-        target.counter=spare.counter;target.initializing=True
+        target.counter=spare.counter;target.initializing=spare.initializing;target.initialized=spare.initialized
         self.close()
         return True
 
