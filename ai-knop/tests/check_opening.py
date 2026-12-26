@@ -46,4 +46,36 @@ for prefix in ['Open Instellingen','Open Thema','Open Nu kopen','Klik op Verwijd
                'Open Meer opties en druk op OK','Open Menu en kies Menu','Open Menu en open onbekend']:
     b=Brain(Server);assert not step(b,1,goal=prefix+'. Bekijk de oude boeken.')['local'],prefix;b.close()
 b=Brain(Server);assert step(b,1)['local'] and step(b,2,cancel=True) is None and b.opening is None
+def no_image(b,tick,**kw):
+    return b.step(op(tick,vision=False,instant=True,fastView=False,**kw),[],lambda:False)
+b=Brain(Server)
+for i,index in enumerate((2,1),1):
+    r=no_image(b,i);assert r['local'] and r['index']==index and not b.server.requests
+r=no_image(b,3,options=[nav('Home')])
+assert not r['local'] and len(b.server.requests)==1 and b.server.requests[0]['doel']==goal
+assert len(b.progress.trail)==2 and b.progress.confirmed
+b.close()
+for changed in [dict(ahead=False),dict(loading=True),dict(last=STALE),dict(last=REJECTED),
+                dict(last=NO_EFFECT),dict(last=''),dict(options=[nav('Bibliotheek'),nav('Bibliotheek')]),
+                dict(options=[nav('Home')]),dict(options=[nav('Bibliotheek'),dict(type='input',label='Leeg zoekveld')])]:
+    b=Brain(Server);assert no_image(b,1)['local']
+    assert not no_image(b,2,**changed)['local'] and b.opening is None,changed
+    b.close()
+b=Brain(Server)
+assert not b.step(op(1,vision=False,instant=False,fastView=False),[],lambda:False)['local']
+b.close()
+class RouteServer(Server):
+    def ask(self,request,images,cancel):
+        self.requests.append(request)
+        if request['beurt']<=2:
+            label=('Menu','Bibliotheek')[request['beurt']-1]
+            index=next(o['index'] for o in request['opties'] if o['label']==label)
+            return dict(action='choose',index=index,x=0,y=0,value='',answer='Ik open '+label+'.')
+        return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer de resultaten.')
+for accelerated,expected_calls in ((False,3),(True,1)):
+    b=Brain(RouteServer,accelerate=accelerated)
+    for i in (1,2):assert no_image(b,i)['action']=='choose'
+    no_image(b,3,options=[nav('Home')])
+    assert len(b.server.requests)==expected_calls,(accelerated,b.server.requests)
+    b.close()
 print('Opening path • verified ordered prefix, intact goal, 2 receipts, 38 invalidations and no local completion')

@@ -620,7 +620,8 @@ class Brain:
                     if isinstance(self.server,Server):self.server.task=True
                     if self.accelerate:self.draft_grant=live_draft_route.grant(op,request)
                     if immediate and self.accelerate:self.itinerary=Itinerary.parse(request)
-                    if not self.itinerary and self.accelerate and op.get('ahead') is True and op.get('fastView') is True and key[3]:
+                    if (not self.itinerary and self.accelerate and op.get('ahead') is True and
+                            (immediate or op.get('fastView') is True and key[3])):
                         self.opening=Opening.parse(request)
             if self.awaiting_image and self.active and key[3]:
                 # Only image capability and the local fast path may change.
@@ -716,7 +717,7 @@ class Brain:
             if initial:
                 result=status('ask',initial,'keuze')
             elif self.opening:
-                can_use=(key[3] and op.get('fastView') is True and op.get('ahead') is True and
+                can_use=((immediate or key[3] and op.get('fastView') is True) and op.get('ahead') is True and
                     not self.task.pending and not self.task.answer and 'clarify' not in op)
                 result=self.opening.advance(request,self.progress) if can_use else None
                 if not result:self.opening=None
