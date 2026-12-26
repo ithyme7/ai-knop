@@ -30,3 +30,13 @@ with tempfile.TemporaryFile() as f:
     session._incoming_raw=b'private synthetic input';session._incoming_seq=1
     session.closed=True;session.loop()
     assert session._incoming_raw is None and session._incoming_seq==0
+
+goal='Open Leeszaal, kies Menu, open Atlas, kies Kaart, stop zodra je de knop Thema ziet.'
+r=dict(doel=goal,modus='Bedienen',beeld=False,gekozen_apps=['Leeszaal','Atlas'],actief='Leeszaal',vorige_stap='',opties=[dict(index=1,type='nav',label='Thema'),dict(index=2,type='nav',label='Menu')])
+guard=route.Conditions(goal)
+assert guard.apply(r)==route.conditions(r)
+assert guard.apply(r)['opties'][0]['type']=='indicator'
+r['opties'].reverse();r['opties'][0]['index']=1;r['opties'][1]['index']=2
+assert guard.apply(r)['opties'][1]['type']=='indicator'
+assert guard.apply(dict(r,modus='Meekijken'))['opties']==r['opties']
+assert not route.Conditions('Zodra Menu zichtbaar is, tik erop.').protected('Menu')
