@@ -931,7 +931,10 @@ class Brain:
                 self.route=self.followup=None
             initial=(live_ahead.first_choice(request,self.task) if self.accelerate and op.get('ahead') is True
                 and (immediate or key[3] and op.get('fastView') is True) else None)
-            if initial:
+            chain_pending=isinstance(forecast,live_verified.Chain)
+            if chain_pending:
+                result=None
+            elif initial:
                 result=status('ask',initial,'keuze')
             elif self.opening:
                 can_use=((immediate or key[3] and op.get('fastView') is True) and op.get('ahead') is True and
@@ -967,11 +970,9 @@ class Brain:
                     self.route=None
                 result=(self.route.next(request) if self.route and self.progress.confirmed and
                     not request.get('bezig_met_laden') else None)
-            if result is None and self.followup:result=self.followup.next(request,self.progress.trail)
-            chain_pending=isinstance(forecast,live_verified.Chain)
+            if not chain_pending and result is None and self.followup:result=self.followup.next(request,self.progress.trail)
             if chain_pending:
-                result=None
-                if (not result and self.server.allow_ahead and self.task and not self.itinerary and
+                if (self.server.allow_ahead and self.task and not self.itinerary and
                         not self.task.pending and not self.task.answers and not self.task.writing
                         and 'clarify' not in op and not self.read_gap and not self.task.limits.unresolved
                         and not self.task.choices and not self.task.answer):
