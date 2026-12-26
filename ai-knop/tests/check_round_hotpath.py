@@ -44,3 +44,5 @@ assert not route.Conditions('Zodra Menu zichtbaar is, tik erop.').protected('Men
 assert route.Conditions('Kies Menu.').apply(r) is r
 assert route.Conditions(goal).apply(r)['opties'][-1]['type']=='indicator'
 b=live.Brain();b.conditions=guard;b.close();assert b.conditions is None
+
+assert live.MAX_OPTIONS==32
