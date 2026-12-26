@@ -31,3 +31,6 @@ assert not search_apps('Zoek in Atlas Pro naar maan',['Atlas'])
 
 assert search_apps('Kun je zoek in Atlas naar Maan',['Atlas'])==['Atlas']
 assert search_apps('Please search in Atlas for Moon',['Atlas'])==['Atlas']
+
+assert Task(screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','Noord'])).search_apps==['Atlas','Noord']
+assert not Task(screen(goal='Zoek naar Atlas',apps=['Atlas','Noord'])).search_apps

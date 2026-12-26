@@ -7,6 +7,7 @@ import re
 from live_progress import FIELD,UNKNOWN,PROOF,REJECTED,STALE,NO_EFFECT
 from live_route import norm
 from live_limits import Limits
+from live_evidence import search_apps
 
 LOOK=re.compile(r"\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer|laat zien waar)\b")
 COMPARE=re.compile(r"\b(?:vergelijk|overeenkomst(?:en)?|verschil(?:len)?|in (?:alle|beide)|per app|elk van)\b")
@@ -101,6 +102,7 @@ class Task:
         self.target=click[1] if click else ''
         self.require_detail=bool(DETAIL.search(required) or re.match(r'^(?:please )?(?:open|view|show) (?:the )?(?:first|second|third|last|best|top) (?:search )?(?:result|article|item|video|photo)\b',required))
         self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required) or SEARCH_EN.search(required)))
+        self.search_apps=search_apps(required,self.apps) if self.search else []
         self.lookup_at=0
         self.asked=required
         self.search_pending={}
