@@ -1,6 +1,7 @@
 """Task-local coordinator: no terminal proof or automatic writes, ever."""
 from functools import wraps
 import time
+import threading
 from .journal import Journal, Executed
 from .offer import Offer
 from .observation import Screen
@@ -25,6 +26,7 @@ class Session:
         self.token = object()
         self.journal = Journal(first, self.token)
         self.stopped = False
+        self.cancelled = threading.Event()
         self.closed = False
         self.offer = Offer(())
         self.route = None
@@ -39,11 +41,13 @@ class Session:
         self.dispatching = False
 
     def valid(self):
-        return (not self.stopped and not self.closed and self.epoch is not None
+        return (not self.cancelled.is_set() and not self.stopped and not self.closed and self.epoch is not None
                 and positive_code(self.now) and 0 <= self.clock()-self.started < TASK_SECONDS
                 and self.store.lease() == self.epoch)
 
     def stop(self):
+        # Publish cancellation even if a trusted actuator is currently in flight.
+        self.cancelled.set()
         with self.store.lock:
             self.stopped = True
             self._discard()
@@ -148,7 +152,7 @@ class Session:
             self.current = self.journal.current = fresh
             route = self.route
             try:
-                accepted = actuator(index, marker) is True
+                accepted = not self.cancelled.is_set() and actuator(index, marker) is True
             except Exception:
                 accepted = False
             finally:
