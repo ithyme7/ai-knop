@@ -63,3 +63,8 @@ with tempfile.TemporaryDirectory() as d:
 sheet=(root/'TextSheet.java').read_text()
 assert "String s=ModelText.exact(raw,normalized,Live.MAX_GOAL);" in sheet
 assert "ModelLink.chat(s,thread,route," in sheet
+companion=(root/'Companion.java').read_text()
+assert 'String exact=s.equals(normalized)?ModelText.exact(value,normalized,Live.MAX_GOAL):s;' in companion
+assert 'if(takeover.equals(s))takeover=exact;' in companion
+assert 'try{route(exact,false);}' in companion
+print('OK | overlay submit uses the original printable goal in routing and direct text responses')

@@ -390,12 +390,13 @@ final class Companion {
     // This entry point is used only by the actual IME, arrow and microphone.
     // A Termux handoff, model result or a programmatic shortcut never calls it.
     void submit(String value){
-        String normalized=value==null?"":value.trim().replaceAll("\\s+"," ");
+        String normalized=ModelText.command(value);
         boolean command=!follow&&!forceQuestion&&earlier==null&&attachment==null&&
             !c.live.asking()&&!c.task.active()&&!answering;
         String s=command?Live.addressed(normalized):normalized;
         if(s.matches("(?iu)^(?:stop|stoppen|annuleer|laat maar)[.!]?$")){c.stopNow();return;}
-        if(s.length()>Live.MAX_GOAL){problem(Brief.LENGTH);return;}
+        if(value!=null&&value.length()>Live.MAX_GOAL){problem(Brief.LENGTH);return;}
+        String exact=s.equals(normalized)?ModelText.exact(value,normalized,Live.MAX_GOAL):s;
         if(c.live.asking()){
             if(!c.live.answer(s))problem("Kies kort, zonder codes of privégegevens.");
             return;
@@ -417,27 +418,27 @@ final class Companion {
         }
         if(earlier!=null&&liveInput&&!forceQuestion&&!follow&&attachment==null&&c.allApps()){
             submitted=true;
-            try{liveGoal(s);}finally{submitted=false;}
+            try{liveGoal(exact);}finally{submitted=false;}
             return;
         }
         // Give open-ended work to the same planner as a short question.
         // Never infer an app from a word buried in a long list of constraints.
         if(!liveInput&&!forceQuestion&&!follow&&earlier==null&&attachment==null&&
            c.direct()&&ModelLink.live()&&!Live.readHere(s)&&GoalInput.planFirst(s)){
-            String local=GoalInput.localReason(s);
+            String local=GoalInput.localReason(exact);
             if(!local.isEmpty()){problem(local);return;}
-            chat(s,null,null);return;
+            chat(exact,null,null);return;
         }
         String takeover=DialogSize.controlGoal(s);
         if(takeover==null&&!forceQuestion&&!follow&&earlier==null&&attachment==null&&
            (NoteRequest.needsScreen(s)||GoalInput.fromBar(s))){
-            if(!c.direct()){liveGoal(s);return;}
+            if(!c.direct()){liveGoal(exact);return;}
             takeover=s;
         }
         if(takeover==null&&command&&c.direct()&&ModelLink.live()&&Live.menuSequence(s)&&
            !Live.guideOnly(s)&&!Live.restricted(s)&&!TextCommand.wantsDraft(s))takeover=s;
         if(takeover==null&&!forceQuestion&&!follow&&Live.thisPage(s)){
-            if(!c.direct()&&ModelLink.live()&&attachment==null&&earlier==null){liveGoal(s);return;}
+            if(!c.direct()&&ModelLink.live()&&attachment==null&&earlier==null){liveGoal(exact);return;}
             takeover=s;
         }
         if(takeover==null&&ModelLink.live()&&!liveInput&&!forceQuestion&&!follow&&
@@ -448,6 +449,7 @@ final class Companion {
         if(takeover==null&&c.direct()&&!forceQuestion&&!follow&&earlier==null&&attachment==null&&
            ModelLink.live()&&LiveFast.searchTask(s))takeover=s;
         if(takeover!=null&&c.direct()&&earlier==null&&attachment==null&&!Live.guideOnly(takeover)){
+            if(takeover.equals(s))takeover=exact;
             String local=GoalInput.localReason(takeover);
             if(!local.isEmpty()){problem(local);return;}
             if(!ModelLink.live()){c.hint("Koppel Codex in Termux met AI → l. Je opdracht blijft staan.");return;}
@@ -456,7 +458,7 @@ final class Companion {
             c.livePanel.request(takeover);return;
         }
         if(c.direct()&&earlier==null&&attachment==null&&notes.handles(s)){
-            liveInput=forceQuestion=follow=false;chat(s,null,null);return;
+            liveInput=forceQuestion=follow=false;chat(exact,null,null);return;
         }
         notes.clear();
         if(c.reply!=null&&c.reply.next(s))return;
@@ -466,11 +468,11 @@ final class Companion {
         }
         if(c.direct()&&!liveInput&&!forceQuestion&&!follow&&earlier==null&&attachment==null&&
            DialogSize.conversation(s,thread!=null)&&TextCommand.parse(s)==null&&PhotoRequest.topic(s)==null){
-            chat(s,null,null);return;
+            chat(exact,null,null);return;
         }
         if(thread!=null&&!s.isEmpty())endInline();
         submitted=c.direct()&&!forceQuestion&&!follow&&earlier==null;
-        try{route(s.equals(normalized)?value:s,false);}finally{submitted=false;}
+        try{route(exact,false);}finally{submitted=false;}
     }
     private void chat(String s,String topic,ArrayList<String> skip){
         chat(s,topic,skip,0);
