@@ -152,3 +152,5 @@ g.observe(dict(r,beeld=True),SimpleNamespace(confirmed=True,change='',last_frame
 
 g=Guide();g.current=signature(r);key=(g.current,('nav','Menu'));g.edges[key]=signature(s);g.remember(r,choice(1))
 g.observe(dict(r,vorige_stap=STALE),SimpleNamespace(confirmed=False,change='stale'));assert key not in g.edges
+
+x=screen(options=[option(1,'nav','Menu'),option(2,'review','Menu')]);g.current=signature(x);g.remember(x,choice(1));assert not g.pending
