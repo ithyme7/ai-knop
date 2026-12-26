@@ -266,3 +266,15 @@ except TemporaryFailure:raise AssertionError('Ambiguous response must not trigge
 except LiveError:pass
 else:raise AssertionError('Ambiguous result and error was accepted')
 print('OK | ambiguous RPC response fails closed, no automatic model retry')
+
+class DeadSpare:
+    def take(self,target):
+        target.initializing=True
+        return True
+class WarmThenLegacy(InitServer):
+    def finish_initialize(self):raise TemporaryFailure()
+s=WarmThenLegacy(RpcRejected());s.warm_slot=DeadSpare();s.boot()
+assert s.history.count('launch')==2 and s.history.count('thread')==1
+assert s.history[-3][1]['capabilities']=={'experimentalApi':True}
+assert not s.warmed
+print('OK | interrupted spare falls back through the same bounded legacy handshake path')

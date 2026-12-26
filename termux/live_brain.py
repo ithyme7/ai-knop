@@ -601,35 +601,36 @@ class Server:
         if not self.initializing:raise LiveError('Geen modelverbinding voorbereid.')
         self.finish_rpc('initialize',{})
         self.accept_initialize()
-    def boot(self):
-        prepared=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
-        self.warmed=prepared
-        if not prepared:self.launch()
-        try:
-            if prepared:
-                if self.initializing:self.finish_initialize()
-                elif not self.initialized:raise LiveError('Onvolledige modelverbinding.')
-                if self.catalog_pending:self.finish_catalog()
-            else:self.initialize()
+    def initialize_cold(self):
+        self.launch()
+        try:self.initialize()
         except RpcRejected:
             if not self.isolated:raise
-            # Older clients may explicitly reject the optional capability.
-            # A fresh process with the original handshake is safe: neither
-            # process has received a task or started a model thread.
-            self.warmed=False
             self.close_transport()
             self.check_time()
             self.launch()
             self.initialize(False)
-        except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
-            if not prepared:raise
-            # A spare may have died before use. No model turn was sent, so a
-            # single cold handshake is safe within the original time budget.
-            self.warmed=False
-            self.close_transport()
-            self.check_time()
-            self.launch()
-            self.initialize()
+    def boot(self):
+        prepared=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
+        self.warmed=prepared
+        if not prepared:self.initialize_cold()
+        else:
+            try:
+                if self.initializing:self.finish_initialize()
+                elif not self.initialized:raise LiveError('Onvolledige modelverbinding.')
+                if self.catalog_pending:self.finish_catalog()
+            except RpcRejected:
+                # The optional capability is explicitly rejected, not a
+                # model-turn failure: the legacy handshake is safe.
+                self.warmed=False
+                self.close_transport();self.check_time()
+                self.launch();self.initialize(False)
+            except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
+                # If the spare dies, use the same cold handshake path,
+                # including compatibility with older App Servers.
+                self.warmed=False
+                self.close_transport();self.check_time()
+                self.initialize_cold()
         # Only for Live. Don't modify the user's normal Codex settings or
         # service tier. A different account may have different model access.
         self.start_model_thread()
