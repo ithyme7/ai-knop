@@ -1,0 +1,24 @@
+"""Synthetic interaction intelligence and evidence checks (no real phone or model)."""
+import sys,json,random
+from pathlib import Path
+from types import SimpleNamespace
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
+import live_brain as live
+from live_progress import Progress,receipt,STALE,REJECTED,NO_EFFECT,FIELD,PROOF
+from live_supervisor import Task
+from live_objectives import Objectives
+from live_route import OPENED
+
+def option(index,kind,label,**extra):return dict(index=index,type=kind,label=label,**extra)
+def screen(tick=1,goal='Zoek in Atlas de juiste pagina',app='Atlas',apps=None,options=(),**extra):
+    return dict(doel=goal,modus='Bedienen',beurt=tick,actief=app,gekozen_apps=apps or [app],beeld=False,vorige_stap='',opties=list(options),**extra)
+def choice(index):return dict(action='choose',index=index,x=0,y=0,value='',answer='Volgende stap')
+def observe(task,p,r):p.observe(r);task.observe(r,p)
+
+from live_guidance import Guide,signature,MAX_SCREENS
+r=screen(options=[option(1,'nav','Menu'),option(2,'nav','Help'),option(3,'review','Private synthetic row')])
+g=Guide();p=Progress(r);g.observe(r,p)
+assert signature(r)==signature(dict(r,opties=list(reversed(r['opties']))))
+assert 'Private synthetic row' not in repr(g.screens)
+for i in range(100):g.observe(dict(r,zichtbaar=[str(i)]),p)
+assert len(g.screens)==MAX_SCREENS

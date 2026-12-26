@@ -1,0 +1,42 @@
+"""Task-local, advisory navigation memory. No device action, persistence or
+new permission. Only compare already validated observations within one run.
+Never expose historical indexes, raw image bytes, coordinates or arbitrary
+screen text from another page. The current model must choose a current index.
+"""
+from collections import OrderedDict, Counter
+from live_route import CANON_SET, norm
+
+MAX_SCREENS=48
+MAX_EDGES=64
+STRUCTURAL=frozenset(('nav','app','back','scroll','search','input'))
+
+def signature(r):
+    # Distinguish screens by app, available structural controls and explicit
+    # user-mentioned headings. Ignore order and indices. Visual frames are
+    # not interchangeable: the current pixel fingerprint is separate.
+    items=tuple(sorted((o['type'],o['label']) for o in r['opties'] if o['type'] in STRUCTURAL))
+    return (r['actief'],items,tuple(sorted(r.get('paginakoppen',()))),tuple(sorted(r.get('zichtbaar',()))))
+
+def action_key(o):
+    return (o['type'],o['label']) if o['type'] in STRUCTURAL else None
+
+class Guide:
+    def __init__(self):
+        self.screens=OrderedDict()
+        self.edges=OrderedDict()
+        self.failed=OrderedDict()
+        self.current=None
+        self.pending=None
+    def observe(self,r,progress):
+        self.current=signature(r)
+        if r['beeld']:
+            frame=getattr(progress,'last_frame',None)
+            self.current+=(frame[-1] if frame else None,)
+        self.screens[self.current]=self.screens.get(self.current,0)+1
+        self.screens.move_to_end(self.current)
+        while len(self.screens)>MAX_SCREENS:self.screens.popitem(last=False)
+    def remember(self,r,result):
+        self.pending=None
+        if result['action']!='choose' or not 1<=result['index']<=len(r['opties']):return
+        key=action_key(r['opties'][result['index']-1])
+        if key is not None:self.pending=(self.current,key)
