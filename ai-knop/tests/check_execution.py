@@ -1,0 +1,27 @@
+"""Synthetic tests of task execution, evidence provenance and recovery."""
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
+from live_progress import Progress,FIELD,UNKNOWN,PROOF,STALE,REJECTED,NO_EFFECT
+from live_supervisor import Task,status
+from live_objectives import Objectives,Incomplete
+from live_guidance import Guide,signature
+import live_brain as live
+
+def option(index,kind,label,**extra):return dict(index=index,type=kind,label=label,**extra)
+def screen(tick=1,goal='Zoek in Atlas naar Maan',app='Atlas',apps=None,options=(),**extra):
+    return dict(doel=goal,modus='Bedienen',beurt=tick,actief=app,gekozen_apps=apps or [app],beeld=False,vorige_stap='',opties=list(options),**extra)
+def choice(index,value=''):return dict(action='choose',index=index,x=0,y=0,value=value,answer='Verder')
+def observe(task,p,r):p.observe(r);task.observe(r,p)
+def step(task,p,r,i,value=''):
+    c=choice(i,value);p.remember(r,c);return task.assess(r,c,p,'',None)
+def expect_incomplete(fn):
+    try:fn()
+    except Incomplete:return
+    raise AssertionError('Expected incomplete result')
+
+from live_evidence import search_apps
+assert search_apps('Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',['Atlas','Noord'])==['Atlas','Noord']
+assert search_apps('Zoek in Atlas naar Noord',['Atlas','Noord'])==['Atlas']
+assert not search_apps('Welke zoekfunctie in Atlas?',['Atlas'])
