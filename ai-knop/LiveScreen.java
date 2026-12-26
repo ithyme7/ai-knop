@@ -109,6 +109,7 @@ final class LiveScreen {
         "Kaart","Home","Zoeken","Zoek","Search","Eén scherm terug"));
     private static boolean menuText(CharSequence text){
         if(text==null||text.length()==0)return true;
+        if(text.length()>36)return false;
         String canonical=Live.standard(text.toString());
         return canonical!=null&&LOOKAHEAD_MENU.contains(canonical);
     }
@@ -248,6 +249,7 @@ final class LiveScreen {
         evidence=new LiveFast.Evidence(query);
         targets=task.targets;
         reading=task.reading&&!lab;
+        lookaheadContent=lab||!task.task||task.watch||reading;
         page=task.scroll==null||lab?null:new PageSeek(task.scroll,packageName,windowId);
         drafting=draftHere&&!task.watch&&!lab&&TextCommand.draftHere(task.goal,packageName);
         titleRequested=drafting&&task.goal.matches("(?iu).*\\b(?:titel|title)\\b.*");
@@ -475,7 +477,9 @@ final class LiveScreen {
                 continue;
             }
             if(Live.privateText(n.getText()))throw new Sensitive(TEXT);
-            if(box!=null&&(!menuText(n.getText())||!menuText(n.getContentDescription())||n.isCheckable()))
+            // Once ruled out, skip further menu classification. The full
+            // privacy and content traversal always continues.
+            if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(n.getText())||!menuText(n.getContentDescription())))
                 lookaheadContent=true;
             if(box!=null){
                 // Local comparison only. A text replacement without a

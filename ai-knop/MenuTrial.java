@@ -68,7 +68,14 @@ final class MenuTrial {
     }
     private Button button(String text){
         Button b=new Button(owner);b.setText(text);b.setAllCaps(false);
-        b.setFilterTouchesWhenObscured(true);b.setTextColor(Main.LIGHT);
+        // Like PhoneSprint, these are ordinary generated menu items. A
+        // physical touch cancels the exercise and cannot supply its receipt.
+        b.setOnTouchListener((view,event)->{
+            if(event.getActionMasked()==MotionEvent.ACTION_DOWN&&!closed)host.close("stop");
+            return true;
+        });
+        b.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        b.setTextColor(Main.LIGHT);
         b.setBackgroundColor(0xff183245);b.setOnClickListener(this::pressed);
         return b;
     }
@@ -114,11 +121,15 @@ final class MenuTrial {
                 if(window<0)window=s.window;
                 if(window!=s.window||window!=c.targetId||!s.bounds.equals(c.targetBounds)||
                    !s.pkg.equals(owner.getPackageName())||!s.masks.isEmpty()){end(2);return;}
-                if(s.navigation("Help")<1||s.hits.size()!=(step==3?2:3)||
-                   !"back".equals(s.hits.get(s.hits.size()-1).option.type)){end(3);return;}
+                if(s.navigation("Help")<1){end(3);return;}
+                if(s.hits.size()!=(step==3?2:3)){end(17);return;}
+                if(!"back".equals(s.hits.get(s.hits.size()-1).option.type)){end(18);return;}
                 if(step==3){
                     if(s.seenTargets.size()!=1||!s.seenTargets.contains(answer)){end(4);return;}
-                }else if(!s.lookaheadMenu()||s.navigation(route[step])<1){end(5);return;}
+                }else{
+                    if(s.navigation(route[step])<1){end(19);return;}
+                    if(!s.lookaheadMenu()){end(5);return;}
+                }
                 action.accept(s);
             }catch(Exception e){end(6);}
         });

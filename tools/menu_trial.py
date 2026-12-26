@@ -9,7 +9,7 @@ MODES = {"control": "O", "stable": "M", "detour": "N"}
 
 
 def tag(version, mode):
-    require(version >= 64, "Deze proef vereist AI-knop 10.4 of hoger")
+    require(version >= 65, "Deze proef vereist AI-knop 10.5 of hoger")
     return "AICHECK" + MODES[mode] + " "
 
 
