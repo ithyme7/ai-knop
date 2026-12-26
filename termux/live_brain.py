@@ -666,11 +666,11 @@ class Brain:
         old.close()
         if self.guide:self.guide.forget_images()
         if self.progress:self.progress.forget_images()
+        if self.task:self.task.forget_images()
         self.opening=self.route=self.followup=None
         self.server=self.factory()
         if isinstance(self.server,Server):
             self.server.task=True
-            if self.task:self.task.forget_images()
             if facts is not None:
                 facts.forget_images()
                 self.server.observed=facts

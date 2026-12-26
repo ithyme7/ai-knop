@@ -177,3 +177,8 @@ p.observe(dict(x,beurt=2,vorige_stap='Wacht op de app'));assert not p.visits and
 
 p.last_frame=(b'old',);p.visual_hops=[('old',)];p.same_frame_failures[('old',)]=None;p.delta={'zelfde_vensterbeeld':True}
 p.forget_images();assert p.last_frame is None and not p.visual_hops and not p.same_frame_failures and not p.delta
+
+class Provider:
+    def close(self):pass
+b=live.Brain(Provider);b.server=Provider();b.task=Task(x);b.task.lookup_sources={'Atlas':1};b.task.lookup_visual_sources={'Atlas'}
+b.reconnect();assert not b.task.lookup_sources;b.close()
