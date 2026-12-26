@@ -472,7 +472,7 @@ final class ModelLink {
             JSONObject o=received();
             if(o==null||"busy".equals(o.optString("kind"))){
                 int delay=probe==0?4:probe==1?8:probe==2?18:probe==3?36:85;
-                poll.postDelayed(()->readStep(id,run,tick,deadline,probe+1),delay);return;
+                replyWake.schedule(()->readStep(id,run,tick,deadline,probe+1),delay);return;
             }
             String message=o.getString("answer");
             if(!Assistant.clean(message,650))throw new IOException();

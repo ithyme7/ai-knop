@@ -70,3 +70,7 @@ assert 'c.replyWake.schedule(()->c.waitForAnswer(id,deadline),35)' in link
 assert 'if(listener==null || closed || seq!=id)return;' in link
 assert 'JSONObject obj=received();' in link
 print('OK | primary text route and history can consume final replies immediately, with exact sequence checks')
+assert 'replyWake.schedule(()->readStep(id,run,tick,deadline,probe+1),delay)' in link
+assert 'if(step==null||closed||id!=seq)return;' in link
+assert '!run.equals(o.getString("run"))||o.getInt("tick")!=tick' in link
+print('OK | early Live reply wakes retain exact run, tick and current callback validation')
