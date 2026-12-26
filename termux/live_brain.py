@@ -964,7 +964,8 @@ class Brain:
                 result=None
                 if (not result and self.server.allow_ahead and self.task and not self.itinerary and
                         not self.task.pending and not self.task.answers and not self.task.writing
-                        and 'clarify' not in op and not self.read_gap):
+                        and 'clarify' not in op and not self.read_gap and not self.task.limits.unresolved
+                        and not self.task.choices and not self.task.answer):
                     current=self.task.describe(self.progress.describe(conditions(request,self.conditions)))
                     result,self.server.ahead=forecast.resolve(current,self.server.objectives,self.progress,self.server.chain_window)
                 # A failed or superseded chain cannot fall back to another prediction.
