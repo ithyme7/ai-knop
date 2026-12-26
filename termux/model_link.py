@@ -331,7 +331,7 @@ class SlotWatch:
         if getattr(self,'wake',-1)>=0:
             try:
                 if self.wake_write>=0:os.write(self.wake_write,b'1')
-                else:os.eventfd_write(self.wake,1)
+                else:os.write(self.wake,struct.pack('=Q',1))
             except OSError:pass
     def close(self):
         if self.fd>=0:os.close(self.fd);self.fd=-1

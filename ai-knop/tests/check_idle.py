@@ -65,3 +65,13 @@ with tempfile.TemporaryFile() as f, patch.object(m.os,'eventfd',side_effect=OSEr
             else:raise AssertionError('Wake descriptor leaked')
     else:watch.close()
 print('OK | private pipe fallback preserves event-based Android stop wakeups')
+
+# eventfd may exist without its convenience write helper. Native 64-bit
+# counter writes work without requiring that extra Python API.
+with tempfile.TemporaryFile() as f, patch.object(m.os,'eventfd_write',side_effect=AttributeError,create=True):
+    watch=m.SlotWatch(f.fileno())
+    if watch.fd>=0:
+        t=threading.Thread(target=watch.wait,args=(10,));t.start()
+        watch.interrupt();t.join(1);assert not t.is_alive()
+    watch.close()
+print('OK | cancellation wake works with or without the eventfd convenience wrapper')
