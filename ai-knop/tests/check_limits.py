@@ -110,3 +110,19 @@ for n in range(1,151):
             checks+=1
 print('OK •',checks,'quantity checks, four comparisons, unit conversion, choices, ambiguous and unrelated quantities')
 
+
+# Preserve old normalization, including Unicode word/space semantics, without
+# scanning and allocating a growing prefix for every min/max abbreviation.
+import live_limits as limits
+def reference(s):
+    s=s.casefold().replace("'",'’')
+    if any(sign in s for sign in '<>≤≥'):s=limits.SYMBOL.sub(lambda m:' '+limits.SPELL[m[0]]+' ',s)
+    def expand(m):
+        preceding=limits.LEFT_ALIAS.search(m.string[:m.start()])
+        if preceding and (preceding[1] in limits.WORDS or preceding[1].isdigit()):return m[0]
+        return m[1]+'imaal '
+    return ' '.join(limits.SHORT.sub(expand,s).split())
+samples=['30 min 5','min. 5','één max 3','x_min 2','__ min 5','２\u00a0min 4','x! min 50','min 1 max 2']
+for s in samples+[(' | '.join(samples)+' ')*100]:assert limits.norm(s)==reference(s)
+assert limits.norm('; max 5 min 3 '*5000)==('; maximaal 5 min 3 '*5000).strip()
+print('OK | large repeated limits normalize with bounded preceding-token scans')

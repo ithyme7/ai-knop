@@ -78,8 +78,12 @@ def norm(s):
     if any(sign in s for sign in '<>≤≥'):s=SYMBOL.sub(lambda m:' '+SPELL[m[0]]+' ',s)
     if 'min' in s or 'max' in s:
         def expand(m):
-            preceding=LEFT_ALIAS.search(m.string[:m.start()])
-            if preceding and (preceding[1] in WORDS or preceding[1].isdigit()):return m[0]
+            end=m.start()
+            while end and m.string[end-1].isspace():end-=1
+            start=end
+            while start and (m.string[start-1].isalnum() or m.string[start-1]=='_'):start-=1
+            preceding=m.string[start:end]
+            if preceding and (preceding in WORDS or preceding.isdigit()):return m[0]
             return m[1]+'imaal '
         s=SHORT.sub(expand,s)
     return ' '.join(s.split())
