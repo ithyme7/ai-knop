@@ -157,3 +157,8 @@ assert form['properties']['eindplek']['enum']==['Noord']
 
 expect_incomplete(lambda:o.accept(current,dict(action='wait',doelen=[dict(app='Atlas',resultaat='Lees')],eindplek='Atlas',bewijs=[0])))
 assert not o.items
+
+o=Objectives();x=screen(apps=['Atlas','Noord'],options=[option(1,'review','Pictogram',bevestiging=True)]);o.observe(dict(x,zichtbaar=['Menu']))
+o.items=[dict(app='Atlas',resultaat='Menu'),dict(app='Noord',resultaat='Lees')]
+expect_incomplete(lambda:o.accept(x,dict(action='choose',index=1,bewijs=[1,0])))
+assert o.review_streak==0

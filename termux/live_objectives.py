@@ -213,8 +213,6 @@ class Objectives:
             if type(idx) is not int or not 1<=idx<=len(r['opties']):raise Incomplete()
             row=r['opties'][idx-1]
             kind=row['type']
-            if not advanced:
-                self.review_streak=self.review_streak+1 if row.get('bevestiging') is True else 0
             if kind in ('nav','named','review','scroll','back','input','search'):
                 here=[p for d,p in zip(self.items,checked) if d['app']==r['actief']]
                 # Navigation in a finished source cannot satisfy an open
@@ -228,6 +226,7 @@ class Objectives:
                        for item,proof in zip(self.items,checked)):raise Incomplete()
                 if any(not proof and item['app'] and item['app']!=r['actief']
                        for item,proof in zip(self.items,checked)):raise Incomplete()
+            if not advanced:self.review_streak=self.review_streak+1 if row.get('bevestiging') is True else 0
         if obj.get('action')=='done' and (not all(checked) or self.finish and self.finish!=r['actief']):
             raise Incomplete()
         return obj
