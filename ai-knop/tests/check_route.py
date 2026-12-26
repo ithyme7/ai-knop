@@ -125,4 +125,22 @@ brain=live.Brain(Fake)
 assert brain.step(visual(1,['Zoeken','Bibliotheek']),[b'beeld1'],lambda:False)['local']
 assert brain.step(visual(2,['Collecties'],'Tik op ‘Bibliotheek’'),[b'beeld2'],lambda:True) is None
 brain.close()
+goal='Druk eerst op Menu en druk daarna op Bibliotheek en druk op Help.'
+for vision in (False,True):
+    brain=live.Brain(Fake)
+    for i,(name,last) in enumerate((('Menu',''),('Bibliotheek','Tik op ‘Menu’'),
+                                    ('Help','Tik op ‘Bibliotheek’')),1):
+        task=turn(i,[name],last)
+        task.update(goal=goal,vision=vision,task=True,ahead=True,fastView=vision,instant=not vision)
+        result=brain.step(task,[('beeld'+str(i)).encode()] if vision else [],lambda:False)
+        assert result['local'] and result['action']=='choose' and brain.server.count==0,(vision,i,result)
+    task=turn(4,['Home'],'Tik op ‘Help’')
+    task.update(goal=goal,vision=vision,task=True,ahead=True,fastView=vision,instant=not vision)
+    assert brain.step(task,[b'beeld4'] if vision else [],lambda:False)['action']=='done'
+    assert brain.server.count==0
+    brain.close()
+for goal in ('Druk eerst niet op Menu en druk op Help.', 'Druk op Menu of druk op Help.',
+             'Druk op Menu en druk op Betalen.', 'Druk eerst op Menu en verwijder daarna iets.',
+             'Druk eerst op Menu nadat je om toestemming vraagt.'):
+    assert not Route.parse(req(goal),True),goal
 print('Scoped navigation OK:' ,len(CANON),'label permutations, wrong receipts, ambiguous targets, vision, interruption and model fallback')
