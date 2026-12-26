@@ -10,3 +10,17 @@ assert route.norm('“Één”') == '“één”'
 
 assert set(route.LABELS.values()) == route.CANON
 assert "Video's" in route.CANON and "video's" not in route.CANON
+
+with tempfile.TemporaryFile() as f:
+    session=link.Session(f.fileno(),'c'*32)
+    session.client=31
+    msg=dict(v=1,key=session.key,seq=1,kind='step',tick=1)
+    link.write_frame(session.fd,0,msg)
+    first=session.incoming();first['tick']=99
+    assert session.incoming()==msg
+    session.last=1
+    assert session.incoming()=={}
+    link.write_frame(session.fd,0,dict(msg,seq=2,kind='stop'))
+    assert session.incoming()['kind']=='stop'
+    session.last=2
+    assert session.incoming()=={}

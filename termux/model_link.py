@@ -345,6 +345,7 @@ class SlotWatch:
 class Session:
     def __init__(self,fd,key,ttl=LIFETIME):
         self.fd=fd;self.key=key;self.last=0;self.previous=None
+        self._incoming_raw=None;self._incoming_seq=0
         self.pending=None
         self.brain=live_brain.Brain()
         self.writer=termux_shell.TextAgent()
@@ -379,8 +380,11 @@ class Session:
     def reply(self,kind,**values):
         write_frame(self.fd,REPLY,dict(v=1,key=self.key,expires=self.expiry,seq=self.last,kind=kind,**values),self.client>=31)
     def incoming(self):
-        obj=read_frame(self.fd,0,self.client>=31)
+        raw=os.pread(self.fd,SLOT,0)
+        if self._incoming_seq<=self.last and raw==self._incoming_raw:return {}
+        obj=decode_frame(raw,self.client>=31)
         if obj.get('key')!=self.key or obj.get('v')!=1 or type(obj.get('seq')) is not int or not self.last<obj['seq']<1_000_000:return {}
+        self._incoming_raw=raw;self._incoming_seq=obj['seq']
         return obj
     def deadline(self):
         if self.client>=29 and self.brain.task and self.brain.active:
