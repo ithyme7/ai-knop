@@ -1256,8 +1256,8 @@ class Brain:
             if 'pageRead' in op or self.reader is not None:
                 # The reader is selected on turn 1 by the phone, never by
                 # page content or a model response. No switching in or out.
-                check(live_pages.accepts(op,request) and (self.reader is not None or self.tick==1))
-                if self.reader is None:self.reader=live_pages.Reader()
+                check(live_pages.accepts(op,request,self.reader.goal if self.reader is not None else None) and (self.reader is not None or self.tick==1))
+                if self.reader is None:self.reader=live_pages.Reader();self.reader.goal.accepts(request['doel'])
                 def stopped():return cancel() or self.expired()
                 confirmed=len(self.reader.notes)
                 try:

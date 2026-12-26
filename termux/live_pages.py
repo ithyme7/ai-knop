@@ -56,10 +56,18 @@ def ticket(data,frames):
     return (hashlib.sha256(data.encode()).digest(),tuple(hashlib.sha256(f).digest() for f in frames))
 def reply(what,text,reason='',index=0):
     return dict(action=what,index=index,value='',answer=text,x=0,y=0,reason=reason)
-def accepts(op,req):
+class PageGoal:
+    def __init__(self):self.clear()
+    def clear(self):self.goal=None;self.allowed=False
+    def accepts(self,goal):
+        if self.goal!=goal:
+            self.goal=goal;self.allowed=bool(readable(goal) or collection(goal))
+        return self.allowed
+
+def accepts(op,req,memo=None):
     return (op.get('pageRead') is True and op.get('fastView') is True and op.get('task') is True
         and req['beeld'] and req['modus']=='Bedienen' and len(req['gekozen_apps'])==1 and
-        (readable(req['doel']) or collection(req['doel'])) and not req.get('eerder') and 'clarify' not in op and not op.get('instant')
+        (memo.accepts(req['doel']) if memo is not None else readable(req['doel']) or collection(req['doel'])) and not req.get('eerder') and 'clarify' not in op and not op.get('instant')
         and type(op.get('surface')) is int and op['surface'] in (0,1,2)
         and type(op.get('movement')) is bool and type(op.get('edge')) is bool
         and (not op['movement'] or req['beurt']>1)
@@ -70,6 +78,7 @@ def accepts(op,req):
 class Reader:
     def __init__(self):
         self.frames=[]
+        self.goal=PageGoal()
         self.history=[]
         self.notes=[]
         self.pending=''
@@ -89,7 +98,7 @@ class Reader:
         for frame in self.frames:frame[:]=b'\x00'*len(frame)
         self.frames.clear()
     def close(self):
-        self.purge()
+        self.purge();self.goal.clear()
         self.notes.clear();self.history.clear();self.rewind.clear();self.pending='';self.last=''
         self.cached=None;self.deferred=None;self.finished=True
     def incomplete(self,why):

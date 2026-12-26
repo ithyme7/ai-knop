@@ -382,3 +382,14 @@ for info in ('rateLimitExceeded',{'responseStreamTooManyFailedAttempts':{'httpSt
     queued([notice(error={'data':{'codexErrorInfo':info}}),'text','ok'],['wait','done'])
 queued([notice(error={'data':{'codexErrorInfo':{'responseStreamTooManyFailedAttempts':{'httpStatusCode':403}}}}),'text','ok'],['done'])
 print('OK | nested typed provider rate limits keep the same read-only turn')
+
+from unittest.mock import patch
+from live_pages import PageGoal
+memo=PageGoal()
+with patch('live_pages.readable',wraps=__import__('live_pages').readable) as checked:
+    for _ in range(25):assert memo.accepts('Lees de hele pagina')
+    assert checked.call_count==1
+    assert not memo.accepts('Lees de hele pagina en klik op een knop')
+    assert checked.call_count==2
+memo.clear();assert memo.goal is None
+print('OK | same read-only page goal is classified once, changed scope is still evaluated')
