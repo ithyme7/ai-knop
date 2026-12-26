@@ -116,6 +116,9 @@ class Progress:
         self.last_frame=frame
         if last.startswith(STALE):
             self.visual_hops.clear()
+            self.visits.clear()
+            self.last_frame=None
+            self.last_terms=None
         elif self.last_terms is not None and self.last_terms[0]==here:
             previous_terms=self.last_terms[1]
             added=[v for v in terms if v not in previous_terms]
@@ -167,6 +170,8 @@ class Progress:
                         self.visual_hops.append((old_frame,kind,label,frame))
                 else:self.visual_hops.clear()
             else:
+                self.visits.clear()
+                self.visual_hops.clear()
                 self.change='De vorige keuze is niet bevestigd. Controleer het huidige scherm.'
         # Cycle detection compares the two most recent paths. Bound both
         # allocation and comparison cost independently of total task length.
