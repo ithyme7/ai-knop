@@ -359,6 +359,7 @@ class Server:
         self.cancel=lambda:False;self.until=0
         self.catalog=None
         self.warm_slot=None;self.initializing=False;self.initialized=False
+        self.catalog_pending=False;self.catalog_prepared=None
         self.sent_bytes=0;self.received_bytes=0;self.last_round=None
         self.boot_ms=0;self.warmed=False
     def close(self):
@@ -386,6 +387,7 @@ class Server:
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
         self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None;self.counter=0;self.initializing=False;self.initialized=False
+        self.catalog_pending=False;self.catalog_prepared=None
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
@@ -463,7 +465,7 @@ class Server:
             self.buf.extend(chunk)
         return tuple(self.early),True
     def begin_rpc(self,method,params):
-        if self.early or self.initializing:raise LiveError('De vorige modelbeurt is nog niet verwerkt.')
+        if self.early or self.initializing or self.catalog_pending:raise LiveError('De vorige modelbeurt is nog niet verwerkt.')
         self.counter+=1;self.write(dict(id=self.counter,method=method,params=params))
     def rpc(self,method,params):
         self.begin_rpc(method,params)
@@ -493,6 +495,7 @@ class Server:
                 budget-=i+1
                 result=self.rpc_result(row)
                 if result is not NO_RPC_REPLY:return result
+                if 'id' in row:raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
                 continue
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
             if len(self.buf)>=budget or not select.select([self.p.stdout],[],[],0)[0]:break
@@ -566,6 +569,7 @@ class Server:
             if prepared:
                 if self.initializing:self.finish_initialize()
                 elif not self.initialized:raise LiveError('Onvolledige modelverbinding.')
+                if self.catalog_pending:self.finish_catalog()
             else:self.initialize()
         except RpcRejected:
             if not self.isolated:raise
@@ -590,20 +594,36 @@ class Server:
         # service tier. A different account may have different model access.
         self.start_model_thread()
     def start_model_thread(self):
+        prepared,self.catalog_prepared=self.catalog_prepared,None
         cached=self.catalog is not None and self.catalog.get(self.preferred)
-        self.setup={'model':self.preferred} if cached else self.discover_model()
+        self.setup=prepared if prepared is not None else {'model':self.preferred} if cached else self.discover_model()
         try:self.start_thread()
         except RpcRejected:
-            if not cached:raise
+            if not (self.setup.get('model') and (cached or prepared is not None)):raise
             # A matching explicit error is safe to retry; a timeout or
             # missing response could have created a thread and is not.
-            self.catalog.invalidate()
+            if self.catalog is not None:self.catalog.invalidate()
             self.setup=self.discover_model()
             self.start_thread()
     def discover_model(self):
         if not self.preferred:return {}
-        try:models=wire_object(self.rpc('model/list',{'limit':80})).get('data',[])
+        try:result=self.rpc('model/list',{'limit':80})
         except RpcRejected:return {}
+        return self.select_model(result)
+    def begin_catalog(self):
+        if not self.initialized or self.catalog_pending or self.thread is not None:
+            raise LiveError('Geen vrije modelverbinding.')
+        self.begin_rpc('model/list',{'limit':80})
+        self.catalog_pending=True
+    def accept_catalog(self,result):
+        self.catalog_prepared=self.select_model(result)
+        self.catalog_pending=False
+    def finish_catalog(self):
+        try:result=self.finish_rpc('model/list',{})
+        except RpcRejected:result={'data':[]}
+        self.accept_catalog(result)
+    def select_model(self,result):
+        models=wire_object(result).get('data',[])
         if not isinstance(models,list):raise LiveError('Onleesbare modellenlijst.')
         for item in models:
             if (isinstance(item,dict) and item.get('id')==self.preferred and
@@ -867,17 +887,19 @@ class WarmSlot:
     """
     TTL=20
     def __init__(self,factory=Server):
-        self.factory=factory;self.spare=None;self.until=0
+        self.factory=factory;self.spare=None;self.until=0;self.catalog_target=None
     def close(self):
         spare,self.spare=self.spare,None
-        self.until=0
+        self.until=0;self.catalog_target=None
         if spare is not None:spare.close()
     def expire(self):
         if self.spare is not None and (time.monotonic()>=self.until or self.spare.p.poll() is not None):
             self.close()
-    def prime(self,cancel):
+    def prime(self,cancel,catalog=None):
         self.expire()
-        if self.spare is not None or cancel():return
+        if cancel():return
+        if catalog is not None:self.catalog_target=catalog
+        if self.spare is not None:return
         spare=self.factory()
         spare.isolated=True
         spare.cancel=cancel;spare.until=time.monotonic()+.5
@@ -887,24 +909,49 @@ class WarmSlot:
         self.spare=spare;self.until=time.monotonic()+self.TTL
     def wait_fd(self):
         spare=self.spare
-        return spare.p.stdout.fileno() if spare is not None and spare.initializing and len(spare.buf)<131072 else None
+        return (spare.p.stdout.fileno() if spare is not None and
+                (spare.initializing or spare.catalog_pending) and len(spare.buf)<131072 else None)
     def advance(self):
         self.expire()
         spare=self.spare
-        if spare is None or not spare.initializing:return
+        if spare is None:return
         # A partial response stays buffered. No new task, model thread or
         # inference has been started, even after 'initialized'.
         spare.until=min(self.until,time.monotonic()+.1)
         try:
-            if spare.poll_rpc() is not NO_RPC_REPLY:spare.accept_initialize()
+            if spare.initializing:
+                if spare.poll_rpc() is NO_RPC_REPLY:return
+                spare.accept_initialize()
+            # Only an explicitly approved Live preparation can schedule the
+            # read-only model catalog request, and only if the positive link
+            # cache is cold. General text never needs to wait for this RPC.
+            catalog=self.catalog_target
+            if (catalog is not None and spare.initialized and not spare.catalog_pending and
+                    spare.catalog_prepared is None and not catalog.get(spare.preferred)):
+                spare.catalog=catalog
+                spare.begin_catalog()
+            if spare.catalog_pending:
+                try:result=spare.poll_rpc()
+                except RpcRejected:result={'data':[]}
+                if result is not NO_RPC_REPLY:spare.accept_catalog(result)
         except (LiveError,Interrupted,OSError,sp.SubprocessError):
             self.close()
     def take(self,target):
         self.expire()
         spare=self.spare
         if (spare is None or not target.isolated or target.p is not None or
-                (spare.initializing==spare.initialized) or spare.counter!=1 or spare.thread is not None or
+                (spare.initializing==spare.initialized) or spare.counter not in (1,2) or spare.thread is not None or
                 spare.tools is not None or spare.early):return False
+        target.check_time()
+        same_catalog=(target.preferred==spare.preferred and target.catalog is not None and
+                      target.catalog is self.catalog_target)
+        if spare.catalog_pending and not same_catalog:
+            # The text route must not be queued behind a speculative Live
+            # catalog. A ready reply can be discarded; otherwise cold start.
+            self.advance();spare=self.spare
+            if spare is None:return False
+            if spare.catalog_pending:self.close();return False
+        if spare.counter==2 and not (spare.catalog_pending or spare.catalog_prepared is not None):return False
         target.check_time()
         # Transfer only the transport and outstanding handshake, not model
         # configuration, instructions, task state or cancellation callback.
@@ -912,6 +959,8 @@ class WarmSlot:
         target.temp,spare.temp=spare.temp,None
         target.buf,spare.buf=spare.buf,bytearray()
         target.counter=spare.counter;target.initializing=spare.initializing;target.initialized=spare.initialized
+        if same_catalog:
+            target.catalog_pending=spare.catalog_pending;target.catalog_prepared=spare.catalog_prepared
         self.close()
         return True
 

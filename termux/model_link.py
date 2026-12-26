@@ -359,7 +359,7 @@ class Session:
         self.writer=termux_shell.TextAgent()
         self.warm=live_brain.WarmSlot() if prewarm else None
         self.brain.warm_slot=self.writer.warm_slot=self.warm
-        self.prime_pending=False
+        self.prime_pending=False;self.prime_catalog=False
         self.startup='';self.client=0;self.events=None
         self.offered=0;self.update_state=0;self.next_check=0.;self.lost_peer=False
         self.phase=0;self.trace=None
@@ -719,14 +719,16 @@ class Session:
                 print('AI-knop • '+kind+' • '+type(e).__name__,flush=True)
                 self.reply('error',answer=str(e) if isinstance(e,(LinkError,phone.Unavailable,live_brain.LiveError)) else 'Geen verbinding. Probeer opnieuw in Termux.')
     def cancel_warm(self):
-        self.prime_pending=False
+        self.prime_pending=False;self.prime_catalog=False
         if self.warm is not None:self.warm.close()
     def warm_idle(self):
         if self.warm is None:return
         self.warm.expire()
         if self.prime_pending:
             self.prime_pending=False
-            if self.connected and not self.ended():self.warm.prime(self.cancelled)
+            catalog=self.brain.catalog if self.prime_catalog else None
+            self.prime_catalog=False
+            if self.connected and not self.ended():self.warm.prime(self.cancelled,catalog)
         self.warm.advance()
     def loop(self):
         idle=time.monotonic()
@@ -744,6 +746,7 @@ class Session:
                         if code in (0,3):self.cancel_warm()
                         elif code==5 and not self.brain.active:
                             self.prime_pending=self.warm is not None
+                            self.prime_catalog=self.prime_pending
                         self.record('phase',code)
                         print('Live • fase '+str(code),flush=True)
                 if self.connected and self.client>=27:

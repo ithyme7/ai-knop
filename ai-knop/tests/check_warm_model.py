@@ -3,7 +3,7 @@ from pathlib import Path
 import json,os,subprocess as sp,sys,tempfile,time
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
-from live_brain import Server,PhoneServer,WarmSlot,Brain,Interrupted,LiveError
+from live_brain import Server,PhoneServer,WarmSlot,Brain,Interrupted,LiveError,ModelCatalog
 from termux_shell import TextAgent
 import model_link as link
 
@@ -11,14 +11,16 @@ import model_link as link
 # deliberately delay startup to make overlap measurable, not model latency.
 PROGRAM='''
 import json,sys,time
-path,delay=sys.argv[1:]
+path,delay,catalog_delay,mode=sys.argv[1:]
 time.sleep(float(delay))
 with open(path,'a',buffering=1) as log:
     for line in sys.stdin:
         x=json.loads(line);method=x.get('method');log.write(json.dumps(x)+'\\n')
         if method=='initialize':result={}
         elif method=='initialized':continue
-        elif method=='model/list':result={'data':[{'id':'gpt-6.1-terra','inputModalities':['text','image']}]}
+        elif method=='model/list':
+            time.sleep(float(catalog_delay))
+            result={'data':[{'id':'gpt-6.1-terra','inputModalities':['text','image'] if mode=='image' else ['text']}]}
         elif method=='thread/start':result={'thread':{'id':'new','ephemeral':True},'sandbox':{'type':'readOnly'},'model':x['params'].get('model','default')}
         else:raise AssertionError(method)
         print(json.dumps({'id':x['id'],'result':result}),flush=True)
@@ -29,7 +31,7 @@ with tempfile.TemporaryDirectory() as folder:
     class Pipe(Server):
         def launch(self):
             self.temp=tempfile.TemporaryDirectory()
-            self.p=sp.Popen([sys.executable,'-u','-c',PROGRAM,str(logfile),'.2'],
+            self.p=sp.Popen([sys.executable,'-u','-c',PROGRAM,str(logfile),'.2',getattr(self,'catalog_delay','0'),getattr(self,'catalog_mode','image')],
                 stdin=sp.PIPE,stdout=sp.PIPE,stderr=sp.DEVNULL,bufsize=0,start_new_session=True)
             os.set_blocking(self.p.stdin.fileno(),False)
             launched.append(self.p)
@@ -134,6 +136,9 @@ with tempfile.TemporaryDirectory() as folder:
             assert session.warm.spare is not None and session.warm.spare.initialized
             assert session.warm.wait_fd() is None
             p=session.warm.spare.p
+            os.pwrite(f.fileno(),b'\x05',30721)
+            wait_for(3)
+            assert methods()[-1]['method']=='model/list'
             send(2,'stop')
             assert session.warm.spare is None and p.poll() is not None
             link.write_frame(f.fileno(),0,dict(v=1,key=session.key,seq=3,kind='bye'))
@@ -151,3 +156,65 @@ with tempfile.TemporaryDirectory() as folder:
     assert [x['method'] for x in methods()]==['initialize','initialized','model/list','thread/start']
     target.close()
 print('OK | idle event-driven handshake completes before task; one adopted process, no speculative model call')
+
+# Only Live approval primes the read-only capability catalog. Cache hits,
+# incomplete replies, other routes, and absent image support stay distinct.
+with tempfile.TemporaryDirectory() as folder:
+    logfile=Path(folder)/'wire';launched=[]
+    class Slow(Pipe):
+        catalog_delay='.3'
+    def prime_list(factory=Slow):
+        global logfile
+        if logfile.exists():logfile.unlink()
+        cache=ModelCatalog();slot=WarmSlot(factory)
+        slot.prime(lambda:False,cache)
+        assert select.select([slot.wait_fd()],[],[],3)[0]
+        slot.advance();wait_for(3)
+        assert slot.spare.catalog_pending and slot.spare.thread is None
+        return slot,cache
+    def claim(slot,cache,cls=Phone):
+        target=cls();target.catalog=cache;target.warm_slot=slot;target.until=time.monotonic()+5
+        target.boot()
+        return target
+    slot,cache=prime_list()
+    p=slot.spare.p
+    assert select.select([slot.wait_fd()],[],[],3)[0]
+    slot.advance()
+    assert cache.get(Phone.preferred) and slot.wait_fd() is None
+    target=claim(slot,cache);wait_for(4)
+    assert target.p is p and methods()[-1]['params']['model']==Phone.preferred
+    assert [x['method'] for x in methods()]==['initialize','initialized','model/list','thread/start']
+    target.close()
+    # Existing verified model capability needs no list at all.
+    logfile.unlink();slot=WarmSlot(Slow);slot.prime(lambda:False,cache)
+    assert select.select([slot.wait_fd()],[],[],3)[0];slot.advance()
+    assert slot.wait_fd() is None
+    target=claim(slot,cache);wait_for(3)
+    assert [x['method'] for x in methods()]==['initialize','initialized','thread/start']
+    target.close()
+    # Claim the in-flight response rather than issue another list.
+    slot,cache=prime_list();p=slot.spare.p
+    target=claim(slot,cache);wait_for(4)
+    assert target.p is p and sum(x['method']=='model/list' for x in methods())==1
+    target.close()
+    # A text task never waits on the Live-only catalog.
+    slot,cache=prime_list();p=slot.spare.p
+    target=claim(slot,None,Text);wait_for(6)
+    assert target.p is not p and p.poll() is not None
+    assert [x['method'] for x in methods()][-3:]==['initialize','initialized','thread/start']
+    assert 'model' not in methods()[-1]['params']
+    target.close()
+    class NoImage(Slow):
+        catalog_mode='text'
+    slot,cache=prime_list(NoImage)
+    assert select.select([slot.wait_fd()],[],[],3)[0];slot.advance()
+    assert not cache.get(Phone.preferred) and slot.spare.catalog_prepared=={}
+    target=claim(slot,cache);wait_for(4)
+    assert 'model' not in methods()[-1]['params']
+    target.close()
+    logfile.unlink()
+    target=claim(slot,cache);wait_for(4)
+    assert sum(x['method']=='model/list' for x in methods())==1
+    target.close()
+    assert all(p.poll() is not None for p in launched)
+print('OK | prefetched catalog, in-flight adoption, positive cache, no negative cache, text isolation')
