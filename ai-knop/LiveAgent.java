@@ -1199,6 +1199,7 @@ final class LiveAgent {
         boolean granted=selected.option.manual()&&covered(screen,selected);
         boolean manual=screen.duplicates(selected)>1||selected.option.manual()&&!granted&&!browse&&!returnFromContent&&
             !((directNav||ordinary&&run.vision)&&!run.watch&&DirectAccess.navigation(run.goal,selected.option));
+        if(decision.verified&&(manual||browse||!screen.lookaheadMenu()||!c.stopReady())){retry();return;}
         if(manual){
             int why=screen.duplicates(selected)>1?RunSignals.REVIEW_DUPLICATE:
                 "Pictogram".equals(selected.option.label)?RunSignals.REVIEW_ICON:
@@ -1320,6 +1321,7 @@ final class LiveAgent {
             if(after==null||!sameWindow(after)||!after.masks.equals(before.masks)){
                 retry();return;
             }
+            if(d.verified&&(!before.sameLookaheadMenu(after,d)||!c.stopReady()||c.mode!=LIVE)){retry();return;}
             int resolved=d.index;
             boolean shifted=!after.key().equals(before.key());
             if(shifted&&redraws==0&&pathStep&&path!=null&&routeScope()&&!hintStep&&
