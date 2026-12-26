@@ -503,6 +503,35 @@ final class ModelLink {
         ModelLink c=current;
         if(c!=null&&c.ready&&!c.closed)c.trail.add(ms,app,event);
     }
+    // One byte in the private link: presence and a bounded renewal counter.
+    // No text, keypresses, model input, or approval is sent by this hint.
+    static final int TEXT_HINT=30722;
+    private Object textOwner;
+    private int hintCounter;
+    private long hintedAt;
+    static void textHint(Object owner,boolean present){
+        ModelLink c=current;
+        if(c==null||!c.ready||c.closed||owner==null)return;
+        if(!present){
+            if(c.textOwner==owner)c.clearTextHint();
+            return;
+        }
+        if(!c.free()||!c.valid()||c.phaseCode==5)return;
+        long now=SystemClock.elapsedRealtime();
+        if(c.textOwner==owner&&now-c.hintedAt<15000)return;
+        int next=c.hintCounter%255+1;
+        try{
+            if(Os.pwrite(c.file.getFileDescriptor(),new byte[]{(byte)next},0,1,TEXT_HINT)==1){
+                c.textOwner=owner;c.hintCounter=next;c.hintedAt=now;
+            }
+        }catch(Exception ignored){}
+    }
+    private void clearTextHint(){
+        if(textOwner==null)return;
+        textOwner=null;
+        try{Os.pwrite(file.getFileDescriptor(),new byte[]{0},0,1,TEXT_HINT);}
+        catch(Exception ignored){}
+    }
     private int phaseCode;
     static void phase(int code){
         ModelLink c=current;
@@ -517,6 +546,7 @@ final class ModelLink {
     static void measure(String report,int count,long elapsed,int requests,int scans,long[] timing){
         ModelLink c=current;
         if(c==null || !c.ready)return;
+        c.clearTextHint();
         if(c.free()&&c.lease.redundantStop(report))return;
         c.discardImages();c.listener=null;c.step=null;c.picture=null;c.note=null;c.planning=null;c.advising=false;c.names=Collections.emptyList();c.poll.removeCallbacksAndMessages(null);
         Arrays.fill(c.frame,(byte)0);
@@ -535,6 +565,7 @@ final class ModelLink {
     static void disconnect(){++connecting;if(current!=null)current.close(true);}
     private void close(boolean notify){
         if(closed)return;
+        clearTextHint();
         if(notify)try{write("bye",new JSONObject());}catch(Exception ignored){}
         discardImages();closed=true;ready=false;approvals.forget();
         ui.removeCallbacks(change);
