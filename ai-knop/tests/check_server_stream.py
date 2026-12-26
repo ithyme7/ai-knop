@@ -251,3 +251,18 @@ server.tools=Repair()
 assert server.repair_model_choice({}, {}, '')=='fixed'
 assert server.last_wire_timing==(13,25,37)
 print('OK | the repair budget also includes the local wire timing of the correction')
+
+# Partial packets split into tiny transport reads are scanned linearly.
+class Scans(bytearray):
+    offsets=[]
+    def find(self,needle,start=0):
+        self.offsets.append(start)
+        return super().find(needle,start)
+server=Server();server.until=time.monotonic()+5;server.buf=Scans()
+line=json.dumps({'method':'event','params':{'long':'x'*10000}}).encode()+b'\n'
+pieces=iter([line[i:i+37] for i in range(0,len(line),37)]+[None])
+server.read_available=lambda limit:next(pieces)
+events,uncertain=server.pending_events()
+assert not uncertain and len(events)==1 and events[0]['params']['long']=='x'*10000
+assert max(server.buf.offsets)>9900
+print('OK | suspended-turn preflight scans newly appended bytes, preserving FIFO and pending partial semantics')

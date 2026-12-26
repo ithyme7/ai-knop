@@ -547,18 +547,19 @@ class Server:
         reaches its bounded budget, the caller must restore complete context
         rather than assume the model remembers the previous observation.
         """
-        budget=131072
+        budget=131072;scanned=0
         while len(self.early)<64 and budget>0:
             self.check_time()
-            i=self.buf.find(b'\n')
+            i=self.buf.find(b'\n',scanned)
             if i>=0:
                 if i>3_000_000:raise LiveError('Te groot antwoord.')
                 if i+1>budget:break
                 self.queue_event(self.pop_wire(i,True),i+1)
-                budget-=i+1
+                scanned=0;budget-=i+1
                 continue
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
             if len(self.buf)>=budget:break
+            scanned=len(self.buf)
             chunk=self.read_available(min(65536,budget-len(self.buf)))
             if chunk is None:return tuple(row for row,_ in self.early),bool(self.buf)
             self.buf.extend(chunk)
