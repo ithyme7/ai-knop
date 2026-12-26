@@ -5,7 +5,7 @@ run under the Termux uid, not in an OS sandbox, after a one-use confirmation.
 """
 from pathlib import Path
 import json,os,re,secrets,select,signal,subprocess as sp,sys,time,unicodedata
-from live_brain import Interrupted,LiveError,Server,wire_object,wire_identity,turn_identity,model_failure
+from live_brain import Interrupted,LiveError,TemporaryFailure,Server,wire_object,wire_identity,turn_identity,model_failure
 import device_tools
 
 BIN=Path(sys.executable).absolute().parent
@@ -302,7 +302,19 @@ class TextAgent(Server):
             self.instructions=self.instructions.replace('Gebruik geen tools, bestanden, shell of externe diensten.',
                                                          'Gebruik geen andere hulpmiddelen.')
         if not self.turns and history:req=dict(req,vorige_beurt=history)
-        raw=self.structured(req,[],cancel,schema)
+        timeout=self.turn_timeout;end=time.monotonic()+timeout
+        try:raw=self.structured(req,[],cancel,schema)
+        except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
+            # Never reconstruct a tool turn or retry a later dialogue turn.
+            # The first request contains its full original text and history.
+            if self.turns or not self.tools.retryable(self) or cancel():raise
+            scope,instructions=self.scope,self.instructions
+            self.close();remaining=end-time.monotonic()
+            if remaining<10 or cancel():raise
+            self.scope=scope;self.instructions=instructions;self.tools=ShellTurn()
+            self.turn_timeout=remaining
+            try:raw=self.structured(req,[],cancel,schema)
+            finally:self.turn_timeout=timeout
         self.deadline=self.pending.until if self.pending else time.monotonic()+80
         if raw is not None:self.turns+=1
         return raw

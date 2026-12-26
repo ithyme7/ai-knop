@@ -131,3 +131,30 @@ for method in ('error','turn/completed'):
         except live.LiveError as exc:assert type(exc) is expected
         else:raise AssertionError('Expected typed model failure')
 print('OK | recover only explicit pre-tool transient stream failures')
+
+# A fresh first turn can recover once without shortening the prompt or
+# changing the model settings. An already opened tool or later turn cannot.
+fr={'vraag':'0012345678901234567890123456789 '+'語'*50000}
+history=[{'vraag':'A','antwoord':'B'}]
+agent=sh.TextAgent();agent.scope=('scope','chat')
+seen=[]
+def attempt(req,images,cancel,schema):
+    seen.append((req,agent.turn_timeout,agent.scope))
+    if len(seen)==1:raise live.TemporaryFailure()
+    return 'klaar'
+with patch.object(agent,'structured',side_effect=attempt):
+    assert agent.answer(fr,lambda:False,history,'regels',{})=='klaar'
+assert len(seen)==2 and seen[0][0]==seen[1][0]==dict(fr,vorige_beurt=history)
+assert seen[1][1]<=seen[0][1] and seen[1][2]==('scope','chat') and agent.turns==1
+for case in ('prior','opened','called','stop','quota','twice'):
+    agent=sh.TextAgent();agent.tools=sh.ShellTurn()
+    if case=='prior':agent.turns=1
+    if case=='opened':agent.tools.opened.add('x')
+    if case=='called':agent.tools.calls=1
+    err=live.LiveError if case=='quota' else live.TemporaryFailure
+    with patch.object(agent,'structured',side_effect=err()) as attempted:
+        try:agent.answer(fr,lambda:case=='stop',history,'regels',{})
+        except err:pass
+        else:raise AssertionError(case)
+        assert attempted.call_count==(2 if case=='twice' else 1)
+print('OK | one bounded first-text-turn retry, no action/approval/previous-turn replay')
