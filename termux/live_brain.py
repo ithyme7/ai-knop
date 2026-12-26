@@ -105,8 +105,12 @@ Voer geen betaling, aankoop, login, machtiging, verzending, publicatie of verwij
 die handeling met ask en zeg wat er wel af is. Laat geheimen, privégegevens en beveiliging met rust."""
 
 def valid(s,n,empty=False):
-    return isinstance(s,str) and (empty or bool(s.strip())) and len(s)<=n and not any(
-        unicodedata.category(c) in ('Cc','Cs','Cf','Zl','Zp') or c=='\ufffd' for c in s)
+    if not isinstance(s,str) or len(s)>n or not (empty or s.strip()):return False
+    # Most goals and labels contain only printable text. Python checks this
+    # in native code; keep the category fallback for permitted characters
+    # such as non-breaking spaces and unassigned code points.
+    if s.isprintable():return '\ufffd' not in s
+    return not any(unicodedata.category(c) in ('Cc','Cs','Cf','Zl','Zp') or c=='\ufffd' for c in s)
 def check(flag):
     if not flag:raise LiveError('De live waarneming is ongeldig of verlopen.')
 def literal(goal,text):
