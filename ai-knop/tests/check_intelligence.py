@@ -137,3 +137,7 @@ x=screen(options=[option(1,'nav','Menu',bevestiging=True)]);g=Guide();g.current=
 
 for typ in ('search','input'):
     x=screen(options=[option(1,typ,'Zoeken')]);g.current=signature(x);g.remember(x,choice(1));assert not g.pending
+
+x=screen(options=[option(1,'app','Noord')],apps=['Atlas','Noord']);g=Guide();g.current=signature(x)
+dest=signature(screen(app='Noord'));g.edges[(g.current,('app','Noord'))]=dest
+assert g.path(x,SimpleNamespace(forbidden=set()),lambda p:p==dest) is None

@@ -85,14 +85,14 @@ class Guide:
         for option in r['opties']:
             if option['index'] not in allowed:continue
             dest=self.edges.get((self.current,action_key(option)))
-            if dest is not None:frontier.append((dest,option['index'],1))
+            if dest is not None and dest[0]==self.current[0]:frontier.append((dest,option['index'],1))
         for page,index,length in frontier:
             if page in seen:continue
             seen.add(page)
             if target(page):return dict(index=index,stappen=length)
             if length>=5:continue
             for (source,key),dest in self.edges.items():
-                if page==source and dest not in seen and (source,key) not in self.failed:
+                if page==source and dest[0]==self.current[0] and dest not in seen and (source,key) not in self.failed:
                     frontier.append((dest,index,length+1))
         return None
 
