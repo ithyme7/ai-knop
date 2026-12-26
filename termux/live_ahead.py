@@ -18,6 +18,7 @@ INSTRUCTION=(
 def eligible(req):
     return (req['modus']=='Bedienen' and not req['beeld'] and not req.get('bijsturen')
         and not req.get('hercontrole') and not req.get('eerder') and not req.get('andere_ingang')
+        and not any(req.get(k) for k in ('antwoord_op_vraag','eerdere_keuzes','nog_te_kiezen'))
         and any(o['type']=='nav' and o['label'] in PAGES for o in req['opties'])
         and not re.search(r'\b(?:nooit|niet|geen|zonder|stop|totdat|zodra|als(?! (?:antwoord|resultaat)\b)|wanneer|wacht|tot|tenzij)\b',req['doel'],re.I))
 def stage(req,decision,target,plan):
