@@ -59,6 +59,7 @@ final class ModelLink {
     static boolean photos(){return ready()&&current.photos;}
     private final byte[] frame=new byte[LinkFrame.SLOT];
     private final Handler poll=new Handler(Looper.getMainLooper());
+    private final ReplyWake replyWake=new ReplyWake(poll);
     interface Callback {void done(LinkFrame.Result result, String failure);}
     interface Step {void done(Live.Decision decision,String failure);}
     private Step step;
@@ -180,6 +181,7 @@ final class ModelLink {
     }
     private void handshake(Context ctx){
         try{
+            replyWake.watch(file.getFd());
             Controls service=Controls.instance;
             reported=service!=null;
             long version=ctx.getPackageManager().getPackageInfo(ctx.getPackageName(),0).getLongVersionCode();
@@ -215,7 +217,7 @@ final class ModelLink {
                 }
                 if(r.optInt("updates")==1)watchUpdates(ctx);
                 if(live&&!startup.isEmpty())ui.postDelayed(()->startPanel(startup,0),140);
-            }else poll.postDelayed(()->await(ctx,deadline),140);
+            }else replyWake.schedule(()->await(ctx,deadline),140);
         }catch(Exception e){close(false);failed(ctx);}
     }
     private void startPanel(String startup,int attempt){
@@ -548,7 +550,7 @@ final class ModelLink {
         if(c==null || !c.ready)return;
         c.clearTextHint();
         if(c.free()&&c.lease.redundantStop(report))return;
-        c.discardImages();c.listener=null;c.step=null;c.picture=null;c.note=null;c.planning=null;c.advising=false;c.names=Collections.emptyList();c.poll.removeCallbacksAndMessages(null);
+        c.discardImages();c.listener=null;c.step=null;c.picture=null;c.note=null;c.planning=null;c.advising=false;c.names=Collections.emptyList();c.replyWake.cancel();c.poll.removeCallbacksAndMessages(null);
         Arrays.fill(c.frame,(byte)0);
         try{
             JSONObject stop=new JSONObject().put("report",report).put("count",count);
@@ -570,7 +572,7 @@ final class ModelLink {
         discardImages();closed=true;ready=false;approvals.forget();
         ui.removeCallbacks(change);
         if(current==this){current=null;ConnectionService.release();}
-        poll.removeCallbacksAndMessages(null);
+        replyWake.close();poll.removeCallbacksAndMessages(null);
         Arrays.fill(frame,(byte)0);
         try{file.close();}catch(IOException ignored){}
         Callback cb=listener;listener=null;planning=null;advising=false;names=Collections.emptyList();

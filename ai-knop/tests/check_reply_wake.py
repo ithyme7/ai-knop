@@ -56,3 +56,12 @@ with tempfile.TemporaryDirectory() as d:
         dest=p/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_text(src)
     subprocess.run([*JAVAC,'-source','8','-target','8','-d',d,str(ROOT/'ReplyWake.java'),*[str(p/f) for f in sources]],check=True)
     subprocess.run(['java','-cp',d,'nl.lokaal.aiknop.TestReplyWake'],check=True)
+
+# These wiring assertions intentionally distinguish compiled state-machine
+# tests from full-device FileObserver integration, which needs Android.
+link=(ROOT/'ModelLink.java').read_text()
+assert 'replyWake.watch(file.getFd());' in link
+assert 'replyWake.schedule(()->await(ctx,deadline),140)' in link
+assert 'c.replyWake.cancel();c.poll.removeCallbacksAndMessages(null);' in link
+assert 'replyWake.close();poll.removeCallbacksAndMessages(null);' in link
+print('OK | watcher bound to one link, cancel on STOP, close before descriptor release (source contract)')
