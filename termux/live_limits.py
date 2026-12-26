@@ -56,7 +56,7 @@ OP=re.compile(r'(?<!\w)('+pattern(OPS)+r')\b')
 MEASURE=re.compile(r'(?<![\w.:,\-])('+NUMBER+r')\s*('+pattern(UNITS)+r')(?!\w)')
 METRIC=pattern(set(' '.join(NAMES.values()).split()))
 BEFORE=re.compile(r'(?<!\w)('+METRIC+r')\s*(?:(?:van|is|bedraagt|wordt|was|=|:)\s*)?$')
-AFTER=re.compile(r'^\s*\.?\s*(?:aan )?('+METRIC+r')\b')
+AFTER=re.compile(r'^\s*(?:aan )?('+METRIC+r')\b')
 # Match ordinary Dutch verbs and adjectives without treating every weight
 # near a product name as its mass (a load rating also uses kg).
 PREFIX={'gewicht':{'weegt':'gewicht'},'tijd':{'duurt':'duur'}}
