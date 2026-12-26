@@ -74,7 +74,7 @@ final class Live {
     // Optional form of address in an already opened composer. Never parse
     // this in a dictated answer, a document, or text coming from an app.
     static String addressed(String text){
-        return text.replaceFirst("(?iu)^jarvis(?:[,!:] *| +)(?=\\S)","");
+        return VoiceReply.addressed(text);
     }
     private static final java.util.regex.Pattern MENU_START=java.util.regex.Pattern.compile(
         "(?iu)^(?:(?:open|kies)(?: eerst)? |(?:tik|klik|druk)(?: eerst)? op |(?:ga|navigeer)(?: eerst)? naar )"+

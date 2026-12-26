@@ -4,8 +4,6 @@ import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.Voice;
 import android.text.*;
 import android.view.*;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -45,10 +43,12 @@ final class Companion {
         answering=false;
     }
     private java.util.concurrent.Future<?> lookup;
-    private TextToSpeech reader;
-    private String speaking="";
-    private boolean readerReady;
-    Companion(Controls service){c=service;}
+    private final VoiceOutput voice;
+    private boolean spokenSubmission;
+    Companion(Controls service){
+        c=service;
+        voice=new VoiceOutput(c,()->c.hint("Geen Nederlandse offline stem beschikbaar."));
+    }
     private int dp(int n){return c.dp(n);}
     private String app(){
         if(c.targetPackage.equals(c.getPackageName()))return "AI-knop";
@@ -67,13 +67,8 @@ final class Companion {
         modelUsed=follow=forceQuestion=liveInput=resultVisible=false;earlier=null;
         hush();
     }
-    private void hush(){
-        speaking="";
-        if(reader!=null)reader.stop();
-    }
-    void destroy(){
-        if(reader!=null){reader.shutdown();reader=null;}
-    }
+    private void hush(){voice.stop();}
+    void destroy(){voice.close();}
     boolean listening(long id){return id!=0&&id==speech&&c.mode==LISTEN&&!c.closing;}
     private boolean ownHome(){return c.getPackageName().equals(c.targetPackage)&&!Practice.ready;}
     void setHeader(String one,Runnable onOne,String two,Runnable onTwo){
@@ -154,6 +149,11 @@ final class Companion {
             return true;
         });
         TextActions.prepare(field);
+        field.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){if(c.input==field)hush();}
+            public void afterTextChanged(Editable s){}
+        });
         field.setText(c.draft);field.setSelection(field.length());
         c.header.addView(field,1,new LinearLayout.LayoutParams(0,MATCH_PARENT,1));
         focus(field);
@@ -235,7 +235,7 @@ final class Companion {
                 follow=forceQuestion=false;
             }
             if(speechText.isEmpty()){write();c.hint("Geen spraakherkenning beschikbaar.");}
-            else submit(speechText);
+            else submitSpoken(speechText,VoiceReply.requested(speechText));
         });
     }
     interface Screen {void accept(AccessibilityNodeInfo root);}
@@ -379,7 +379,12 @@ final class Companion {
     }
     // This entry point is used only by the actual IME, arrow and microphone.
     // A Termux handoff, model result or a programmatic shortcut never calls it.
+    void submitSpoken(String value,boolean aloud){
+        spokenSubmission=aloud;
+        try{submit(value);}finally{spokenSubmission=false;}
+    }
     void submit(String value){
+        hush();
         String normalized=value==null?"":value.trim().replaceAll("\\s+"," ");
         boolean command=!follow&&!forceQuestion&&earlier==null&&attachment==null&&
             !c.live.asking()&&!c.task.active()&&!answering;
@@ -473,6 +478,7 @@ final class Companion {
         if(thread==null&&history==0)thread=java.util.UUID.randomUUID().toString().replace("-","");
         ReplyBox panel=c.reply;
         EditText field=c.input;
+        final boolean aloud=spokenSubmission;
         c.draft="";field.setText("");field.setHint(Recording.visible()?"● Film · typ verder…":"Typ verder…");
         c.first.setAlpha(.5f);c.second.setEnabled(false);answering=true;
         if(history!=0){
@@ -526,6 +532,9 @@ final class Companion {
             }
             if(r==null&&field.length()==0){field.setText(s);field.setSelection(s.length());}
             panel.show(r==null?error:r.text,r==null?0:r.rows,r==null?16:r.font);
+            if(aloud&&r!=null&&r.apps.isEmpty()&&field.length()==0)
+                voice.speak(r.text,()->c.mode==WRITE&&c.reply==panel&&c.input==field
+                    &&field.length()==0&&!answering&&c.stopReady());
         });
     }
     void route(String value,boolean askAI){
@@ -926,28 +935,7 @@ final class Companion {
     void liveRead(String value){readOut(value);}
     void liveQuiet(){hush();}
     private void readOut(String text){
-        speaking=text;
-        if(readerReady){say();return;}
-        if(reader!=null)return;
-        reader=new TextToSpeech(c,status->{
-            if(reader==null)return;
-            if(status==TextToSpeech.SUCCESS){
-                try{
-                    for(Voice v:reader.getVoices()){
-                        if("nl".equals(v.getLocale().getLanguage())&&!v.isNetworkConnectionRequired()
-                            &&reader.setVoice(v)==TextToSpeech.SUCCESS){
-                            readerReady=true;say();return;
-                        }
-                    }
-                }catch(RuntimeException ignored){}
-            }
-            reader.shutdown();reader=null;
-            if(!speaking.isEmpty())c.hint("Geen Nederlandse offline stem beschikbaar.");
-        });
-    }
-    private void say(){
-        if((c.mode==CARD||c.mode==LIVE)&&!speaking.isEmpty()&&c.stopReady())
-            reader.speak(speaking,TextToSpeech.QUEUE_FLUSH,null,"AI-antwoord");
+        voice.speak(text,()->(c.mode==CARD||c.mode==LIVE)&&c.stopReady());
     }
     private int[] locate(AccessibilityNodeInfo root,String name){
         if(root==null||ownHome()||!Assistant.canPoint(name))return null;

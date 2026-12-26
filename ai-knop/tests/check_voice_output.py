@@ -67,6 +67,14 @@ public class TestVoiceOutput {
   TextToSpeech.voices.add(new Voice("best","nl",false,400,10));
  }
  public static void main(String[] args){
+  ok(VoiceReply.requested("Jarvis, hoe laat is het?"));
+  ok(VoiceReply.requested("Jarvis wat is mijn toestelstatus"));
+  ok(!VoiceReply.requested("Hoe laat is het?"));
+  ok(!VoiceReply.requested("Jarvis, onthoud naam: iets privés"));
+  ok(!VoiceReply.requested("Jarvis geheugen lees afspraak"));
+  ok(!VoiceReply.requested("Jarvis, wat heb je onthouden?"));
+  ok(VoiceReply.addressed("Jarvis, open Bibliotheek").equals("open Bibliotheek"));
+  ok(VoiceReply.addressed("Typ Jarvis, open Bibliotheek").equals("Typ Jarvis, open Bibliotheek"));
   voices();VoiceOutput out=output();
   out.speak("old",()->visible);TextToSpeech engine=TextToSpeech.last;
   out.stop();engine.init(0);Handler.drain();ok(TextToSpeech.spoken.isEmpty());
@@ -102,6 +110,7 @@ with tempfile.TemporaryDirectory() as temp:
         p.write_text(content)
     java = temp/'nl/lokaal/aiknop/VoiceOutput.java'
     shutil.copyfile(ROOT/'VoiceOutput.java',java)
+    shutil.copyfile(ROOT/'VoiceReply.java',java.with_name('VoiceReply.java'))
     # Some runtime images include the compiler module but not the javac wrapper.
     javac = ['javac','--release','8'] if shutil.which('javac') else [
         'java','-m','jdk.compiler/com.sun.tools.javac.Main','-source','8','-target','8']
