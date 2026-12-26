@@ -86,3 +86,8 @@ print('OK | model fallback preview preserves original printable text; explicit l
 assert 'String goal=ModelText.exact(value,normalized,Live.MAX_GOAL);' in companion
 assert 'goal=goal.replaceFirst("(?iu)^ *(?:live|help +live|kijk +mee)(?:[, ]+|$)","");' in companion
 print('OK | Live mode prefix removal does not collapse spacing within the actual goal')
+
+link=(root/'ModelLink.java').read_text()
+assert 'bodyRun!=null?longBody.encode(seq,bodyRun,now,old):Brief.encode(seq,now,old)' in link
+assert 'c.longBody.clear();Arrays.fill(c.frame' in link and 'longBody.clear();Arrays.fill(frame' in link
+print('OK | large brief memo is limited to Live and cleared on stop or disconnect')
