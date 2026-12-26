@@ -4,7 +4,7 @@ and optionally a window image. Replies never enter the phone command parser.
 from pathlib import Path
 import json, os, re, secrets, signal, stat, subprocess as sp, sys, tempfile, time, unicodedata
 from urllib.parse import quote
-import phone,live_brain,termux_shell,brief
+import phone,live_brain,termux_shell,brief,jarvis_local
 import ctypes,select,struct,zlib
 
 APP='nl.lokaal.aiknop'
@@ -552,6 +552,21 @@ class Session:
                 if kind=='assistant':
                     if self.client<21 or self.client<29 and len(op['question'])>350:raise LinkError('Gebruik een korter doel.')
                     req['telefoon']=True
+                # A local fact is an ordinary conversation turn, not an
+                # action. Never consume a pending shell confirmation here.
+                if self.writer.pending is None and self.writer.permit is None:
+                    local=jarvis_local.answer(req['vraag'])
+                    if local is not None:
+                        if self.cancelled():return
+                        # The model's warm thread has not seen this answer.
+                        # Close it so the next model turn receives our history.
+                        self.writer.close()
+                        if self.cancelled():return
+                        self.previous=dict(inline=thread,turns=turns[-2:]+[
+                            dict(vraag=req['vraag'],antwoord=local,regels=0,letters=17)])
+                        self.reply('answer',answer=local,rows=0,font=17)
+                        print('AI-knop • gesprek • lokaal • geen modelvraag',flush=True)
+                        return
                 started=time.monotonic()
                 notice=self.writer.begin((thread,kind),req['vraag'],self.cancelled)
                 if notice is not None:

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Use explicit tests. Some other tests are intentionally device- or network-based.
 OFFLINE = (
     "availability", "live", "route", "supervisor", "objectives", "limits",
-    "rank", "return", "view_path", "replan", "completion", "pages", "scan", "scan_after", "trace", "opening", "jarvis", "visual_itinerary", "phone", "prompt_pipe", "server_stream", "valid_text", "long_input",
+    "rank", "return", "view_path", "replan", "completion", "pages", "scan", "scan_after", "trace", "opening", "jarvis", "visual_itinerary", "phone", "prompt_pipe", "server_stream", "valid_text", "long_input", "local_assistant",
 )
 
 
