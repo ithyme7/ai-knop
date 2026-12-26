@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'termux'))
+root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / ('termux' if (root / 'termux').is_dir() else '.local/share/ai')))
 from live_supervisor import Task, status
 from live_progress import Progress, PROOF, STALE, FIELD
 from live_route import OPENED
