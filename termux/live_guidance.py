@@ -109,6 +109,7 @@ class Guide:
             out['routegeheugen']=rows
         needed=[o['index'] for o in r['opties'] if o['type']=='app' and o['label'] in getattr(task,'open',[]) and o['label']!=r['actief'] and o['index'] not in progress.forbidden]
         if needed:out['open_bronapps']=needed
+        if r.get('paginakoppen'):out['bevestigde_paginatitels']=list(r['paginakoppen'])
         if (task.finish and task.finish!=r['actief'] and task.finish in r['gekozen_apps'] and
                 not getattr(task,'open',[]) and not task.search_pending and not task.writing):
             matches=[o['index'] for o in r['opties'] if o['type']=='app' and o['label']==task.finish and o['index'] not in progress.forbidden]

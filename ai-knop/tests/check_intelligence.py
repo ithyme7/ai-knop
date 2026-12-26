@@ -99,3 +99,6 @@ assert g.search_options(x,SimpleNamespace(forbidden={3}))==[dict(index=1,soort='
 task=Task(screen(goal='Vergelijk Atlas en Noord. Eindig in Atlas.',apps=['Atlas','Noord']));task.open=['Noord']
 x=screen(app='Atlas',apps=['Atlas','Noord'],options=[option(1,'app','Noord')]);g.current=signature(x)
 assert g.describe(x,SimpleNamespace(forbidden=set(),change=''),task)['open_bronapps']==[1]
+
+x=screen(options=[option(1,'nav','Menu')],paginakoppen=['Details']);g.current=signature(x)
+assert g.describe(x,SimpleNamespace(forbidden=set(),change=''),task)['bevestigde_paginatitels']==['Details']
