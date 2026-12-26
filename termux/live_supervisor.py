@@ -80,7 +80,7 @@ class Task:
         self.bad_results=0
         self.apps=req['gekozen_apps']
         self.required=[]
-        if COMPARE.search(goal) and not re.search(r'\b(?:of|tenzij|eventueel|indien)\b',goal):
+        if (COMPARE.search(goal) or re.match(r'^(?:please )?compare\b',goal)) and not re.search(r'\b(?:of|tenzij|eventueel|indien|or|unless|if)\b',goal):
             self.required=[a for a in self.apps if re.search(r'(?<!\w)'+re.escape(norm(a))+r'(?!\w)',goal)]
             if len(self.required)<2:self.required=[]
         end=END.search(goal)
