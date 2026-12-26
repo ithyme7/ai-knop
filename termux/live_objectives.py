@@ -103,7 +103,8 @@ class Objectives:
         prior=next((x for tick,x in reversed(self.facts.items()) if tick<r['beurt'] and x['app']==r['actief']),{})
         if f.get('actie_niet_bevestigd'):return
         if f.get('actie') in ('input','search'):f['zoekactie']=r['beurt']
-        elif prior.get('zoekactie'):f['zoekactie']=prior['zoekactie']
+        elif prior.get('zoekactie') and f.get('actie') not in ('back','app'):
+            f['zoekactie']=prior['zoekactie']
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
         elif prior.get('navigatie'):f['navigatie']=prior['navigatie']
     def supports(self,item,idx):
