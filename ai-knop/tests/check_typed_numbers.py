@@ -1,6 +1,6 @@
 """Compile the actual typed input gate and brief codec on a standard JVM."""
 from pathlib import Path
-import tempfile,subprocess,shutil
+import tempfile,subprocess,shutil,sys
 root=Path(__file__).resolve().parents[1]
 javac=[shutil.which('javac')] if shutil.which('javac') else ['java','-m','jdk.compiler/com.sun.tools.javac.Main']
 sources={
@@ -68,7 +68,21 @@ public class TestTypedNumbers {
       .equals(jarvis),"unaddressed request changed");
   StringBuilder oversize=new StringBuilder();for(int i=0;i<100001;i++)oversize.append(' ');
   check(ModelText.exact(oversize.toString(),"",100000).length()==100001,"oversize trimmed to pass limit");
+  if(args.length>0)benchmark(unicode,number);
   System.out.println("OK | genuine long typed numbers (including leading zeros) unchanged, contextual secrets still local");
+ }
+ static void benchmark(String goal,String prior){
+  final int count=250;long[][] samples=new long[2][5];long sink=0;
+  for(int round=-2;round<5;round++)for(int k=0;k<2;k++){
+   int mode=(k+Math.max(round,0))%2;Brief.Memo memo=new Brief.Memo();long start=System.nanoTime();
+   for(int i=1;i<=count;i++){
+    byte[] b=mode==0?Brief.encode(i,goal,prior):memo.encode(i,"run",goal,prior);
+    sink^=Brief.checksum(b);if(mode==0)java.util.Arrays.fill(b,(byte)0);
+   }
+   memo.clear();if(round>=0)samples[mode][round]=System.nanoTime()-start;
+  }
+  java.util.Arrays.sort(samples[0]);java.util.Arrays.sort(samples[1]);
+  System.out.printf(java.util.Locale.ROOT,"JVM synthetic brief (%d rounds, median 5): full %.2f ms; exact body reuse %.2f ms; checksum %d%n",count,samples[0][2]/1e6,samples[1][2]/1e6,sink);
  }
 }'''
 }
@@ -78,7 +92,7 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run([*javac,'-source','8','-target','8','-Xlint:-options','-d',d,
                     *[str(root/f) for f in ('Assistant.java','Commands.java','Moves.java','Brief.java','GoalInput.java','ModelText.java')],
                     *[str(p/f) for f in sources]],check=True)
-    subprocess.run(['java','-cp',d,'nl.lokaal.aiknop.TestTypedNumbers'],check=True)
+    subprocess.run(['java','-cp',d,'nl.lokaal.aiknop.TestTypedNumbers',*(['benchmark'] if '--benchmark' in sys.argv else [])],check=True)
 
 sheet=(root/'TextSheet.java').read_text()
 assert "String s=ModelText.exact(raw,normalized,Live.MAX_GOAL);" in sheet
