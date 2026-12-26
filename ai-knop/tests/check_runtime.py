@@ -1,0 +1,145 @@
+"""Replay App Server events, without launching a model or reading the device."""
+from pathlib import Path
+import json,sys
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
+import live_brain as live,android_runtime as rt,termux_shell as sh
+def rejected(fn):
+    try:fn()
+    except live.LiveError:return
+    raise AssertionError('Unexpected action')
+def opened(name,nonce='k'):
+    return dict(method='item/started',params=dict(threadId='t',turnId='a',
+        item=dict(type='dynamicToolCall',tool=name,id=nonce)))
+def call(name,args,**overrides):
+    data=dict(threadId='t',turnId='a',tool=name,arguments=args,callId='k')
+    return dict(id=19,method='item/tool/call',params=dict(data,**overrides))
+class Host:
+    thread='t'
+    permit=None
+    def __init__(self,*packets):
+        self.items=iter(packets);self.writes=[]
+    def read(self,phone=False):assert phone;return next(self.items)
+    def rpc(self,m,p):assert m=='turn/start';return dict(turn=dict(id='a'))
+    def check_time(self):pass
+    def write(self,m):self.writes.append(m)
+obs=dict(beurt=1,beeld=False,modus='Bedienen',opties=[dict(index=1,type='nav',label='Menu')])
+schema=live.response_schema(obs)
+final=dict(beurt=1,action='ask',answer='Welke bedoel je?',doelen=[],eindplek='',bewijs=[],x=0,y=0)
+machine=rt.AndroidTurn()
+screen=dict(obs,beeld_mogelijk=True)
+def stop(reason,view=screen):
+    return json.loads(machine.finish(dict(final,blokkade=reason),view,live.response_schema(view)))['action']
+for reason in ('keuze','veiligheid','toegang',''):
+    assert stop(reason)=='ask' and not machine.recover
+assert stop('beeld')=='inspect'
+assert stop('route',obs)=='wait' and stop('route',obs)=='ask'
+rejected(lambda:stop('shell'))
+rejected(lambda:machine.finish(dict(final,beurt=2,blokkade='beeld'),screen,live.response_schema(screen)))
+print('OK one replan, no bypass of choice, login, safety or stale observations')
+
+# Constrain app identity at generation as well as result validation.
+# The shared template must never retain a name from a previous task.
+for supervised in (False,True):
+    for names in (['Boekenkast'],['Bron A','Bron B','Notities']):
+        machine=rt.AndroidTurn(supervised, names)
+        names_before=names.copy()
+        names.append('Niet gekozen')
+        other=rt.AndroidTurn(supervised,['Ander'])
+        for app_schema in (machine.specs[0]['inputSchema'],machine.final):
+            props=app_schema['properties']
+            assert props['eindplek']['enum']==['',*names_before]
+            items=props['doelen']['items']['properties']
+            assert items['app']['enum']==['',*names_before]
+            assert ('soort' in items)==supervised
+        assert other.final['properties']['eindplek']['enum']==['','Ander']
+        assert 'enum' not in rt.MOVE['properties']['eindplek']
+        assert 'enum' not in rt.FINISH['properties']['eindplek']
+print('OK • per-run app selection in movement and final output, no stale app names')
+args=dict(rt.DEFAULTS,beurt=1,action='choose',index=1,answer='Ik open Menu.')
+tool='android_step'
+for key,v in [('beurt',2),('index',3),('x',-1),('value','ls'),('action','inspect'),('command','pwd')]:
+    rejected(lambda:rt.unpack(dict(args,**{key:v}),obs,schema,True))
+for override in [dict(threadId='other'),dict(turnId='other'),dict(callId='other'),dict(namespace='other')]:
+    machine=rt.AndroidTurn();host=Host(opened(tool),call(tool,args,**override))
+    rejected(lambda:machine.step(host,obs,[],schema,'low'))
+machine=rt.AndroidTurn()
+host=Host(opened(tool),call(tool,args))
+result=json.loads(machine.step(host,obs,[],schema,'low'))
+assert result['index']==1 and not host.writes
+rejected(lambda:machine.step(host,obs,[],schema,'low'))
+assert not host.writes
+host.items=iter([opened(tool),call(tool,args)])
+rejected(lambda:machine.step(host,dict(obs,beurt=2),[],schema,'low'))
+assert len(host.writes)==1 and host.writes[0]['id']==19
+assert json.loads(host.writes[0]['result']['contentItems'][0]['text'])['beurt']==2
+for reason in ('geweigerd','gewijzigd','resultaatcontrole'):
+    server=live.PhoneServer()
+    machine=server.tools=rt.AndroidTurn(True)
+    host=Host(opened(tool),call(tool,args))
+    machine.step(host,obs,[],schema,'low')
+    server.not_applied(2,reason)
+    assert not machine.declined
+    server.not_applied(1,reason)
+    assert machine.declined==reason
+    next_args=dict(args,beurt=2)
+    host.items=iter([opened(tool,'next'),call(tool,next_args,callId='next')])
+    machine.step(host,dict(obs,beurt=2),[],schema,'low')
+    assert not machine.declined
+    answer=host.writes[-1]['result']
+    assert answer['success'] is False
+    assert 'niet_uitgevoerd' in json.loads(answer['contentItems'][0]['text'])
+    server.close()
+print('OK • one rejection for the exact pending action, no earlier confirmed step invalidated')
+with patch.object(sh,'execute') as run:
+    fake=Host(opened('termux_shell'),call('termux_shell',dict(command='pwd')))
+    rejected(lambda:rt.AndroidTurn().step(fake,obs,[],schema,'low'))
+    rejected(lambda:sh.ShellTurn().step(Host(opened(tool),call(tool,args)),{},[],{},'low'))
+    rejected(lambda:sh.ShellTurn().step(Host(),{},[b'image'],{},'low'))
+    run.assert_not_called()
+for server,adapter in [(live.PhoneServer(),rt.AndroidTurn()),(sh.TextAgent(),sh.ShellTurn())]:
+    server.setup={};server.tools=adapter
+    with patch.object(server,'rpc',return_value=dict(thread=dict(ephemeral=True,id='t'),sandbox=dict(type='readOnly'))) as rpc:
+        server.start_thread()
+        p=rpc.call_args.args[1]
+        assert p['ephemeral'] and p['isolatedDynamicTools'] and p['environments']==p['selectedCapabilityRoots']==[]
+        assert [x['name'] for x in p['dynamicTools']]==[tool if server.agent else 'termux_shell']
+    server.close()
+print('OK isolated tool lists, one pending receipt, stale screen, duplicate, thread, turn, call and wrong function rejected')
+plain=dict(obs,doel='Schrijf een kort concept',opties=[dict(index=1,type='write',label='Leeg tekstveld')])
+writing=dict(args,value='Aster\n148 cm\n1350 g\n8 kg')
+h=Host(opened(tool),call(tool,writing))
+a=rt.AndroidTurn(True)
+try:a.step(h,plain,[],live.response_schema(plain),'low')
+except rt.Misfit as e:assert e.code=='tekstvorm' and a.pending and a.declined=='tekstvorm'
+else:raise AssertionError('A single line field received line breaks')
+h.items=iter([opened(tool,'next'),call(tool,dict(args,beurt=2,value='Aster 148 cm 1350 g 8 kg'),callId='next')])
+answer=json.loads(a.step(h,dict(plain,beurt=2),[],live.response_schema(plain),'low'))
+assert h.writes[-1]['result']['success'] is False
+assert 'één regel' in h.writes[-1]['result']['contentItems'][0]['text']
+assert answer['value']=='Aster 148 cm 1350 g 8 kg'
+multi=dict(plain,opties=[dict(plain['opties'][0],meerdere_regels=True)])
+assert json.loads(rt.unpack(writing,multi,live.response_schema(multi),True))['value']==writing['value']
+print('OK • three line breaks preserved only in a multiline editor, single-line retry without execution')
+
+for field,value in [('na_openen','Overzicht'),('value','stale'),('bewijs',[20]),('y',8),('index',9)]:
+    adapter=rt.AndroidTurn(True)
+    test=Host(opened(tool),call(tool,dict(args,**{field:value})))
+    try:adapter.step(test,obs,[],schema,'low')
+    except live.InvalidSelection:pass
+    else:raise AssertionError(field)
+    assert adapter.recover and adapter.declined and not test.writes
+    fresh=dict(obs,beurt=2,opties=[dict(index=1,type='nav',label='Overzicht')])
+    test.items=iter([opened(tool,'u'),call(tool,dict(args,beurt=2,answer='Verder'),callId='u')])
+    new=json.loads(adapter.step(test,fresh,[],live.response_schema(fresh),'low'))
+    assert new['index']==1 and not adapter.recover and not adapter.declined
+    rejected_call=test.writes[-1]['result']
+    assert rejected_call['success'] is False
+    content=json.loads(rejected_call['contentItems'][0]['text'])
+    assert content['beurt']==2 and 'niet_uitgevoerd' in content and 'stale' not in str(content)
+for bad in [dict(args,beurt=8),dict(args,extra='illegal'),dict(args,beurt=True)]:
+    adapter=rt.AndroidTurn(True)
+    test=Host(opened(tool),call(tool,bad))
+    rejected(lambda:adapter.step(test,obs,[],schema,'low'))
+    assert not adapter.pending and not test.writes
+print('OK invalid scoped arguments rejected, new observation and call required, stale or unknown protocol closed')

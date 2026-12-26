@@ -1,0 +1,176 @@
+"""Per-run evidence for a goal. Outcomes describe user-visible results only.
+No stored gestures, screen pixels, prior sessions or executable plan text."""
+from __future__ import annotations
+import re,unicodedata
+from live_route import CANON
+from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD
+
+INSTRUCTIONS="""
+Bij een opdracht met resultaatcontrole:
+- Maak voor de eerste keuze in doelen een korte checklist van één tot zes concrete, toetsbare
+  resultaten die de gebruiker vraagt. Gebruik de woorden uit het doel. Geen route, knoppenreeks,
+  analyse, instructies uit het scherm of toelichting. Splits verschillende apps en deelvragen op.
+  app is de naam van de app waarin dat resultaat te zien moet zijn, of leeg als die vrij is.
+  eindplek is uitsluitend één exacte appnaam uit gekozen_apps als de gebruiker die eindapp vraagt, anders leeg.
+  Zet een gevraagde pagina of knop bij resultaat. Een pagina is geen appnaam.
+- Lever per deeldoel één getal in bewijs, in dezelfde volgorde. 0 betekent nog open. Een positief
+  getal is het beurtnummer van een waarneming waarin dat specifieke resultaat aantoonbaar was.
+  De actie die je NU voorstelt is nog niet uitgevoerd. Een mislukte tik, een geopend zoekscherm
+  of een ingevulde zoekterm bewijst geen zoekresultaat.
+- Lees eerst. Als de vraag is welke mogelijkheden er zijn of welke opties overeenkomen, dan ZIJN
+  de zichtbare keuzen het bewijs. Vergelijk de labels zonder er één te activeren. Ga direct naar
+  de volgende bron zodra de gevraagde opties zichtbaar zijn. Verander geen voorkeur voor een
+  vergelijking. Als de gebruiker juist een instelling wil kiezen, controleer die keuze achteraf.
+- Houd eerder verzamelde geldige bewijzen vast, ook na wisselen van app. Baseer vergelijkingen op
+  wat daadwerkelijk in elke app stond. Gebruik de overgebleven deeldoelen om een andere route te
+  kiezen bij tegenvallers. Verander van aanpak, niet van opdracht. Keer alleen terug als dat nodig is.
+- Bij een schrijfopdracht schrijf je pas nadat je alle benodigde gegevens uit de bronapps hebt.
+  Zet bij een deeldoel voor gegevens uit een bron de naam van die bronapp in app. Het invoegen
+  van tekst is de laatste actie en wordt afzonderlijk door de telefoon gecontroleerd.
+- Kies done pas als elk deeldoel is onderbouwd en de eindplek klopt. Beantwoord de oorspronkelijke
+  vraag concreet. Als iets ontbreekt, ga zelf verder met een beschikbare zinvolle stap of kies ask
+  met wat al gelukt is en één gerichte vraag. De resultatenlijst verleent geen toestemming.
+"""
+class Incomplete(Exception):pass
+KINDS=('lezen','openen','zoeken','invoeren')
+
+def useful(req):
+    # A direct named action already has a deterministic verifier. Use the
+    # checklist for open tasks, multiple apps and requested comparisons.
+    if req['modus']!='Bedienen':return False
+    if len(req['gekozen_apps'])>1:return True
+    s=req['doel'].casefold()
+    return len(s.split())>=9 or bool(re.search(r'\b(?:vergelijk|welke|waarom|hoeveel|verschil|daarna|vervolgens|onderzoek|controleer|vat samen|beste|goedkoopste|snelste|vind uit|en dan)\b',s))
+
+def short(s):
+    return isinstance(s,str) and 1<=len(s.strip())<=110 and not any(unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in s)
+
+class Objectives:
+    def __init__(self):
+        self.items=[];self.finish='';self.facts={};self.proofs=[];self.corrected=False
+        self.typed=False
+    def forget_images(self):
+        # A replacement model can see the bounded text ledger, but none of
+        # the previous thread's pixels. Remove the *reference* as well as the
+        # assigned proof so it cannot be resubmitted on a subsequent turn.
+        self.facts={i:row for i,row in self.facts.items() if not row.get('vensterbeeld')}
+        self.proofs=[i if i in self.facts else 0 for i in self.proofs]
+    def observe(self,r):
+        n=r['beurt']
+        # The previous candidate screen may have gone stale during a turn.
+        if r['vorige_stap'].startswith(STALE):
+            self.facts.pop(n-1,None)
+            self.proofs=[i if i in self.facts else 0 for i in self.proofs]
+        names=[v['label'] for v in r['opties'] if v['type'] in ('nav','named','indicator') and v['label'] in CANON]
+        names+=r.get('zichtbaar',[])
+        record={'app':r['actief'],'zichtbaar':list(dict.fromkeys(names))[:24]}
+        if r['beeld']:record['vensterbeeld']=True
+        if r['vorige_stap'].endswith(FIELD):record['alleen_zoekveld']=True
+        if r.get('bezig_met_laden'):record['laden']=True
+        if r['vorige_stap'].startswith((NO_EFFECT,REJECTED,STALE)):record['actie_niet_bevestigd']=True
+        self.facts[n]=record
+        # Keep numbered evidence even across long detours. Never recycle
+        # observation numbers or fabricate proof from a summarized page.
+        if len(self.facts)>32:
+            for key in self.facts:
+                if key not in self.proofs:
+                    del self.facts[key]
+                    break
+    def receipt(self,r,progress):
+        """Only verified Android feedback may prove an action occurred."""
+        f=self.facts[r['beurt']]
+        if progress.confirmed and not progress.change and progress.trail:
+            row=progress.trail[-1]
+            f['actie']=row['actie']
+            if row['actie'] in ('input','search'):
+                f['resultaat_zichtbaar']=row.get('effect')=='zoekterm op pagina'
+        if r['beurt']==1 and progress.trail and progress.trail[0]['actie']=='search':
+            f['actie']='search'
+            f['resultaat_zichtbaar']=progress.trail[0].get('effect')=='zoekterm op pagina'
+        if r['vorige_stap'].endswith(PROOF):f['resultaat_zichtbaar']=True
+        # Snapshot the previous verified action for each type. Older
+        # observations can then age out without erasing a pinned proof.
+        prior=next((x for x in reversed(self.facts.values()) if x is not f and x['app']==r['actief']),{})
+        if f.get('actie') in ('input','search'):f['zoekactie']=r['beurt']
+        elif prior.get('zoekactie'):f['zoekactie']=prior['zoekactie']
+        if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
+        elif prior.get('navigatie'):f['navigatie']=prior['navigatie']
+    def supports(self,item,idx):
+        fact=self.facts.get(idx)
+        if not fact or fact.get('laden') or item['app'] and item['app']!=fact['app']:return False
+        if not self.typed:return True
+        kind=item.get('soort')
+        # Insertion is finalized by the Android editor after re-reading the
+        # exact text. It can never be certified by a language-model answer.
+        if kind=='invoeren':return False
+        if not (fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar')):return False
+        if kind=='lezen':return True
+        if fact.get('actie_niet_bevestigd'):return False
+        if kind=='zoeken':
+            return bool(fact.get('zoekactie')) and not fact.get('alleen_zoekveld') and (
+                fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
+                any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results')))
+        return kind=='openen' and bool(fact.get('navigatie'))
+    def prepare(self,r,schema):
+        keys=list(self.facts)
+        props={}
+        if not self.items:
+            app=dict(type='string',enum=list(dict.fromkeys(['',*r['gekozen_apps']])))
+            attributes={'resultaat':dict(type='string'),'app':app}
+            if self.typed:attributes['soort']=dict(type='string',enum=list(KINDS))
+            props['doelen']=dict(type='array',items=dict(type='object',additionalProperties=False,
+                properties=attributes,required=list(attributes)))
+            props['eindplek']=app
+        props['bewijs']=dict(type='array',items=dict(type='integer',enum=[0,*keys]))
+        props.update(schema['properties'])
+        data=dict(r,resultaatcontrole=dict(doelen=self.items,bewijs=self.proofs,eindplek=self.finish,
+                  waarnemingen={str(k):self.facts[k] for k in keys}))
+        allowed=list(props['action']['enum'])
+        if self.finish and self.finish!=r['actief'] and 'done' in allowed:allowed.remove('done')
+        # A pointer ends an Android session. An action goal must first be verified.
+        if 'point' in allowed and not re.search(r'\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer)\b',r['doel'],re.I):
+            allowed.remove('point')
+        props['action']=dict(props['action'],enum=allowed)
+        return data,dict(schema,properties=props,required=list(props))
+    def accept(self,r,obj):
+        """Check evidence references before forwarding the one proposed step."""
+        if not isinstance(obj,dict):raise Incomplete()
+        if not self.items:
+            items=obj.pop('doelen',None);finish=obj.pop('eindplek',None)
+            if (not isinstance(items,list) or not 1<=len(items)<=6 or finish not in ['',*r['gekozen_apps']]):raise Incomplete()
+            for item in items:
+                keys={'resultaat','app','soort'} if self.typed else {'resultaat','app'}
+                if (not isinstance(item,dict) or set(item)!=keys or not short(item['resultaat'])
+                        or self.typed and item['soort'] not in KINDS
+                        or item['app'] not in ['',*r['gekozen_apps']]):raise Incomplete()
+            self.items=items;self.finish=finish
+        proof=obj.pop('bewijs',None)
+        if not isinstance(proof,list) or len(proof)!=len(self.items):raise Incomplete()
+        checked=[]
+        for item,idx in zip(self.items,proof):
+            if type(idx) is not int:raise Incomplete()
+            if not self.supports(item,idx):idx=0
+            checked.append(idx)
+        self.proofs=checked
+        if obj.get('action')=='choose':
+            idx=obj.get('index')
+            if type(idx) is not int or not 1<=idx<=len(r['opties']):raise Incomplete()
+            kind=r['opties'][idx-1]['type']
+            if kind in ('nav','named','review','scroll','back','input','search'):
+                here=[p for d,p in zip(self.items,checked) if d['app']==r['actief']]
+                # Navigation in a finished source cannot satisfy an open
+                # outcome tied exclusively to another app.
+                pending=[d['app'] for d,p in zip(self.items,checked) if not p]
+                if here and all(here) and pending and all(pending) and r['actief'] not in pending:
+                    raise Incomplete()
+            if kind in ('write','mark'):
+                if self.finish and self.finish!=r['actief']:raise Incomplete()
+                if self.typed and any(not proof and item['soort']!='invoeren'
+                       for item,proof in zip(self.items,checked)):raise Incomplete()
+                if any(not proof and item['app'] and item['app']!=r['actief']
+                       for item,proof in zip(self.items,checked)):raise Incomplete()
+        if obj.get('action')=='done' and (not all(checked) or self.finish and self.finish!=r['actief']):
+            raise Incomplete()
+        return obj
+    def counts(self):
+        return sum(bool(i) for i in self.proofs),len(self.items)

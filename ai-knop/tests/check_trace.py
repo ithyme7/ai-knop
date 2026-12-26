@@ -1,0 +1,241 @@
+"""Trace the actual private session with synthetic app windows and poisoned strings."""
+from pathlib import Path
+import tempfile,sys,contextlib,io,json,os,re,time,subprocess
+from unittest.mock import patch
+src=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(src/'.local/share/ai'))
+import live_trace as t,model_link as link,live_brain as live
+from live_progress import receipt
+from live_supervisor import status
+
+canary='UNIEKMAANLICHT'
+app=canary+'Fictief'
+label='Menu'
+raw=dict(action='choose',index=1,x=0,y=0,value='',answer='Ik controleer '+canary)
+class Fake(live.Server):
+    replies=[]
+    def ask(self,r,images,cancel):
+        assert 'trail' not in str(r)
+        item=Fake.replies.pop(0)
+        if isinstance(item,Exception):raise item
+        return dict(item)
+def clean(folder):
+    for p in (Path(folder)/'verloop').iterdir():
+        assert not p.stat().st_mode&0o077
+        assert p.stat().st_size<t.LIMIT
+        value=p.read_text()
+        assert canary not in value and 'Menu' not in value and 'Zoek' not in value
+        def numeric(d):
+            if type(d) is list:return all(numeric(v) for v in d)
+            if type(d) is dict:return all(numeric(v) for v in d.values())
+            return type(d) is int
+        assert numeric(json.loads(value))
+def fake(tick,trail,last='',current=0,claim='Tik op Menu'):
+    return dict(images=[],current=current,run='7'*32,tick=tick,mode='assist',vision=False,task=True,
+                goal=claim,apps=[app],options=[dict(type='nav',label=label),dict(type='nav',label='Help')],
+                last=last,trail=trail)
+def run():
+    with tempfile.TemporaryDirectory() as h,tempfile.TemporaryFile() as temp:
+        folder=Path(h);s=link.Session(temp.fileno(),'9'*32)
+        s.brain=live.Brain(Fake)
+        s.trace=t.Trace(folder)
+        store=s.trace.store
+        def send(kind,**op):
+            with contextlib.redirect_stdout(io.StringIO()):
+                s.process(dict(v=1,key=s.key,seq=s.last+1,kind=kind,**op))
+                return link.read_frame(temp.fileno(),link.REPLY)
+        try:
+            assert send('link',client=31,controls=True,capture=False)['kind']=='ready'
+            Fake.replies=[dict(raw,action='ask',index=0,answer='Nu ben jij aan zet. Tik zelf op de knop.',reason='route'),
+                          dict(raw,action='done',index=0),raw,dict(raw,action='done',index=0)]
+            trail=[[0,0,1],[129,0,43],[150,0,canary],[True,0,13],[320,-1,12],[333,2,9000]]
+            for i,expected in enumerate(['wait','wait','choose','done'],1):
+                a=send('step',**fake(i,trail,'' if i==1 else 'Wacht op de app' if i<=3 else receipt('nav','Menu','',app)))
+                assert a['action']==expected,(i,a)
+                assert s.trace and s.trace.path
+                clean(folder)
+                trail=([[1500,0,9],[1555,0,48]] if i==3 else [[i*400,0,49]])+[[i*400+395,0,43]]
+            assert send('stop',report='klaar',count=1,perf=[3500,4,8,121,0,2300],
+                   phases=[49,640,121,0,2300,0,0,0,300,90,0,0],
+                   trail=[[2900,0,52],[3100,0,36],[3300,0,38]])['kind']=='ready'
+            on,jobs=store.recent()
+            assert on and len(jobs)==1 and jobs[0]['model']==4
+            d=jobs[0]
+            assert d['phases'][4]==2300 and d['steps']==1 and d['source']==2 and d['wait']==2
+            assert d['reject']==0 and d['late']==0
+            choices=[r for r in d['rows'] if r[2]==t.DEC]
+            assert [r[15] for r in choices]==[1,3,0,0] and choices[2][6]==1
+            assert choices[0][11]&4 and not choices[-1][11] and choices[-1][12]==1
+            assert 'volgens' in t.SIGNALS[38] and 'modelantwoord' in str(t.command(store,['1']))
+            assert 'afgewend' in str(t.command(store,['1']))
+            assert s.trace.d is None and s.trace.path is None
+            for bad in (0,-1,7,True,{},canary):
+                assert send('history',option=bad)['kind']=='error'
+            assert send('history',option=6,goal=canary)['kind']=='error'
+            old=s.client;s.client=40
+            speed=send('history',option=7)
+            assert speed['kind']=='answer' and speed['action']=='none'
+            assert '4 modelkeuzes' in speed['answer'] and '0× Uitvoeren' in speed['answer']
+            assert canary not in speed['answer'] and '\n' not in speed['answer']
+            assert send('history',option=7,goal='extra')['kind']=='error'
+            assert send('history',option=8)['kind']=='error'
+            assert '0× Uitvoeren' not in str(t.speed(dict(d,gaps=1)))
+            stalled=[121,1,t.DEC,2,1,2,0,4,2312,0,0,0,0,0,1,9]
+            again=[121,1,t.DEC,3,1,2,0,4,22000,0,0,0,0,0,1,9]
+            ready=[121,1,t.DEC,4,0,7,0,0,19000,0,0,0,0,0,1,0]
+            assert t.row_ok(stalled) and 'dezelfde Codex-aanvraag' in t.detail(stalled)
+            speed429=str(t.speed(dict(d,rows=[stalled,again,ready])))
+            assert '1 modelkeuze in' in speed429 and t.secs(24312) in speed429 and t.secs(43312) in speed429
+            assert '0× Uitvoeren' not in str(t.speed(dict(d,events=10000)))
+            dd=dict(d,rows=d['rows']+[[231,0,25],[235,1,67],[240,1,66],[255,1,82]])
+            assert all(x in str(t.speed(dd)) for x in ('1× Uitvoeren','dubbele naam','resultaatkaart','opnieuw gevonden'))
+            s.client=old
+            item=send('history',option=1)
+            assert item['kind']=='answer' and item['action']=='none'
+            assert 'modelantwoord' in item['answer'] and canary not in item['answer'] and '\n' not in item['answer']
+            assert 'klaar volgens model' in item['answer'] and 'Android bevestigde alleen' in item['answer']
+            assert 'app op voorgrond bevestigd' in item['answer']
+            assert '1 taak' in send('history',option=3)['answer']
+            clean(folder)
+            # Pause keeps its own history even if Android restarts the running protocol.
+            Fake.replies=[raw,live.InvalidSelection('invalid '+canary)]
+            assert send('step',**fake(1,[[0,0,1],[35,0,43]],claim=canary))['action']=='choose'
+            assert send('history',option=4)['kind']=='error'
+            assert send('stop',report='pauze',count=0,trail=[[190,0,21]])['kind']=='ready'
+            assert store.recent()[1][0]['status']==3
+            assert send('step',**fake(1,[[350,0,22],[430,0,43]],claim=canary))['action']=='wait'
+            assert send('stop',report='vastgelopen',count=0,trail=[[880,0,46],[890,0,40]],
+                        phases=[canary]*12,perf=[canary]*6)['kind']=='ready'
+            _,jobs=store.recent()
+            assert len(jobs)==2 and not jobs[0]['phases'] and not jobs[0]['perf']
+            report=str(t.command(store,['fout']))
+            assert 'vastgelopen' in report and 'gepauzeerd' in report and 'hervat' in report and 'ongeldige knopkeuze' in report
+            assert 'afgerond' in str(t.command(store,['analyse']))
+            clean(folder)
+            # A request without an app session still gets an Android-only end marker.
+            send('stop',report='klaar',count=1,trail=[[0,0,4],[12,0,5],[143,0,36],[145,0,39]])
+            assert store.recent()[1][0]['source']==3 and store.recent()[1][0]['kind']==4
+            assert 'gecontroleerd op toestel' in send('history',option=1)['answer']
+            overview=send('history',option=3)['answer']
+            assert '1 met toestelcontrole' in overview and '1 volgens model' in overview and '1 onderbroken' in overview
+            send('stop',report=canary,count=1,trail=[[canary,0,1]])
+            assert len(store.recent()[1])==3
+            for arg in ([],['fout'],['analyse'],['2'],['lijst'],['help'],[canary]):
+                assert canary not in str(t.command(store,arg))
+            clean(folder)
+            assert 'vastgelopen' in send('history',option=2)['answer']
+            for option in (4,5,6):
+                assert send('history',option=option)['kind']=='answer'
+                assert store.recent()==(int(option!=4),[])
+                assert ('taaklog aan' if option==4 else 'geen gekoppelde taken') in send('history',option=3)['answer']
+            # A broken or full recorder must never turn success into failure or repeat the request.
+            Fake.replies=[raw]
+            with patch.object(t,'save',side_effect=OSError('full')):
+                assert send('step',**fake(1,[[0,0,1],[30,0,43]]))['action']=='choose'
+            assert not Fake.replies and s.trace is None
+            assert send('stop',report='gestopt',count=0)['kind']=='ready'
+        finally:s.brain.close()
+    print('OK • framed app results, model handover, false finish, rejected index, pause/resume and I/O failure')
+def storage():
+    with tempfile.TemporaryDirectory() as h:
+        a=t.Trace(h);s=a.store
+        def begin(n=1):a.take(31,[[0,0,1],[40,0,43]],n,0)
+        def end():a.stop(31,[[400,0,40]],'gestopt',0,[440,1,1,0,0,0],[])
+        begin();a.phase(4)
+        assert s.recent()[1][0]['gate']==4
+        assert not t.issue(s.recent()[1][0])
+        with patch.object(t,'stamp',return_value=t.stamp()+182000):
+            assert t.issue(s.recent()[1][0]) and 'geen nieuw signaal' in t.mobile(s,2)
+        for cmd in ('uit','aan'):
+            s.change(cmd);assert not s.recent()[1]
+        a.phase(5);end();assert not s.recent()[1]
+        begin();s.change('wis');end();assert not s.recent()[1]
+        s.change('uit');begin();end();assert s.recent()==(0,[])
+        s.change('aan')
+        for i in range(25):begin();end()
+        assert len(s.recent()[1])==t.KEEP
+        clean(h)
+        with patch.object(t,'stamp',return_value=t.stamp()+t.HOURS*3600000+1):
+            assert not s.recent()[1]
+        begin()
+        for i in range(1,800):
+            a.take(31,[[i*405,0,48],[i*405+2,0,43]],i,0)
+            a.choice(canary,canary,canary,True,200,1,2,0,0,9,False)
+        a.end(21)
+        d=s.recent()[1][0]
+        assert len(d['rows'])==t.CAP and d['events']>2000 and d['rows'][0][2]==1 and d['rows'][-1][3]==799
+        assert 'overgeslagen' in str(t.command(s,['1']))
+        clean(h)
+        s.change('wis')
+        target=Path(h)/'private';target.write_text(canary)
+        name=s.base/('%d-0.json'%t.stamp())
+        name.symlink_to(target);assert not s.recent()[1] and target.read_text()==canary
+        name.write_text(json.dumps({**d,'unexpected':canary}));name.chmod(0o600)
+        assert not s.recent()[1] and not name.exists()
+        name.write_bytes(b'9'*(t.LIMIT+1));name.chmod(0o600)
+        assert not s.recent()[1]
+        # Corrupt timestamps, arbitrary labels and unknown event IDs are ignored.
+        begin();a.take(31,[[True,1,13],[53,canary,8],[67,1,9000],[75,2,13,canary]],2,1)
+        a.choice({},[],{},False,True,'bad',None,9999,100,False,True)
+        a.stop(31,[[185,1,40]],'vastgelopen',0,[1000,1,4,100,0,300],[100]*12)
+        d=s.recent()[1][0];assert not d['phases'] and not d['reject'] and d['gaps']>=1
+        assert t.checked(d) and canary not in str(t.command(s,['1']))
+        clean(h)
+    print('OK • disabled, cleared, no resurrection, private files, expiry, 12 tasks, 150 rows, malformed and symlink protection')
+def contention():
+    with tempfile.TemporaryDirectory() as h:
+        a=t.Trace(h);s=a.store
+        def step():
+            a.take(31,[[0,0,1],[40,0,43]],1,0)
+            a.choice('choose','nav','',True,6,0,0,0,1,1,False)
+        def stop():
+            a.stop(31,[[100,0,9],[152,0,39]],'klaar',1,[154,0,1,0,0,6],[])
+        for where in ('start','end','all'):
+            s.change('wis')
+            if where=='end':step()
+            with s.lock():
+                if where!='end':step()
+                if where!='start':
+                    stop();a.retry();assert len(a.pending)==1
+            if where=='start':stop()
+            a.retry();assert not a.pending
+            rows=s.recent()[1]
+            assert len(rows)==1 and rows[0]['events']==5 and rows[0]['steps']==1
+            assert rows[0]['source']==3 and rows[0]['local']==1 and rows[0]['gaps']==0
+        for action in ('wis','uit'):
+            s.change('aan')
+            with s.lock():step();stop()
+            assert len(a.pending)==1
+            s.change(action);s.change('aan');a.retry()
+            assert not a.pending and not s.recent()[1]
+        # A long reader cannot make the backlog grow or return obsolete jobs.
+        with s.lock():
+            for _ in range(20):step();stop()
+            assert len(a.pending)==3
+        with patch.object(t.time,'monotonic',return_value=time.monotonic()+5):a.retry()
+        assert not a.pending and not s.recent()[1]
+        # Two starts in the same millisecond still create two histories.
+        b=t.Trace(h)
+        with patch.object(t,'stamp',return_value=t.stamp()),patch.object(t,'save',wraps=t.save) as save:
+            step();b.take(31,[[0,0,1],[40,0,43]],1,0)
+            assert save.call_count==2 and b.path!=a.path
+            stop();b.end(21)
+        assert len(s.recent()[1])==2
+        clean(h)
+    print('OK • concurrent reader, pending stop, opt out during contention, deadline, same-ms collision, single initial write')
+def cli():
+    with tempfile.TemporaryDirectory() as h:
+        home=Path(h)
+        program=src/'.local/share/ai/live_trace.py'
+        def invoke(*args):return subprocess.check_output([sys.executable,str(program),*args],env={**os.environ,'HOME':h},text=True)
+        a=t.Trace(home/'.local/share/ai')
+        a.stop(31,[[0,1,4],[30,1,6],[110,1,34],[130,1,39]],'klaar',1,[146,0,1,110,0,0],[36,0,110]+[0]*9)
+        assert 'zoekterm op pagina' in invoke('1') and 'controle op toestel' in invoke('lijst')+invoke()
+        assert 'gewist' in invoke('uit') and 'staat uit' in invoke()
+        assert 'volgende' in invoke('aan') and 'geen gemeten' in invoke()
+    print('OK • CLI reads only its own task history, can opt out and erase')
+if __name__=='__main__':
+    source=(src/'ai-knop/RunSignals.java').read_text()
+    for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
+        if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
+    run();storage();contention();cli()

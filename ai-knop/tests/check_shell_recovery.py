@@ -1,0 +1,75 @@
+"""Malformed model calls are repaired inside the same turn. No arbitrary commands run."""
+from pathlib import Path
+import sys,json,time,subprocess
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
+import termux_shell as sh,live_brain as live
+def item(name,cmd=None):
+    if cmd is None:
+        return dict(method='item/started',params=dict(threadId='t',turnId='a',item=dict(type='dynamicToolCall',tool='termux_shell',id=name)))
+    return dict(id=int(name),method='item/tool/call',params=dict(tool='termux_shell',callId=name,threadId='t',turnId='a',arguments=dict(command=cmd)))
+def end(name):
+    event=item(name);event['method']='item/completed';return event
+def stream(commands):
+    for i,cmd in enumerate(commands):
+        yield item(str(i));yield item(str(i),cmd);yield end(str(i))
+def finished():
+    return [dict(method='item/completed',params=dict(threadId='t',turnId='a',item=dict(type='agentMessage',text='klaar'))),
+        dict(method='turn/completed',params=dict(threadId='t',turn=dict(id='a',status='completed')))]
+class Host:
+    thread='t'
+    scope=('scope','assistant')
+    permit=pending=None
+    def __init__(self,messages):
+        self.items=iter(messages+finished());self.writes=[]
+    def read(self,phone=False):assert phone;return next(self.items)
+    def cancel(self):return False
+    def check_time(self):
+        if self.cancel():raise live.Interrupted()
+    def rpc(self,m,p):assert m=='turn/start';return dict(turn=dict(id='a'))
+    def write(self,m):self.writes.append(m)
+def run(host):
+    ctl=sh.ShellTurn()
+    result=ctl.step(host,{},[],{},'low')
+    return ctl,result
+def blocked(host):
+    try:run(host)
+    except live.LiveError:return
+    raise AssertionError('Expected rejection before running a command')
+out=dict(status='test',exitcode=0,output='ok')
+with patch.object(sh,'execute',return_value=out)as exec_one:
+    for why,bad in [('leeg',''),('spaties','date  -R'),('tekens','printf a\npwd'),('tekens','echo \u200e'),('lengte','print '+'a'*99994)]:
+        h=Host(list(stream([bad,'ai-check verify'])))
+        ctl,r=run(h)
+        assert r=='klaar' and ctl.repairs==[why] and ctl.calls==2 and ctl.executions==1
+        assert h.pending is None and exec_one.call_count==1 and exec_one.call_args.args[0]=='ai-check verify'
+        assert [x['result']['success']for x in h.writes]==[False,True]
+        assert len(str(h.writes))<1400
+        if bad:assert bad not in str(h.writes)
+        exec_one.reset_mock()
+    h=Host(list(stream(['ai-check '+x for x in sh.device_tools.NAMES]+['ai-check runtime'])))
+    ctl,r=run(h)
+    assert r=='klaar' and exec_one.call_count==8 and ctl.executions==8 and not ctl.repairs
+    assert 'al gemeten' in str(h.writes[-1])
+    exec_one.reset_mock()
+    h=Host([item('1'),item('2'),item('2','pwd'),item('1','date'),end('1'),end('2')])
+    ctl,r=run(h);assert r=='klaar' and [a.args[0]for a in exec_one.call_args_list]==['pwd','date']
+    exec_one.reset_mock()
+    for bad in [dict(threadId='other'),dict(turnId='old'),dict(namespace='n'),dict(callId='other'),dict(tool='android_step')]:
+        event=item('1','pwd');event['params'].update(bad)
+        blocked(Host([item('1'),event]))
+    blocked(Host([item('1'),item('1')]))
+    blocked(Host(list(stream([' '*2]*4))))
+    assert not exec_one.called
+    long='printf '+('é'*600)
+    h=Host(list(stream([long])))
+    ctl,r=run(h)
+    assert r is None and h.pending.command==long and not exec_one.called
+    assert long in h.pending.prompt() and len(h.pending.prompt().encode('utf-16-le'))<=2000
+    h=Host(list(stream(['ai-check verify'])));h.cancel=lambda:True
+    try:run(h)
+    except live.Interrupted:pass
+    else:raise AssertionError
+    assert not exec_one.called
+print('OK rejected generated commands repaired in-turn, 8 diagnostics, no repeat, no stale dispatch, STOP and full explicit review')
+

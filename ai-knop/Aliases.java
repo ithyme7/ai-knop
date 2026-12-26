@@ -1,0 +1,66 @@
+package nl.lokaal.aiknop;
+import java.util.*;
+// Generated from the built-in Termux aliases by make_aliases.py.
+final class Aliases {
+    static final Map<String,String> packages=new HashMap<>();
+    static final Set<String> pinned=new HashSet<>();
+    static {
+        packages.put("agenda","com.samsung.android.calendar");
+        packages.put("aiknop","nl.lokaal.aiknop");
+        packages.put("bestanden","com.sec.android.app.myfiles");
+        packages.put("calculator","com.sec.android.app.popupcalculator");
+        packages.put("camera","com.sec.android.app.camera");
+        packages.put("chatgpt","com.openai.chatgpt");
+        packages.put("chrome","com.android.chrome");
+        packages.put("facebook","com.facebook.katana");
+        packages.put("fb","com.facebook.katana");
+        packages.put("galerij","com.sec.android.gallery3d");
+        packages.put("gmail","com.google.android.gm");
+        packages.put("googleagenda","com.google.android.calendar");
+        packages.put("googlecalendar","com.google.android.calendar");
+        packages.put("googlechrome","com.android.chrome");
+        packages.put("googlefotos","com.google.android.apps.photos");
+        packages.put("googlekeep","com.google.android.keep");
+        packages.put("googlemaps","com.google.android.apps.maps");
+        packages.put("googlephotos","com.google.android.apps.photos");
+        packages.put("ig","com.instagram.android");
+        packages.put("insta","com.instagram.android");
+        packages.put("instagram","com.instagram.android");
+        packages.put("instagramlite","com.instagram.lite");
+        packages.put("instalite","com.instagram.lite");
+        packages.put("keep","com.google.android.keep");
+        packages.put("keepnotities","com.google.android.keep");
+        packages.put("maps","com.google.android.apps.maps");
+        packages.put("mijnbestanden","com.sec.android.app.myfiles");
+        packages.put("notes","com.samsung.android.app.notes");
+        packages.put("notities","com.samsung.android.app.notes");
+        packages.put("rekenmachine","com.sec.android.app.popupcalculator");
+        packages.put("samsunggalerij","com.sec.android.gallery3d");
+        packages.put("samsungnotes","com.samsung.android.app.notes");
+        packages.put("samsungnotities","com.samsung.android.app.notes");
+        packages.put("snap","com.snapchat.android");
+        packages.put("snapchat","com.snapchat.android");
+        packages.put("spotify","com.spotify.music");
+        packages.put("telegram","org.telegram.messenger");
+        packages.put("termux","com.termux");
+        packages.put("tiktok","com.zhiliaoapp.musically");
+        packages.put("wapp","com.whatsapp");
+        packages.put("whatsapp","com.whatsapp");
+        packages.put("whatsappbusiness","com.whatsapp.w4b");
+        packages.put("whatsappmessenger","com.whatsapp");
+        packages.put("youtube","com.google.android.youtube");
+        packages.put("youtubemusic","com.google.android.apps.youtube.music");
+        packages.put("yt","com.google.android.youtube");
+        packages.put("ytmusic","com.google.android.apps.youtube.music");
+        pinned.add("aiknop");
+        pinned.add("chatgpt");
+        pinned.add("ig");
+        pinned.add("insta");
+        pinned.add("instagram");
+        pinned.add("instagramlite");
+        pinned.add("instalite");
+        pinned.add("termux");
+        pinned.add("whatsapp");
+        pinned.add("whatsappbusiness");
+    }
+}

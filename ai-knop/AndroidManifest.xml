@@ -1,0 +1,42 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="nl.lokaal.aiknop" android:versionCode="53" android:versionName="9.3">
+<uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+<uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+<queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent><package android:name="com.termux"/><package android:name="com.openai.chatgpt"/><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+<application android:label="AI-knop" android:icon="@drawable/icon" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+<receiver android:name=".SelfUpdate" android:exported="false"/>
+<activity android:name=".Main" android:exported="true">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+</activity>
+<!-- Only the system and trusted launchers may trigger the voice command.
+     This is a requirement on the caller, not a permission requested by AI-knop. -->
+<activity android:name=".SideVoice" android:label="AI-spraak" android:icon="@drawable/voice"
+    android:exported="true" android:permission="android.permission.START_TASKS_FROM_RECENTS"
+    android:excludeFromRecents="true" android:taskAffinity="nl.lokaal.aiknop.side"
+    android:theme="@android:style/Theme.NoDisplay" android:noHistory="true">
+<intent-filter android:priority="-1">
+<action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+</intent-filter>
+</activity>
+<activity android:name=".Pick" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="nl.lokaal.aiknop.pick" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+<activity android:name=".Speak" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="nl.lokaal.aiknop.voice" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+<activity android:name=".VoiceMain" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="nl.lokaal.aiknop.voicetext"/>
+<activity android:name=".Practice" android:exported="false"/>
+<activity android:name=".LiveLab" android:exported="false"/>
+<service android:name=".Controls" android:label="AI-knop • Bediening" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+<intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+<meta-data android:name="android.accessibilityservice" android:resource="@xml/gestures"/>
+</service>
+<service android:name=".Quick" android:label="AI-knop" android:icon="@drawable/tile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+<intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+</service>
+<service android:name=".Bubble" android:exported="false" android:foregroundServiceType="specialUse">
+<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started movable floating shortcut to the ChatGPT assistant"/>
+</service>
+<service android:name=".ConnectionService" android:exported="false" android:foregroundServiceType="specialUse">
+<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Keep a user-started, time-limited interactive connection to Termux while the user switches apps"/>
+</service>
+</application></manifest>

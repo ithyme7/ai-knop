@@ -1,0 +1,49 @@
+"""Partial deterministic opening, full goal and source evidence intact."""
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
+from live_brain import Brain
+from live_route import Opening
+from live_progress import STALE,REJECTED,NO_EFFECT
+def nav(label):return dict(type='nav',label=label)
+class Server:
+    def __init__(self):self.requests=[]
+    def close(self):pass
+    def ask(self,request,images,cancel):
+        self.requests.append(request)
+        return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer de resultaten.')
+goal='Open het menu van Reader en ga naar de bibliotheek. Bekijk de drie titels en bepaal welke roman het langste is.'
+def op(tick=1,**kw):
+    d=dict(run='d'*32,tick=tick,goal=goal,apps=['Reader'],current=0,mode='assist',vision=True,fastView=True,
+           ahead=True,task=True,last='',options=[nav('Kaart'),nav('Menu')])
+    if tick==2:d.update(options=[nav('Bibliotheek'),nav('Details')],last='Tik op ‘Menu’')
+    if tick==3:d.update(options=[nav('Home'),dict(type='review',label='De lange winter')],last='Tik op ‘Bibliotheek’')
+    return dict(d,**kw)
+def step(b,n,image=None,cancel=False,**kw):
+    return b.step(op(n,**kw),[image or bytes([n])],lambda:cancel)
+b=Brain(Server)
+for i,index in enumerate((2,1),1):
+    r=step(b,i);assert r['local'] and r['index']==index and not b.server.requests
+r=step(b,3)
+assert not r['local'] and len(b.server.requests)==1 and b.server.requests[0]['doel']==goal
+assert len(b.progress.trail)==2 and b.progress.confirmed and b.opening is None
+b.close()
+for changed in [dict(ahead=False),dict(fastView=False),dict(loading=True),dict(last=STALE),dict(last=REJECTED),
+                dict(last=NO_EFFECT),dict(last=''),dict(options=[nav('Bibliotheek'),nav('Bibliotheek')]),
+                dict(options=[nav('Home')]),dict(options=[nav('Bibliotheek'),dict(type='input',label='Leeg zoekveld')]),
+                dict(options=[dict(type='review',label='Bibliotheek')]),dict(image=b'\x01')]:
+    b=Brain(Server);assert step(b,1)['local']
+    assert not step(b,2,**changed)['local'] and b.opening is None,changed
+    b.close()
+for kwargs in [dict(task=False),dict(loading=True),dict(fastView=False),dict(ahead=False),dict(options=[nav('Menu'),nav('Menu')]),
+               dict(options=[nav('Menu'),dict(type='review',label='Andere knop')]),dict(last=STALE),
+               dict(apps=['Reader','Writer']),dict(goal='Open het menu van Writer. Bekijk de drie boeken.')]:
+    b=Brain(Server);assert not step(b,1,**kwargs)['local'],kwargs;b.close()
+for suffix in [' Doe dit niet.',' Maar alleen als de pagina leeg is.',' Of wacht.',' Stop zodra je de knop Menu ziet.',
+               ' Open nooit een boek.',' Zonder een aanpassing.',' Vraag eerst mijn akkoord.',' Wijzig de titel.']:
+    b=Brain(Server);assert not step(b,1,goal=goal+suffix)['local'],suffix;b.close()
+for prefix in ['Open Instellingen','Open Thema','Open Nu kopen','Klik op Verwijderen','Open geen menu',
+               'Open Meer opties en druk op OK','Open Menu en kies Menu','Open Menu en open onbekend']:
+    b=Brain(Server);assert not step(b,1,goal=prefix+'. Bekijk de oude boeken.')['local'],prefix;b.close()
+b=Brain(Server);assert step(b,1)['local'] and step(b,2,cancel=True) is None and b.opening is None
+print('Opening path • verified ordered prefix, intact goal, 2 receipts, 38 invalidations and no local completion')

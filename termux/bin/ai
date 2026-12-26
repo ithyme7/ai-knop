@@ -1,0 +1,115 @@
+#!/data/data/com.termux/files/usr/bin/bash
+export EDITOR=nano VISUAL=nano
+if (( $# )); then
+  case "$1" in
+    snelheid)
+      if [[ "${2-}" == proef ]]; then
+        file=
+        for report in "$HOME"/AI-werk/AI-knop-snelheid-[0-9]*.[0-9]*.txt; do
+          [[ -f $report && ! -L $report ]] || continue
+          [[ -n $file && ! $report -nt $file ]] || file=$report
+        done
+        if [[ ! -f $file || -L $file ]]; then printf '%s\n' 'De toestelproef heeft nog geen rapport.'; exit 1; fi
+        if [[ -t 1 ]] && command -v less >/dev/null; then exec less -FX -- "$file"; fi
+        exec cat -- "$file"
+      fi
+      exec python "$HOME/.local/share/ai/live_trace.py" snelheid ;;
+    rapport)
+      folder="$HOME/AI-werk"
+      file="$folder/AI-knop-rapport.txt"
+      if [[ "${2-}" == web ]]; then
+        file="$folder/AI-knop-rapport-7.7.html"
+        if [[ ! -f $file || -L $file ]]; then printf '%s\n' 'Er is nog geen lokaal webrapport.'; exit 1; fi
+        exec termux-open --view --content-type text/html "$file"
+      fi
+      if [[ "${2-}" != 7.6 && -f $folder/AI-knop-rapport-7.7.txt ]]; then file="$folder/AI-knop-rapport-7.7.txt"; fi
+      if [[ ! -f $file || -L $file ]]; then printf '%s\n' 'Er is nog geen lokaal rapport.'; exit 1; fi
+      if [[ -t 1 ]] && command -v less >/dev/null; then exec less -FX -- "$file"; fi
+      exec cat -- "$file" ;;
+    meting) shift; exec python "$HOME/.local/share/ai/device_tools.py" "$@" ;;
+    logs|log|verloop|monitor) shift; exec python "$HOME/.local/share/ai/live_trace.py" "$@" ;;
+    vergelijk|onderzoek|vat|plan) exec "$HOME/.local/bin/ai-live" v "$@" ;;
+    typ|typ:|type|type:|selecteer|kopieer|kopiëren|kopieren|plak|plakken|alles|schrijf|noteer|toon|laat|maak)
+      exec python "$HOME/.local/share/ai/phone.py" "$@" ;;
+    telefoon|taak|zoek|vind|open|start|ga|apps|terug|recent|recente|snelpaneel|meldingenpaneel|appwisselaar|controleer|tik|tap|klik|druk|veeg|swipe|scroll|startscherm|thuis|instellingen|wifi|bluetooth|volume|geluid|helderheid|beeldscherm|locatie|meldingen|vliegtuigstand|opslag|internet|appbeheer|datum)
+      exec python "$HOME/.local/share/ai/phone.py" "$@" ;;
+    nieuw) shift; exec "$HOME/.local/bin/ai-sessie" "$@" ;;
+    verder) exec "$HOME/.local/bin/ai-sessie" resume --last ;;
+    wakker|achtergrond)
+      termux-wake-lock && touch "$HOME/.local/share/ai/wakker" || exit 1
+      printf 'Termux blijft wakker tijdens je sessies. Gebruik ai rust om dit uit te zetten.\n' ;;
+    rust)
+      rm -f "$HOME/.local/share/ai/wakker"
+      termux-wake-unlock && printf 'Termux mag weer slapen. Je sessies blijven open.\n' ;;
+    batterij) exec am start -a android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS -d package:com.termux ;;
+    zijknop)
+      printf '\nTwee keer drukken → Apps → AI-spraak. Dit vervangt de vorige snelkoppeling.\n'
+      for page in com.samsung.android.intent.action.SIDE_KEY_DOUBLE_PRESS_SETTINGS com.samsung.android.intent.action.SIDE_KEY_SETTINGS; do
+        out=$(am start -a "$page" -p com.android.settings 2>&1) || continue
+        case "$out" in *Error*|*Exception*|*denied*|*'unable to resolve'*) continue ;; esac
+        exit 0
+      done
+      printf 'Open Instellingen → Geavanceerde functies → Zijknop.\n'
+      exec am start -a android.settings.SETTINGS -p com.android.settings ;;
+    bediening)
+      # Open Android's own settings page. Only the user controls the switch.
+      page=$(am start -a android.settings.ACCESSIBILITY_DETAILS_SETTINGS -p com.android.settings \
+        --es android.intent.extra.COMPONENT_NAME nl.lokaal.aiknop/nl.lokaal.aiknop.Controls 2>&1) || page=Error
+      case "$page" in
+        *Error*|*Exception*|*denied*|*'unable to resolve'*)
+          printf '\nKies Geïnstalleerde apps → AI-knop • Bediening.\n'
+          exec am start -a android.settings.ACCESSIBILITY_SETTINGS -p com.android.settings ;;
+      esac
+      exit 0 ;;
+    v|proeflive|kleurproef|snelproef|omwegproef|ketenproef|status) exec "$HOME/.local/bin/ai-live" "$@" ;;
+    live|koppel)
+      if [[ $1 == live && $# -gt 1 ]]; then exec "$HOME/.local/bin/ai-live" "$@"; fi
+      if ! /system/bin/pm list packages --user 0 --show-versioncode nl.lokaal.aiknop </dev/null 2>/dev/null | grep -Eq 'package:nl[.]lokaal[.]aiknop versionCode:([89]|[1-9][0-9]+)$'; then
+        printf 'Voor de koppeling is AI-knop 4.0 nodig. Kies na het bijwerken L.\n'
+        exec "$HOME/.local/bin/ai-installatie" update
+      fi
+      socket="$HOME/.local/share/ai/session.sock"
+      if tmux -S "$socket" has-session -t '=aiknop-live' 2>/dev/null; then
+        printf '\nCodex is gekoppeld. Typ je bericht in AI-knop.\n'
+        exec "$HOME/.local/bin/ai" knop
+      fi
+      if [[ $AI_KNOP_POPUP == 1 ]]; then
+        exec tmux -S "$socket" new-session -d -s aiknop-live -c "$HOME/.local/share/ai" -- python -u "$HOME/.local/share/ai/model_link.py" tekst
+      fi
+      exec python -u "$HOME/.local/share/ai/model_link.py" ;;
+    voorstel) shift; exec "$HOME/.local/bin/ai-voorstel" "$@" ;;
+    oefen) exec am start --activity-clear-top -n nl.lokaal.aiknop/.Main ;;
+    scherm) exec "$HOME/bin/termux-file-editor" ;;
+    assistent) exec am start -a android.settings.VOICE_INPUT_SETTINGS ;;
+    chatgpt) exec am start -a android.intent.action.ASSIST -p com.openai.chatgpt ;;
+    update|knop) exec "$HOME/.local/bin/ai-installatie" "$1" ;;
+    lijst) exec "$HOME/.local/bin/ai-sessie" resume ;;
+    *) exec "$HOME/.local/bin/ai-sessie" -- "$*" ;;
+  esac
+  exit $?
+fi
+printf '\n\033[1;36m  Codex\033[0m\n\n  v   Geef Codex een doel\n  o   Apps en bewegingen\n  a   Snelle taak\n  l   Koppeling met Codex\n  b   Balk instellen\n  z   Zijknop instellen\n  s   Snelheid en status\n  1   Nieuw gesprek\n  2   Laatste gesprek hervatten\n  3   Eerder gesprek kiezen\n  4   Laatst gedeelde foto of video\n  5   Zwevende knop instellen\n  6   ChatGPT oproepen\n  7   Digitale assistent kiezen\n  8   Termux wakker houden\n  9   Termux laten slapen\n  t   Test tikken en swipen\n  u   AI-knop bijwerken\n  0   Terug naar Termux\n\n'
+while read -rsn1 -p '  Kies v, o, a, l, b, z, s, 0–9, t of u  ' keuze; do
+  echo
+  case "$keuze" in
+    1) exec "$HOME/.local/bin/ai-sessie" ;;
+    2) exec "$HOME/.local/bin/ai-sessie" resume --last ;;
+    3) exec "$HOME/.local/bin/ai-sessie" resume ;;
+    4) exec "$HOME/bin/termux-file-editor" ;;
+    5) exec "$0" knop ;;
+    6) exec "$0" chatgpt ;;
+    7) exec "$0" assistent ;;
+    8) exec "$0" wakker ;;
+    9) exec "$0" rust ;;
+    v|V) exec "$0" v ;;
+    o|O) exec "$0" telefoon ;;
+    a|A) exec "$0" taak ;;
+    l|L) exec "$0" live ;;
+    s|S) exec "$0" status ;;
+    b|B) exec "$0" bediening ;;
+    z|Z) exec "$0" zijknop ;;
+    t|T) exec "$0" oefen ;;
+    u|U) exec "$0" update ;;
+    0|q|'') exit 0 ;;
+  esac
+done

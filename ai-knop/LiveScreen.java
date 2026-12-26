@@ -1,0 +1,634 @@
+package nl.lokaal.aiknop;
+import android.app.SearchManager;
+import android.content.*;
+import android.content.pm.*;
+import android.graphics.Rect;
+import android.net.Uri;
+import android.os.*;
+import android.text.InputType;
+import android.view.accessibility.AccessibilityNodeInfo;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import static android.view.accessibility.AccessibilityNodeInfo.*;
+
+/** A bounded, short-lived view of one user-approved window. Node references
+ * are never serialized and are never reused for a different observation. */
+final class LiveScreen {
+    static final ExecutorService worker=Executors.newSingleThreadExecutor();
+    static final Handler ui=new Handler(Looper.getMainLooper());
+    interface Callback {void done(LiveScreen s,String failure);}
+    static final class Hit {
+        final Live.Choice option;final AccessibilityNodeInfo control;final Rect box;
+        final int app,action,kind;
+        final AccessibilityNodeInfo origin;
+        final String field,caption,description,sourceText,sourceDescription;
+        final boolean multiline;
+        Hit(String type,String name,AccessibilityNodeInfo control,Rect box,int app,int action){
+            this(type,name,control,box,app,action,control,false);
+        }
+        Hit(String type,String name,AccessibilityNodeInfo control,Rect box,int app,int action,AccessibilityNodeInfo origin,boolean task){
+            this.origin=origin;
+            kind=("named".equals(type)||"review".equals(type))&&control!=null?
+                PhoneUI.contentKind(control,origin,name,task):0;
+            this.app=app;this.control=control;this.box=box;this.action=action;
+            field="write".equals(type)?EditorTarget.hints(control):"";
+            multiline="write".equals(type)&&EditorTarget.multiline(control);
+            caption=control!=null&&action==ACTION_CLICK?textOf(control.getText()):"";
+            description=control!=null&&action==ACTION_CLICK?textOf(control.getContentDescription()):"";
+            sourceText=origin!=null&&origin!=control?textOf(origin.getText()):caption;
+            sourceDescription=origin!=null&&origin!=control?textOf(origin.getContentDescription()):description;
+            option=new Live.Choice(type,name,app+"|"+action+"|"+name+"|"+(box==null?"":box.flattenToString()));
+        }
+        boolean same(Hit other){
+            return other!=null&&option.same(other.option)&&sameTarget(other);
+        }
+        boolean sameTarget(Hit other){
+            return other!=null&&app==other.app&&action==other.action&&option.label.equals(other.option.label)&&
+                option.type.equals(other.option.type)&&multiline==other.multiline&&field.equals(other.field)&&Objects.equals(control,other.control)
+                &&sourceText.equals(other.sourceText)&&sourceDescription.equals(other.sourceDescription)
+                &&kind==other.kind&&Objects.equals(origin,other.origin)&&caption.equals(other.caption)&&description.equals(other.description);
+        }
+        private static String textOf(CharSequence s){return s==null?"":s.toString();}
+        boolean captionMatches(AccessibilityNodeInfo node){
+            return action!=ACTION_CLICK||caption.equals(textOf(node.getText()))&&description.equals(textOf(node.getContentDescription()));
+        }
+    }
+    final ArrayList<Hit> hits=new ArrayList<>();
+    final ArrayList<Live.Choice> options=new ArrayList<>();
+    final List<Rect> masks=new ArrayList<>();
+    final int index,window;
+    final String pkg;
+    final Rect bounds;
+    final boolean vision,watch,demo,drafting,titleRequested;
+    final LiveFast.Evidence evidence;
+    final PageSeek page;
+    final boolean reading;
+    int surfaces;
+    private long readLayout;
+    boolean canScroll(String label){
+        for(Hit h:hits)if("scroll".equals(h.option.type)&&label.equals(h.option.label))return true;
+        return false;
+    }
+    boolean oneList(){
+        return reading&&vision&&!demo&&!watch&&surfaces==1&&!loading()&&!loadingCaption()&&
+               (canScroll("Omlaag")||canScroll("Omhoog"));
+    }
+    int pageLane(ScrollPath path,String last,int tick){
+        return tick>1&&"Scroll omlaag".equals(last)&&path.movedIn(this)&&path.contiguous(false)?2:1;
+    }
+    void readPayload(JSONObject payload,ScrollPath path,Live.Coverage coverage,boolean afterWait)throws JSONException{
+        boolean moved=path.movedIn(this)&&path.contiguous(true);
+        boolean edge=afterWait&&!loading()&&!loadingCaption()&&!canScroll("Omlaag");
+        if(surfaces==1&&!loading()&&!loadingCaption())
+            coverage.view(canScroll("Omhoog"),canScroll("Omlaag"),moved,edge);
+        else coverage.view(false,false,false,false);
+        payload.put("pageRead",true).put("surface",Math.min(surfaces,2))
+               .put("movement",moved).put("edge",edge);
+        if(loadingCaption())payload.put("loading",true);
+    }
+    private AccessibilityNodeInfo focusedSearch;
+    private int focusedCount;
+    AccessibilityNodeInfo submittedField(){
+        return focusedCount==1&&evidence.state()==LiveFast.Evidence.FIELD?focusedSearch:null;
+    }
+    private final LiveTargets targets;
+    final Set<String> seenTargets=new LinkedHashSet<>();
+    private final HashSet<String> seen=new HashSet<>();
+    private boolean editable,loader,loadingText,approved;
+    private static final java.util.regex.Pattern SPACES=java.util.regex.Pattern.compile("\\s+");
+    private static final java.util.regex.Pattern SPINNER=java.util.regex.Pattern.compile(
+        "(?iu)\\s*(?:(?:bezig met laden|even geduld|aan het laden|wordt geladen|please wait)(?:\\s*\\.{1,3}|…)?|(?:laden|loading)\\s*(?:\\.{2,3}|…))\\s*");
+    private static boolean placeholder(CharSequence value){
+        return value!=null&&value.length()<=36&&SPINNER.matcher(value).matches();
+    }
+    boolean loading(){return loader;}
+    boolean loadingCaption(){return loadingText;}
+    boolean canGoBack(){return !editable&&!watch&&!demo;}
+    private final Map<String,AccessibilityNodeInfo> controls=new HashMap<>();
+    private final Set<String> ambiguous=new HashSet<>();
+    private final Set<String> headings=new HashSet<>();
+    // Only exact, individually requested titles. Keep the rendered node,
+    // never a global map of arbitrary text or a result from another frame.
+    private final Map<String,AccessibilityNodeInfo> literalNodes=new HashMap<>();
+    private final Set<String> repeatedNames=new HashSet<>();
+    private void literal(AccessibilityNodeInfo n,CharSequence value){
+        String name=targets.match(value);
+        if(name==null)return;
+        seenTargets.add(name);
+        if(approved){
+            // A WebView may expose both a link and its one passive text
+            // child under the same title. Treat just this parent/child pair
+            // as one. Siblings, ambiguous titles and mixed actions stay out.
+            AccessibilityNodeInfo old=literalNodes.put(name,n);
+            if(old!=null&&!old.equals(n)){
+                if(alias(old,n,name))literalNodes.put(name,old);
+                else if(!alias(n,old,name))repeatedNames.add(name);
+            }
+        }
+    }
+    private boolean passiveHeading(AccessibilityNodeInfo parent,AccessibilityNodeInfo child,String name){
+        if(!own(parent)||!parent.isHeading()||secret(parent)||parent.isEditable()||parent.isClickable()||
+           parent.isCheckable()||!parent.isEnabled()||!parent.isVisibleToUser()||parent.getChildCount()!=1||
+           !own(child)||child.isClickable()||child.isEditable()||child.isCheckable()||secret(child)||
+           !child.isEnabled()||!child.isVisibleToUser()||!parent.equals(child.getParent())||!child.equals(parent.getChild(0))||
+           !name.equals(targets.match(child.getText())))return false;
+        Rect box=position(parent),r=position(child);
+        if(box==null||r==null||!box.contains(r.centerX(),r.centerY()))return false;
+        for(CharSequence t:new CharSequence[]{parent.getText(),parent.getContentDescription(),child.getContentDescription()})
+            if(t!=null&&t.length()>0&&!name.equals(targets.match(t)))return false;
+        return true;
+    }
+    private boolean alias(AccessibilityNodeInfo link,AccessibilityNodeInfo text,String name){
+        if(link.isHeading()&&name.equals(targets.match(link.getText()))&&passiveHeading(link,text,name))return true;
+        return link.isClickable()&&!text.isClickable()&&!text.isEditable()&&!text.isCheckable()&&
+            link.getChildCount()==1&&link.equals(text.getParent())&&text.equals(link.getChild(0))&&
+            position(link)!=null&&position(text)!=null&&
+            PhoneUI.contentKind(link,text,name,true)!=0;
+    }
+    boolean duplicateLiteral(String name){return repeatedNames.contains(name);}
+    boolean resultScope(){return approved&&vision&&plainPage()&&!loadingText;}
+    int uniqueResult(String title){
+        if(!resultScope()||!targets.includes(title)||repeatedNames.contains(title))return -1;
+        AccessibilityNodeInfo node=literalNodes.get(title);
+        if(node==null)return 0;
+        int index=0;
+        for(int i=0;i<hits.size();i++){
+            Hit h=hits.get(i);
+            if(!title.equalsIgnoreCase(h.option.label))continue;
+            if(index!=0||!node.equals(h.origin)||!canBrowse(h,true)||h.box==null)return -1;
+            index=i+1;
+        }
+        return index;
+    }
+    private Set<String> resultList(LiveScreen other){
+        HashSet<String> rows=new HashSet<>();
+        for(Hit h:hits){
+            Live.Choice opt=h.option;
+            // Other controls such as a persistent toolbar may coexist
+            // with the rows, but must be identical and cannot move.
+            if(!canBrowse(h,true)){
+                boolean pinned=false;
+                for(Hit b:other.hits)if(h.same(b)){pinned=true;break;}
+                if(!pinned)return null;
+            }
+            if(!rows.add(opt.type+"#"+h.kind+"#"+opt.label))return null;
+        }
+        return rows;
+    }
+    boolean sameResultList(LiveScreen other){
+        if(other==null||!resultScope()||!other.resultScope()||movement!=other.movement||
+           window!=other.window||index!=other.index||!bounds.equals(other.bounds)||!pkg.equals(other.pkg)||
+           !masks.equals(other.masks)||!seenTargets.equals(other.seenTargets)||!headings.equals(other.headings)||
+           !ambiguous.isEmpty()||!other.ambiguous.isEmpty()||!repeatedNames.isEmpty()||!other.repeatedNames.isEmpty()||
+           hits.size()!=other.hits.size()||hits.size()>=20||!controls.keySet().equals(other.controls.keySet()))return false;
+        Set<String> a=resultList(other);
+        return a!=null&&a.equals(other.resultList(this));
+    }
+    boolean resultHeading(String title){
+        if(!resultScope()||!targets.includes(title)||repeatedNames.contains(title)||
+           controls.containsKey(title.toLowerCase(Locale.ROOT)))return false;
+        AccessibilityNodeInfo n=literalNodes.get(title);
+        if(n==null||!n.refresh()||!own(n)||secret(n)||
+           !n.isVisibleToUser()||!n.isEnabled()||n.isClickable()||n.isCheckable()||
+           n.isEditable()||position(n)==null||!title.equals(targets.match(n.getText())))return false;
+        if(!n.isHeading()){
+            AccessibilityNodeInfo heading=n.getParent();
+            return heading!=null&&heading.refresh()&&passiveHeading(heading,n,title);
+        }
+        CharSequence d=n.getContentDescription();
+        return d==null||d.length()==0||title.equals(targets.match(d));
+    }
+    private int searchBoxes;
+    boolean plainPage(){return !editable&&!watch&&!demo&&!loading();}
+    boolean heading(String label){return headings.contains(label);}
+    // Capture ambiguity before the options cap, including nodes outside
+    // the 20 buttons offered to the model. Aliases of the same node are one.
+    private void track(String name,AccessibilityNodeInfo button){
+        String key=name.toLowerCase(Locale.ROOT);
+        AccessibilityNodeInfo old=controls.put(key,button);
+        if(old!=null&&!old.equals(button))ambiguous.add(key);
+    }
+    int navigation(String label){
+        if(ambiguous.contains(label.toLowerCase(Locale.ROOT)))return -1;
+        int choice=0;
+        for(int i=0;i<hits.size();i++){
+            Hit h=hits.get(i);
+            if(!h.option.label.equalsIgnoreCase(label))continue;
+            if(choice!=0||!"nav".equals(h.option.type)||h.control==null||h.control!=h.origin||
+                (!label.equalsIgnoreCase(h.caption.trim())&&!label.equalsIgnoreCase(h.description.trim())))return -1;
+            choice=i+1;
+        }
+        return choice;
+    }
+    private String scene;
+    int movement;
+    private LiveScreen(int idx,String packageName,int windowId,Rect b,Live.Run task,boolean lab,String query,boolean draftHere){
+        evidence=new LiveFast.Evidence(query);
+        targets=task.targets;
+        reading=task.reading&&!lab;
+        page=task.scroll==null||lab?null:new PageSeek(task.scroll,packageName,windowId);
+        drafting=draftHere&&!task.watch&&!lab&&TextCommand.draftHere(task.goal,packageName);
+        titleRequested=drafting&&task.goal.matches("(?iu).*\\b(?:titel|title)\\b.*");
+        index=idx;pkg=packageName;window=windowId;bounds=b;vision=task.vision;watch=task.watch;demo=lab;
+    }
+    static final String PARTIAL="Deze pagina is nog niet volledig geladen. Live is gestopt.";
+    static final String UNAVAILABLE="Dit venster is niet beschikbaar. Live is gestopt.";
+    static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,Callback cb){
+        AccessibilityNodeInfo root=c.window(true,apps[index].pkg,true);
+        if(root==null){ui.post(()->cb.done(null,null));return null;}
+        LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
+        scan.approved=granted&&run.vision&&!demo&&!run.watch;
+        return worker.submit(()->{
+            try{
+                if(misses>0){
+                    if(Build.VERSION.SDK_INT>=33)try{c.clearCachedSubtree(root);}catch(RuntimeException ignored){}
+                    if(!root.refresh())throw new Incomplete(MISSING);
+                }
+                scan.collect(root);
+                if(Thread.currentThread().isInterrupted())return;
+                scan.addGeneral(c,apps);
+                if(Thread.currentThread().isInterrupted())return;
+                ui.post(()->cb.done(scan,null));
+            }catch(Sensitive e){ui.post(()->cb.done(null,"Dit scherm bevat mogelijk privégegevens. Live is gestopt."));}
+            catch(Incomplete e){ui.post(()->cb.done(null,e.reason));}
+            catch(IllegalStateException e){ui.post(()->cb.done(null,PARTIAL));}
+            catch(RuntimeException e){ui.post(()->cb.done(null,UNAVAILABLE));}
+        });
+    }
+    static final String MISSING="De app levert nog geen volledige pagina.";
+    static final String LIMIT="De pagina is te groot om volledig te controleren.";
+    static final String TIMEOUT="De controle van de volledige pagina duurde te lang.";
+    static int issue(String message){
+        if(MISSING.equals(message))return RunSignals.PART_NULL;
+        if(LIMIT.equals(message))return RunSignals.PART_SIZE;
+        if(TIMEOUT.equals(message))return RunSignals.PART_TIME;
+        if(PARTIAL.equals(message))return RunSignals.PART_CHANGED;
+        return UNAVAILABLE.equals(message)?RunSignals.PART_API:0;
+    }
+    private static final class Incomplete extends RuntimeException {
+        final String reason;
+        Incomplete(String reason){this.reason=reason;}
+    }
+    private static final class Sensitive extends RuntimeException{}
+    private boolean web;
+    // Some web accessibility trees appear as soon as the document is
+    // created. On a new, directly requested result, allow the renderer
+    // to attach before the final scan. This cannot repeat ACTION_CLICK.
+    int resultPreview(Hit h,int usual,long elapsed){
+        if(!web||h==null||h.control==null||h.kind==0||h.action!=ACTION_CLICK||
+           elapsed<0||elapsed>=280||!resultScope())return usual;
+        return Math.max(usual,280-(int)elapsed);
+    }
+    private boolean own(AccessibilityNodeInfo n){
+        return n!=null&&n.getWindowId()==window&&n.getPackageName()!=null&&pkg.contentEquals(n.getPackageName());
+    }
+    static boolean secret(AccessibilityNodeInfo n){
+        if(n.isPassword()||Build.VERSION.SDK_INT>=34&&n.isAccessibilityDataSensitive())return true;
+        if(!n.isEditable())return false;
+        int t=n.getInputType(),v=t&InputType.TYPE_MASK_VARIATION,kind=t&InputType.TYPE_MASK_CLASS;
+        return kind==InputType.TYPE_CLASS_TEXT&&(v==InputType.TYPE_TEXT_VARIATION_PASSWORD||
+               v==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD||v==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
+            ||kind==InputType.TYPE_CLASS_NUMBER&&v==InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+    private Rect position(AccessibilityNodeInfo n){
+        Rect r=new Rect();n.getBoundsInScreen(r);
+        return r.isEmpty()||!bounds.contains(r.centerX(),r.centerY())?null:r;
+    }
+    private static String label(CharSequence t){
+        if(t==null||t.length()>100)return "";
+        String s=SPACES.matcher(t.toString().trim()).replaceAll(" ");
+        return Live.canShare(s)?s:"";
+    }
+    static boolean emptySearch(AccessibilityNodeInfo n){
+        if(!n.isEditable()||!n.isEnabled()||!n.isVisibleToUser()||secret(n)||
+          (n.getInputType()&InputType.TYPE_TEXT_FLAG_MULTI_LINE)!=0||
+          !n.getActionList().contains(AccessibilityAction.ACTION_SET_TEXT))return false;
+        if(!n.isShowingHintText()&&n.getText()!=null&&n.getText().length()>0)return false;
+        return PhoneUI.searchField(n);
+    }
+    private void add(Hit h){
+        if("named".equals(h.option.type)&&!targets.includes(h.option.label))return;
+        if(h.action==ACTION_CLICK&&h.control!=null){
+            for(Hit b:hits)if(h.control.equals(b.control)&&h.option.label.equalsIgnoreCase(b.option.label))return;
+        }
+        if(hits.size()>=Live.MAX_OPTIONS||!h.option.allowed(watch,vision)||!seen.add(h.option.type+h.option.identity))return;
+        hits.add(h);options.add(h.option);
+    }
+    private void collect(AccessibilityNodeInfo root){
+        ArrayDeque<AccessibilityNodeInfo> q=new ArrayDeque<>();q.add(root);
+        // A browser may publish a large article as one flat list. Keep the
+        // time and node limits even on pages with a malformed hierarchy.
+        final int limit=8192;
+        long end=SystemClock.uptimeMillis()+2400;
+        ArrayList<Hit> later=new ArrayList<>();
+        Hit search=null;
+        Hit draft=null,focused=null;int draftCount=0,focusCount=0;
+        AccessibilityNodeInfo scroll=null;long surface=0;
+        int count=0;
+        while(!q.isEmpty()){
+            if(Thread.currentThread().isInterrupted())return;
+            if(++count>limit)throw new Incomplete(LIMIT);
+            if(SystemClock.uptimeMillis()>end)throw new Incomplete(TIMEOUT);
+            AccessibilityNodeInfo n=q.removeFirst();
+            if(!own(n)){
+                if(vision&&n.isVisibleToUser())throw new Sensitive();
+                continue;
+            }
+            int children=n.getChildCount();
+            if(children>limit-count-q.size())throw new Incomplete(LIMIT);
+            for(int i=0;i<children;i++){
+                if(Thread.currentThread().isInterrupted())return;
+                if(SystemClock.uptimeMillis()>end)throw new Incomplete(TIMEOUT);
+                AccessibilityNodeInfo child=n.getChild(i);
+                if(child==null)throw new Incomplete(MISSING);
+                q.add(child);
+            }
+            if(!n.isVisibleToUser()){
+                if(page!=null)page.visit(n,false);
+                continue;
+            }
+            Rect box=position(n);
+            if(box!=null&&"android.webkit.WebView".equals(n.getClassName()))web=true;
+            if(page!=null)page.visit(n,box!=null);
+            if(secret(n))throw new Sensitive();
+            if(Live.privateText(n.getContentDescription())||Live.privateText(n.getHintText()))throw new Sensitive();
+            if(n.isEditable()){
+                editable=true;
+                if(!watch&&!demo&&box!=null&&n.isFocused()){
+                    focusedCount++;
+                    if(!n.isShowingHintText()&&PhoneUI.searchField(n))focusedSearch=n;
+                }
+                if(box!=null&&!n.isShowingHintText())evidence.see(n.getText(),true);
+                Rect mask=new Rect();n.getBoundsInScreen(mask);
+                if(mask.isEmpty()&&vision)throw new Sensitive();
+                masks.add(mask);
+                if(!watch&&!demo&&box!=null&&emptySearch(n)){
+                    searchBoxes++;
+                    search=new Hit("input","Leeg zoekveld",n,box,index,ACTION_SET_TEXT);
+                }else if(drafting&&box!=null&&EditorTarget.blank(n)){
+                    String field=EditorTarget.hints(n);
+                    if(field.matches("(?iu).*\\b(?:zoek|zoeken|search|filter|ontvanger|recipient)\\b.*"))continue;
+                    if(field.matches("(?iu).*\\b(?:titel|title|onderwerp|subject)\\b.*")!=titleRequested)continue;
+                    draft=new Hit("write","Leeg tekstveld",n,box,index,ACTION_SET_TEXT);draftCount++;
+                    if(n.isFocused()){focused=draft;focusCount++;}
+                }
+                continue;
+            }
+            if(Live.privateText(n.getText()))throw new Sensitive();
+            if(box!=null){
+                // Local comparison only. A text replacement without a
+                // scroll event must not reuse a completed observation.
+                if(reading){
+                    CharSequence text=n.getText(),desc=n.getContentDescription();
+                    if(text!=null&&text.length()!=0||desc!=null&&desc.length()!=0){
+                        readLayout=31*readLayout+(text==null?0:text.toString().hashCode());
+                        readLayout=31*readLayout+(desc==null?0:desc.toString().hashCode());
+                        readLayout=31*readLayout+box.top;
+                        readLayout=31*readLayout+box.left;
+                    }
+                }
+                if(!loadingText&&!demo&&!watch&&!n.isClickable()&&!n.isCheckable()){
+                    loadingText=placeholder(n.getText())||placeholder(n.getContentDescription());
+                    loader=loader||loadingText||
+                        "android.widget.ProgressBar".equals(n.getClassName())&&n.getRangeInfo()==null;
+                }
+                evidence.see(n.getText(),false);
+                evidence.see(n.getContentDescription(),false);
+                if(!demo){literal(n,n.getText());literal(n,n.getContentDescription());}
+            }
+            if(box==null||!n.isEnabled())continue;
+            if(!watch&&!demo&&n.isScrollable()){
+                String type=String.valueOf(n.getClassName());
+                if(reading&&(type.equals("android.widget.HorizontalScrollView")||type.endsWith("ViewPager")))continue;
+                surfaces++;
+                long size=(long)box.width()*box.height();
+                if(size>surface){surface=size;scroll=n;}
+            }
+            // The complete tree and the privacy masks are still checked.
+            // No other control or field is an action in read-only mode.
+            if(reading||n.isCheckable())continue;
+            String name=label(n.getText()),description=label(n.getContentDescription());
+            if(name.isEmpty()&&n.getText()!=null&&n.getText().length()>0)continue;
+            if(description.isEmpty()&&n.getContentDescription()!=null&&n.getContentDescription().length()>0)continue;
+            if(name.isEmpty())name=description;
+            // A seek bar and its elapsed time are not action targets. A
+            // running player updates these repeatedly while the playback
+            // controls stay in the same position.
+            if(PhoneUI.playbackProgress(n.getClassName(),name))continue;
+            if(name.isEmpty()){
+                if(vision&&!demo&&!watch&&n.isClickable()&&n.getChildCount()==0&&
+                    !n.isScrollable()&&later.size()<20&&!box.isEmpty())
+                    later.add(new Hit("review","Pictogram",n,box,index,ACTION_CLICK));
+                continue;
+            }
+            String approved=Live.standard(name);
+            if(!description.isEmpty()&&!description.equalsIgnoreCase(name))approved=null;
+            AccessibilityNodeInfo button=n;
+            for(int climb=0;climb<2&&button!=null&&!button.isClickable();climb++)button=button.getParent();
+            if(button==null&&approved!=null&&!n.isClickable()&&n.isHeading())headings.add(approved);
+            if(!own(button)||!button.isClickable()||!button.isEnabled()||!button.isVisibleToUser()||
+                button.isEditable()||button.isCheckable()||secret(button))continue;
+            Rect b=position(button);
+            if(b==null||!b.contains(box.centerX(),box.centerY()))continue;
+            if(!button.equals(n)){
+                String other=label(button.getContentDescription());
+                if(button.getContentDescription()!=null&&button.getContentDescription().length()>0&&
+                   (other.isEmpty()||!name.equalsIgnoreCase(other)))continue;
+                if(button.getText()!=null&&button.getText().length()>0&&!name.equalsIgnoreCase(label(button.getText())))continue;
+                if(button.getChildCount()>2)approved=null;
+            }
+            track(approved!=null?approved:name,button);
+            String named=!demo&&button.equals(n)&&
+                (description.isEmpty()||description.equalsIgnoreCase(name))?targets.match(name):null;
+            String compose=drafting&&button.equals(n)&&(description.isEmpty()||description.equalsIgnoreCase(name))?TextCommand.compose(name):null;
+            if(compose!=null&&hits.size()<20){
+                add(new Hit("compose",compose,button,box,index,ACTION_CLICK));
+            }else if(approved!=null&&hits.size()<20){
+                add(new Hit(watch?"mark":"nav",approved,button,box,index,ACTION_CLICK,n,false));
+            }else if(named!=null&&hits.size()<24){
+                add(new Hit("named",named,button,box,index,ACTION_CLICK,n,this.approved));
+            }else if(!demo&&vision&&later.size()<20){
+                later.add(new Hit(watch?"mark":"review",name,button,box,index,ACTION_CLICK,n,this.approved));
+            }
+        }
+        if(reading){searchBoxes=focusCount=draftCount=0;if(surfaces!=1)scroll=null;}
+        if(searchBoxes==1)add(search);
+        if(focusCount==1)add(focused);else if(draftCount==1)add(draft);
+        if(scroll!=null){
+            List<AccessibilityAction> a=scroll.getActionList();
+            Rect area=position(scroll);
+            if(a.contains(AccessibilityAction.ACTION_SCROLL_FORWARD))
+                add(new Hit("scroll","Omlaag",scroll,area,index,ACTION_SCROLL_FORWARD));
+            if(a.contains(AccessibilityAction.ACTION_SCROLL_BACKWARD))
+                add(new Hit("scroll","Omhoog",scroll,area,index,ACTION_SCROLL_BACKWARD));
+        }
+        for(Hit h:later)if(hits.size()<26)add(h);
+    }
+    static Intent searchIntent(String pkg,String value){
+        if(pkg.equals("com.google.android.apps.maps"))return new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+Uri.encode(value))).setPackage(pkg);
+        return new Intent(BrowserSearch.action(pkg,Intent.ACTION_SEARCH)).setPackage(pkg).putExtra(SearchManager.QUERY,value);
+    }
+    static boolean searchable(Controls c,String pkg,String value){
+        try{
+            ResolveInfo r=c.getPackageManager().resolveActivity(searchIntent(pkg,value),PackageManager.MATCH_DEFAULT_ONLY);
+            return r!=null&&r.activityInfo!=null&&r.activityInfo.exported&&pkg.equals(r.activityInfo.packageName);
+        }catch(RuntimeException unavailable){return false;}
+    }
+    private void addGeneral(Controls c,Phone.Entry[] apps){
+        // A progress bar next to a real page (audio, video, download) is
+        // never sufficient to stall navigation. Only an otherwise empty
+        // screen may be treated as an intermediate loading screen.
+        if(loader&&(editable||!seenTargets.isEmpty()||evidence.state()>=LiveFast.Evidence.LABEL||
+                !options.isEmpty()))loader=false;
+        if(!watch&&!demo&&!reading){
+            if(searchable(c,pkg,"voorbeeld")){
+                add(new Hit("search","Zoeken in deze app",null,null,index,0));
+            }
+            for(int i=0;i<apps.length;i++)if(i!=index)
+                add(new Hit("app",apps[i].label,null,null,i,0));
+            if(!editable)add(new Hit("back","Eén scherm terug",null,null,index,0));
+        }
+        StringBuilder b=new StringBuilder(pkg).append('/').append(window).append('/').append(bounds.flattenToString());
+        for(Live.Choice item:options)b.append('\n').append(item.type).append(':').append(item.identity);
+        if(loader)b.append("/loading/");
+        if(reading)b.append("/read/").append(surfaces).append(loadingCaption()).append("/").append(readLayout);
+        scene=b.append("/proof/").append(evidence.state()).append('/').append(seenTargets).toString();
+    }
+    String key(){return scene+"#"+movement;}
+    boolean stillPlayerControl(LiveScreen other,Live.Decision decision){
+        if(other==null||watch||demo||!"choose".equals(decision.action)||decision.index<1||
+           decision.index>hits.size()||decision.index>other.hits.size()||movement!=other.movement||
+           window!=other.window||!pkg.equals(other.pkg)||!bounds.equals(other.bounds)||
+           !masks.equals(other.masks)||!seenTargets.equals(other.seenTargets))return false;
+        Hit h=hits.get(decision.index-1),now=other.hits.get(decision.index-1);
+        return "nav".equals(h.option.type)&&Live.player(h.option.label)&&h.same(now)&&
+            duplicates(h)==1&&other.duplicates(now)==1&&other.fresh(now);
+    }
+    // A layout settling by a few pixels is only grounds to look again.
+    // Pin the original window and every control, including any off-index
+    // ambiguity. This is never sufficient to dispatch an action by itself.
+    boolean layoutOnly(LiveScreen other,Live.Decision decision){
+        if(other==null||!decision.local||decision.browse||!"choose".equals(decision.action)||
+           !decision.value.isEmpty()||!plainPage()||!other.plainPage()||other.vision!=vision||
+           index!=other.index||window!=other.window||movement!=other.movement||
+           !pkg.equals(other.pkg)||!bounds.equals(other.bounds)||!masks.equals(other.masks)||
+           !seenTargets.equals(other.seenTargets)||!headings.equals(other.headings)||
+           !ambiguous.equals(other.ambiguous)||evidence.state()!=other.evidence.state()||
+           decision.index<1||decision.index>hits.size()||hits.size()!=other.hits.size())return false;
+        Hit original=hits.get(decision.index-1);
+        String label=original.option.label;
+        if(!"nav".equals(original.option.type)||original.box==null||ReflexPath.label(label).isEmpty()||
+           navigation(label)!=decision.index||other.navigation(label)!=decision.index)return false;
+        for(int i=0;i<hits.size();i++){
+            Hit first=hits.get(i),next=other.hits.get(i);
+            if(!first.sameTarget(next))return false;
+            Rect a=first.box,b=next.box;
+            if(a==null||b==null){if(a!=b)return false;continue;}
+            if(Math.abs(a.left-b.left)>8||Math.abs(a.top-b.top)>8||
+               Math.abs(a.right-b.right)>8||Math.abs(a.bottom-b.bottom)>8||
+               !a.contains(b.centerX(),b.centerY())||!b.contains(a.centerX(),a.centerY()))return false;
+        }
+        return true;
+    }
+    /** A reordered list can change indices while a fixed button stays put.
+     * Bind only an identical, unambiguous node. No matching by position,
+     * fuzzy text or changing list content. The caller still refreshes it. */
+    int stableButtonIndex(LiveScreen other,Live.Decision d,String goal){
+        if(other==null||watch||demo||!"choose".equals(d.action)||d.index<1||d.index>hits.size()||
+           d.browse||!d.value.isEmpty()||window!=other.window||movement!=other.movement||
+           index!=other.index||!pkg.equals(other.pkg)||!bounds.equals(other.bounds)||vision!=other.vision||
+           !masks.equals(other.masks)||!seenTargets.equals(other.seenTargets)||editable||other.editable||
+           evidence.state()!=other.evidence.state())return -1;
+        Hit original=hits.get(d.index-1);
+        String label=original.option.label;
+        if(!"nav".equals(original.option.type)||original.control==null||original.box==null||
+            duplicates(original)!=1||other.duplicates(original)!=1)return -1;
+        if(!Live.player(label)){
+            if(!label.matches("Menu|Meer opties|Zoeken|Zoek|Search|Bibliotheek|Collecties|Overzicht|Library|Overview|Help")||
+               !goal.matches("(?iu)^(?:tik op|klik op|kies|open|ga naar) (?:de |het )?(?:knop |tabblad )?"+
+                        java.util.regex.Pattern.quote(label)+"[.! ]*$"))return -1;
+        }
+        if(!label.equalsIgnoreCase(original.caption.trim())&&!label.equalsIgnoreCase(original.description.trim()))return -1;
+        for(int i=0;i<other.hits.size();i++)if(original.same(other.hits.get(i)))return i+1;
+        return -1;
+    }
+    String visualKey(int[] pixels){
+        if(pixels==null)return key();
+        StringBuilder b=new StringBuilder(key());
+        for(int p:pixels)b.append((char)(((p>>12)&0xf00)|((p>>8)&0xf0)|((p>>4)&15)));
+        return b.toString();
+    }
+    int duplicates(Hit a){
+        if(a.action==ACTION_CLICK&&ambiguous.contains(a.option.label.toLowerCase(Locale.ROOT)))return 2;
+        int n=0;
+        for(Hit b:hits)if(a.option.type.equals(b.option.type)&&a.option.label.equals(b.option.label))n++;
+        return n;
+    }
+    boolean canBrowse(Hit h,boolean task){
+        return vision&&!watch&&!demo&&("review".equals(h.option.type)||"named".equals(h.option.type))&&
+            (h.kind==PhoneUI.LIST||task&&h.kind==PhoneUI.PAGE)&&duplicates(h)==1;
+    }
+    boolean stillContent(Hit h,boolean task){
+        return canBrowse(h,task)&&h.kind==PhoneUI.contentKind(h.control,h.origin,h.option.label,task);
+    }
+    boolean fresh(Hit h){
+        if(h.control==null)return true;
+        AccessibilityNodeInfo n=h.control;
+        if(!n.refresh()||!own(n)||secret(n)||!h.captionMatches(n)||!n.isEnabled()||!n.isVisibleToUser()||n.isCheckable())return false;
+        Rect box=position(n);
+        if(box==null||!box.contains(h.box.centerX(),h.box.centerY()))return false;
+        if(h.origin!=null&&!n.equals(h.origin)){
+            AccessibilityNodeInfo src=h.origin;
+            if(!src.refresh()||!own(src)||secret(src)||!src.isVisibleToUser()||!src.isEnabled()||
+                    src.isClickable()||src.isEditable()||src.isCheckable()||!h.box.equals(position(src))||
+                    !h.sourceText.equals(Hit.textOf(src.getText()))||
+                    !h.sourceDescription.equals(Hit.textOf(src.getContentDescription())))return false;
+            AccessibilityNodeInfo parent=src.getParent();
+            if(parent!=null&&!parent.equals(n)&&!parent.isClickable())parent=parent.getParent();
+            if(!n.equals(parent))return false;
+        }
+        if("input".equals(h.option.type))return emptySearch(n);
+        if("write".equals(h.option.type))return drafting&&EditorTarget.blank(n)&&h.field.equals(EditorTarget.hints(n))&&h.multiline==EditorTarget.multiline(n);
+        if("named".equals(h.option.type)){
+            String text=n.getText()==null?"":n.getText().toString().trim();
+            String desc=n.getContentDescription()==null?"":n.getContentDescription().toString().trim();
+            if(!text.isEmpty()&&!desc.isEmpty()&&!text.equalsIgnoreCase(desc))return false;
+            if(!h.option.label.equals(targets.match(text.isEmpty()?desc:text)))return false;
+        }
+        return "scroll".equals(h.option.type)?n.isScrollable():n.isClickable()&&!n.isEditable();
+    }
+    JSONObject payload(Live.Run run,Phone.Entry[] apps,String last)throws JSONException{
+        String proof=evidence.describe();
+        if(!proof.isEmpty()){
+            if(last.length()>80)last=last.substring(0,79)+"…";
+            last=last+" "+proof;
+        }
+        JSONArray names=new JSONArray(),opts=new JSONArray();
+        for(Phone.Entry item:apps)names.put(item.label);
+        for(Hit hit:hits){
+            Live.Choice choice=hit.option;
+            JSONObject item=new JSONObject().put("type",choice.type).put("label",choice.label);
+            if(hit.multiline)item.put("multiline",true);
+            if(vision&&!demo&&!watch&&hit.box!=null&&
+                ("named".equals(choice.type)||"review".equals(choice.type)||"nav".equals(choice.type))){
+                Rect b=hit.box;
+                JSONArray pos=new JSONArray().put(PhoneUI.scale(b.left,bounds.left,bounds.width()))
+                    .put(PhoneUI.scale(b.top,bounds.top,bounds.height()))
+                    .put(PhoneUI.scale(b.right,bounds.left,bounds.width()))
+                    .put(PhoneUI.scale(b.bottom,bounds.top,bounds.height()));
+                item.put("rect",pos);
+                if(hit.kind!=0)item.put("content",true);
+            }
+            opts.put(item);
+        }
+        JSONObject data=new JSONObject().put("goal",run.goal).put("apps",names).put("current",index)
+             .put("mode",run.watch?"watch":"assist").put("vision",run.vision).put("last",last).put("options",opts);
+        if(!demo&&!reading){
+            JSONArray visible=new JSONArray();
+            for(String label:seenTargets)visible.put(label);
+            data.put("seen",visible);
+        }
+        return data;
+    }
+}

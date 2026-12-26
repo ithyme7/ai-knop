@@ -1,0 +1,75 @@
+#!/data/data/com.termux/files/usr/bin/python
+"""Offer a temporary draft. Only the local Android Start button can execute it."""
+import ctypes, os, re, secrets, select, subprocess, sys, time, unicodedata
+from pathlib import Path
+from urllib.parse import quote
+
+def receipt(path):
+    """Wait only for this one file to be closed by its reader. No polling."""
+    fd=-1
+    try:
+        libc=ctypes.CDLL(None,use_errno=True)
+        fd=libc.inotify_init1(os.O_CLOEXEC|os.O_NONBLOCK)
+        if fd>=0 and libc.inotify_add_watch(fd,os.fsencode(path),0x10)>=0:
+            return fd    # IN_CLOSE_NOWRITE
+    except (AttributeError,OSError):
+        pass
+    if fd>=0:os.close(fd)
+    return -1
+
+def send(home, command,installed=None):
+    command=command.strip()
+    live=command.startswith('taak live ')
+    units=len(command.encode('utf-16-le'))//2
+    if not command or units>(100010 if live else 400) or any(unicodedata.category(c) in ('Cc','Cf','Zl','Zp') for c in command):
+        raise ValueError('Gebruik één doel van maximaal 100.000 tekens.' if live else 'Gebruik één regel met maximaal 400 tekens.')
+    navigation=command in ('terug','recente apps','snelpaneel','meldingenpaneel')
+    task=command.startswith('taak ') and 0<len(command[10 if live else 5:].strip())<=(100000 if live else 350)
+    if not task and not navigation and not re.match(r'(?i)^(tik|tap|klik|druk|veeg|swipe|scroll)\s',command):
+        raise ValueError('Bijvoorbeeld ai voorstel swipe omhoog 2x')
+    name='nl.lokaal.aiknop'
+    if installed is None:installed=subprocess.check_output(['/system/bin/pm','list','packages','--user','0','--show-versioncode',name],text=True,stdin=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=8)
+    m=re.search(r'package:nl\.lokaal\.aiknop versionCode:(\d+)',installed)
+    if not m or int(m.group(1))<5:
+        raise ValueError('Werk AI-knop bij naar versie 3.1 via Downloads en kies Bediening instellen.')
+    if live and units>1210 and int(m.group(1))<35:
+        raise ValueError('Dit lange doel vraagt AI-knop 7.5. Kies AI → u.')
+    if live and units>360 and int(m.group(1))<29:
+        raise ValueError('Een lang telefoondoel vraagt AI-knop 6.9. Kies AI → u.')
+    if live and int(m.group(1))<10:
+        raise ValueError('Live vraagt AI-knop 5.0. Kies AI → u.')
+    if task and int(m.group(1))==8 and sys.stdin.isatty() and sys.stdout.isatty():
+        sys.path.insert(0,str(home/'.local/share/ai'))
+        import phone
+        try:
+            if phone.direct_search(command):return
+        except phone.Unavailable as e:
+            raise ValueError(str(e)) from e
+    if (task or navigation) and int(m.group(1))<9:
+        raise ValueError('Voor deze taak heb je AI-knop 4.1 nodig. Kies AI → u.')
+    target=home/'.local'/'share'/'ai'
+    target.mkdir(mode=0o700,parents=True,exist_ok=True)
+    path=target/('voorstel-'+secrets.token_hex(16)+'.txt')
+    os.umask(0o077)
+    watch=-1
+    try:
+        with path.open('x',encoding='utf-8') as f:
+            f.write(str(time.time_ns()//1000000)+'\n'+command)
+        watch=receipt(path)
+        uri='content://com.termux.documents/document/'+quote(str(path),safe='')
+        subprocess.run(['am','start','-a',name+'.VOORSTEL','-n',name+'/.Main',
+            '--grant-read-uri-permission','-d',uri],check=True,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,timeout=10)
+        if watch<0:time.sleep(6)
+        elif not select.select([watch],[],[],6)[0]:
+            raise ValueError('AI-knop heeft het voorstel niet opgehaald. Open Termux en probeer opnieuw.')
+        if live:print('Controleer het doel, de gekozen apps en wat je wilt delen. Tik daarna op Start.',flush=True)
+        elif task:print('Controleer het plan en tik op Start. Staat er nog Voorstel, tik daar dan eerst op.',flush=True)
+        else:print('Open de doelapp, tik op Voorstel en controleer de stappen. Alleen Start voert ze uit.',flush=True)
+    finally:
+        if watch>=0:os.close(watch)
+        path.unlink(missing_ok=True)
+
+if __name__=='__main__':
+    try:send(Path.home(),' '.join(sys.argv[1:]))
+    except (ValueError,OSError,subprocess.SubprocessError) as e:
+        sys.exit(str(e))

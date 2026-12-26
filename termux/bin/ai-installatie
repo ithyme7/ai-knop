@@ -1,0 +1,72 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Open the normal Android updater. The user confirms in Android.
+set -u
+app=nl.lokaal.aiknop
+apk="$HOME/ai-knop/AI-knop.apk"
+open_home() {
+  exec am start --activity-clear-top -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$app/.Main"
+}
+installed_version() {
+  local packages
+  packages=$(/system/bin/pm list packages --user 0 --show-versioncode "$app" </dev/null 2>/dev/null) || return 1
+  [[ $packages =~ package:nl\.lokaal\.aiknop[[:space:]]versionCode:([0-9]+) ]] || return 1
+  printf '%s' "${BASH_REMATCH[1]}"
+}
+if [[ ${1:-} != update ]] && installed_version >/dev/null; then open_home; fi
+if ! apksigner verify "$apk"; then
+  printf '\nIk kan het installatiebestand niet controleren.\n'
+  exit 1
+fi
+package_info=$(aapt dump badging "$apk" 2>/dev/null | head -n 1)
+if [[ ! $package_info =~ ^package:\ name=\'nl\.lokaal\.aiknop\'\ versionCode=\'([0-9]+)\'\ versionName=\'([0-9.]+)\' ]]; then
+  printf 'Kan de versie van AI-knop niet lezen.\n'
+  exit 1
+fi
+wanted=${BASH_REMATCH[1]}
+name=${BASH_REMATCH[2]}
+current() {
+  local code
+  code=$(installed_version) && (( code>=wanted ))
+}
+while true; do
+  if current; then open_home; fi
+  printf '\nAI-knop %s  •  Tik in Android op Bijwerken.\n' "$name"
+  am start -a android.intent.action.VIEW -p com.google.android.packageinstaller \
+    --grant-read-uri-permission -t application/vnd.android.package-archive \
+    -d "content://com.termux.files$apk" >/dev/null || printf 'Openen mislukt.\n'
+  [[ -t 0 ]] || exit 0
+  # In the phone popup, go straight to typing after Android has installed
+  # the update. A dismissal, timeout or old version must never start a link.
+  if [[ ${AI_KNOP_POPUP:-} == 1 ]] && (( wanted>=19 )); then
+    printf '\nGeen updatescherm?\nD  Opslaan in Downloads\nU  Opnieuw openen\n0  Terug\nNa Bijwerken opent je tekstvak.\n'
+    for ((attempt=0;attempt<60;attempt++)); do
+      if read -rsn1 -t 2 key; then
+        case "$key" in
+          0|q|'') exit 0 ;;
+          d|D) if ! current; then
+                 python -u "$HOME/ai-knop/download_local.py"
+                 printf '\nD  Downloads   U  Opnieuw   0  Terug\n'
+                 attempt=0
+               fi ;;
+          u|U) continue 2 ;;
+          1) if current; then open_home; fi ;;
+        esac
+      fi
+      if current; then exec "$HOME/.local/bin/ai" live; fi
+    done
+  fi
+  while true; do
+    printf '\nL  Koppel met Codex na de update\n1  Open AI-knop na de update\nU  Update opnieuw openen\nD  Opslaan in Downloads via Chrome\n0  Terug\n'
+    read -rsn1 key || exit 0
+    case "$key" in
+      l|L) if current; then exec "$HOME/.local/bin/ai" live; fi
+           printf 'Werk eerst AI-knop bij.\n' ;;
+      1) if current; then open_home; fi
+         printf '\nVersie %s is nog niet geïnstalleerd.\n' "$name" ;;
+      u|U) break ;;
+      d|D) if current; then open_home; fi
+           python -u "$HOME/ai-knop/download_local.py" ;;
+      0|q|'') exit 0 ;;
+    esac
+  done
+done

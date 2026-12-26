@@ -1,0 +1,276 @@
+#!/data/data/com.termux/files/usr/bin/python
+"""One-shot private assistant handoff. No command, screen or key in tmux."""
+import os,subprocess as sp,sys,time,runpy,re
+from pathlib import Path
+home=Path.home()
+folder=home/'.local/share/ai'
+scripts=home/'.local/bin'
+session='aiknop-live'
+CATEGORIES={'stap':'stapvoorstel','vraag':'vraag','controle klaar':'eindcontrole',
+            'beeld nodig':'beeld','meekijken':'meekijken','aanwijzen':'aanwijzen','wachten':'wachten'}
+def mux(*args,check=False):
+    return sp.run(['tmux','-S',str(folder/'session.sock'),*args],capture_output=True,stdin=sp.DEVNULL,
+                  text=True,timeout=4,check=check)
+def link_info():
+    # One round trip, always to the exact dedicated pane. No fallback to
+    # the user's chat if the link went away while the menu was open.
+    target='='+session+':'
+    state=mux('display-message','-t',target,'-p','#{session_name} #{session_created} #{@aiknop_until}',
+              ';','capture-pane','-pt',target,'-S','-','-J')
+    header,_,pane=state.stdout.partition('\n')
+    fields=header.split()
+    if (state.returncode or len(fields) not in (2,3) or fields[0]!=session or
+            not re.fullmatch(r'[0-9]{1,12}',fields[1])):return None,[],0
+    started=fields[1]
+    expiry=int(fields[2]) if len(fields)==3 and re.fullmatch(r'[0-9]{1,12}',fields[2]) else 0
+    lines=[]
+    for line in pane.splitlines():
+        if line.startswith(('Live • koppeling ','Koppeling gesloten.')):
+            # A self-update reuses this tmux pane for a new Android link.
+            lines.clear()
+        if line.startswith(('AI-knop gekoppeld.','Live • ','Koppeling gesloten.')) or (
+                line.startswith('AI-knop • ') and line[10:].strip() in CATEGORIES):
+            lines.append(line.strip())
+    return started,lines,expiry
+def link_state():
+    return link_info()[:2]
+def human_ms(ms):
+    return str(ms)+' ms' if ms<1000 else ('%.2f s'%(ms/1000)).replace('.',',')
+def short_ms(ms):
+    if ms<60000:return human_ms(ms)
+    if ms<3600000:return '%dm%02ds'%(ms//60000,ms//1000%60)
+    return '%du%02dm'%(ms//3600000,ms//60000%60)
+def popup_size():
+    if os.getenv('AI_KNOP_POPUP')!='1':return None
+    try:
+        width,rows=os.get_terminal_size(sys.stdout.fileno())
+    except (OSError,ValueError):return None
+    if not width or not rows:return None
+    print('\033[2J\033[H',end='',flush=True)
+    return (width,rows)
+def details(lines,size=None):
+    times=[];result='';timing=None;current=False;adjusted=0;unavailable=False
+    progress=[];decisions={}
+    phases=pending=None;stage=''
+    labels=['','Stap bevestigen','Beeld toestaan','Gepauzeerd','Keuze nodig','Android bezig']
+    for line in lines:
+        if line.startswith('Live • Bediening '):
+            unavailable=line.startswith('Live • Bediening uit')
+        step=re.fullmatch(r'Live • beurt (\d+) • (\d+) ms(?: • (model|lokaal))?',line)
+        finished=re.fullmatch(r'Live • (proef-gelukt|keten-gelukt|omweg-gelukt|kleurproef-gelukt|klaar|overname|pauze|gestopt|verlopen|venster|controle|onvolledig|proef-gestopt|keuze|veiligheid|toegang|vastgelopen|limiet|verbinding) • stappen (\d+)',line)
+        perf=re.fullmatch(r'Live • (\d+) ms • model (\d+)× • scans (\d+)× (\d+) ms • beeld (\d+) ms • antwoorden (\d+) ms',line)
+        buckets=re.fullmatch(r'Live • tijden (\d{1,10}(?:,\d{1,10}){11})',line)
+        if buckets:pending=list(map(int,buckets[1].split(',')))
+        signal=re.fullmatch(r'Live • fase ([0-5])',line)
+        decision=re.fullmatch(r'Live • beslissing (\d{1,6})',line)
+        if signal or decision:
+            stage='Beslissing…' if decision else labels[int(signal[1])]
+            if stage and (not current or decision and decision[1]=='1'):
+                progress=[];times=[];decisions={};adjusted=0;timing=phases=pending=None;result='';current=True
+            continue
+        if step:
+            unavailable=False
+            if stage=='Beslissing…':stage='Android bezig'
+            if not current or step[1]=='1':times=[];decisions={};timing=phases=pending=None;result='';adjusted=0;progress=[]
+            times.append((int(step[2]),step[3]));current=True
+        if current and times and line.startswith('AI-knop • ') and line[10:] in CATEGORIES:
+            decisions.setdefault(len(times),line[10:])
+        goals=re.fullmatch(r'Live • deeldoelen ([0-6])/([1-6])',line)
+        if current and goals and goals[1]<=goals[2]:
+            progress=['Deeldoelen '+goals[1]+'/'+goals[2]]
+        if current and re.fullmatch(r'Live • bijgestuurd • beurt \d+',line):adjusted+=1
+        if perf:
+            timing=[int(x) for x in perf.groups()]
+            phases=pending if pending and sum(pending)==timing[0] and pending[2:5]==timing[3:] else None
+            pending=None
+            if not current:times=[];adjusted=0
+        if finished:
+            if not current and result:timing=phases=None;progress=[];adjusted=0
+            stage='';current=False
+            if progress and finished[1]=='klaar':
+                reached,total=progress[0].split()[-1].split('/')
+                if reached!=total:progress=[]
+            unavailable=False
+            state={'klaar':'Klaar','overname':'Jij bent aan zet','gestopt':'Gestopt','venster':'Andere app of venster','controle':'Scherm afgeschermd','onvolledig':'Pagina niet uitleesbaar','verlopen':'Verlopen',
+              'keten-gelukt':'Lange proef klaar','proef-gelukt':'Proef gelukt','kleurproef-gelukt':'Kleurproef gelukt','omweg-gelukt':'Omweg gelukt',
+              'keuze':'Keuze nodig','veiligheid':'Afgeschermd','toegang':'Toegang nodig',
+              'vastgelopen':'Geen resultaat','limiet':'Grens bereikt','verbinding':'Geen verbinding',
+              'proef-gestopt':'Proef gestopt','pauze':'Gepauzeerd'}[finished[1]]
+            count=finished[2]+(' actie' if finished[2]=='1' else ' acties')
+            if finished[1]=='klaar' and times and times[-1][1]=='model' and decisions.get(len(times))=='controle klaar':
+                state='Volgens Codex'
+            result=state+'  ·  '+count
+    if size:
+        # Leave one line for Enter. Keep the outcome and duration on screen
+        # even when the Samsung keyboard leaves only four rows in the popup.
+        width,rows=size
+        changed=[str(adjusted)+'× bijgestuurd'] if adjusted else []
+        if changed and len(changed[0])>width:changed=['Herstel '+str(adjusted)+'×']
+        if current:return [stage or 'Bezig']+progress+changed+(['Stap '+short_ms(times[-1][0])] if times else [])
+        if unavailable:return ['Bij koppelen was','bediening uit.','Geen balk? AI → b']
+        if not result:return ['Klaar om te typen','AI → k']
+        if len(state)>width:state={'Andere app of venster':'Ander venster','Scherm afgeschermd':'Afgeschermd',
+                                   'Geen verbinding':'Geen verbinding'}.get(state,state[:width])
+        if not timing:return [state,count]
+        elapsed,calls,_,scan,pictures,answers=timing
+        duration=human_ms(elapsed)
+        total=duration+' · '+count
+        if len(total)>width:total=duration+' · '+count.split()[0]+'×'
+        if len(total)>width:total=short_ms(elapsed)+' · '+count.split()[0]+'×'
+        model=str(calls)+'× model' if calls else 'Lokaal'
+        if changed and rows<5:
+            both=model+' · '+changed[0]
+            return [state,total,both if len(both)<=width else changed[0]]
+        return [state,total]+progress+[model]+changed+['Keuzes '+short_ms(answers),'Scherm '+short_ms(scan+pictures)]
+    if current:return [(stage or 'Bezig')+('  ·  laatste stap '+human_ms(times[-1][0]) if times else '')]+progress+(['Bijgestuurd  '+str(adjusted)+'×'] if adjusted else [])
+    if unavailable:
+        return ['Bediening was uit bij het koppelen.','Geen balk? Kies AI → b om die in te stellen.']
+    if not result:return ['Klaar om te typen. Kies AI → k.']
+    if not timing:return [result]
+    elapsed,calls,scans,scan,pictures,answers=timing
+    result=[result,'Totale tijd  '+human_ms(elapsed),'Modelantwoorden  '+str(calls)]+progress
+    if adjusted:result.append('Bijgestuurd  '+str(adjusted)+'×')
+    if calls:result.append('Wachten op beslissingen  '+human_ms(answers))
+    elif answers:result.append('Lokale beslissingen  '+human_ms(answers))
+    # Emit the split only when this complete run fits in the private pane.
+    # Never present the tail of a long or resumed run as all model calls.
+    model=[decisions.get(i) for i,(_,via) in enumerate(times,1) if via=='model']
+    if calls and len(model)==calls and None not in model:
+        split=[str(model.count(k))+'× '+v for k,v in CATEGORIES.items() if k in model]
+        result.append('Modelkeuzes  '+' · '.join(split))
+    if not phases:result.append('Scherm lezen  '+human_ms(scan+pictures))
+    else:
+        for i,label in [(1,'App en laden'),(2,'Scherm lezen'),(3,'Vensterbeeld'),(8,'Herstel'),
+                        (9,'Aanwijzer'),(10,'Meekijken'),(0,'Overig werk'),(5,'Stap bevestigen'),
+                        (6,'Beeld toestaan'),(7,'Gepauzeerd'),(11,'Wachten op antwoord')]:
+            if phases[i]:result.append(label+'  '+human_ms(phases[i]))
+    return result
+def status_report(size=None):
+    started,lines,expiry=link_info()
+    if not started:
+        if size:return ['Niet gekoppeld','Kies AI → v']
+        return ['Geen achtergrondkoppeling.','Kies AI → v voor een doel.']
+    if not lines:return ['Koppeling starten…']
+    if lines[-1]=='Koppeling gesloten.':return ['Opnieuw koppelen…']
+    lifespan=8*3600 if 'Live • koppeling 8 uur' in lines else 1200
+    now=int(time.time())
+    reliable=int(started)<expiry<=now+8*3600
+    remaining=max(0,expiry-now if reliable else min(lifespan,int(started)+lifespan-now))
+    left='± '+(str((remaining+3599)//3600)+' uur' if remaining>3600 else str((remaining+59)//60)+' min')
+    title='Codex · '+left if size else 'Codex gekoppeld  ·  nog '+left
+    if reliable:
+        clock=time.strftime('%H.%M',time.localtime(expiry))
+        title='Codex · tot '+clock if size else 'Codex gekoppeld  ·  tot '+clock+' uur'
+    if not remaining:title='Lopende taak' if size else 'Codex gekoppeld  ·  alleen de lopende taak'
+    info=details(lines,size)
+    if size and len(info)>=size[1]-1:return info[:max(1,size[1]-1)]
+    return [title]+info
+def opens_locally(goal):
+    # Only skip pairing when a supported app name is explicit. Android still
+    # checks the launcher and requires the user's Start on the proposal.
+    if not (folder/'phone.py').is_file():return False
+    if str(folder) not in sys.path:sys.path.insert(0,str(folder))
+    import phone
+    name=phone.spoken(goal)
+    if name:
+        known=phone.ALIASES.get(phone.norm(name))
+        if known and known[0] not in ('com.termux','nl.lokaal.aiknop'):return True
+    # The two verified search intents can also go straight to the
+    # Android preview. Leave ambiguous and compound tasks to the link.
+    simple=goal.casefold().strip().rstrip('.!?')
+    match=re.fullmatch(r'(?:zoek (?:in|op) |open )(?P<app>youtube|yt|maps|google maps)(?: en zoek)? naar (?P<term>[\w -]{1,72})',simple)
+    if not match:return False
+    term=match['term']
+    if (simple.startswith('open ')!=(' en zoek naar ' in simple)
+        or not phone.search_text(term)
+        or re.search(r'\b(en|dan|daarna|vervolgens|maar|zodra|totdat|tot|daar|ook|als|anders|open|kies|selecteer|ga|toon|klik|tik|veeg|scroll|geef|leg uit|vertel|controleer|speel|zet|zoek|vind|bekijk|kopieer|lees|wat|waarom|hoe|wie|welke|hoeveel|waar|help|schrijf|druk|stop|vergelijk|wijs)\b',term)):return False
+    return True
+def read_goal():
+    if not sys.stdin.isatty():
+        # A regular pipe supplies exactly one complete, possibly multiline,
+        # goal. Never send just a prefix if the input is too large.
+        text=sys.stdin.read(100002)
+        if len(text)>100001:raise ValueError('Gebruik maximaal 100.000 tekens.')
+    else:
+        # The canonical TTY line buffer silently truncates long pastes.
+        # Readline owns the transient line and keeps no command history.
+        import readline
+        readline.set_auto_history(False)
+        text=input('  Doel  ')
+    return ' '.join(text.split())
+def present(goal,code):
+    runpy.run_path(str(scripts/'ai-voorstel'))['send'](home,'taak live '+goal,installed=code)
+def main():
+    image=sys.argv[1:2]==['kleurproef']
+    speed=sys.argv[1:2]==['snelproef']
+    detour=sys.argv[1:2]==['omwegproef']
+    chain=sys.argv[1:2]==['ketenproef']
+    demo=chain or speed or image or detour or sys.argv[1:2]==['proeflive']
+    status=sys.argv[1:2]==['status']
+    size=popup_size()
+    if status:
+        if size:
+            compact=size if size[0]<46 or size[1]<10 else None
+            print('\n'.join(status_report(compact)),flush=True)
+            input('Enter voor chat')
+        else:
+            report=status_report()
+            if any((folder/'verloop').glob('[0-9]*.json')):report.append('Stappen bekijken met ai logs')
+            print('\n  '+'\n  '.join(report),flush=True)
+        return
+    if not demo:
+        goal=' '.join(sys.argv[2:]).strip()
+        if not goal:
+            if size and (size[0]<42 or size[1]<6):
+                print('Live met Codex\nBekijk vóór Start\nLeeg is terug')
+            else:
+                print('  Live met Codex\n  Wat wil je bereiken?\n  Je controleert het voorstel voor Start.\n  Lege Enter sluit dit venster.\n')
+            goal=read_goal()
+        if not goal:return
+        if not goal.isprintable() or len(goal.encode("utf-16-le"))>200000:raise ValueError('Gebruik maximaal 100.000 tekens zonder verborgen tekens.')
+    # Status and opening or dismissing the prompt need only Termux. Check
+    # the current package immediately before handing anything to Android.
+    code=sp.check_output(['/system/bin/pm','list','packages','--user','0','--show-versioncode','nl.lokaal.aiknop'],
+        text=True,stdin=sp.DEVNULL,stderr=sp.PIPE,timeout=7)
+    v=re.search(r'package:nl\.lokaal\.aiknop versionCode:(\d+)',code)
+    edit=not demo and re.fullmatch(r'(?iu)(?:selecteer alles|alles selecteren|kopieer(?: alles)?|kopi[eë]ren|plak(?: hier)?|plakken|alles kopi[eë]ren|tekst bewerken|typ: .+)[.!]?',goal)
+    extended=not demo and (edit or re.search(r'(?iu)\b(?:foto(?:otje)? van|plaatje van|afbeelding van|typ|type|schrijf|noteer|nieuwe notitie)\b',goal))
+    if not v or int(v[1])<(35 if not demo and len(goal.encode('utf-16-le'))>2400 else 29 if chain or not demo and len(goal.encode("utf-16-le"))>700 else 14 if extended else 13 if detour else 12 if speed else 11 if image else 10):
+        print('Werk AI-knop bij en probeer het daarna opnieuw.',flush=True)
+        os.execl(str(scripts/'ai-installatie'),'ai-installatie','update')
+    if not demo and (edit or int(v[1])>=12 and opens_locally(goal)):
+        present(goal,code);return
+    started,info=link_state()
+    newly_linked=not started
+    if newly_linked:
+        print('Ik koppel AI-knop met Codex…',flush=True)
+        args=['new-session','-d','-s',session,'-c',str(folder),'--',sys.executable,'-u',str(folder/'model_link.py')]
+        if demo:args.append('keten' if chain else 'omweg' if detour else 'snel' if speed else 'beeld' if image else 'proef')
+        mux(*args,check=True)
+        started,info=link_state()
+    elif demo:
+        print('Kies Proef met Codex → Lange proef.' if chain else 'Kies Proef met Codex → Omwegproef.' if detour else 'Kies Proef met Codex → Snelle proef.' if speed else 'Kies in AI-knop de knop Kleurproef met beeld.' if image else 'Kies in AI-knop de knop Proef met Codex.',flush=True)
+        os.execl(str(scripts/'ai'),'ai','knop')
+    end=time.monotonic()+12
+    while started and time.monotonic()<end:
+        if any(s.startswith('Live • Bediening ') for s in info):
+            if demo:
+                print(info[-1])
+                if any(s.startswith('Live • Bediening uit') for s in info):
+                    print('Open AI-knop → Bediening instellen.\nMet de balk in beeld kun je de proef kiezen.')
+                return
+            # Give Android time to commit the connection before opening
+            # the separate, user-reviewed proposal window.
+            if newly_linked:time.sleep(.16)
+            present(goal,code)
+            return
+        time.sleep(.075)
+        started,info=link_state()
+    raise ValueError('AI-knop nog niet verbonden. Controleer in AI-knop of Bediening aan staat. Kies AI → l om te koppelen.')
+if __name__=='__main__':
+    try:main()
+    except (KeyboardInterrupt,EOFError):pass
+    except (OSError,ValueError,sp.SubprocessError) as e:
+        print(str(e) if isinstance(e,ValueError) else 'Live kon niet starten. Open AI-knop en controleer de verbinding.',flush=True)
+        if os.getenv('AI_KNOP_POPUP')=='1':time.sleep(2.5)
+        sys.exit(1)

@@ -1,0 +1,15 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Keep independent AI sessions on a private tmux socket. Regular tmux is unaffected.
+export EDITOR=nano VISUAL=nano
+if [[ ! -t 0 || ! -t 1 || -n ${TMUX:-} ]] || ! command -v tmux >/dev/null; then
+  exec codex "$@"
+fi
+mux=(tmux -S "$HOME/.local/share/ai/session.sock" -f "$HOME/.local/share/ai/tmux.conf")
+if [[ ${1:-} == resume && ${2:-} == --last ]]; then
+  while IFS=$'\t' read -r -u 3 sid dir; do
+    if [[ $dir == "$PWD" ]]; then
+      exec "${mux[@]}" attach-session -t "$sid" 3<&-
+    fi
+  done 3< <("${mux[@]}" list-sessions -f '#{!=:#{session_name},aiknop-live}' -O activity -r -F $'#{session_id}\t#{session_path}' 2>/dev/null)
+fi
+exec "${mux[@]}" new-session -c "$PWD" -- codex "$@"
