@@ -252,7 +252,7 @@ final class LiveAgent {
         signal(demo?RunSignals.LAB:watch?RunSignals.WATCHING:local!=null?RunSignals.DIRECT:RunSignals.BEGIN);
         previous=last=summary="";attempt=settle=movement=unchanged=idleChecks=incomplete=0;lastChange=ownClick=0;
         confirm=quiet=arriving=changing=hasShared=false;
-        privacy=null;sharedBounds=null;privacyTick=-1;privacyEpisodes=0;
+        privacy=null;sharedBounds=null;privacyTick=-1;privacyEpisodes=0;finalReviewTick=-1;
         c.liveBottom=false;c.layout(LIVE);
         if(!active()||c.closing)return;
         cursor=new TaskCursor(c);
@@ -343,7 +343,7 @@ final class LiveAgent {
     }
     // Only recheck the last submitted window. A retry leads to observe(),
     // never to an old callback holding an action, index or model answer.
-    private int sharedIndex,sharedWindow,privacyTick,privacyEpisodes;
+    private int sharedIndex,sharedWindow,privacyTick,privacyEpisodes,finalReviewTick;
     private Rect sharedBounds;
     private LiveScreen.Recheck privacy;
     private boolean pinned(){
@@ -362,7 +362,7 @@ final class LiveAgent {
         int ms=check.rejected(error);
         if(ms<0)return false;
         if(first){
-            privacy=check;privacyEpisodes++;privacyTick=run.tick;
+            privacy=check;privacyEpisodes++;privacyTick=run.tick;finalReviewTick=-1;
             dropPath();
             if(pendingDecision)discardDecision();
             if(cursor!=null)cursor.hide();
@@ -992,6 +992,13 @@ final class LiveAgent {
                 for(Phone.Entry entry:apps)ordinary&=DirectAccess.ordinary(entry);
                 if(ordinary){
                     payload.put("fastView",true);
+                    // The last model answer was terminal, so no tap was
+                    // pending. Permit one fresh visual check in the same
+                    // window. No stale evidence, index or image is reused.
+                    if(finalReviewTick==tick-1&&apps.length==1&&questions==0&&image!=null&&
+                       !r.reading&&r.scroll==null&&screen.masks.isEmpty()&&!screen.loading()&&
+                       !screen.loadingCaption()&&screen.window==sharedWindow&&pinned()&&c.stopReady())
+                        payload.put("terminalRefresh",true);
                     if(!r.readPage){
                         int barrier=apps.length!=1?4:r.scroll!=null||!routeScope()||questions!=0||Live.restricted(r.goal)?
                             5:screen.pageBarrier();
@@ -1040,8 +1047,14 @@ final class LiveAgent {
                 if(!directCheck&&!"wait".equals(decision.action)&&!"ask".equals(decision.action)&&
                         !"inspect".equals(decision.action)){
                     inspect(true,(fresh,unused)->{
-                        if(fresh==null||!sameWindow(fresh)||!fresh.masks.equals(screen.masks)||
-                           !screen.key().equals(fresh.key())&&!screen.stillPlayerControl(fresh,decision)){retry();return;}
+                        if(fresh==null||!sameWindow(fresh)||!fresh.masks.equals(screen.masks)){retry();return;}
+                        if(!screen.key().equals(fresh.key())&&!screen.stillPlayerControl(fresh,decision)){
+                            if("done".equals(decision.action)&&!decision.local&&r.vision&&r.task&&
+                               screen.masks.isEmpty()&&screen.window==fresh.window&&pinned()&&
+                               !r.reading&&r.scroll==null&&apps.length==1&&questions==0&&c.stopReady())
+                                finalReviewTick=tick;
+                            retry();return;
+                        }
                         if(decision.index>0&&!fresh.hits.get(decision.index-1).same(screen.hits.get(decision.index-1))){retry();return;}
                         respond(fresh,decision);
                     });

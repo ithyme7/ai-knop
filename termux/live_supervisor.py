@@ -247,7 +247,7 @@ class Task:
             need(32,'Een geopende app of zoekknop is onvoldoende. Zoek verder en controleer de inhoud.',inferred=True)
         elif not r['beeld'] and last.endswith((FIELD,UNKNOWN)) and not self.lookup_at:
             need(32,'Alleen invoer is zichtbaar. Controleer resultaten via de zoekknop of via inspect.')
-        if last.startswith((NO_EFFECT,REJECTED,STALE)):
+        if last.startswith((NO_EFFECT,REJECTED,STALE)) and not r.get('eindbeeld_opnieuw'):
             self.notes.append('De vorige actie is niet bevestigd. Beoordeel dit scherm opnieuw.')
         if (self.move and not self.actions and not self.lookup_at and not r.get('zichtbaar') and not last.endswith(PROOF)
             and not (getattr(progress,'scroll',None) and not progress.missing and not r['beeld'])):

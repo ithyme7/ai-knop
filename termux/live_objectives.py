@@ -66,13 +66,31 @@ class Objectives:
         self.review_streak=0
         self.point_goal=None;self.point_allowed=None
         self.issues=[];self.bind_search=False
+        self.last_finish=0
     def replan(self):
         # A reply is data for the original task. Never carry a forecast or
         # destination across a choice. Only fresh proof references may count.
         self.items=[];self.finish='';self.proofs=[];self.issues=[]
+        self.last_finish=0
         self.corrected=self.reformat=self.bind_search=False
         self.review_streak=0
+    def review_finish(self,r):
+        """One new visual verdict after a rejected finish, never a retried action."""
+        previous=r['beurt']-1
+        if (previous<=0 or previous!=self.last_finish or self.proofs!=[previous]
+            or len(self.items)!=1 or not self.typed or self.corrected
+            or self.items[0].get('soort') not in ('lezen','openen')
+            or self.items[0].get('app') not in ('',r['actief'])
+            or self.finish not in ('',r['actief']) or len(r['gekozen_apps'])!=1
+            or not r['beeld'] or r.get('bezig_met_laden') or r.get('eerder')
+            or r['vorige_stap']!=STALE+' Beoordeel dit scherm opnieuw.'):return False
+        fact=self.facts.get(previous,{})
+        return (fact.get('app')==r['actief'] and fact.get('vensterbeeld') is True
+                and fact.get('actie') in ('nav','named','review')
+                and fact.get('navigatie')==previous and not fact.get('actie_niet_bevestigd')
+                and not fact.get('laden'))
     def forget_images(self):
+        self.last_finish=0
         # A replacement model can see the bounded text ledger, but none of
         # the previous thread's pixels. Remove the *reference* as well as the
         # assigned proof so it cannot be resubmitted on a subsequent turn.
@@ -80,6 +98,7 @@ class Objectives:
         self.proofs=[i if i in self.facts else 0 for i in self.proofs]
     def observe(self,r):
         n=r['beurt']
+        self.last_finish=0
         # The previous candidate screen may have gone stale during a turn.
         if r['vorige_stap'].startswith(STALE):
             self.facts.pop(n-1,None)
@@ -91,7 +110,11 @@ class Objectives:
         if r['vorige_stap'].endswith(FIELD):record['alleen_zoekveld']=True
         if r['vorige_stap'].endswith(UNKNOWN):record['zoekresultaat_onbevestigd']=True
         if r.get('bezig_met_laden'):record['laden']=True
-        if r['vorige_stap'].startswith((NO_EFFECT,REJECTED,STALE)):record['actie_niet_bevestigd']=True
+        if r.get('eindbeeld_opnieuw'):
+            # Retain only the prior receipt number. Its observation is gone.
+            # The model still has to cite this new screen as its sole proof.
+            record['eerdere_navigatie']=n-1
+        elif r['vorige_stap'].startswith((NO_EFFECT,REJECTED,STALE)):record['actie_niet_bevestigd']=True
         self.facts[n]=record
         # Keep numbered evidence even across long detours. Never recycle
         # observation numbers or fabricate proof from a summarized page.
@@ -108,7 +131,7 @@ class Objectives:
         if row and not f.get('actie_niet_bevestigd') and (first or progress.confirmed and not progress.change):
             if row['actie']=='app' or row['app']==r['actief']:
                 f['actie']=row['actie']
-        if f.get('actie_niet_bevestigd'):return
+        if f.get('actie_niet_bevestigd') or f.get('eerdere_navigatie'):return
         if r['vorige_stap'].endswith(PROOF) and not search_proof(r,progress):
             f['actie_niet_bevestigd']=True
             return
@@ -124,7 +147,7 @@ class Objectives:
             f['resultaat_zichtbaar']=True
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
         elif prior.get('navigatie'):f['navigatie']=prior['navigatie']
-    def issue(self,item,idx):
+    def issue(self,item,idx,*,refresh=False):
         fact=self.facts.get(idx)
         if not fact:return 'waarneming_vervallen'
         if item['app'] and item['app']!=fact['app']:return 'andere_app'
@@ -145,7 +168,10 @@ class Objectives:
             if fact.get('zoekresultaat_onbevestigd'):return 'zoekresultaat_onbevestigd'
             return '' if (fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
                 any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results'))) else 'geen_zoekresultaat'
-        return '' if kind=='openen' and fact.get('navigatie') else 'geen_navigatie'
+        if kind=='openen' and (fact.get('navigatie') or
+                refresh and fact.get('vensterbeeld') and fact.get('eerdere_navigatie')==idx-1):
+            return ''
+        return 'geen_navigatie'
     def supports(self,item,idx):
         return not self.issue(item,idx)
     def prepare(self,r,schema):
@@ -181,6 +207,8 @@ class Objectives:
         allowed=list(props['action']['enum'])
         if self.finish and self.finish!=r['actief'] and 'done' in allowed:allowed.remove('done')
         # A pointer ends an Android session. An action goal must first be verified.
+        if r.get('eindbeeld_opnieuw'):
+            allowed=[a for a in allowed if a in ('ask','done','wait')]
         if 'point' in allowed:
             if self.point_goal!=r['doel']:
                 self.point_goal=r['doel']
@@ -217,10 +245,13 @@ class Objectives:
             self.items=[dict(item) for item in items];self.finish=finish
         proof=obj.pop('bewijs',None)
         if not isinstance(proof,list) or len(proof)!=len(self.items):raise Incomplete()
+        recheck=r.get('eindbeeld_opnieuw')
+        if recheck and obj.get('action')=='done' and proof!=[r['beurt']]:raise Incomplete()
         checked=[];issues=[]
         for pos,(item,idx) in enumerate(zip(self.items,proof),1):
             if type(idx) is not int:raise Incomplete()
-            issue=self.issue(item,idx) if idx else ''
+            fresh=bool(recheck and obj.get('action')=='done' and idx==r['beurt'])
+            issue=self.issue(item,idx,refresh=fresh) if idx else ''
             if issue:
                 issues.append(dict(doel=pos,reden=issue))
                 idx=0

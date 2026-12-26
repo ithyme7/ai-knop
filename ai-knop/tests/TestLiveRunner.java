@@ -138,6 +138,32 @@ public class TestLiveRunner {
     pageEvent(2,reader.pkg,0);time(100);expect(ModelLink.calls==2&&signal(RunSignals.AWAKE));
     time(1000);expect(ModelLink.calls==2);
  }
+ static void recheckTerminal(){
+  int n=checks;
+  for(String mode:new String[]{"fresh","another","stop","pause","off","staleChoice","local","noImage","same"}){
+    reset();
+    AccessibilityNodeInfo old=add("Menu",310);
+    c.live.startTask("Open de verzameling met boeken",new Phone.Entry[]{reader},!mode.equals("noImage"),false,null);
+    time(800);expect(ModelLink.calls==1&&!ModelLink.params.contains("terminalRefresh"));
+    if(!mode.equals("same"))old.text="Details";
+    if(mode.equals("staleChoice"))choose(1);
+    else ModelLink.reply.done(new Live.Decision("done",0,0,0,"","Gevonden",mode.equals("local")),null);
+    if(mode.equals("stop"))c.cancel("STOP");
+    if(mode.equals("pause"))c.live.pause("Pauze");
+    if(mode.equals("off"))c.enabled=false;
+    if(mode.equals("another"))c.targetId++;
+    time(1400);
+    expect(old.clicks==0);
+    if(mode.equals("fresh")){
+        expect(ModelLink.calls==2&&ModelLink.params.contains("terminalRefresh=true"));
+        expect(!c.result&&signal(RunSignals.STALE));
+        reply("done",0,"");time(500);
+        expect(c.result&&old.clicks==0&&ModelLink.calls==2);
+    }else expect(!ModelLink.params.contains("terminalRefresh"));
+    c.cancel("STOP");
+  }
+  System.out.println("Terminal refresh • "+(checks-n)+" checks, no replay, changed window, pause, revoked, STOP");
+ }
  static void privacyRecovery(){
   int n=checks;
   for(String mode:new String[]{"wait","stale","pending","hint","text","mask","foreign","password","sensitive","inputType",
@@ -1793,6 +1819,7 @@ public class TestLiveRunner {
   verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();
+  recheckTerminal();
   privacyRecovery();
   loadTests();
   recoveryTests();

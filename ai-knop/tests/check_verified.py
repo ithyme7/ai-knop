@@ -264,6 +264,54 @@ class Verified(unittest.TestCase):
         for kwargs in (dict(lookaheadWindow=None),dict(lookaheadWindow=8),dict(ahead=False),
                        dict(loading=True),dict(receipt=NO_EFFECT),dict(receipt=REJECTED),dict(receipt=STALE)):
             self.assertNotIn('route_optie',self.reroute(**kwargs))
+    def terminal_trial(self,model_proof=3,other_action='done',cancel=lambda:False,**changes):
+        class End(Model):
+            def structured(self,req,images,cancel,schema,effort='low'):
+                raw=json.loads(super().structured(req,images,cancel,schema,effort))
+                if 'doelen' in raw:raw['doelen'][0]['soort']='openen'
+                if req['beurt']>=2:
+                    raw.update(action='done',bewijs=[req['beurt']])
+                if req['beurt']>=3:
+                    self.allowed=schema['properties']['action']['enum']
+                    raw.update(action=other_action,bewijs=[model_proof])
+                    if other_action=='choose':raw['index']=1
+                return json.dumps(raw)
+        self.b=live.Brain(End)
+        self.addCleanup(self.b.close)
+        self.base=dict(BASE,apps=['Atlas'],vision=True,instant=False,fastView=True,
+                       goal='Open de verzameling met boeken in Atlas.')
+        self.assertEqual(self.step(1,[nav('Bibliotheek')])['action'],'choose')
+        self.assertEqual(self.step(2,[nav('Collecties')],tap('Bibliotheek'))['action'],'done')
+        op=dict(last=STALE+' Beoordeel dit scherm opnieuw.',terminalRefresh=True)
+        op.update(changes)
+        return self.step(3,[nav('Overzicht')],cancel=cancel,**op)
+    def test_terminal_refresh_rebinds_only_the_confirmed_navigation(self):
+        verdict=self.terminal_trial()
+        self.assertEqual(verdict['action'],'done')
+        s=self.b.server
+        self.assertFalse(verdict['local'])
+        self.assertNotIn('choose',s.allowed)
+        self.assertEqual(s.observed.proofs,[3])
+        self.assertNotIn(2,s.observed.facts)
+        self.assertEqual(s.observed.facts[3]['eerdere_navigatie'],2)
+        self.assertNotIn('terminalRefresh',s.last_request)
+        self.assertNotIn('lookaheadWindow',s.last_request)
+        self.assertEqual(len(self.b.progress.trail),1)
+        self.assertEqual(self.b.progress.trail[0]['actie'],'nav')
+        again=self.step(4,[nav('Overzicht')],STALE+' Beoordeel dit scherm opnieuw.',terminalRefresh=True)
+        self.assertNotIn('eindbeeld_opnieuw',s.last_request)
+        self.assertNotEqual(again['action'],'done')
+    def test_terminal_refresh_denies_stale_evidence_wrong_scope_and_new_actions(self):
+        for changes in (dict(terminalRefresh=False),dict(terminalRefresh=1),dict(fastView=False),
+                        dict(last=REJECTED),dict(last=NO_EFFECT),dict(last=STALE),
+                        dict(last=STALE+' Het antwoord was te laat.'),dict(loading=True)):
+            self.assertNotEqual(self.terminal_trial(**changes)['action'],'done')
+            self.assertNotIn('eindbeeld_opnieuw',self.b.server.last_request)
+        for proof in (0,1,2,4,True):
+            self.assertNotEqual(self.terminal_trial(model_proof=proof)['action'],'done')
+        self.assertNotIn(self.terminal_trial(other_action='choose')['action'],('choose','done'))
+        self.assertIsNone(self.terminal_trial(cancel=lambda:True))
+        self.assertIsNone(self.b.server)
     def test_runtime_contract_optional_forecast(self):
         transport=AndroidTurn(True,['Atlas'],lookahead=True)
         self.assertIn(verified.FIELD,transport.specs[0]['inputSchema']['properties'])

@@ -898,6 +898,14 @@ class Brain:
                 if op['movement']:self.until=time.monotonic()+MAX_TIME
                 return dict(run=op['run'],tick=op['tick'],local=not self.reader.used,**result)
             self.progress.observe(request,images)
+            plan=getattr(self.server,'objectives',None)
+            if (op.get('terminalRefresh') is True and op.get('fastView') is True
+                and self.task and self.tick>1 and not self.task.writing and not self.task.choices
+                and 'clarify' not in op and not self.read_gap and plan is not None
+                and plan is getattr(self.server,'observed',None) and plan.review_finish(request)):
+                request['eindbeeld_opnieuw']=('De eerdere navigatie is uitgevoerd. Alleen het eindbeeld veranderde. '
+                    'Controleer het doel opnieuw op dit nieuwe beeld. Bij succes kies done met uitsluitend '
+                    'het huidige beurtnummer in bewijs. Geen nieuwe bediening. Bij ontbrekend resultaat kies wait.')
             # Check visual eligibility at every turn, including after switching
             # apps or returning from a user choice. Never replay a tap if the
             # preceding observation did not establish its result.
@@ -1168,6 +1176,10 @@ class Brain:
             if self.itinerary:self.itinerary.remember(request,result)
             if self.details:self.details.remember(request,result)
             self.progress.remember(request,result)
+            if (self.task and not local and result['action']=='done' and request['beeld']
+                and self.progress.confirmed and not self.progress.change
+                and isinstance(self.server,Server) and self.server.objectives is self.server.observed):
+                self.server.observed.last_finish=self.tick
             # Even a terminal suggestion can go stale before Android verifies
             # the current screen. Stop only upon the actual stop/bye or TTL.
             return dict(run=op['run'],tick=op['tick'],local=local,**result)
