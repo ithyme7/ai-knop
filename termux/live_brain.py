@@ -12,6 +12,7 @@ from live_supervisor import Task,BLOCKERS,status,draft_goal
 
 class LiveError(Exception):pass
 class TemporaryFailure(LiveError):pass
+class RpcRejected(LiveError):pass
 class InvalidSelection(LiveError):pass
 class Interrupted(Exception):pass
 
@@ -262,6 +263,23 @@ def decode_reply(raw,req,schema):
         return result
     return decision(json.dumps({'x':0,'y':0,'value':'',**reply},ensure_ascii=False),req)
 
+class ModelCatalog:
+    """Short-lived positive capability cache, private to one linked Brain.
+
+    No account data, model output or thread is reused. A new task still starts
+    its own ephemeral server/thread. Only a verified image-capable model ID
+    avoids repeating the catalog RPC, and rejection triggers fresh discovery.
+    """
+    TTL=90
+    def __init__(self):
+        self.model=None;self.until=0
+    def get(self,preferred):
+        return bool(preferred and self.model==preferred and time.monotonic()<self.until)
+    def remember(self,model):
+        self.model=model;self.until=time.monotonic()+self.TTL
+    def invalidate(self):
+        self.model=None;self.until=0
+
 class Server:
     """One ephemeral Codex thread, over private pipes. Only one turn in flight."""
     turn_timeout=26
@@ -281,6 +299,7 @@ class Server:
         self.early=deque()
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
+        self.catalog=None
     def close(self):
         if self.group is not None:self.group.clear()
         self.group=None
@@ -359,7 +378,7 @@ class Server:
                     raise LiveError('Onverwacht antwoord van Codex.')
                 if 'error' in o or 'result' not in o:
                     self.early.clear()
-                    raise LiveError('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
+                    raise RpcRejected('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
                 return o['result']
             if 'id' in o and not (phone and o.get('method')=='item/tool/call'):
                 raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
@@ -390,15 +409,29 @@ class Server:
         self.write({'method':'initialized','params':{}})
         # Only for Live. Don't modify the user's normal Codex settings or
         # service tier. A different account may have different model access.
-        setup={}
-        if self.preferred:
-            try:models=self.rpc('model/list',{'limit':80}).get('data',[])
-            except LiveError:models=[]
-            for item in models:
-                if item.get('id')==self.preferred and 'image' in item.get('inputModalities',[]):
-                    setup={'model':self.preferred};break
-        self.setup=setup
-        self.start_thread()
+        self.start_model_thread()
+    def start_model_thread(self):
+        cached=self.catalog is not None and self.catalog.get(self.preferred)
+        self.setup={'model':self.preferred} if cached else self.discover_model()
+        try:self.start_thread()
+        except RpcRejected:
+            if not cached:raise
+            # A matching explicit error is safe to retry; a timeout or
+            # missing response could have created a thread and is not.
+            self.catalog.invalidate()
+            self.setup=self.discover_model()
+            self.start_thread()
+    def discover_model(self):
+        if not self.preferred:return {}
+        try:models=self.rpc('model/list',{'limit':80}).get('data',[])
+        except RpcRejected:return {}
+        if not isinstance(models,list):raise LiveError('Onleesbare modellenlijst.')
+        for item in models:
+            if (isinstance(item,dict) and item.get('id')==self.preferred and
+                    isinstance(item.get('inputModalities'),list) and 'image' in item['inputModalities']):
+                if self.catalog is not None:self.catalog.remember(self.preferred)
+                return {'model':self.preferred}
+        return {}
     def start_thread(self):
         params=dict(self.setup,ephemeral=True,baseInstructions=self.instructions)
         if self.isolated:
@@ -599,6 +632,7 @@ class Brain:
         self.progress=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
+        self.catalog=ModelCatalog()
     def close(self):
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state=''
@@ -628,13 +662,17 @@ class Brain:
         if option!='scroll':return ''
         return self.scan_state or getattr(self.server,'scan_gate','')
     def expired(self):return self.server is not None and time.monotonic()>=self.until
+    def new_server(self):
+        server=self.factory()
+        if isinstance(server,Server):server.catalog=self.catalog
+        return server
     def reconnect(self):
         old=self.server
         plan=getattr(old,'objectives',None)
         facts=getattr(old,'observed',None)
         old.close()
         self.opening=self.route=self.followup=None
-        self.server=self.factory()
+        self.server=self.new_server()
         if isinstance(self.server,Server):
             self.server.task=True
             if self.task:self.task.forget_images()
@@ -664,7 +702,7 @@ class Brain:
                  (prior['vraag'],prior['antwoord']) if prior else None,op.get('task',False))
             if op['tick']==1:
                 check(not self.active or self.active[0]!=op['run'])
-                self.close();self.active=key;self.server=self.factory();self.until=time.monotonic()+MAX_TIME
+                self.close();self.active=key;self.server=self.new_server();self.until=time.monotonic()+MAX_TIME
                 self.progress=Progress(request)
                 if key[7]:
                     self.task=Task(request)

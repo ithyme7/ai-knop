@@ -63,3 +63,50 @@ rejected(lambda:s.rpc('turn/start',dict(threadId='t')))
 s=Wire([event('item/completed',item=dict(type='agentMessage',text='x'*3000001)),ack()])
 rejected(lambda:s.rpc('turn/start',dict(threadId='t')))
 print('OK | early tool and final events, matching RPC response, STOP and bounded queue')
+
+from unittest.mock import patch
+from live_brain import Brain,ModelCatalog,RpcRejected,TemporaryFailure
+class Startup(Server):
+    isolated=True
+    def __init__(self,catalog=None,models=None,fail=None):
+        super().__init__()
+        self.catalog=catalog
+        self.models=models if models is not None else [dict(id=self.preferred,inputModalities=['text','image'])]
+        self.fail=fail
+        self.history=[]
+    def rpc(self,method,params):
+        self.history.append(method)
+        if method=='model/list':return dict(data=self.models)
+        if method=='thread/start':
+            if self.fail:
+                error,self.fail=self.fail,None
+                raise error
+            return dict(thread=dict(id='new-thread',ephemeral=True),sandbox=dict(type='readOnly'),model=params.get('model','default'))
+        raise AssertionError(method)
+cache=ModelCatalog()
+first=Startup(cache);first.start_model_thread()
+assert first.history==['model/list','thread/start'] and first.model==first.preferred
+second=Startup(cache);second.start_model_thread()
+assert second.history==['thread/start'] and second.model==second.preferred
+# No stale default or alternate model after a cached preferred model is rejected.
+third=Startup(cache,models=[],fail=RpcRejected());third.start_model_thread()
+assert third.history==['thread/start','model/list','thread/start'] and third.model=='default'
+fourth=Startup(cache);fourth.start_model_thread()
+assert fourth.history==['model/list','thread/start']
+with patch('live_brain.time.monotonic',return_value=cache.until+1):
+    expired=Startup(cache);expired.start_model_thread()
+    assert expired.history==['model/list','thread/start']
+fresh=Startup(cache);fresh.start_model_thread()
+timeout=Startup(cache,fail=TemporaryFailure())
+try:timeout.start_model_thread()
+except TemporaryFailure:pass
+else:raise AssertionError('Ambiguous timeout retried thread creation')
+assert timeout.history==['thread/start']
+# Never carry the catalog into a different linked Brain, or cache a text-only model.
+b1,b2=Brain(),Brain()
+a=b1.new_server();a.catalog.remember(a.preferred)
+assert b1.new_server().catalog.get(a.preferred) and not b2.new_server().catalog.get(a.preferred)
+b1.close();assert b1.new_server().catalog.get(a.preferred)
+only=Startup(ModelCatalog(),models=[dict(id=a.preferred,inputModalities=['text'])]);only.start_model_thread()
+assert only.model=='default' and not only.catalog.get(a.preferred)
+print('OK | fresh isolated threads, positive model capability cache, stale selection and no ambiguous retry')
