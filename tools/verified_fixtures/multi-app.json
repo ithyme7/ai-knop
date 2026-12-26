@@ -1,0 +1,132 @@
+{
+  "id": "multi-app",
+  "goal": "Geef de categorie voor boeken in Atlas en de categorie voor muziek in Podium.",
+  "apps": [
+    "Atlas",
+    "Podium"
+  ],
+  "control": false,
+  "rows": [
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Menu"
+        },
+        {
+          "type": "nav",
+          "label": "Zoeken"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "",
+      "offer": [
+        {
+          "label": "Bibliotheek",
+          "marker": "Help"
+        },
+        {
+          "label": "Collecties",
+          "marker": "Info"
+        }
+      ]
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Help"
+        },
+        {
+          "type": "nav",
+          "label": "Bibliotheek"
+        }
+      ],
+      "expected": [
+        "choose",
+        2
+      ],
+      "last": "Tik op ‘Menu’",
+      "offer": [
+        {
+          "label": "Collecties",
+          "marker": "Info"
+        }
+      ]
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Collecties"
+        },
+        {
+          "type": "nav",
+          "label": "Info"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "Tik op ‘Bibliotheek’"
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Thema"
+        },
+        {
+          "type": "app",
+          "label": "Podium"
+        }
+      ],
+      "expected": [
+        "choose",
+        2
+      ],
+      "last": "Tik op ‘Collecties’"
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Overzicht"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "App geopend via het gekozen starticoon.",
+      "current": 1
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Genre"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "done",
+        0,
+        "Thema en Genre"
+      ],
+      "last": "Tik op ‘Overzicht’",
+      "current": 1
+    }
+  ]
+}
