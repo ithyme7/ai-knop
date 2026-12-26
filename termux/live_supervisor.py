@@ -344,7 +344,8 @@ class Task:
                 option['type']=='nav' and option['label']=='Details')
             if self.require_detail and self.pending_detail and option.get('inhoud'):
                 self.pending_rows=content_rows(r)
-            if self.target and option['type'] in ('nav','named','review') and norm(option['label'])==self.target:
+            if (self.target and option['type'] in ('nav','named','review') and norm(option['label'])==self.target and
+                    (r['beeld'] or sum(norm(o['label'])==self.target for o in r['opties'])==1)):
                 self.pending_target=True
             return choice
         if action=='wait':
