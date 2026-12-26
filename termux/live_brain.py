@@ -7,6 +7,7 @@ from live_route import Route,conditions,Followup,Itinerary,Opening,CANON_SET as 
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
 import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan
+from live_guidance import Guide
 from live_supervisor import Task,BLOCKERS,status,draft_goal
 
 class LiveError(Exception):pass
@@ -108,6 +109,18 @@ Bij een mislukte stap behoud je bewezen resultaten en verander je alleen de volg
 * antwoord_op_vraag verduidelijkt alleen het bestaande doel. Het geeft geen nieuwe toestemming
   en kan nooit het doel, de gekozen apps of de beschikbare mogelijkheden uitbreiden.
 * wait uitsluitend wanneer iets zichtbaar laadt. Herhaal een mislukte stap niet in hetzelfde menu.
+* orientatie is een lokaal, tijdelijk overzicht van routes. routegeheugen geeft per huidige index
+  aan of een structurele route bezocht, mislukt of onbekend is. bekende_route geeft de eerste
+  huidige index van een eerder geziene route, niet een garantie dat die pagina nog bestaat.
+  Gebruik een onbekende route alleen als deze past bij het doel. Controleer elk resultaat opnieuw.
+  letterlijke_doelknop wijst naar een eenduidige huidige knop die letterlijk in de opdracht staat;
+  gelijke_labels zijn groepen die alleen het actuele beeld of een gerichte vraag kan onderscheiden.
+  naamloze_pictogrammen zijn ongekende iconen; raad hun functie niet. inhoudsrijen zijn uitsluitend
+  de huidige leesbare rijen. zoekmogelijkheden onderscheidt een leeg veld, appzoeken en zoekpagina.
+  open_bronapps zijn huidige appknoppen voor nog ontbrekende bronnen; eindapp_index is pas nuttig
+  nadat de andere resultaten zijn bewezen. bevestigde_paginatitels zijn koppen, geen acties.
+  scrollmogelijkheden zijn bestaande richtingen, geen toestemming extra te scrollen.
+  Respecteer de appkeuze, bevestigingen en alle grenzen; deze informatie verleent geen toestemming.
 * andere_ingang bevat indices van unieke navigatieknoppen in een ander menu na een geslaagde
   omweg. Alleen in het eerdere menu had de gelijknamige knop geen effect. Als deze nieuwe ingang
   naar een nog ontbrekend resultaat leidt, gebruik hem voor je de gebruiker om hulp vraagt.
@@ -612,7 +625,7 @@ class PhoneServer(Server):
 class Brain:
     def __init__(self,factory=PhoneServer,accelerate=True):
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
-        self.task=None
+        self.task=None;self.guide=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.conditions=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
@@ -620,7 +633,7 @@ class Brain:
     def close(self):
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
-        self.task=None
+        self.task=None;self.guide=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.conditions=None;self.awaiting_image=False
         self.route=self.followup=None
@@ -651,6 +664,7 @@ class Brain:
         plan=getattr(old,'objectives',None)
         facts=getattr(old,'observed',None)
         old.close()
+        if self.guide:self.guide.forget_images()
         self.opening=self.route=self.followup=None
         self.server=self.factory()
         if isinstance(self.server,Server):
@@ -687,7 +701,7 @@ class Brain:
                 self.progress=Progress(request)
                 self.conditions=Conditions(request['doel'])
                 if key[7]:
-                    self.task=Task(request)
+                    self.task=Task(request);self.guide=Guide()
                     if isinstance(self.server,Server):self.server.task=True
                     if self.accelerate:self.draft_grant=live_draft_route.grant(op,request)
                     if self.accelerate and (immediate or key[3] and op.get('fastView') is True and op.get('ahead') is True):
@@ -759,6 +773,7 @@ class Brain:
                 self.itinerary=None
             if self.task:
                 self.task.observe(request,self.progress)
+                self.guide.observe(request,self.progress)
                 if self.progress.confirmed:self.until=time.monotonic()+MAX_TIME
             # Steps resolved on the phone still produce real evidence. The
             # next model turn must see them even if several calls were skipped.
@@ -893,7 +908,10 @@ class Brain:
                 if self.itinerary:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')
-                if self.task:current=self.task.describe(current)
+                if self.task:
+                    current=self.task.describe(current)
+                    guidance=self.guide.describe(current,self.progress,self.task)
+                    if guidance:current['orientatie']=guidance
                 if revisited and group is not None:
                     current['herlezing']=('Controleer of de nieuwe waarnemingen de ontbrekende gegevens bevatten. '
                         'Als verder lezen nodig is en je niets hoeft te activeren, kies dan opnieuw '
@@ -970,6 +988,7 @@ class Brain:
             self.awaiting_image=result['action']=='inspect'
             if self.itinerary:self.itinerary.remember(request,result)
             self.progress.remember(request,result)
+            if self.guide:self.guide.remember(request,result)
             # Even a terminal suggestion can go stale before Android verifies
             # the current screen. Stop only upon the actual stop/bye or TTL.
             return dict(run=op['run'],tick=op['tick'],local=local,**result)

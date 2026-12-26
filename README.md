@@ -94,3 +94,9 @@ python tools/table_trial.py --device --model --mixed
 Het ontwikkelscript maakt de indeling voor de bestaande Termux-runtime tijdelijk aan. Op het toestel staan de Android-bronnen in `~/ai-knop`, de Python-modules en `tmux.conf` in `~/.local/share/ai`, de zes `ai`-commando's in `~/.local/bin` en `termux-file-editor` in `~/bin`. Voor een werkende modelverbinding gebruikt deze installatie daarnaast de lokale Codex CLI en tmux. De gedetailleerde handleiding veronderstelt die indeling.
 
 Een commit of pull request verandert de geïnstalleerde app niet. Het bestaande `release.py` is bestemd voor de lokale installatie met de bijbehorende ondertekening en controles. Gebruik bij ontwikkeling de tijdelijke proefbuild hierboven.
+
+### Taakgebonden schermoriëntatie
+
+Tijdens bedienen houdt de agent maximaal 48 geobserveerde schermstructuren en 64 bevestigde routeovergangen per taak bij. De modelinvoer onderscheidt bezochte, mislukte en onbekende ingangen, dubbelzinnige knoplabels, zoekvelden, inhoudsrijen en ontbrekende bronapps. Een bekende route is uitsluitend een advies voor de **huidige** knopindex: nooit een opgeslagen tik, toestemming of bewijs dat een volgende stap zal werken. Zoekopdrachten en bevestigingsacties worden niet als herbruikbare routes geleerd. Bij verlies van beeldcontext wordt beeldafhankelijk geheugen verwijderd.
+
+Controleer met `python3 tools/check.py` of `python3 tools/check_offline.py`. De extra interactietests simuleren schermen en Android-ontvangstbevestigingen; ze meten geen werkelijke taakslagingskans op een telefoon of met een echt model.

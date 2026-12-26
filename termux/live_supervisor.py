@@ -12,11 +12,13 @@ LOOK=re.compile(r"\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer|laat zien waa
 COMPARE=re.compile(r"\b(?:vergelijk|overeenkomst(?:en)?|verschil(?:len)?|in (?:alle|beide)|per app|elk van)\b")
 WRITE=re.compile(r"(?:^|(?:en|daarna|vervolgens|dan|[.,!?]) )(?:schrijf|typ|type|vul in|noteer|maak (?:in (?:de app )?(?:samsung )?(?:notes|notities) )?(?:een )?(?:nieuwe )?notitie|zet\b.{0,110}?\bin (?:de app )?(?:samsung )?(?:notes|notities))\b")
 READ_FIRST=re.compile(r"^(?:(?:kun|kan|wil) je (?:eerst )?|eerst )?(?:lees|zoek|vind|bekijk|vergelijk|controleer|raadpleeg|open|ga naar|kijk in|haal|pak|vat)\b|\b(?:dit scherm|deze (?:pagina|app|lijst)|het huidige scherm|op (?:mijn|m[’']?n) scherm)\b")
+CLICK_EN=re.compile(r'^(?:please )?(?:click|tap|press) (?:on )?(?:the )?(?:button |tab )?([^.,?!]{1,56})[.! ]*$')
 CLICK=re.compile(r'^(?:(?:kun|kan|wil) je )?(?:klik|druk|tik) op (?:de |het )?(?:knop |tabblad )?([^.,?!]{1,56})[.! ]*$')
 DETAIL=re.compile(r'\b(?:open|bekijk|toon)\b[^.,!?]{0,88}\b(?:detail(?:pagina|scherm|weergave)|(?:eerste|tweede|derde|laatste|beste|juiste|bovenste|passende) (?:zoek)?(?:resultaat|artikel|item|video|foto|afbeelding))\b')
 FIRST=re.compile(r"^(?:(?:kun je|kan je|wil je) )?(?:tik|druk|klik|veeg|swipe|scroll|blader|ga naar|navigeer naar|kies|zoek in|zoek naar)\b")
 END=re.compile(r"\b(?:eindig(?: daarna)? in|laat (?:ten slotte )?|keer (?:daarna )?terug naar|ga (?:daarna )?terug naar)\s*(.+?)(?: open)?[.! ]*$")
 BLOCKERS=('veiligheid','toegang','keuze')
+SEARCH_EN=re.compile(r'^(?:please |could you |can you )?(?:search(?: in| for)?|find|look up)\s+(?!(?:the )?(?:button|search field|search bar)\b)')
 SEARCH=re.compile(r"(?:^|(?:en|dan|daarna|vervolgens|je|jij|[.,!?])\s+)(?:zoek|vind)\s+(?!(?:de |het )?(?:knop|zoekbalk|zoekveld|zoekfunctie)\b)")
 INF_LINK=re.compile(r"\b(?:opzoeken|terugvinden)\b|\b(?:wil|kan|kun|zou) (?:je|jij)\b.*\b(?:zoeken|vinden)\b")
 ENTRY={'zoek','zoeken','search','zoekopdracht','zoekbalk','zoekveld','startpagina','home'}
@@ -78,12 +80,12 @@ class Task:
         self.bad_results=0
         self.apps=req['gekozen_apps']
         self.required=[]
-        if COMPARE.search(goal) and not re.search(r'\b(?:of|tenzij|eventueel|indien)\b',goal):
+        if (COMPARE.search(goal) or re.match(r'^(?:please )?compare\b',goal)) and not re.search(r'\b(?:of|tenzij|eventueel|indien|or|unless|if)\b',goal):
             self.required=[a for a in self.apps if re.search(r'(?<!\w)'+re.escape(norm(a))+r'(?!\w)',goal)]
             if len(self.required)<2:self.required=[]
-        end=END.search(goal)
+        end=END.search(goal) or re.search(r'\b(?:finish in|end in|return to|leave) (.+?)(?: open)?[.! ]*$',goal)
         self.finish=next((a for a in self.apps if end and norm(a)==end[1]),'')
-        self.point=bool(LOOK.search(goal))
+        self.point=bool(LOOK.search(goal) or re.match(r'^(?:please )?(?:point (?:to|out)|show me where|where is)\b',goal))
         required=evidence_scope(goal)
         self.writing=bool(WRITE.search(required) and draft_goal(req['doel']) and re.search(r'\b(?:notitie|notities|notes|tekstvak|concept)\b',required))
         destinations=[a for a in self.apps if re.search(
@@ -95,10 +97,10 @@ class Task:
             # scherm" instead of spelling out an app name. Ignore an empty
             # editor in the destination when checking other apps below.
             self.required=list(self.apps)
-        click=CLICK.fullmatch(required)
+        click=CLICK.fullmatch(required) or CLICK_EN.fullmatch(required)
         self.target=click[1] if click else ''
-        self.require_detail=bool(DETAIL.search(required))
-        self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required)))
+        self.require_detail=bool(DETAIL.search(required) or re.match(r'^(?:please )?(?:open|view|show) (?:the )?(?:first|second|third|last|best|top) (?:search )?(?:result|article|item|video|photo)\b',required))
+        self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required) or SEARCH_EN.search(required)))
         self.lookup_at=0
         self.asked=required
         self.search_pending={}
@@ -177,6 +179,8 @@ class Task:
                 self.search_pending[here]='veld'
             if last.endswith((FIELD,UNKNOWN)) or step.get('actie') in ('search','input'):
                 self.search_pending[here]='invoer'
+                if self.lookup_at and (step.get('actie') in ('search','input') or last.endswith(FIELD)):
+                    self.lookup_at=0;self.visual_lookup=False
             # The launcher, a toolbar, an editable field and an app switch
             # do not establish that the requested item was found. Count a
             # matching page, an opened item or actual visual content. An
@@ -196,8 +200,9 @@ class Task:
                    movement and not any(o['type']=='input' for o in r['opties']))
             # A stale heading or the previous set of cards can coexist with
             # freshly entered text. Require a result outside that field.
-            if (last.endswith(PROOF) or self.open_detail==here or visible or
-                    not last.endswith(FIELD) and (results or image or relevant)):
+            if (last.endswith(PROOF) or not last.endswith(FIELD) and image or
+                    not last.endswith((FIELD,UNKNOWN)) and
+                    (self.open_detail==here or visible or results or relevant)):
                 self.search_pending.pop(here,None)
                 self.lookup_at=tick
                 self.visual_lookup=r['beeld'] and not last.endswith(PROOF)

@@ -3,7 +3,7 @@ No stored gestures, screen pixels, prior sessions or executable plan text."""
 from __future__ import annotations
 import re,unicodedata
 from live_route import CANON_SET as CANON
-from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD
+from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD,UNKNOWN
 
 INSTRUCTIONS="""
 Bij een opdracht met resultaatcontrole:
@@ -67,11 +67,13 @@ class Objectives:
         if r['vorige_stap'].startswith(STALE):
             self.facts.pop(n-1,None)
             self.proofs=[i if i in self.facts else 0 for i in self.proofs]
-        names=[v['label'] for v in r['opties'] if v['type'] in ('nav','named','indicator') and v['label'] in CANON]
+        names=[v['label'] for v in r['opties'] if (v['type'] in ('nav','indicator') and v['label'] in CANON) or v['type']=='named']
         names+=r.get('zichtbaar',[])
+        names+=r.get('paginakoppen',[])
         record={'app':r['actief'],'zichtbaar':list(dict.fromkeys(names))[:24]}
         if r['beeld']:record['vensterbeeld']=True
         if r['vorige_stap'].endswith(FIELD):record['alleen_zoekveld']=True
+        if r['vorige_stap'].endswith(UNKNOWN):record['zoekresultaat_onbevestigd']=True
         if r.get('bezig_met_laden'):record['laden']=True
         if r['vorige_stap'].startswith((NO_EFFECT,REJECTED,STALE)):record['actie_niet_bevestigd']=True
         self.facts[n]=record
@@ -98,9 +100,11 @@ class Objectives:
         # observations can then age out without erasing a pinned proof.
         prior=next((x for x in reversed(self.facts.values()) if x is not f and x['app']==r['actief']),{})
         if f.get('actie') in ('input','search'):f['zoekactie']=r['beurt']
-        elif prior.get('zoekactie'):f['zoekactie']=prior['zoekactie']
+        elif prior.get('zoekactie') and not r['vorige_stap'].startswith((STALE,REJECTED,NO_EFFECT)):
+            f['zoekactie']=prior['zoekactie']
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
-        elif prior.get('navigatie'):f['navigatie']=prior['navigatie']
+        elif prior.get('navigatie') and not r['vorige_stap'].startswith((STALE,REJECTED,NO_EFFECT)):
+            f['navigatie']=prior['navigatie']
     def supports(self,item,idx):
         fact=self.facts.get(idx)
         if not fact or fact.get('laden') or item['app'] and item['app']!=fact['app']:return False
@@ -113,7 +117,7 @@ class Objectives:
         if kind=='lezen':return True
         if fact.get('actie_niet_bevestigd'):return False
         if kind=='zoeken':
-            return bool(fact.get('zoekactie')) and not fact.get('alleen_zoekveld') and (
+            return bool(fact.get('zoekactie')) and not fact.get('alleen_zoekveld') and not fact.get('zoekresultaat_onbevestigd') and (
                 fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
                 any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results')))
         return kind=='openen' and bool(fact.get('navigatie'))
