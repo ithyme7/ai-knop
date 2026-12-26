@@ -96,7 +96,8 @@ class Objectives:
         if r['beurt']==1 and progress.trail and progress.trail[0]['actie']=='search' and progress.trail[0]['app']==r['actief']:
             f['actie']='search'
             f['resultaat_zichtbaar']=progress.trail[0].get('effect')=='zoekterm op pagina'
-        if r['vorige_stap'].endswith(PROOF):f['resultaat_zichtbaar']=True
+        if r['vorige_stap'].endswith(PROOF) and not f.get('actie_niet_bevestigd') and not f.get('laden'):
+            f['resultaat_zichtbaar']=True
         # Snapshot the previous verified action for each type. Older
         # observations can then age out without erasing a pinned proof.
         prior=next((x for x in reversed(self.facts.values()) if x is not f and x['app']==r['actief']),{})

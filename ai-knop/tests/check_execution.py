@@ -118,3 +118,6 @@ assert 'zoekactie' not in o.facts[1]
 
 o=Objectives();x=screen();x['vorige_stap']=REJECTED;o.observe(x);o.receipt(x,SimpleNamespace(confirmed=True,change='',trail=[dict(app='Atlas',actie='nav')]))
 assert 'actie' not in o.facts[1]
+
+o=Objectives();x=screen();x['vorige_stap']=STALE+' '+PROOF[0];o.observe(x);o.receipt(x,SimpleNamespace(confirmed=False,change='',trail=[]))
+assert not o.facts[1].get('resultaat_zichtbaar')
