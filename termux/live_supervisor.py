@@ -141,7 +141,9 @@ class Task:
                 self.open_detail=self.deferred_detail=None
                 self.original_rows=frozenset()
             for app,seen in list(self.sources.items()):
-                if seen==tick-1:del self.sources[app]
+                if seen==tick-1:
+                    del self.sources[app]
+                    self.visual_sources.discard(app)
         if not r.get('bezig_met_laden') and (r['beeld'] or r.get('zichtbaar') or any(o['type'] in ('nav','named','indicator') for o in r['opties'])):
             self.sources[r['actief']]=tick
             if r['beeld']:self.visual_sources.add(r['actief'])
