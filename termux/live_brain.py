@@ -981,17 +981,23 @@ class WarmSlot:
     readable. Never start a conversation or send a speculative turn.
     """
     TTL=20
+    MAX_EDITOR_LIFE=60
     def __init__(self,factory=Server):
-        self.factory=factory;self.spare=None;self.until=0;self.catalog_target=None;self.legacy_until=0
+        self.factory=factory;self.spare=None;self.until=0;self.born=0;self.catalog_target=None;self.legacy_until=0
     def quiet_supported(self):return time.monotonic()>=self.legacy_until
     def note_legacy(self):self.legacy_until=time.monotonic()+90
     def close(self):
         spare,self.spare=self.spare,None
-        self.until=0;self.catalog_target=None
+        self.until=0;self.born=0;self.catalog_target=None
         if spare is not None:spare.close()
     def expire(self):
         if self.spare is not None and (time.monotonic()>=self.until or self.spare.p.poll() is not None):
             self.close()
+    def renew_text(self):
+        self.expire()
+        if (self.spare is not None and self.spare.initialized and
+                self.catalog_target is None and not self.spare.catalog_pending):
+            self.until=min(self.born+self.MAX_EDITOR_LIFE,time.monotonic()+self.TTL)
     def prime(self,cancel,catalog=None):
         self.expire()
         if cancel():return
@@ -1003,7 +1009,7 @@ class WarmSlot:
         try:spare.prepare()
         except (LiveError,Interrupted,OSError,sp.SubprocessError):
             spare.close();return
-        self.spare=spare;self.until=time.monotonic()+self.TTL
+        self.spare=spare;self.born=time.monotonic();self.until=self.born+self.TTL
     def wait_fd(self):
         spare=self.spare
         return (spare.p.stdout.fileno() if spare is not None and

@@ -278,3 +278,21 @@ with tempfile.TemporaryDirectory() as folder:
         session.text_preparation();assert not session.prime_pending
         session.cancel_warm()
 print('OK | text editor hint, no speculative inference or catalog, cancel and Live isolation')
+
+# Continued typing preserves an initialized connection, but cannot keep a
+# spare alive indefinitely or renew a task/catalog handshake.
+from unittest.mock import patch
+with tempfile.TemporaryDirectory() as folder:
+    logfile=Path(folder)/'wire';launched=[]
+    slot=WarmSlot(Pipe);slot.prime(lambda:False)
+    assert select.select([slot.wait_fd()],[],[],3)[0];slot.advance()
+    born=slot.born;p=slot.spare.p
+    for seconds in (15,30,45,59):
+        with patch('live_brain.time.monotonic',return_value=born+seconds):
+            slot.renew_text()
+            assert slot.spare.p is p
+            assert slot.until<=born+60
+    with patch('live_brain.time.monotonic',return_value=born+60):
+        slot.expire()
+    assert slot.spare is None and p.poll() is not None
+print('OK | active typing renews only a bounded idle connection')

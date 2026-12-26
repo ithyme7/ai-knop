@@ -747,6 +747,7 @@ class Session:
             if not self.prime_catalog and self.warm.catalog_target is None:self.cancel_warm()
         elif (not self.brain.active and self.writer.p is None and not self.writer.pending and
                 self.phase!=5 and not self.prime_catalog and self.warm.catalog_target is None):
+            if not self.cancelled():self.warm.renew_text()
             self.prime_pending=True
     def warm_idle(self):
         if self.warm is None:return
