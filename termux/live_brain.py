@@ -3,7 +3,7 @@ There is no network listener, command interface or device execution in this file
 """
 from __future__ import annotations
 import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
-from live_route import Route,conditions,Followup,Itinerary,Opening,CANON,Conditions
+from live_route import Route,conditions,Followup,Itinerary,Opening,CANON_SET as CANON,Conditions
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
 import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan

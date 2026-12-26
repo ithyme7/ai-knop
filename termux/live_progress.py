@@ -2,7 +2,7 @@
 text, Android handles or results from other tasks in the action trail."""
 import re,hashlib
 from collections import OrderedDict
-from live_route import CANON,OPENED,terminal,AMBIGUOUS
+from live_route import CANON_SET as CANON,OPENED,terminal,AMBIGUOUS
 
 NO_EFFECT='Geen zichtbare verandering.'
 STALE='Het scherm veranderde voordat ik de stap kon uitvoeren.'

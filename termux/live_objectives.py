@@ -2,7 +2,7 @@
 No stored gestures, screen pixels, prior sessions or executable plan text."""
 from __future__ import annotations
 import re,unicodedata
-from live_route import CANON
+from live_route import CANON_SET as CANON
 from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD
 
 INSTRUCTIONS="""
