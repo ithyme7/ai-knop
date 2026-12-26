@@ -20,8 +20,8 @@ final class Brief {
             throw new IllegalArgumentException("Lengte of tekst");
         byte[] a=current.getBytes(StandardCharsets.UTF_8),b=earlier.getBytes(StandardCharsets.UTF_8);
         try{
-            if(!new String(a,StandardCharsets.UTF_8).equals(current)||!new String(b,StandardCharsets.UTF_8).equals(earlier))
-                throw new IllegalArgumentException("Onvolledig teken");
+            // Assistant.clean already validates every scalar value. UTF-8
+            // encoding is lossless here without rebuilding two large Strings.
             return ByteBuffer.allocate(HEADER+a.length+b.length).putInt(sequence).putInt(a.length).putInt(b.length).put(a).put(b).array();
         }finally{Arrays.fill(a,(byte)0);Arrays.fill(b,(byte)0);}
     }

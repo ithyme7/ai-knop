@@ -37,6 +37,12 @@ public class TestTypedNumbers {
   check(Assistant.clean("森 🌿 0001",100),"valid Unicode rejected");
   for(String invalid:new String[]{String.valueOf((char)0xd800),String.valueOf((char)0xdc00),new String(Character.toChars(0xe0001)), "x"+(char)0x200b})
    check(!Assistant.clean(invalid,100),"invalid scalar or format accepted");
+  StringBuilder builder=new StringBuilder();for(int i=0;i<50000;i++)builder.appendCodePoint(0x1f33f);String unicode=builder.toString();
+  byte[] full=Brief.encode(99,unicode,number);
+  ByteBuffer in=ByteBuffer.wrap(full);check(in.getInt()==99&&in.getInt()==200000&&in.getInt()==number.length(),"wrong UTF-8 sizes");
+  byte[] main=new byte[200000],old=new byte[number.length()];in.get(main).get(old);
+  check(unicode.equals(new String(main,StandardCharsets.UTF_8))&&number.equals(new String(old,StandardCharsets.UTF_8)),"large prior roundtrip");
+  try{Brief.encode(1,"a"+(char)0xd800,"");throw new AssertionError("lone surrogate accepted");}catch(IllegalArgumentException expected){}
   System.out.println("OK | genuine long typed numbers (including leading zeros) unchanged, contextual secrets still local");
  }
 }'''
