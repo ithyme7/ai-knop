@@ -271,9 +271,9 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 if kind=='dynamicToolCall':
                     if item.get('namespace') or item.get('tool')!='android_step':reject()
                     if method=='item/started':
-                        if announced is not None:reject()
-                        announced=item.get('id')
-                    elif item.get('id') not in self.seen:reject()
+                        if announced is not None or not isinstance(item.get('id'),str) or not item['id']:reject()
+                        announced=item['id']
+                    elif not isinstance(item.get('id'),str) or item['id'] not in self.seen:reject()
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):reject()
                 elif kind=='agentMessage' and method=='item/completed':final=item.get('text')
             if method=='turn/completed' and not isinstance(p.get('turn'),dict):reject()

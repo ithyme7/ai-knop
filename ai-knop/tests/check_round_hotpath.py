@@ -244,3 +244,8 @@ rejects(unpack,bad,dict(req,beurt=1),form,True)
 import brief
 assert brief.valid('x'*100000) and not brief.valid('x'*100001)
 assert brief.valid('🐦'*50000) and not brief.valid('🐦'*50001)
+
+host=ToolHost()
+for ident in (None, '', [], True):
+    host.event=dict(method='item/started',params=dict(threadId='thread',turnId='turn',item=dict(type='dynamicToolCall',tool='android_step',id=ident)))
+    rejects(AndroidTurn().step,host,dict(req,beurt=1),[],form,'low')
