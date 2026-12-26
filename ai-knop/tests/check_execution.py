@@ -38,9 +38,9 @@ assert not Task(screen(goal='Zoek naar Atlas',apps=['Atlas','Noord'])).search_ap
 assert not Task(screen(goal='Zoek in Atlas naar Maan of zoek in Noord naar Zon',apps=['Atlas','Noord'])).search_apps
 assert not Task(screen(goal='Search in Atlas for Moon if convenient',apps=['Atlas'])).search_apps
 
-x=screen(apps=['Atlas','Noord'],zichtbaar=['Maan']);task=Task(x);p=Progress(x);observe(task,p,x)
+x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','Noord'],zichtbaar=['Maan']);task=Task(x);p=Progress(x);observe(task,p,x)
 assert task.lookup_sources=={'Atlas':1}
-y=dict(x,beurt=2,actief='Noord');observe(task,p,y);assert task.lookup_sources=={'Atlas':1,'Noord':2}
+y=dict(x,beurt=2,actief='Noord',zichtbaar=['Zon']);observe(task,p,y);assert task.lookup_sources=={'Atlas':1,'Noord':2}
 
 task.lookup_visual_sources={'Noord'};task.forget_images();assert task.lookup_sources=={'Atlas':1}
 
@@ -67,3 +67,6 @@ g=Guide();g.current=signature(x);assert g.describe(x,p,task)['open_bronapps']==[
 
 x=screen(goal='Zoek in Atlas naar Maan. Eindig in Noord.',apps=['Atlas','Noord'],options=[option(1,'app','Noord')]);task=Task(x);p=Progress(x);observe(task,p,x)
 g=Guide();g.current=signature(x);assert 'eindapp_index' not in g.describe(x,p,task)
+
+x=screen(goal='Zoek in Atlas naar Maan',apps=['Atlas','Noord'],app='Noord',zichtbaar=['Maan']);task=Task(x);p=Progress(x);observe(task,p,x)
+assert not task.lookup_at and not task.lookup_sources and task.search_missing==['Atlas']

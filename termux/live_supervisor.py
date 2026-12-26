@@ -182,7 +182,7 @@ class Task:
         # A delayed load, inspection request or wait must not erase the
         # outstanding search. Opening a toolbar alone is never the result.
         here=r['actief']
-        if self.search and not r.get('bezig_met_laden') and not last.startswith((NO_EFFECT,REJECTED,STALE)):
+        if self.search and (not self.search_apps or here in self.search_apps) and not r.get('bezig_met_laden') and not last.startswith((NO_EFFECT,REJECTED,STALE)):
             step=progress.trail[-1] if progress.confirmed and not progress.change else {}
             if (step.get('actie')=='nav' and step.get('keuze') in ('Zoeken','Zoek','Search') and
                 any(o['type']=='input' for o in r['opties'])):
