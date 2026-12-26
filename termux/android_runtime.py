@@ -276,6 +276,10 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 self.seen.add(p['callId']);self.requests+=1
                 return proposed
             if p.get('threadId')!=server.thread:continue
+            # Older App Servers report the same context reset with this
+            # deprecated notification instead of a ContextCompaction item.
+            if method=='thread/compacted' and p.get('turnId')==self.turn:
+                self.sync_history=True
             if method in ('item/started','item/completed'):
                 if p.get('turnId')!=self.turn:reject()
                 item=p.get('item',{});kind=item.get('type')

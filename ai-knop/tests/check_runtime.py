@@ -203,3 +203,19 @@ except live.Interrupted:pass
 else:raise AssertionError('STOP ignored during repair')
 assert not host.writes
 print('OK | one authenticated in-turn repair, no new image/scan, repeated error fallback, stale call rejection and STOP')
+
+# Both protocol versions must restore the whole exact goal on the next
+# observation. A notice from another thread/turn must not affect this one.
+for method,other in (('thread/compacted',False),('item/completed',False),('thread/compacted',True)):
+    notice=dict(method=method,params=dict(threadId='other' if other else 't',turnId='a',
+        item=dict(type='contextCompaction')))
+    machine=rt.AndroidTurn(True)
+    host=Host(notice,opened(tool),call(tool,args))
+    first=dict(obs,doel=long_goal)
+    machine.step(host,first,[],schema,'low')
+    assert machine.sync_history is not other
+    host.items=iter([opened(tool,'next'),call(tool,dict(args,beurt=2),callId='next')])
+    machine.step(host,dict(first,beurt=2),[],schema,'low')
+    payload=json.loads(host.writes[0]['result']['contentItems'][0]['text'])
+    assert (payload['doel']==long_goal)==(not other)
+print('OK | legacy and current compaction notifications preserve the exact command')

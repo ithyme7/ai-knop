@@ -197,3 +197,9 @@ with tempfile.TemporaryFile() as f,contextlib.redirect_stdout(io.StringIO()) as 
     assert 'start 6 ms' in output.getvalue() and 'rest 14 ms' in output.getvalue()
 s.close();assert s.last_round is None
 print('OK | fresh numeric model-round measurements and no stale or text diagnostics')
+
+compact=event('thread/compacted')
+s=Wire([compact,ack()]);s.tools=object()
+assert s.rpc('turn/start',dict(threadId='t'))['turn']['id']=='a'
+assert s.read(phone=True)==compact
+print('OK | early context compaction notice survives turn acknowledgement')

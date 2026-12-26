@@ -429,7 +429,7 @@ class Server:
                 return o['result']
             if 'id' in o and not (phone and o.get('method')=='item/tool/call'):
                 raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
-            if turn_start and o.get('method') in ('item/started','item/completed','turn/completed','error','item/tool/call'):
+            if turn_start and o.get('method') in ('item/started','item/completed','turn/completed','error','item/tool/call','thread/compacted'):
                 p=o.get('params')
                 if not isinstance(p,dict):raise LiveError('Onleesbaar antwoord.')
                 if p.get('threadId')!=params.get('threadId'):
