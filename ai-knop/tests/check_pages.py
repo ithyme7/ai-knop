@@ -377,3 +377,8 @@ for key in ('thread','request','image','schema'):
         assert w.sent==1
     finally:w.close()
 print('Backoff • 33 local protocol trials, no new turn on 429, matched exact thread and frames, no action on stale data, STOP and purge OK')
+
+for info in ('rateLimitExceeded',{'responseStreamTooManyFailedAttempts':{'httpStatusCode':429}}):
+    queued([notice(error={'data':{'codexErrorInfo':info}}),'text','ok'],['wait','done'])
+queued([notice(error={'data':{'codexErrorInfo':{'responseStreamTooManyFailedAttempts':{'httpStatusCode':403}}}}),'text','ok'],['done'])
+print('OK | nested typed provider rate limits keep the same read-only turn')

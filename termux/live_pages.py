@@ -43,11 +43,12 @@ def throttle(error):
     # Only typed provider status. Never interpret text, details or model content.
     if not isinstance(error,dict):return False
     info=error.get('codexErrorInfo')
+    if info is None and isinstance(error.get('data'),dict):info=error['data'].get('codexErrorInfo')
     if info=='rateLimitExceeded':return True
     if not isinstance(info,dict) or len(info)!=1:return False
     name,value=next(iter(info.items()))
     return (name in ('httpConnectionFailed','responseStreamConnectionFailed',
-            'responseStreamDisconnected','responseTooManyFailedAttempts') and
+            'responseStreamDisconnected','responseTooManyFailedAttempts','responseStreamTooManyFailedAttempts') and
             isinstance(value,dict) and type(value.get('httpStatusCode')) is int
             and value['httpStatusCode']==429)
 def ticket(data,frames):
