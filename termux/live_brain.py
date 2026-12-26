@@ -585,21 +585,22 @@ class Server:
     def poll_rpc(self):
         # Only used by the unassigned, tool-free spare. Never wait for more
         # bytes on the link loop; the real request may finish the same RPC.
-        budget=131072
+        budget=131072;scanned=0
         while budget>0:
             self.check_time()
-            i=self.buf.find(b'\n')
+            i=self.buf.find(b'\n',scanned)
             if i>=0:
                 if i>3_000_000:raise LiveError('Te groot antwoord.')
                 if i+1>budget:break
                 row=self.pop_wire(i,False)
-                budget-=i+1
+                scanned=0;budget-=i+1
                 result=self.rpc_result(row)
                 if result is not NO_RPC_REPLY:return result
                 if 'id' in row:raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
                 continue
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
             if len(self.buf)>=budget:break
+            scanned=len(self.buf)
             chunk=self.read_available(min(65536,budget-len(self.buf)))
             if chunk is None:break
             self.buf.extend(chunk)

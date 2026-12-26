@@ -266,3 +266,11 @@ events,uncertain=server.pending_events()
 assert not uncertain and len(events)==1 and events[0]['params']['long']=='x'*10000
 assert max(server.buf.offsets)>9900
 print('OK | suspended-turn preflight scans newly appended bytes, preserving FIFO and pending partial semantics')
+
+server=Server();server.until=time.monotonic()+5;server.counter=1;server.buf=Scans();server.buf.offsets=[]
+line=json.dumps({'id':1,'result':{'large':'x'*10000}}).encode()+b'\n'
+pieces=iter([line[i:i+37] for i in range(0,len(line),37)])
+server.read_available=lambda limit:next(pieces)
+assert server.poll_rpc()=={'large':'x'*10000}
+assert max(server.buf.offsets)>9900 and not server.buf
+print('OK | partial preparation RPCs scan only new bytes without blocking or losing valid catalog contents')
