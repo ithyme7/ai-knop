@@ -38,7 +38,7 @@ class Controls {
     boolean direct(){return enabled;}
     void preparing(String label){layout(VERIFY);}
     void armDirect(String label,Runnable cb){armed=cb;}
-    void direct(String goal,Phone.Entry app,LiveFast local){runs++;started=goal;approved=new Phone.Entry[]{app};}
+    void direct(String goal,Phone.Entry app,LiveFast local,boolean aloud){runs++;audio=aloud;started=goal;approved=new Phone.Entry[]{app};}
     void startApproved(String goal,Phone.Entry[] apps,boolean read){start(goal,apps,false,false,read,false,null,null);}
     void startApproved(String goal,Phone.Entry[] apps,boolean read,boolean auto){inspect=auto;startApproved(goal,apps,read);}
     int routes;
@@ -49,7 +49,7 @@ class Controls {
     void startTask(String goal,Phone.Entry[] apps,boolean image,boolean audio,Live.Prior earlier){
         grants++;start(goal,apps,false,image,audio,false,null,earlier);
     }
-    int mode,runs;boolean closing,vision;
+    int mode,runs;boolean closing,vision,audio;
     String targetPackage="com.termux",started;
     EditText input;Phone.Entry[] approved;
     Companion helper=new Companion(this);LivePanel panel=new LivePanel(this);Controls live=this;
@@ -60,7 +60,7 @@ class Controls {
     <T>T getSystemService(Class<T> type){return null;}
     void calm(boolean on){}
     void start(String goal,Phone.Entry[] apps,boolean watch,boolean image,boolean audio,boolean demo,LiveFast local,Live.Prior prior){
-        runs++;vision=image;started=goal;approved=apps;
+        runs++;vision=image;this.audio=audio;started=goal;approved=apps;
     }
 }
 public class TestLivePanel {
@@ -106,6 +106,10 @@ public class TestLivePanel {
         p.request("Open Maps");assert c.armed!=null&&c.runs==0;
         c.cancel("STOP");c.armed.run();assert c.runs==0;
         p.request("Open Maps");c.armed.run();assert c.runs==1&&c.approved[0]==PhoneApps.maps;
+        assert !c.audio;
+        p.request("Open Maps",true);c.armed.run();assert c.audio;
+        p.request("Open Maps");c.armed.run();assert !c.audio;
+        c.runs=1;
         c.armed=null;
         p.preview("Open Maps",false);assert h.ui.containsKey("Start")&&c.armed==null;
         ModelLink.grants.forget();

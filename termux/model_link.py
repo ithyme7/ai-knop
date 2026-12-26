@@ -4,7 +4,7 @@ and optionally a window image. Replies never enter the phone command parser.
 from pathlib import Path
 import json, os, re, secrets, signal, stat, subprocess as sp, sys, tempfile, time, unicodedata
 from urllib.parse import quote
-import phone,live_brain,termux_shell,brief
+import phone,live_brain,termux_shell,brief,jarvis_local,jarvis_memory
 import ctypes,select,struct,zlib
 
 APP='nl.lokaal.aiknop'
@@ -348,7 +348,7 @@ class Session:
         self.pending=None
         self.brain=live_brain.Brain()
         self.writer=termux_shell.TextAgent()
-        self.startup='';self.client=0;self.events=None
+        self.startup='';self.client=0;self.events=None;self.inline_dirty=False
         self.offered=0;self.update_state=0;self.next_check=0.;self.lost_peer=False
         self.phase=0;self.trace=None
         self.until=time.monotonic()+ttl
@@ -479,7 +479,8 @@ class Session:
         self.last=op['seq']
         kind=op.get('kind')
         if kind!='step':self.brain.close()
-        if kind not in ('assistant','chat'):self.writer.close()
+        if kind not in ('assistant','chat'):
+            self.writer.close();self.inline_dirty=False
         if kind=='bye':
             self.closed=True;self.previous=None;return
         if kind=='link':
@@ -491,6 +492,7 @@ class Session:
             self.client=op.get('client',0) if type(op.get('client')) is int else 0
             self.connected=True;self.previous=None
             caps={'updates':1} if self.client>=27 else {}
+            if self.client>=56:caps['memory']=1
             self.reply('ready',live=1,photo=1,advice=1,notes=1,availability=1,startup=self.startup if self.client>=10 else '',**caps)
             self.startup=''
             print('AI-knop gekoppeld. Stel je vraag via Praat of Tekst.',flush=True)
@@ -513,13 +515,23 @@ class Session:
                     print('Live • %d ms • model %d× • scans %d× %d ms • beeld %d ms • antwoorden %d ms'%tuple(perf),flush=True)
                 if type(n) is int and 0<=n<=(100000 if self.client>=29 else 18):print('Live • '+op['report']+' • stappen '+str(n),flush=True)
             self.previous=None;wipe(self.fd,REPLY);self.reply('ready');return
-        if not self.connected or kind not in ('ask','plan','step','photo','advice','chat','assistant','note'):
+        if not self.connected or kind not in ('ask','plan','step','photo','advice','chat','assistant','note','memory'):
             self.reply('error',answer='Koppel de app opnieuw.');return
         self.reply('busy')
         try:
             if 'body' in op:
                 try:brief.read(self.fd,op,self.client)
                 except (ValueError,OSError) as exc:raise LinkError('Niet alle tekst kwam ongewijzigd aan. Niets gestart.') from exc
+            if kind=='memory':
+                self.previous=None
+                if (self.client<56 or set(op)!={'v','key','seq','kind','question'}
+                        or not valid(op.get('question'),brief.MAX)):
+                    raise LinkError('Geen geldige lokale geheugenopdracht.')
+                command=jarvis_memory.parse(op['question']) or ('help',)
+                result=jarvis_memory.answer(command,self.cancelled)
+                if result is not None and not self.cancelled():
+                    self.reply('answer',answer=result,rows=0,font=17,action='none',index=0)
+                return
             if kind=='note':
                 import note_writer
                 self.previous=None
@@ -552,7 +564,35 @@ class Session:
                 if kind=='assistant':
                     if self.client<21 or self.client<29 and len(op['question'])>350:raise LinkError('Gebruik een korter doel.')
                     req['telefoon']=True
+                # User-authored private memories are deliberately not
+                # conversation history, not even a retrieved memory. Do not
+                # send malformed memory commands to a model either.
+                memory=jarvis_memory.parse(req['vraag'])
+                if memory is not None:
+                    self.writer.close();self.inline_dirty=False;self.previous=None
+                    local=jarvis_memory.answer(memory,self.cancelled)
+                    if local is not None and not self.cancelled():
+                        self.reply('answer',answer=local,rows=0,font=17)
+                    return
+                # A local fact is an ordinary conversation turn, not an
+                # action. Never consume a pending shell confirmation here.
+                if self.writer.pending is None and self.writer.permit is None:
+                    local=jarvis_local.answer(req['vraag'])
+                    if local is not None:
+                        if self.cancelled():return
+                        # Do not wait for a warm model process to exit before
+                        # answering a fact. Reset it before the next model
+                        # turn so the new thread receives our bounded history.
+                        self.inline_dirty=True
+                        self.previous=dict(inline=thread,turns=turns[-2:]+[
+                            dict(vraag=req['vraag'],antwoord=local,regels=0,letters=17)])
+                        self.reply('answer',answer=local,rows=0,font=17)
+                        print('AI-knop • gesprek • lokaal • geen modelvraag',flush=True)
+                        return
                 started=time.monotonic()
+                if self.inline_dirty:
+                    self.writer.close();self.inline_dirty=False
+                    if self.cancelled():return
                 notice=self.writer.begin((thread,kind),req['vraag'],self.cancelled)
                 if notice is not None:
                     self.previous=None
@@ -661,6 +701,24 @@ class Session:
             if self.client<10 and self.local(req,op,pending):return
             prior=self.previous if op.get('follow') is True and not (self.previous or {}).get('inline') else None
             if op.get('follow') is True and not prior:raise LinkError('De vorige beurt is verlopen. Stel je vraag opnieuw.')
+            # The explicit question card also supports memory, but it
+            # never sends a memory command with attached data to the model.
+            plain=not req['knoppen'] and not prior and op.get('images',[])==[] and op.get('follow',False) is False
+            memory=jarvis_memory.parse(req['vraag']) if self.client>=40 else None
+            if memory is not None:
+                self.previous=None
+                local=jarvis_memory.answer(memory,self.cancelled) if plain else 'Open een nieuwe tekstvraag zonder bijlagen voor je lokale geheugen.'
+                if local is not None and not self.cancelled():
+                    self.reply('answer',answer=local,action='none',index=0)
+                return
+            # Local facts cannot answer a question about an attachment.
+            if self.client>=40 and plain:
+                local=jarvis_local.answer(req['vraag'])
+                if local is not None:
+                    if not self.cancelled():
+                        self.previous=dict(vraag=req['vraag'],antwoord=local)
+                        self.reply('answer',answer=local,action='none',index=0)
+                    return
             result=ask(req,self.cancelled,prior,media(self.fd,op))
             if self.ended() or self.incoming() or result is None:return
             self.previous={'vraag':req['vraag'],'antwoord':result['answer']}

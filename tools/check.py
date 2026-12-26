@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Use explicit tests. Some other tests are intentionally device- or network-based.
 OFFLINE = (
     "availability", "live", "route", "supervisor", "objectives", "limits",
-    "rank", "return", "view_path", "replan", "completion", "pages", "scan", "scan_after", "trace", "opening", "jarvis", "visual_itinerary", "phone", "prompt_pipe", "server_stream", "valid_text", "long_input",
+    "rank", "return", "view_path", "replan", "completion", "pages", "scan", "scan_after", "trace", "opening", "jarvis", "visual_itinerary", "phone", "prompt_pipe", "server_stream", "valid_text", "long_input", "local_assistant", "memory", "inline", "shell_recovery",
 )
 
 
@@ -68,6 +68,9 @@ def check(args):
             run(sys.executable, "-B", f"tests/check_{test}.py")
         if args.benchmark:
             run(sys.executable, '-B', str(ROOT / 'tools' / 'benchmark.py'))
+            run(sys.executable, '-B', str(ROOT / 'tools' / 'jarvis_benchmark.py'))
+        if args.voice:
+            run(sys.executable, '-B', 'tests/check_voice_output.py')
         if args.android_jar:
             shutil.copyfile(args.android_jar, app / "android.jar")
             run("javac", "-encoding", "UTF-8", "--release", "8", "-cp", "android.jar",
@@ -87,6 +90,7 @@ def check(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--benchmark", action="store_true", help="Time 100 offline three-app replays")
+    parser.add_argument("--voice", action="store_true", help="Compile offline TTS fixtures with a local Java compiler")
     parser.add_argument("--android-jar", type=Path, help="Local SDK android.jar for Java checks")
     parser.add_argument("--apk", type=Path, help="Build a separate test APK with Android build tools")
     args = parser.parse_args()

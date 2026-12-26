@@ -33,18 +33,20 @@ final class LivePanel {
     void preview(String text,boolean observe){
         preview(text,observe,null);
     }
-    void request(String text){
-        preview(text,false,null,false,true);
+    void request(String text){request(text,false);}
+    void request(String text,boolean aloud){
+        preview(text,false,null,false,true,aloud);
     }
     // No model round trip to select an app that the user has just named.
     // An ambiguous start returns to the same composer for normal routing.
-    void named(String text,Runnable fallback){
+    void named(String text,Runnable fallback){named(text,false,fallback);}
+    void named(String text,boolean aloud,Runnable fallback){
         if(!c.stopReady())return;
         if(!c.allApps()||!ModelLink.live()||Live.restricted(text)||Live.guideOnly(text)||
            !text.matches("(?iu)^(?:open|start|ga naar|zoek in|zoek op|vergelijk|controleer in) .+")){
             fallback.run();return;
         }
-        clear();goal=text;current=c.targetPackage;fromBar=true;
+        clear();goal=text;current=c.targetPackage;fromBar=true;read=aloud;
         int turn=generation;c.preparing("Apps controleren…");
         lookup=PhoneApps.available(c,null,items->{
             if(turn!=generation||c.mode!=VERIFY||!c.stopReady())return;
@@ -56,14 +58,16 @@ final class LivePanel {
             clear();fallback.run();
         });
     }
-    void followHere(String text,Live.Prior context){
-        preview(text,false,context,false,context!=null&&c.allApps());
+    void followHere(String text,Live.Prior context){followHere(text,context,false);}
+    void followHere(String text,Live.Prior context,boolean aloud){
+        preview(text,false,context,false,context!=null&&c.allApps(),aloud);
     }
     // Only the foreground composer can enter here. Resolve proposed names
     // on the device and never give the planner the local catalogue.
-    void offer(String text,LinkFrame.Result result){
+    void offer(String text,LinkFrame.Result result){offer(text,result,false);}
+    void offer(String text,LinkFrame.Result result,boolean aloud){
         if(!GoalInput.allowed(text)||result.apps.isEmpty()||!c.stopReady())return;
-        clear();goal=text;current=c.targetPackage;proposal=result.text;fromBar=true;
+        clear();goal=text;current=c.targetPackage;proposal=result.text;fromBar=true;read=aloud;
         int turn=generation;
         h.card("Apps controleren","Even…",null,"Stop",()->c.cancel("Gestopt"));
         lookup=PhoneApps.available(c,null,items->{
@@ -93,11 +97,14 @@ final class LivePanel {
     void preview(String text,boolean observe,Live.Prior context){
         preview(text,observe,context,false);
     }
-    private void preview(String text,boolean observe,Live.Prior context,boolean image){
-        preview(text,observe,context,image,false);
+    void previewSpoken(String text,boolean observe,Live.Prior context,boolean aloud){
+        preview(text,observe,context,false,false,aloud);
     }
-    private void preview(String text,boolean observe,Live.Prior context,boolean image,boolean direct){
-        clear();prior=context;goal=text;current=c.targetPackage;watch=observe;vision=image;
+    private void preview(String text,boolean observe,Live.Prior context,boolean image){
+        preview(text,observe,context,image,false,false);
+    }
+    private void preview(String text,boolean observe,Live.Prior context,boolean image,boolean direct,boolean aloud){
+        clear();prior=context;goal=text;current=c.targetPackage;watch=observe;vision=image;read=aloud;
         quick=direct&&c.direct()&&!watch&&!image;
         fromBar=quick;
         String local=GoalInput.localReason(goal);
@@ -146,10 +153,10 @@ final class LivePanel {
                 if(!missing.isEmpty()){show();return;}
                 LiveFast fast=local();
                 if(fast!=null&&DirectAccess.ordinary(fast.app)){
-                    String text=goal;
+                    String text=goal;boolean aloud=read;
                     c.armDirect(fast.app.label,()->{
                         if(turn!=generation)return;
-                        clear();c.live.direct(text,fast.app,fast);
+                        clear();c.live.direct(text,fast.app,fast,aloud);
                     });return;
                 }
                 if(schedule(turn,false))return;

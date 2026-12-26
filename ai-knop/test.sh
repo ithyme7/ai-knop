@@ -30,6 +30,9 @@ javac -cp classes -d tests tests/TestPicture.java
 java -cp classes:tests nl.lokaal.aiknop.TestPicture
 python tests/check_museum.py
 python tests/check_inline.py
+python tests/check_local_assistant.py
+python tests/check_memory.py
+python tests/check_voice_output.py
 python tests/check_shell.py
 python tests/check_shell_recovery.py
 python tests/check_text_actions.py

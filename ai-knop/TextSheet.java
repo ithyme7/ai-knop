@@ -16,6 +16,7 @@ import static android.view.WindowManager.LayoutParams.*;
  * Other proposals are passed to Controls only while STOP is visible. */
 final class TextSheet extends Dialog {
     private final Main home;
+    private final VoiceOutput voice;
     private final ReplyBox bubble;
     private final EditText field;
     private final Button enable;
@@ -27,6 +28,7 @@ final class TextSheet extends Dialog {
     private int d(int n){return Neon.dp(home,n);}
     TextSheet(Main main){
         super(main,android.R.style.Theme_Material_Dialog_NoActionBar);home=main;
+        voice=new VoiceOutput(home,()->Toast.makeText(home,"Geen Nederlandse offline stem beschikbaar.",Toast.LENGTH_SHORT).show());
         Window win=getWindow();
         win.addFlags(Recording.secure());win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         win.setGravity(Gravity.BOTTOM);
@@ -46,6 +48,11 @@ final class TextSheet extends Dialog {
         field.setSingleLine(true);field.setPadding(d(12),0,d(8),0);
         field.setBackground(Neon.surface(home,Neon.WELL,0,18));
         TextActions.prepare(field);bubble.editWith(field);
+        field.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){voice.stop();}
+            public void afterTextChanged(android.text.Editable s){}
+        });
         field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         field.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
         field.setImeOptions(EditorInfo.IME_ACTION_GO|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|
@@ -84,7 +91,7 @@ final class TextSheet extends Dialog {
               .showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);});
         });
         setOnDismissListener(dialog->{
-            Recording.detach(this);
+            voice.close();Recording.detach(this);
             if(Controls.instance==null)Recording.off();
             if(finder!=null)finder.cancel(true);
             notes.clear();
@@ -125,6 +132,7 @@ final class TextSheet extends Dialog {
         return false;
     }
     void stopWork(){
+        voice.stop();
         if(isShowing()&&waiting){
             notes.clear();
             if(owned){owned=false;ModelLink.stop();}
@@ -150,7 +158,7 @@ final class TextSheet extends Dialog {
     }
     // Pin the application AFTER dismissing this dialog. Its window id is
     // different from the one Live must verify before the first action.
-    private void handoff(Controls c,String text,LinkFrame.Result plan){
+    private void handoff(Controls c,String text,LinkFrame.Result plan,boolean aloud){
         long ticket=c.gate.epoch();
         dismiss();
         home.getWindow().getDecorView().post(new Runnable(){
@@ -166,10 +174,10 @@ final class TextSheet extends Dialog {
                     }
                     return;
                 }
-                if(plan!=null)c.livePanel.offer(text,plan);
+                if(plan!=null)c.livePanel.offer(text,plan,aloud);
                 else{
                     c.open(true);
-                    if(c.mode==Controls.WRITE)c.helper.submit(text);
+                    if(c.mode==Controls.WRITE)c.helper.submitSpoken(text,aloud);
                 }
             }
         });
@@ -177,13 +185,25 @@ final class TextSheet extends Dialog {
     private void send(){send(true);}
     private void send(boolean typed){
         if(!isShowing())return;
+        voice.stop();
         if(typed&&Recording.command(home,field))return;
-        String s=field.getText().toString().trim().replaceAll("\\s+"," ");
+        String raw=field.getText().toString().trim().replaceAll("\\s+"," ");
+        final boolean aloud=!typed&&VoiceReply.requested(raw);
+        final String s=typed?raw:VoiceReply.addressed(raw);
         if(s.matches("(?iu)^(?:stop|stoppen|annuleer|laat maar)[.!]?$")){Recording.off();dismiss();return;}
         if(waiting){field.setError("Wacht even op het antwoord.");return;}
         if(!Assistant.clean(s,Live.MAX_GOAL)){bubble.show(s.isEmpty()?"Typ je opdracht.":GoalInput.localReason(s),0,16);return;}
         if(Controls.busy()){bubble.show("Er loopt al een opdracht.",0,16);return;}
         enable.setVisibility(View.GONE);
+        if(VoiceReply.privateMemory(s)){
+            notes.clear();waitForReply(true);owned=true;bubble.show("Lokaal geheugen…",0,16);
+            ModelLink.chat(s,thread,false,(answer,problem)->{
+                if(!isShowing())return;
+                if(answer==null){error(problem,s);return;}
+                waitForReply(false);bubble.show(answer.text,answer.rows,answer.font);
+            });
+            return;
+        }
         boolean immediate=home.getSharedPreferences("controls",0).getBoolean("direct",true);
         if(immediate&&notes.handles(s)){
             waitForReply(true);owned=true;
@@ -203,7 +223,7 @@ final class TextSheet extends Dialog {
         Controls controls=Controls.instance;
         boolean control=immediate&&controls!=null&&controls.stopReady();
         if(control&&(!owned||s.length()>400)){
-            handoff(controls,s,null);
+            handoff(controls,s,null,aloud);
             return;
         }
         String local=GoalInput.localReason(s);
@@ -252,9 +272,14 @@ final class TextSheet extends Dialog {
                 if(Controls.busy()||!active.stopReady()||!active.direct()){
                     error("Bediening is nog niet klaar. Probeer opnieuw zodra STOP zichtbaar is.",s);return;
                 }
-                handoff(active,s,answer);return;
+                handoff(active,s,answer,aloud);return;
             }
             waitForReply(false);bubble.show(answer.text,answer.rows,answer.font);
+            if(aloud&&answer.apps.isEmpty()&&field.length()==0)
+                voice.speak(answer.text,()->isShowing()&&!home.isFinishing()&&!home.isDestroyed()
+                    &&getWindow().getDecorView().hasWindowFocus()&&field.length()==0
+                    &&home.getSystemService(android.os.PowerManager.class).isInteractive()
+                    &&!home.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked());
         });
     }
 }

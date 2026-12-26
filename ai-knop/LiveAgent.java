@@ -127,10 +127,13 @@ final class LiveAgent {
             default:return false;
         }
     }
-    void direct(String goal,Phone.Entry app,LiveFast local){
+    void direct(String goal,Phone.Entry app,LiveFast local){direct(goal,app,local,false);}
+    void direct(String goal,Phone.Entry app,LiveFast local,boolean aloud){
         if(local==null||active())return;
-        start(goal,new Phone.Entry[]{app},false,false,false,false,local);
-        silentFast=active()&&fast==local;
+        start(goal,new Phone.Entry[]{app},false,false,aloud,false,local);
+        // Keep the result visible (and STOP available) for the expressly
+        // spoken request. Ordinary fast launches still dismiss immediately.
+        silentFast=active()&&fast==local&&!aloud;
     }
     private String query="";
     private boolean fastIssued,filledOnly,checkedQuery;

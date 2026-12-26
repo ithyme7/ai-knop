@@ -4,8 +4,6 @@ import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.Voice;
 import android.text.*;
 import android.view.*;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -40,15 +38,17 @@ final class Companion {
     private final NoteComposer notes=new NoteComposer();
     private String thread;
     void endInline(){
-        notes.clear();
+        hush();notes.clear();
         if(thread!=null){thread=null;ModelLink.stop();}
         answering=false;
     }
     private java.util.concurrent.Future<?> lookup;
-    private TextToSpeech reader;
-    private String speaking="";
-    private boolean readerReady;
-    Companion(Controls service){c=service;}
+    private final VoiceOutput voice;
+    private boolean spokenSubmission;
+    Companion(Controls service){
+        c=service;
+        voice=new VoiceOutput(c,()->c.hint("Geen Nederlandse offline stem beschikbaar."));
+    }
     private int dp(int n){return c.dp(n);}
     private String app(){
         if(c.targetPackage.equals(c.getPackageName()))return "AI-knop";
@@ -67,13 +67,8 @@ final class Companion {
         modelUsed=follow=forceQuestion=liveInput=resultVisible=false;earlier=null;
         hush();
     }
-    private void hush(){
-        speaking="";
-        if(reader!=null)reader.stop();
-    }
-    void destroy(){
-        if(reader!=null){reader.shutdown();reader=null;}
-    }
+    private void hush(){voice.stop();}
+    void destroy(){voice.close();}
     boolean listening(long id){return id!=0&&id==speech&&c.mode==LISTEN&&!c.closing;}
     private boolean ownHome(){return c.getPackageName().equals(c.targetPackage)&&!Practice.ready;}
     void setHeader(String one,Runnable onOne,String two,Runnable onTwo){
@@ -154,6 +149,11 @@ final class Companion {
             return true;
         });
         TextActions.prepare(field);
+        field.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){if(c.input==field)hush();}
+            public void afterTextChanged(Editable s){}
+        });
         field.setText(c.draft);field.setSelection(field.length());
         c.header.addView(field,1,new LinearLayout.LayoutParams(0,MATCH_PARENT,1));
         focus(field);
@@ -235,7 +235,7 @@ final class Companion {
                 follow=forceQuestion=false;
             }
             if(speechText.isEmpty()){write();c.hint("Geen spraakherkenning beschikbaar.");}
-            else submit(speechText);
+            else submitSpoken(speechText,VoiceReply.requested(speechText));
         });
     }
     interface Screen {void accept(AccessibilityNodeInfo root);}
@@ -343,7 +343,7 @@ final class Companion {
     private void searchApps(String name){
         cancelLookup();
         long turn=++revision;
-        final boolean direct=submitted;
+        final boolean direct=submitted,aloud=spokenSubmission;
         if(direct)c.preparing("App zoeken");
         else{
             LinearLayout wait=card("App zoeken","Even…",null,"Annuleer",()->c.cancel(null));
@@ -357,7 +357,7 @@ final class Companion {
                 String goal="Open "+name;
                 LiveFast fast=direct&&DirectAccess.ordinary(app)?LiveFast.parse(goal,app):null;
                 if(fast!=null&&fast.query.isEmpty()){
-                    c.armDirect(app.label,()->c.live.direct(goal,app,fast));return;
+                    c.armDirect(app.label,()->c.live.direct(goal,app,fast,aloud));return;
                 }
                 chooseApp(app);return;
             }
@@ -379,7 +379,12 @@ final class Companion {
     }
     // This entry point is used only by the actual IME, arrow and microphone.
     // A Termux handoff, model result or a programmatic shortcut never calls it.
+    void submitSpoken(String value,boolean aloud){
+        spokenSubmission=aloud;
+        try{submit(value);}finally{spokenSubmission=false;}
+    }
     void submit(String value){
+        hush();
         String normalized=value==null?"":value.trim().replaceAll("\\s+"," ");
         boolean command=!follow&&!forceQuestion&&earlier==null&&attachment==null&&
             !c.live.asking()&&!c.task.active()&&!answering;
@@ -395,6 +400,10 @@ final class Companion {
             ModelLink.forgetImages();c.cancel("Automatisch meekijken uit");return;
         }
         if(answering){c.hint("Even wachten op het antwoord of tik op STOP.");return;}
+        if(VoiceReply.privateMemory(s)){
+            if(attachment!=null){problem("Open een nieuwe tekstvraag zonder bijlagen voor je lokale geheugen.");return;}
+            liveInput=forceQuestion=follow=false;earlier=null;notes.clear();chat(s,null,null);return;
+        }
         if(attachment==null&&!c.live.active()&&MenuStore.command(c,s)){
             c.cancel(s.equalsIgnoreCase("routes aan")?"Routegeheugen aan":
                 s.equalsIgnoreCase("routes uit")?"Routes gewist en uitgeschakeld":"Routes gewist");return;
@@ -443,7 +452,7 @@ final class Companion {
             if(!ModelLink.live()){c.hint("Koppel Codex in Termux met AI → l. Je opdracht blijft staan.");return;}
             endInline();forceQuestion=follow=liveInput=false;
             c.draft=takeover;c.typed=true;
-            c.livePanel.request(takeover);return;
+            c.livePanel.request(takeover,spokenSubmission);return;
         }
         if(c.direct()&&earlier==null&&attachment==null&&notes.handles(s)){
             liveInput=forceQuestion=follow=false;chat(s,null,null);return;
@@ -466,6 +475,9 @@ final class Companion {
         chat(s,topic,skip,0);
     }
     private void chat(String s,String topic,ArrayList<String> skip,int history){
+        chat(s,topic,skip,history,spokenSubmission);
+    }
+    private void chat(String s,String topic,ArrayList<String> skip,int history,boolean aloud){
         if(!Assistant.clean(s,Live.MAX_GOAL)){problem(GoalInput.localReason(s));return;}
         if(c.mode!=WRITE||c.input==null){c.draft="";write();}
         if(c.mode!=WRITE||c.input==null||c.closing)return;
@@ -522,10 +534,13 @@ final class Companion {
             if(c.mode!=WRITE||c.reply!=panel||c.input!=field||c.closing)return;
             answering=false;c.first.setAlpha(1f);c.second.setEnabled(true);
             if(route&&r!=null&&!r.apps.isEmpty()&&field.length()==0&&c.stopReady()){
-                c.livePanel.offer(s,r);return;
+                c.livePanel.offer(s,r,aloud);return;
             }
             if(r==null&&field.length()==0){field.setText(s);field.setSelection(s.length());}
             panel.show(r==null?error:r.text,r==null?0:r.rows,r==null?16:r.font);
+            if(aloud&&r!=null&&r.apps.isEmpty()&&field.length()==0)
+                voice.speak(r.text,()->c.mode==WRITE&&c.reply==panel&&c.input==field
+                    &&field.length()==0&&!answering&&c.stopReady());
         });
     }
     void route(String value,boolean askAI){
@@ -545,7 +560,8 @@ final class Companion {
                 !source.matches("(?iu)^(?:tik|klik|druk|tap|veeg|swipe|scroll)\\s+.+")){
                 if(submitted&&source.length()<=350&&Live.multiStep(source)&&!Live.guideOnly(source)&&!TextCommand.wantsDraft(source)&&
                    !Live.restricted(source)){
-                    c.livePanel.named(source,()->chat(source,null,null));return;
+                    final boolean aloud=spokenSubmission;
+                    c.livePanel.named(source,aloud,()->chat(source,null,null,0,aloud));return;
                 }
                 liveGoal(source);return;
             }
@@ -858,9 +874,9 @@ final class Companion {
         c.draft=goal;c.typed=true;forceQuestion=follow=liveInput=false;drop();hush();
         if(modelUsed){ModelLink.stop();modelUsed=false;}
         Live.Prior context=earlier;earlier=null;
-        if(submitted&&context==null&&!watching)c.livePanel.request(goal);
-        else if(submitted&&context!=null&&!watching)c.livePanel.followHere(goal,context);
-        else c.livePanel.preview(goal,watching,context);
+        if(submitted&&context==null&&!watching)c.livePanel.request(goal,spokenSubmission);
+        else if(submitted&&context!=null&&!watching)c.livePanel.followHere(goal,context,spokenSubmission);
+        else c.livePanel.previewSpoken(goal,watching,context,spokenSubmission);
     }
     void liveDetails(String goal,String message,Runnable resume,Runnable edit){
         LinearLayout a=card("Live staat op pauze","Verder",resume,"Wijzig",edit);
@@ -926,28 +942,7 @@ final class Companion {
     void liveRead(String value){readOut(value);}
     void liveQuiet(){hush();}
     private void readOut(String text){
-        speaking=text;
-        if(readerReady){say();return;}
-        if(reader!=null)return;
-        reader=new TextToSpeech(c,status->{
-            if(reader==null)return;
-            if(status==TextToSpeech.SUCCESS){
-                try{
-                    for(Voice v:reader.getVoices()){
-                        if("nl".equals(v.getLocale().getLanguage())&&!v.isNetworkConnectionRequired()
-                            &&reader.setVoice(v)==TextToSpeech.SUCCESS){
-                            readerReady=true;say();return;
-                        }
-                    }
-                }catch(RuntimeException ignored){}
-            }
-            reader.shutdown();reader=null;
-            if(!speaking.isEmpty())c.hint("Geen Nederlandse offline stem beschikbaar.");
-        });
-    }
-    private void say(){
-        if((c.mode==CARD||c.mode==LIVE)&&!speaking.isEmpty()&&c.stopReady())
-            reader.speak(speaking,TextToSpeech.QUEUE_FLUSH,null,"AI-antwoord");
+        voice.speak(text,()->(c.mode==CARD||c.mode==LIVE)&&c.stopReady());
     }
     private int[] locate(AccessibilityNodeInfo root,String name){
         if(root==null||ownHome()||!Assistant.canPoint(name))return null;
