@@ -61,6 +61,11 @@ public class TestTypedNumbers {
   for(String invalid:new String[]{(char)0+"a","a"+(char)0,"a"+(char)0x1f,"a"+(char)0xd800}){
    check(ModelText.exact(invalid,ModelText.command(invalid),100000).equals(invalid),"invalid scalar removed by trim");
   }
+  String jarvis="  Jarvis:  Bereken   "+number+"  plus 5  ";
+  check(ModelText.addressed(jarvis,ModelText.command(jarvis),"Bereken "+number+" plus 5",100000)
+      .equals("Bereken   "+number+"  plus 5  "),"address prefix collapsed original content");
+  check(ModelText.addressed(jarvis,ModelText.command(jarvis),ModelText.command(jarvis),100000)
+      .equals(jarvis),"unaddressed request changed");
   StringBuilder oversize=new StringBuilder();for(int i=0;i<100001;i++)oversize.append(' ');
   check(ModelText.exact(oversize.toString(),"",100000).length()==100001,"oversize trimmed to pass limit");
   System.out.println("OK | genuine long typed numbers (including leading zeros) unchanged, contextual secrets still local");
@@ -79,7 +84,7 @@ sheet=(root/'TextSheet.java').read_text()
 assert "String s=ModelText.exact(raw,normalized,Live.MAX_GOAL);" in sheet
 assert "ModelLink.chat(s,thread,route," in sheet
 companion=(root/'Companion.java').read_text()
-assert 'String exact=s.equals(normalized)?ModelText.exact(value,normalized,Live.MAX_GOAL):s;' in companion
+assert 'String exact=ModelText.addressed(value,normalized,s,Live.MAX_GOAL);' in companion
 assert 'if(takeover.equals(s))takeover=exact;' in companion
 assert 'try{route(exact,false);}' in companion
 print('OK | overlay submit uses the original printable goal in routing and direct text responses')

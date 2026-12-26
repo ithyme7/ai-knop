@@ -396,7 +396,7 @@ final class Companion {
         String s=command?Live.addressed(normalized):normalized;
         if(s.matches("(?iu)^(?:stop|stoppen|annuleer|laat maar)[.!]?$")){c.stopNow();return;}
         if(value!=null&&value.length()>Live.MAX_GOAL){problem(Brief.LENGTH);return;}
-        String exact=s.equals(normalized)?ModelText.exact(value,normalized,Live.MAX_GOAL):s;
+        String exact=ModelText.addressed(value,normalized,s,Live.MAX_GOAL);
         if(c.live.asking()){
             if(!c.live.answer(s))problem("Kies kort, zonder codes of privégegevens.");
             return;

@@ -16,5 +16,13 @@ final class ModelText {
         String whitespace=raw.replaceAll("[\\t\\n\\r\\f\\x0B]"," ");
         return Assistant.clean(whitespace,maximum)?normalized:raw;
     }
+    static String addressed(String raw,String normalized,String stripped,int maximum){
+        String exact=exact(raw,normalized,maximum);
+        if(stripped.equals(normalized)||!Assistant.clean(exact,maximum))return exact;
+        // Only a prefix recognized by the normal command parser may be
+        // stripped. Never collapse spaces in the remaining typed request.
+        String body=exact.replaceFirst("(?iu)^ *jarvis(?:[,!:] *| +)(?=\\S)","");
+        return command(body).equals(stripped)?body:stripped;
+    }
     private ModelText(){}
 }
