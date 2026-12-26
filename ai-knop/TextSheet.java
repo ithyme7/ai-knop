@@ -189,8 +189,9 @@ final class TextSheet extends Dialog {
     private void send(boolean typed){
         if(!isShowing())return;
         if(typed&&Recording.command(home,field))return;
-        String s=field.getText().toString().trim().replaceAll("\\s+"," ");
-        if(s.matches("(?iu)^(?:stop|stoppen|annuleer|laat maar)[.!]?$")){Recording.off();dismiss();return;}
+        String raw=field.getText().toString(),normalized=ModelText.command(raw);
+        String s=ModelText.exact(raw,normalized,Live.MAX_GOAL);
+        if(normalized.matches("(?iu)^(?:stop|stoppen|annuleer|laat maar)[.!]?$")){Recording.off();dismiss();return;}
         if(waiting){field.setError("Wacht even op het antwoord.");return;}
         if(!Assistant.clean(s,Live.MAX_GOAL)){bubble.show(s.isEmpty()?"Typ je opdracht.":GoalInput.localReason(s),0,16);return;}
         if(Controls.busy()){bubble.show("Er loopt al een opdracht.",0,16);return;}
@@ -210,7 +211,7 @@ final class TextSheet extends Dialog {
             });return;
         }
         notes.clear();
-        if(bubble.next(s))return;
+        if(bubble.next(normalized))return;
         Controls controls=Controls.instance;
         boolean control=immediate&&controls!=null&&controls.stopReady();
         if(control&&(!owned||s.length()>400)){
@@ -219,7 +220,7 @@ final class TextSheet extends Dialog {
         }
         String local=GoalInput.localReason(s);
         if(!local.isEmpty()){bubble.show(local,0,16);return;}
-        String topic=PhotoRequest.topic(s);
+        String topic=PhotoRequest.topic(normalized);
         if(topic!=null&&ModelLink.photos()){
             if(home.getSharedPreferences("controls",0).getBoolean("direct",true)){
                 picture(s,topic,new java.util.ArrayList<>());
@@ -230,7 +231,7 @@ final class TextSheet extends Dialog {
             }
             return;
         }
-        String name=Phone.requested(s);
+        String name=Phone.requested(normalized);
         if(!name.isEmpty()){
             waitForReply(true);bubble.show("App zoeken…",0,16);
             finder=PhoneApps.find(home,name,matches->{
@@ -250,7 +251,7 @@ final class TextSheet extends Dialog {
         }
         if(!ModelLink.ready()){error("Koppel Codex in Termux met AI → l. Je tekst blijft staan.",s);return;}
         waitForReply(true);owned=true;bubble.show("Even denken…",0,16);
-        boolean route=immediate&&ModelLink.live()&&GoalInput.allowed(s);
+        boolean route=immediate&&ModelLink.live();
         ModelLink.chat(s,thread,route,(answer,problem)->{
             if(!isShowing())return;
             if(answer==null){error(problem,s);return;}

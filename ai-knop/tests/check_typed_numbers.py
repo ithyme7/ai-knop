@@ -43,6 +43,11 @@ public class TestTypedNumbers {
   byte[] main=new byte[200000],old=new byte[number.length()];in.get(main).get(old);
   check(unicode.equals(new String(main,StandardCharsets.UTF_8))&&number.equals(new String(old,StandardCharsets.UTF_8)),"large prior roundtrip");
   try{Brief.encode(1,"a"+(char)0xd800,"");throw new AssertionError("lone surrogate accepted");}catch(IllegalArgumentException expected){}
+  String padded="  Bereken  "+number+"  plus 5  ";
+  check(ModelText.exact(padded,ModelText.command(padded),100000).equals(padded),"printable spacing changed");
+  check(ModelText.exact("a\\tb",ModelText.command("a\\tb"),100000).equals("a b"),"legacy whitespace behavior");
+  StringBuilder oversize=new StringBuilder();for(int i=0;i<100001;i++)oversize.append(' ');
+  check(ModelText.exact(oversize.toString(),"",100000).length()==100001,"oversize trimmed to pass limit");
   System.out.println("OK | genuine long typed numbers (including leading zeros) unchanged, contextual secrets still local");
  }
 }'''
@@ -51,6 +56,10 @@ with tempfile.TemporaryDirectory() as d:
     p=Path(d)
     for name,src in sources.items():(p/name).write_text(src)
     subprocess.run([*javac,'-source','8','-target','8','-Xlint:-options','-d',d,
-                    *[str(root/f) for f in ('Assistant.java','Commands.java','Moves.java','Brief.java','GoalInput.java')],
+                    *[str(root/f) for f in ('Assistant.java','Commands.java','Moves.java','Brief.java','GoalInput.java','ModelText.java')],
                     *[str(p/f) for f in sources]],check=True)
     subprocess.run(['java','-cp',d,'nl.lokaal.aiknop.TestTypedNumbers'],check=True)
+
+sheet=(root/'TextSheet.java').read_text()
+assert "String s=ModelText.exact(raw,normalized,Live.MAX_GOAL);" in sheet
+assert "ModelLink.chat(s,thread,route," in sheet
