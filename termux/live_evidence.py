@@ -9,6 +9,6 @@ def search_apps(goal,apps):
     found=[]
     text=norm(goal)
     for app in apps:
-        pattern=r"(?:^|[.!?;,]\s*|\b(?:en|daarna|vervolgens|and|then)\s+)(?:zoek|search) (?:in (?:de app |the app )?)"+re.escape(norm(app))+r" (?:naar|for)\s+"
+        pattern=r"(?:^|[.!?;,]\s*|\b(?:en|daarna|vervolgens|and|then)\s+)(?:(?:kun|kan|wil) je |please |can you |could you )?(?:zoek|search) (?:in (?:de app |the app )?)"+re.escape(norm(app))+r" (?:naar|for)\s+"
         if re.search(pattern,text):found.append(app)
     return found
