@@ -41,7 +41,8 @@ def unpack(args,screen,schema,moving):
     if live_rank.FIELD in schema['properties']:
         keys.add(live_rank.FIELD)
         if isinstance(args,dict) and set(args)==set(expected['required']):raise Misfit(live_rank.FIELD)
-    if not isinstance(args,dict) or set(args)!=keys:reject()
+    if set(args)<keys:raise Misfit('vorm')
+    if set(args)!=keys:reject()
     if args['action'] not in expected['properties']['action']['enum']:reject()
     if not moving:
         reason=args['blokkade']

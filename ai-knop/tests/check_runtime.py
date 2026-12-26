@@ -342,3 +342,17 @@ host.items=iter([opened(tool,'third'),repaired_call('third',21,dict(args,beurt=3
 machine.step(host,dict(first,beurt=3),[],schema,'low')
 assert json.loads(host.writes[1]['result']['contentItems'][0]['text'])['doel']!=long_goal
 print('OK | one full brief refresh per already-inspected compaction, then normal compact context')
+
+# Missing expected fields on an otherwise authenticated request can be
+# corrected once; stale observation and unknown extra fields still fail.
+missing=dict(args);del missing['answer']
+adapter=rt.AndroidTurn(True)
+h=Host(opened(tool),call(tool,missing),completed('k'),opened(tool,'r'),repaired_call('r',20,args))
+h.fast_repair=True
+assert json.loads(adapter.step(h,obs,[],schema,'low'))['index']==1
+assert len(h.writes)==1 and json.loads(h.writes[0]['result']['contentItems'][0]['text'])['veld']=='vorm'
+for malformed in (dict(missing,beurt=2),dict(missing,command='pwd')):
+    adapter=rt.AndroidTurn(True);h=Host(opened(tool),call(tool,malformed));h.fast_repair=True
+    rejected(lambda:adapter.step(h,obs,[],schema,'low'))
+    assert not h.writes
+print('OK | recover authenticated missing form fields, never repair stale or extra unknown fields')
