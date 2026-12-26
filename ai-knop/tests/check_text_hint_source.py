@@ -14,3 +14,11 @@ assert 'ModelLink.textHint(this,true)' in sheet and 'ModelLink.textHint(this,fal
 assert 'isShowing()&&!waiting&&s.length()>0' in sheet
 assert 'clearTextHint();' in link
 print('OK | matching private editor hint byte, owner scope and bounded client renewal (source contract only)')
+
+companion=(root/'Companion.java').read_text()
+controls=(root/'Controls.java').read_text()
+assert 'ModelLink.textHint(Companion.this,true)' in companion
+assert 'void editorClosed(){ModelLink.textHint(this,false);}' in companion
+assert 'if(mode==WRITE&&next!=WRITE)helper.editorClosed();' in controls
+assert 'editorClosed();endInline();' in companion
+print('OK | overlay editor presence is cleared on mode exit and reset (source contract only)')
