@@ -13,7 +13,10 @@ public class TestLinkCodec {
   String[] bodies={"{}", "{\"q\":\"000123456789012345678901234567890 森 🌿\"}",new String(new char[12288]).replace('\0','x')};
   for(String body:bodies){
    byte[] packet=LinkFrame.encode(body),slot=LinkFrame.slot(packet),direct=LinkFrame.pack(body);
-   check(Arrays.equals(slot,direct)&&LinkFrame.intact(direct,direct.length));
+   java.util.zip.CRC32 crc=new java.util.zip.CRC32();crc.update(packet);
+   java.nio.ByteBuffer reference=java.nio.ByteBuffer.wrap(Arrays.copyOf(packet,LinkFrame.SLOT));
+   reference.putInt(LinkFrame.SLOT-8,0x41494b32).putInt(LinkFrame.SLOT-4,(int)crc.getValue());
+   check(Arrays.equals(reference.array(),direct)&&Arrays.equals(slot,direct)&&LinkFrame.intact(direct,direct.length));
    check(body.equals(LinkFrame.decode(direct,direct.length))&&body.equals(LinkFrame.checkedDecode(direct,direct.length)));
    check(LinkFrame.checkedDecode(packet,packet.length)==null&&LinkFrame.checkedDecode(direct,direct.length-1)==null);
    direct[5]^=1;check(!LinkFrame.intact(direct,direct.length)&&LinkFrame.checkedDecode(direct,direct.length)==null);

@@ -54,18 +54,23 @@ final class LinkFrame {
     private static void stamp(byte[] out,int length){
         java.util.zip.CRC32 crc=new java.util.zip.CRC32();
         crc.update(out,0,length);
-        java.nio.ByteBuffer.wrap(out).putInt(SLOT-8,TAG).putInt(SLOT-4,(int)crc.getValue());
+        putInt(out,SLOT-8,TAG);putInt(out,SLOT-4,(int)crc.getValue());
+    }
+    private static void putInt(byte[] raw,int offset,int value){
+        for(int i=3;i>=0;i--){raw[offset+i]=(byte)value;value>>>=8;}
+    }
+    private static int getInt(byte[] raw,int offset){
+        return (raw[offset]&255)<<24|(raw[offset+1]&255)<<16|(raw[offset+2]&255)<<8|(raw[offset+3]&255);
     }
     static boolean intact(byte[] raw,int length){return checkedLength(raw,length)>=0;}
     private static int checkedLength(byte[] raw,int length){
         if(length!=SLOT||raw.length<length)return -1;
-        java.nio.ByteBuffer data=java.nio.ByteBuffer.wrap(raw);
-        if(data.getInt(SLOT-8)!=TAG)return -1;
+        if(getInt(raw,SLOT-8)!=TAG)return -1;
         int n=bodyLength(raw,length);
         if(n<0)return -1;
         java.util.zip.CRC32 crc=new java.util.zip.CRC32();
         crc.update(raw,0,n+5);
-        return (int)crc.getValue()==data.getInt(SLOT-4)?n:-1;
+        return (int)crc.getValue()==getInt(raw,SLOT-4)?n:-1;
     }
     static final class Result {
         final String text, action, name;
