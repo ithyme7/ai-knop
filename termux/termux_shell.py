@@ -309,12 +309,19 @@ class TextAgent(Server):
             # The first request contains its full original text and history.
             if self.turns or not self.tools.retryable(self) or cancel():raise
             scope,instructions=self.scope,self.instructions
+            first_round=self.last_round
             self.close();remaining=end-time.monotonic()
             if remaining<10 or cancel():raise
             self.scope=scope;self.instructions=instructions;self.tools=ShellTurn()
             self.turn_timeout=remaining
             try:raw=self.structured(req,[],cancel,schema)
-            finally:self.turn_timeout=timeout
+            finally:
+                self.turn_timeout=timeout
+                if first_round is not None and self.last_round is not None:
+                    _,boot,out,inside,warm=first_round
+                    _,boot2,out2,inside2,warm2=self.last_round
+                    elapsed=max(0,round((time.monotonic()-(end-timeout))*1000))
+                    self.last_round=(elapsed,min(elapsed,boot+boot2),out+out2,inside+inside2,int(bool(warm or warm2)))
         self.deadline=self.pending.until if self.pending else time.monotonic()+80
         if raw is not None:self.turns+=1
         return raw

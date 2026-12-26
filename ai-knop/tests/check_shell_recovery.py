@@ -158,3 +158,15 @@ for case in ('prior','opened','called','stop','quota','twice'):
         else:raise AssertionError(case)
         assert attempted.call_count==(2 if case=='twice' else 1)
 print('OK | one bounded first-text-turn retry, no action/approval/previous-turn replay')
+
+agent=sh.TextAgent()
+def measured(*args):
+    if agent.turn_timeout==65:
+        agent.last_round=(3,2,100,200,1)
+        raise live.TemporaryFailure()
+    agent.last_round=(4,1,300,400,0)
+    return 'klaar'
+with patch.object(agent,'structured',side_effect=measured):
+    assert agent.answer(fr,lambda:False,history,'regels',{})=='klaar'
+assert agent.last_round[2:]==(400,600,1) and 0<=agent.last_round[1]<=agent.last_round[0]
+print('OK | retry metrics include both wire attempts instead of hiding the first failure')
