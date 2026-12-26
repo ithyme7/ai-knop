@@ -13,13 +13,19 @@ final class LinkFrame {
         if(path==null)return null;
         Matcher m=PATH.matcher(path);return m.matches()?m.group(1):null;
     }
-    static byte[] encode(String json){
+    static byte[] encode(String json){return encode(json,false);}
+    static byte[] pack(String json){return encode(json,true);}
+    private static byte[] encode(String json,boolean tagged){
         byte[] body=json.getBytes(StandardCharsets.UTF_8);
-        if(body.length<2||body.length>LIMIT)throw new IllegalArgumentException("Lengte");
-        byte[] out=new byte[5+body.length];
-        int n=body.length;
-        for(int i=4;i>=0;i--){out[i]=(byte)('0'+n%10);n/=10;}
-        System.arraycopy(body,0,out,5,body.length);return out;
+        try{
+            if(body.length<2||body.length>LIMIT)throw new IllegalArgumentException("Lengte");
+            byte[] out=new byte[tagged?SLOT:5+body.length];
+            int n=body.length;
+            for(int i=4;i>=0;i--){out[i]=(byte)('0'+n%10);n/=10;}
+            System.arraycopy(body,0,out,5,body.length);
+            if(tagged)stamp(out,5+body.length);
+            return out;
+        }finally{Arrays.fill(body,(byte)0);}
     }
     static String decode(byte[] raw,int length){
         if(length<7||length>raw.length)return null;
@@ -37,11 +43,13 @@ final class LinkFrame {
      * The checksum is for torn reads, separate from the session checks. */
     static byte[] slot(byte[] packet){
         if(packet.length<7||packet.length>LIMIT+5)throw new IllegalArgumentException("Lengte");
-        java.util.zip.CRC32 crc=new java.util.zip.CRC32();
-        crc.update(packet);
         byte[] out=Arrays.copyOf(packet,SLOT);
+        stamp(out,packet.length);return out;
+    }
+    private static void stamp(byte[] out,int length){
+        java.util.zip.CRC32 crc=new java.util.zip.CRC32();
+        crc.update(out,0,length);
         java.nio.ByteBuffer.wrap(out).putInt(SLOT-8,TAG).putInt(SLOT-4,(int)crc.getValue());
-        return out;
     }
     static boolean intact(byte[] raw,int length){
         if(length!=SLOT||raw.length<length)return false;
