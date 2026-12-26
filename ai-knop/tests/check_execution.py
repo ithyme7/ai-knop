@@ -169,3 +169,5 @@ assert progress_signature(x)!=progress_signature(dict(x,zichtbaar=['Zon']))
 assert progress_signature(x)!=progress_signature(dict(x,paginakoppen=['Details']))
 
 assert progress_signature(x)!=progress_signature(dict(x,opties=[option(1,'nav','Menu',bevestiging=True)]))
+
+p=Progress(x);p.visits=[('old','nav','Menu')];y=dict(x,beurt=2,vorige_stap=STALE);p.observe(y);assert not p.visits

@@ -118,7 +118,7 @@ class Progress:
         frame=(here,screen,terms,hashlib.sha256(images[0]).digest()) if req['beeld'] and images else None
         self.last_frame=frame
         if last.startswith(STALE):
-            self.visual_hops.clear()
+            self.visual_hops.clear();self.visits.clear()
         elif self.last_terms is not None and self.last_terms[0]==here:
             previous_terms=self.last_terms[1]
             added=[v for v in terms if v not in previous_terms]
