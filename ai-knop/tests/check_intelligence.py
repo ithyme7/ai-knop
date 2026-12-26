@@ -22,3 +22,8 @@ assert signature(r)==signature(dict(r,opties=list(reversed(r['opties']))))
 assert 'Private synthetic row' not in repr(g.screens)
 for i in range(100):g.observe(dict(r,zichtbaar=[str(i)]),p)
 assert len(g.screens)==MAX_SCREENS
+
+r=screen(options=[option(1,'nav','Menu')]);g=Guide();p=Progress(r)
+p.observe(r);g.observe(r,p);p.remember(r,choice(1));g.remember(r,choice(1))
+a=signature(r);s=dict(r,beurt=2,vorige_stap='Tik op ‘Menu’',opties=[option(1,'nav','Overzicht')])
+p.observe(s);g.observe(s,p);assert g.edges[(a,('nav','Menu'))]==signature(s)

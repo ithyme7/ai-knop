@@ -32,6 +32,11 @@ class Guide:
         if r['beeld']:
             frame=getattr(progress,'last_frame',None)
             self.current+=(frame[-1] if frame else None,)
+        previous,self.pending=self.pending,None
+        if previous is not None and progress.confirmed and not progress.change and self.current!=previous[0]:
+            self.edges[previous]=self.current
+            self.edges.move_to_end(previous)
+            while len(self.edges)>MAX_EDGES:self.edges.popitem(last=False)
         self.screens[self.current]=self.screens.get(self.current,0)+1
         self.screens.move_to_end(self.current)
         while len(self.screens)>MAX_SCREENS:self.screens.popitem(last=False)
