@@ -4,6 +4,10 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Langere taken in 10.0
+
+Bij drie opeenvolgende voorstellen die waarschijnlijk een bevestiging vragen zonder extra deelbewijs, geeft de planner de open doelen opnieuw mee. De telefoon beslist bij elke stap of een bevestiging nodig is. Het uitgebreide testlog heeft ruimte voor 2.048 gebeurtenissen per taak. Bij ontbrekende stappen rapporteert `ai snelheid` hoeveel modelkeuzes er in totaal waren en voor hoeveel daarvan afzonderlijke tijden beschikbaar zijn.
+
 ## Schermcontrole in 9.9
 
 AI-knop houdt bij drukke lijsten ruimte vrij voor de letterlijke titel uit je opdracht. Een ongeldige modelstap mag hoogstens twee keer opnieuw worden beoordeeld na een nieuwe waarneming. De [handleiding voor het testlog](ai-knop/README.md#scherm-en-testlog) beschrijft de lokale meetgegevens en de bediening.

@@ -154,6 +154,9 @@ def observation(op,images):
         if kind=='named':check(3<=len(name)<=56 and literal(goal,name))
         if not vision:check(kind not in ('review',))
         row={'index':i+1,'type':kind,'label':name}
+        if entry.get('confirm') is True:
+            check(task and kind in ('named','review') and entry.get('content') is not True)
+            row['bevestiging']=True
         if 'role' in entry:
             role=entry['role']
             check(task and type(role) is int and 1<=role<len(ROLES) and

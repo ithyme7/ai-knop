@@ -1077,7 +1077,7 @@ public class TestLiveRunner {
     if(blocked.equals("moved")){time(70);card.children.get(0).text="Andere bestemming";}
     time(950);
     expect(!c.result&&card.clicks==0);
-    if(blocked.equals("secret"))expect(ModelLink.calls==0&&LiveImage.calls==0);
+    if(blocked.equals("secret"))expect(ModelLink.calls==0&&LiveImage.calls==0&&signal(RunSignals.PRIVATE_VIEW));
   }
   for(boolean testing:new boolean[]{false,true}){
     reset();ModelLink.testing=testing;
@@ -1448,7 +1448,9 @@ public class TestLiveRunner {
    if(what.equals("ordinary"))start(false,true);
    else{c.live.startTask("Bekijk de resultaten in Reader",new Phone.Entry[]{reader},true,false,null);time(500);}
    boolean safe=what.matches("ok|deep|image|grid|list");
-   if(safe)expect(ModelLink.params.contains("content=true"));
+   if(safe)expect(ModelLink.params.contains("content=true")&&!ModelLink.params.contains("confirm=true"));
+   if(what.matches("icon|duplicate|effect|nested|button|mixed|parent"))
+       expect(ModelLink.params.contains("confirm=true"));
    expect(ModelLink.calls==1&&c.approval==null);
    choose(1);
    if(what.equals("late"))picture.text="Like";

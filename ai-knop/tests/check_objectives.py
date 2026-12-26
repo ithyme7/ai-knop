@@ -107,3 +107,34 @@ for action,index,x,y in [('tap',0,50,80),('browse',1,0,0),('choose',1,0,0)]:
         assert agent.objectives.corrected
     agent.close()
 print('OK visual and named actions use the same cross-app completion checks')
+
+# Three proposed manual actions without a new proof must surface the
+# open objectives in the next request, without granting anything.
+def review_loop():
+    state=live.Objectives()
+    choices=[dict(type='review',label='Kleurkiezer',confirm=True,role=1),
+             dict(type='nav',label='Menu')]
+    def view(tick):
+        req=live.observation(dict(frame(tick),options=choices,task=True,vision=True),[b'test'])
+        state.observe(req)
+        return req
+    for i in range(1,4):
+        req=view(i)
+        assert req['opties'][0]['bevestiging'] is True
+        assert 'routecontrole' not in state.prepare(req,live.response_schema(req))[0]
+        step=dict(bewijs=[0,0],action='choose',index=1)
+        if i==1:step.update(doelen=items,eindplek='')
+        state.accept(req,step)
+    req=view(4)
+    data,form=state.prepare(req,live.response_schema(req))
+    assert data['routecontrole']['open_doelen']==[1,2]
+    assert data['routecontrole']['voorstellen']==3 and 'browse' not in form['properties']['action']['enum']
+    assert state.counts()==(0,2)
+    state.accept(req,dict(bewijs=[0,0],action='choose',index=2))
+    assert 'routecontrole' not in state.prepare(view(5),live.response_schema(req))[0]
+    for entry in (dict(choices[0],content=True,rect=[0,0,80,40]),dict(choices[1],confirm=True)):
+        try:live.observation(dict(frame(6),options=[entry],task=True,vision=True),[b'test'])
+        except live.InvalidObservation:pass
+        else:raise AssertionError('Conflicting permission metadata accepted')
+review_loop()
+print('OK • prioritize a fresh route after repeated review proposals, no new permission or completion')

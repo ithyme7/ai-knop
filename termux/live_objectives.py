@@ -54,6 +54,7 @@ class Objectives:
     def __init__(self):
         self.items=[];self.finish='';self.facts={};self.proofs=[];self.corrected=False
         self.typed=False;self.reformat=False
+        self.review_streak=0
     def forget_images(self):
         # A replacement model can see the bounded text ledger, but none of
         # the previous thread's pixels. Remove the *reference* as well as the
@@ -130,6 +131,15 @@ class Objectives:
         props.update(schema['properties'])
         data=dict(r,resultaatcontrole=dict(doelen=self.items,bewijs=self.proofs,eindplek=self.finish,
                   waarnemingen={str(k):self.facts[k] for k in keys}))
+        if self.review_streak>=3 and self.items and not all(self.proofs):
+            # A sequence of requests for manual checks is not progress.
+            # Reconsider the route without promoting an unverified outcome.
+            open_items=[i+1 for i,proof in enumerate(self.proofs) if not proof]
+            data['routecontrole']=dict(open_doelen=open_items,voorstellen=self.review_streak,
+                advies='Meerdere voorstellen met bevestiging zonder nieuw deelbewijs. Controleer eerst of de gevraagde '
+                'gegevens al in de waarnemingen staan. Kies alleen een andere route die het open doel dichterbij brengt. '
+                'Gebruik bij gelijkwaardige opties de directe zoekfunctie met een letterlijke zoekterm, een unieke knop '
+                'of een inhoudsrij. Respecteer alle beperkingen. Meld geen succes zonder bewijs.')
         if self.reformat and not self.items:
             data['doelen_herstellen']=('Geef opnieuw 1 tot 6 doelen met elk een korte, niet-lege regel tekst. '
                 'Gebruik in totaal hoogstens '+str(PLAN_BUDGET)+' tekens voor de omschrijvingen. '
@@ -163,11 +173,16 @@ class Objectives:
             if type(idx) is not int:raise Incomplete()
             if not self.supports(item,idx):idx=0
             checked.append(idx)
+        advanced=any(p and (i>=len(self.proofs) or not self.proofs[i]) for i,p in enumerate(checked))
         self.proofs=checked
+        if advanced:self.review_streak=0
         if obj.get('action')=='choose':
             idx=obj.get('index')
             if type(idx) is not int or not 1<=idx<=len(r['opties']):raise Incomplete()
-            kind=r['opties'][idx-1]['type']
+            row=r['opties'][idx-1]
+            kind=row['type']
+            if not advanced:
+                self.review_streak=self.review_streak+1 if row.get('bevestiging') is True else 0
             if kind in ('nav','named','review','scroll','back','input','search'):
                 here=[p for d,p in zip(self.items,checked) if d['app']==r['actief']]
                 # Navigation in a finished source cannot satisfy an open

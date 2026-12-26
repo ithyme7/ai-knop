@@ -219,6 +219,34 @@ def test_session():
         s.brain.close()
         clean(h)
     print('Local test report • deliberate activation, numeric fields only, reconnection, version, STOP, off, generation and erasure')
+def long_test():
+    with tempfile.TemporaryDirectory() as h:
+        a=t.Trace(h)
+        assert a.store.test_mode(True)
+        def trial(n):
+            for i in range(1,n+1):
+                at=(i-1)*2000
+                batch=[[0,0,1]] if i==1 else [[at,0,9],[at+2,0,48],[at+3,0,88]]
+                a.take(60,batch+[[at+60,0,43]],i,0)
+                a.profile([1800,102,40,1,1,8,1],'Open '+canary+' en vergelijk',
+                          [dict(type='review',role=2,label=canary)],1,1400)
+                a.choice('choose','review','',False,1400,0,2,256,1,1,True)
+                a.take(60,[[at+1500,0,69],[at+1600,0,25],[at+1900,0,8]],i,0,True)
+            a.stop(60,[[n*2000,0,30],[n*2000,0,89]],'controle',n,[],[])
+            return a.store.recent()[1][0]
+        d=trial(100)
+        assert d['model']==100 and len(d['rows'])==d['events']>t.CAP and not d['gaps']
+        assert '100× Uitvoeren' in str(t.speed(d)) and 'privacycontrole' in t.mobile(a.store,8)
+        assert len(t.mobile(a.store,8))<=950 and canary not in t.mobile(a.store,8)
+        d=trial(500)
+        assert d['model']==500 and len(d['rows'])==t.TEST_CAP and d['events']>t.TEST_CAP
+        assert '500 modelkeuzes in totaal' in str(t.speed(d)) and 'Minstens ' in str(t.speed(d))
+        assert d['rows'][0][2]==1 and d['rows'][-1][2]==89
+        clean(h)
+        t.mobile(a.store,11)
+        assert all(len(q['rows'])<=t.CAP and all(r[2]!=t.TEST for r in q['rows']) for q in a.store.recent()[1])
+        assert len(trial(100)['rows'])==t.CAP
+    print('Busy WebView • 100 full decisions and approvals, bounded at 2048 events, 500 correct total, selective erase')
 def storage():
     with tempfile.TemporaryDirectory() as h:
         a=t.Trace(h);s=a.store
@@ -321,4 +349,4 @@ if __name__=='__main__':
     source=(src/'ai-knop/RunSignals.java').read_text()
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
-    run();test_session();reading_trace();storage();contention();cli()
+    run();test_session();reading_trace();long_test();storage();contention();cli()

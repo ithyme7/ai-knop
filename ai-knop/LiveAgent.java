@@ -111,6 +111,16 @@ final class LiveAgent {
     private boolean scope(){
         return approvedTask!=null&&approvedTask==run&&c.direct()&&!lab&&!calm&&!run.watch;
     }
+    // Only a cost hint for the planner. Never reuse this prediction as a
+    // grant. At dispatch, derive the decision afresh and validate the node.
+    private boolean likelyReview(LiveScreen screen,LiveScreen.Hit h){
+        if(!routeScope()||!run.task)return false;
+        if(screen.duplicates(h)>1)return true;
+        if(screen.canBrowse(h,true))return false;
+        if(run.goal.length()>1200)return false; // omit expensive estimates on long briefs
+        if(covered(screen,h))return false;
+        return !((directNav||c.allApps()&&prior==null&&run.vision)&&DirectAccess.navigation(run.goal,h.option));
+    }
     private boolean covered(LiveScreen screen,LiveScreen.Hit h){
         boolean oneTask=scope();
         if(!oneTask&&(!directNav||!c.direct()||lab||calm||run.watch))return false;
@@ -351,6 +361,8 @@ final class LiveAgent {
                 discardPair();
                 signal(transientPage?RunSignals.PARTIAL:RunSignals.GUARD);
                 if(transientPage)signal(cause);
+                else if(LiveScreen.PROTECTED_VIEW.equals(err))signal(RunSignals.PRIVATE_VIEW);
+                else if(LiveScreen.UNAVAILABLE.equals(err))signal(RunSignals.LOST_VIEW);
                 int max=cause==RunSignals.PART_SIZE?2:cause==RunSignals.PART_TIME?2:RECHECK.length;
                 if(transientPage&&incomplete<max&&!lab){
                     if(pendingDecision&&validateAgain!=null&&incomplete<2&&pathStep&&path!=null&&
@@ -895,7 +907,7 @@ final class LiveAgent {
             previous=screen.key();pixels=sample;
             int tick=r.tick;
             boolean instant=!r.vision&&!r.watch&&!calm&&(!lab||LiveLab.quick()||LiveLab.detouring());
-            JSONObject payload=screen.payload(r,apps,last).put("instant",instant);
+            JSONObject payload=screen.payload(r,apps,last,this::likelyReview).put("instant",instant);
             if(r.task)payload.put("task",true);
             if(r.task&&!lab&&!r.watch&&ModelLink.testActive())payload.put("testShape",screen.profile());
             if(r.readPage){
@@ -947,9 +959,9 @@ final class LiveAgent {
                 lateReplies=0;
                 waitingAtService=r.readPage&&"wait".equals(decision.action)&&"verbinding".equals(decision.reason);
                 if(r.reading&&(!readingAllowed()||!decision.action.matches("choose|wait|ask|done"))){
-                    signal(RunSignals.GUARD);finish("De leesopdracht is onderbroken.",false);return;
+                    signal(RunSignals.GUARD);signal(RunSignals.READ_ONLY);finish("De leesopdracht is onderbroken.",false);return;
                 }
-                if(!decision.allowed(r.goal,screen.options,r.watch,r.vision)){signal(RunSignals.GUARD);pause("Ik kan deze stap niet veilig uitvoeren.");return;}
+                if(!decision.allowed(r.goal,screen.options,r.watch,r.vision)){signal(RunSignals.GUARD);signal(RunSignals.INVALID_STEP);pause("Ik kan deze stap niet veilig uitvoeren.");return;}
                 if(!sameWindow(screen)){retry();return;}
                 // Verify a terminal answer and visual guidance too. Navigating
                 // actions are scanned again just before dispatch in execute().

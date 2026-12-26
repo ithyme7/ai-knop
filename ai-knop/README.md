@@ -1,4 +1,4 @@
-# AI-knop 9.9 op deze Samsung
+# AI-knop 10.0 op deze Samsung
 
 ## Typ je doel en druk op Ga
 
@@ -22,6 +22,8 @@ Als een app een actie weigert, controleert de assistent het scherm opnieuw en zo
 
 Bij een gekoppelde taak gebruikt AI-knop de Android-toegankelijkheidsstructuur van het gekozen venster. Een knop kan een eigen label hebben of het label van een kindelement dragen. Op een druk scherm blijft er ruimte voor een resultaat dat je zelf bij naam hebt gevraagd. De assistent geeft de rol van bruikbare elementen door, zoals een beeldknop of een leeg veld met focus. Een rol geeft geen extra toestemming. De telefoon controleert het doel opnieuw voor de actie.
 
+Bij gewone navigatie geeft de telefoon vooraf aan welke rijen waarschijnlijk een bevestiging vragen. Als drie van zulke voorstellen elkaar opvolgen zonder bewijs voor een extra deeldoel, krijgt het model de open doelen opnieuw te zien. Het kan een gelijkwaardige, duidelijk herkenbare ingang kiezen. De controles vóór elke handeling blijven gelden.
+
 Als het model een ongeldige optie kiest, krijgt het bij een gewone taak maximaal twee keer een nieuw schermoverzicht om de keuze te herstellen. Een ongeldig voorstel voert geen actie uit. Een verlopen waarneming of een antwoord dat bij een andere taak hoort, blijft geblokkeerd.
 
 | Typ in de balk | Wat er gebeurt |
@@ -36,7 +38,7 @@ Als het model een ongeldige optie kiest, krijgt het bij een gewone taak maximaal
 
 Het testlog voegt alleen getallen toe aan het lokale taaklog. Ze beschrijven het soort opdracht, aantallen zichtbare en klikbare elementen, lijsten, invoervelden, dubbele labels, aangeboden acties en de voorgestelde optie. Een voorstel kan worden geweigerd. Bekijk de daaropvolgende Android-signalen voor de uitvoering en de resultaatcontrole. De taaksoort is een schatting op basis van woorden in de opdracht.
 
-De metingen bevatten geen opdrachttekst, appnamen, schermtekst, schermbeelden, klembord of antwoorden. Ze staan privé in Termux. De bestaande grenzen van 12 taken en 150 regels per taak gelden ook hier. Na 24 uur worden oude taken bij gebruik opgeruimd. Een lokale stap zonder verzoek aan Termux heeft geen afzonderlijke schermtelling. Deze logkeuze verandert niets aan de afzonderlijke instellingen voor wat Codex tijdens een taak mag zien.
+De metingen bevatten geen opdrachttekst, appnamen, schermtekst, schermbeelden, klembord of antwoorden. Ze staan privé in Termux. De geschiedenis bevat maximaal 12 taken. Met het testlog aan passen er vanaf 10.0 maximaal 2.048 regels per taak in, anders 150. Bij langere taken blijven de eerste en laatste stappen en de totaaltelling bewaard. `ai snelheid` vermeldt voor hoeveel beslissingen nog tijden beschikbaar zijn. Na 24 uur worden oude taken bij gebruik opgeruimd. Een lokale stap zonder verzoek aan Termux heeft geen afzonderlijke schermtelling. Deze logkeuze verandert niets aan de afzonderlijke instellingen voor wat Codex tijdens een taak mag zien.
 
 ## Iets vinden en een pagina lezen
 

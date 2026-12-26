@@ -93,6 +93,10 @@ final class RunSignals {
     static final int FIND_CONFIRMED=86;
     static final int MOTION_UNKNOWN=87;
     static final int REOBSERVE=88;
+    static final int PRIVATE_VIEW=89;
+    static final int LOST_VIEW=90;
+    static final int INVALID_STEP=91;
+    static final int READ_ONLY=92;
     static final int MAX=32;
     // Exact commands issued only from the user's composer. No natural
     // language inference or model-provided string can clear a history.
@@ -118,7 +122,7 @@ final class RunSignals {
     private final int[][] rows=new int[MAX][3];
     private int used;
     void add(long ms,int app,int code){
-        if(ms<0||app<0||app>2||code<=0||code>REOBSERVE)return;
+        if(ms<0||app<0||app>2||code<=0||code>READ_ONLY)return;
         if(code>=BEGIN&&code<=DIRECT)used=0;
         if(used==MAX){
             // Preserve start and recent events, label any gap explicitly.

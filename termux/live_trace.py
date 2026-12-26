@@ -19,7 +19,10 @@ HOURS = 24
 FIRST = 6
 TAIL = 144
 CAP = FIRST + TAIL
-LIMIT = 32768
+# The opt-in profile adds an event to every decision. A real, busy
+# WebView can also produce several rechecks per step. Bound both modes.
+TEST_CAP = 2048
+LIMIT = 262144
 MAX = 2147483647
 STEP_LIMIT = 800008
 PHASE = ('overig','app en laden','scherm lezen','vensterbeeld','beslissen',
@@ -145,6 +148,10 @@ SIGNALS = (
     "doel in beeld gecontroleerd",  # 86 FIND_CONFIRMED
     "richting van de verplaatsing onbevestigd",  # 87 MOTION_UNKNOWN
     "scherm vernieuwd tijdens observatie",  # 88 REOBSERVE
+    "afgeschermd bij privacycontrole",  # 89 PRIVATE_VIEW
+    "venster niet beschikbaar bij controle",  # 90 LOST_VIEW
+    "voorstel niet geldig voor de huidige opties",  # 91 INVALID_STEP
+    "stap buiten leesopdracht",  # 92 READ_ONLY
 )
 # Row [elapsed_ms, app, event, ...]. DEC adds values
 # [turn, via, decision, option, reason, ms, progress, required, missing, changed, count, visual, cause, optional scan].
@@ -210,7 +217,8 @@ def checked(d):
             all(valid(d[k],h) for k,h in zip(COUNTS,BOUNDS)) and d['version']==1 and
             (d['phases']==[] or vector(d['phases'],12)) and
             (d['perf']==[] or vector(d['perf'],6)) and
-            type(d['rows']) is list and len(d['rows'])<=CAP and all(row_ok(r) for r in d['rows']))
+            type(d['rows']) is list and len(d['rows'])<=(TEST_CAP if d['client']>=60 else CAP)
+            and all(row_ok(r) for r in d['rows']))
 
 def read(path):
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
@@ -305,7 +313,7 @@ class Store:
                 rows=[r for r in d['rows'] if r[2]!=TEST]
                 if len(rows)<len(d['rows']):
                     d['events']-=len(d['rows'])-len(rows)
-                    d['rows']=rows
+                    d['rows']=rows if len(rows)<=CAP else rows[:FIRST]+rows[-TAIL:]
                     save(path,d)
     def recent(self):
         with self.lock():
@@ -392,7 +400,8 @@ class Trace:
         self.slot=row[1]
         d['events']+=1
         d['ms']=max(d['ms'],row[0])
-        if len(d['rows'])>=CAP:del d['rows'][FIRST]
+        limit=TEST_CAP if self.testing and d['client']>=60 else CAP
+        if len(d['rows'])>=limit:del d['rows'][FIRST]
         d['rows'].append(row)
         e=row[2]
         if e==14:d['changes']+=1
@@ -506,6 +515,10 @@ TROUBLE = {
     20:'Een antwoord kwam na de tijdslimiet.',
     29:'De vensteropname kwam te laat.',
     30:'Een controle hield de volgende actie tegen.',
+    89:'De privacycontrole schermde het venster af.',
+    90:'Het actieve venster was niet meer beschikbaar.',
+    91:'Het voorstel paste niet bij de huidige opties of invoerregels.',
+    92:'De voorgestelde stap viel buiten de leesopdracht.',
     31:'Het gekozen venster was niet meer actief.',
     32:'De tijd voor deze taak verstreek.',
     41:'De STOP-knop bedekte het gekozen doel.',
@@ -669,6 +682,9 @@ def speed(d):
         if not r[4]:model.append(r[8]+held)
         held=0
     if total:out.append('Wachten op dezelfde Codex-aanvraag  '+secs(total))
+    if model and len(model)<d['model']:
+        out.append('%d modelkeuzes in totaal'%d['model'])
+        out.append('Tijden beschikbaar voor %d van %d'%(len(model),d['model']))
     if model:
         if len(model)==1:out.append('1 modelkeuze in '+secs(model[0]))
         else:out.append('%d modelkeuzes, gemiddeld %s, maximaal %s'%(
@@ -687,7 +703,7 @@ def speed(d):
     ids=[r[2] for r in rows]
     if 25 in ids or not partial and d['known'] and d['client']>=31:
         reviews=ids.count(25)
-        text='%d× Uitvoeren'%reviews
+        text=('Minstens ' if partial else '')+'%d× Uitvoeren'%reviews
         if d['phases'] and d['phases'][5]:text+=' in '+secs(d['phases'][5])
         out.append(text)
         for k,why in ((67,'dubbele naam'),(68,'geen naam'),(69,'effect onbekend'),(70,'buiten je startkeuze')):

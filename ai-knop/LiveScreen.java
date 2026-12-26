@@ -238,6 +238,7 @@ final class LiveScreen {
         titleRequested=drafting&&task.goal.matches("(?iu).*\\b(?:titel|title)\\b.*");
         index=idx;pkg=packageName;window=windowId;bounds=b;vision=task.vision;watch=task.watch;demo=lab;
     }
+    static final String PROTECTED_VIEW="Dit scherm bevat mogelijk privégegevens. Live is gestopt.";
     static final String PARTIAL="Deze pagina is nog niet volledig geladen. Live is gestopt.";
     static final String UNAVAILABLE="Dit venster is niet beschikbaar. Live is gestopt.";
     static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,Callback cb){
@@ -256,7 +257,7 @@ final class LiveScreen {
                 scan.addGeneral(c,apps);
                 if(Thread.currentThread().isInterrupted())return;
                 ui.post(()->cb.done(scan,null));
-            }catch(Sensitive e){ui.post(()->cb.done(null,"Dit scherm bevat mogelijk privégegevens. Live is gestopt."));}
+            }catch(Sensitive e){ui.post(()->cb.done(null,PROTECTED_VIEW));}
             catch(Incomplete e){ui.post(()->cb.done(null,e.reason));}
             catch(IllegalStateException e){ui.post(()->cb.done(null,PARTIAL));}
             catch(RuntimeException e){ui.post(()->cb.done(null,UNAVAILABLE));}
@@ -653,7 +654,11 @@ final class LiveScreen {
         }
         return "scroll".equals(h.option.type)?n.isScrollable()&&PageSeek.axis(n)==PageSeek.VERTICAL:n.isClickable()&&!n.isEditable();
     }
+    interface ReviewHint { boolean required(LiveScreen screen,Hit hit); }
     JSONObject payload(Live.Run run,Phone.Entry[] apps,String last)throws JSONException{
+        return payload(run,apps,last,null);
+    }
+    JSONObject payload(Live.Run run,Phone.Entry[] apps,String last,ReviewHint hint)throws JSONException{
         String proof=evidence.describe();
         if(!proof.isEmpty()){
             if(last.length()>80)last=last.substring(0,79)+"…";
@@ -665,6 +670,9 @@ final class LiveScreen {
             Live.Choice choice=hit.option;
             JSONObject item=new JSONObject().put("type",choice.type).put("label",choice.label);
             if(hit.multiline)item.put("multiline",true);
+            boolean review=hint!=null&&run.task&&!demo&&!watch&&
+                ("named".equals(choice.type)||"review".equals(choice.type))&&hint.required(this,hit);
+            if(review)item.put("confirm",true);
             if(run.task&&!demo&&!watch){
                 int kind=role(hit);
                 if(kind!=0)item.put("role",kind);
@@ -677,7 +685,7 @@ final class LiveScreen {
                     .put(PhoneUI.scale(b.right,bounds.left,bounds.width()))
                     .put(PhoneUI.scale(b.bottom,bounds.top,bounds.height()));
                 item.put("rect",pos);
-                if(hit.kind!=0)item.put("content",true);
+                if(hit.kind!=0&&!review&&duplicates(hit)==1)item.put("content",true);
             }
             opts.put(item);
         }
