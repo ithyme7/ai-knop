@@ -51,6 +51,18 @@ Een opdracht vanuit de balk of de geopende spraakbediening kan desgewenst beginn
 
 Met `python3 tools/check_offline.py` draai je de uitgebreidere Python-tests. [Navigatie met eindcontrole](ai-knop/tests/check_jarvis.py) varieert de positie van het eindpunt. [De proef met meerdere apps](ai-knop/tests/check_visual_itinerary.py) controleert wisselingen van app, laden, STOP en het wegvallen van de snelle route. De nieuwe tests werken met fictieve schermen en vragen geen toegang tot je telefoon.
 
+## Modelrondes meten en herstellen
+
+De getypte opdracht blijft de hoofdroute. Een modelbeurt kan meerdere gevalideerde telefoonstappen afhandelen zonder voor elke stap een nieuwe conversatie te starten. Een nieuwe taak krijgt wel altijd een afzonderlijke tijdelijke thread.
+
+- De bevestigde beschikbaarheid van het voorkeursmodel wordt maximaal 90 seconden onthouden per koppeling; bij een expliciete afwijzing wordt de lijst opnieuw opgehaald. Er wordt geen modelcontext tussen taken gedeeld.
+- Vroege antwoord- en toolgebeurtenissen worden bewaard tot de startbevestiging; STOP, de tijdslimieten en de scopecontrole blijven gelden.
+- Een expliciete onderbreking van de modelstream gebruikt het bestaande begrensde herstelpad. Een nog onbevestigde actie wordt niet automatisch herhaald.
+- Eén fout in de voorgestelde telefoonactie kan binnen dezelfde modelbeurt worden gecorrigeerd, zonder een nieuw schermbeeld te versturen. Bij een tweede fout volgt de normale nieuwe waarneming.
+- Na contextcompactie of een herstelronde wordt de volledige opdracht opnieuw meegestuurd, ook een lange tekst met exacte getallen.
+
+De tests `check_model_rounds.py` en `check_runtime.py` herhalen de protocolgebeurtenissen zonder modelquotum of telefoontoegang. Een herhaalde start bespaart één catalogusaanvraag, een succesvolle directe correctie één nieuwe schermwaarneming. Dit zijn aantallen op protocolniveau, geen gemeten winst in seconden op een toestel. Vergelijk voor echte end-to-end-tijden dezelfde opdracht, hetzelfde model, dezelfde seed en dezelfde verbinding met de routeproef hieronder.
+
 ## Optionele proef met Codex
 
 Met [de routeproef](tools/route_trial.py) kan een andere ontwikkelaar dezelfde opdracht met een echte modelverbinding herhalen. Hiervoor heb je een aangemelde Codex CLI, `ffmpeg` met `drawtext` en een van de ondersteunde lettertypen nodig. De proef gebruikt je eigen modelquotum. Hij verstuurt alleen de proefopdracht, gegenereerde appbeelden en bedieningsopties naar het model. Er is geen telefoon nodig.
