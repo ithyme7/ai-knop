@@ -902,6 +902,8 @@ class Brain:
                         self.task.answer or self.task.pending or self.task.answers or not self.task.writing):
                     self.draft_grant=''
                 self.server.draft_app=self.draft_grant
+                self.server.chain_capable=bool(self.task and self.server.agent and 'lookaheadWindow' in op)
+                self.server.chain_window=live_verified.window_token(op)
                 if (lane and not self.read_gap and self.server.agent and self.server.allow_ahead and self.task and
                     not self.draft_grant and not self.task.writing and not self.task.answer and
                     not self.task.pending and not self.task.answers and not self.itinerary and
@@ -957,6 +959,14 @@ class Brain:
                 result=(self.route.next(request) if self.route and self.progress.confirmed and
                     not request.get('bezig_met_laden') else None)
             if result is None and self.followup:result=self.followup.next(request,self.progress.trail)
+            if isinstance(forecast,live_verified.Chain):
+                if (not result and self.server.allow_ahead and self.task and not self.itinerary and
+                        not self.task.pending and not self.task.answers and not self.task.writing
+                        and 'clarify' not in op and not self.read_gap):
+                    current=self.task.describe(self.progress.describe(conditions(request,self.conditions)))
+                    result,self.server.ahead=forecast.resolve(current,self.server.objectives,self.progress,self.server.chain_window)
+                # A failed or superseded chain cannot fall back to another prediction.
+                forecast=None
             if (not result and forecast and key[3] and self.server.allow_ahead and self.task
                     and not self.itinerary and not self.task.pending):
                 if isinstance(forecast,live_return.AfterBack):
