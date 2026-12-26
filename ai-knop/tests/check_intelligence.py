@@ -146,3 +146,6 @@ task=Task(screen(goal='Tik op Details'));task.limits.rules=[{'synthetic':'constr
 g=Guide();g.current=signature(r);end=signature(dict(r,opties=[option(1,'nav','Details')]))
 g.edges[(g.current,('nav','Menu'))]=end
 assert 'bekende_route' not in g.describe(r,SimpleNamespace(forbidden=set(),change=''),task)
+
+g=Guide();g.current=signature(r);g.remember(r,choice(1))
+g.observe(dict(r,beeld=True),SimpleNamespace(confirmed=True,change='',last_frame=None));assert not g.edges

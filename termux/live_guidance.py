@@ -35,7 +35,8 @@ class Guide:
             self.current+=(frame[-1] if frame and isinstance(frame[-1],bytes) and len(frame[-1])==32 else None,)
         previous,self.pending=self.pending,None
         if (previous is not None and progress.confirmed and not progress.change and
-                not r.get('bezig_met_laden') and not r['vorige_stap'].startswith(STALE) and self.current!=previous[0]):
+                not r.get('bezig_met_laden') and not r['vorige_stap'].startswith(STALE) and self.current!=previous[0] and
+                (not r['beeld'] or self.current[-1] is not None)):
             self.failed.pop(previous,None)
             self.edges[previous]=self.current
             self.edges.move_to_end(previous)
