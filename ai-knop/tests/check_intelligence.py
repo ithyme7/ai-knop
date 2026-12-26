@@ -38,3 +38,6 @@ loading=dict(s,bezig_met_laden=True);p.observe(loading);g.observe(loading,p);ass
 g=Guide();g.current=signature(r);g.edges[(g.current,('nav','Menu'))]=signature(s);g.remember(r,choice(1))
 g.observe(dict(r,vorige_stap=REJECTED),SimpleNamespace(confirmed=False,change='rejected'))
 assert not g.edges and g.failed
+
+g.current=signature(r);g.remember(r,choice(1));g.observe(s,SimpleNamespace(confirmed=True,change=''))
+assert not g.failed and g.edges
