@@ -1,6 +1,7 @@
 """Run paired Codex decisions on synthetic Android menus revealed one by one.
 
-Only the current observation and normal user request reach Codex. The grader
+Codex sees the current observation and user request. With --indexed, the
+candidate may also offer a fixed set of historical synthetic routes. The grader
 has the route, next screen and answer key. Neither arm can act on the device.
 """
 import argparse
@@ -29,7 +30,7 @@ CASES={
              'Weekend',[('Dienstregeling','Help')]),
 }
 
-def one(root,name,repeat):
+def one(root,name,repeat,indexed=False):
     sys.path.insert(0,str(root/'termux'))
     import live_brain as live
     from live_progress import receipt
@@ -45,6 +46,16 @@ def one(root,name,repeat):
                 return reply
             finally:self.wait+=time.monotonic()-start
     goal,answer,steps=CASES[name]
+    if indexed:
+        import sqlite3
+        from menu_index import Index,indexed_server
+        # Held constant across ALL tasks. These two examples were observed
+        # in earlier successful menu trials. No future row is consulted.
+        graph=Index(sqlite3.connect(':memory:'))
+        for label in ('Bibliotheek','Overzicht'):
+            trace=[(('Menu','Help'),'Menu'),((label,'Help'),label),(('Collecties','Help'),'Collecties')]
+            if not graph.accept(1,trace,1,True):raise RuntimeError('Invalid synthetic history')
+        Measured=indexed_server(Measured,graph,1,2)
     b=live.Brain(Measured)
     base=dict(run=secrets.token_hex(16),goal=goal,apps=['Atlas'],mode='assist',
               vision=False,task=True,instant=True,ahead=True,current=0)
@@ -80,6 +91,7 @@ def one(root,name,repeat):
         out.update(model=getattr(s,'model',''),calls=getattr(s,'calls',0),completed=getattr(s,'completed',0),
                    wait=round(getattr(s,'wait',0),3),chain=getattr(b,'verified_counts',{}))
         b.close()
+        if indexed:graph.db.close()
     out.update(total=round(time.monotonic()-start,3))
     return out
 
@@ -103,10 +115,11 @@ def main():
     parser.add_argument('--repeats',type=int,choices=range(1,6),default=1)
     parser.add_argument('--cases',nargs='+',choices=CASES,default=list(CASES))
     parser.add_argument('--single',action='store_true',help=argparse.SUPPRESS)
+    parser.add_argument('--indexed',action='store_true',help='Use two historical synthetic routes in the candidate only.')
     args=parser.parse_args()
     control=args.compare.resolve()
     if args.single:
-        print(json.dumps(one(control,args.cases[0],args.repeats-1)))
+        print(json.dumps(one(control,args.cases[0],args.repeats-1,args.indexed)))
         return 0
     if not (control/'termux/live_brain.py').is_file() or ROOT==control:parser.error('Select a separate baseline.')
     rows=[]
@@ -116,6 +129,7 @@ def main():
             if (repeat+i)%2:arms.reverse()
             for arm,root in arms:
                 argv=[sys.executable,'-B',__file__,'--live','--compare',str(root),'--single','--cases',name,'--repeats',str(repeat+1)]
+                if args.indexed and arm=='candidate':argv.append('--indexed')
                 try:row=json.loads(subprocess.check_output(argv,timeout=140,text=True))
                 except (ValueError,subprocess.SubprocessError) as exc:
                     row=dict(case=name,repeat=repeat,model='',ok=False,miss=type(exc).__name__)
