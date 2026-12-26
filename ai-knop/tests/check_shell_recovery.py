@@ -103,3 +103,15 @@ with patch.object(sh,'execute',return_value=dict(status='lokale meting',exitcode
     assert [row['result']['success'] for row in h.writes]==[False,False]
     assert 'al gemeten' in str(h.writes[-1])
 print('OK | failed diagnostic and its exact cached receipt both report unsuccessful, no duplicate execution')
+
+# The primary text lane ships exact user content and compact JSON, including
+# long numbers, Unicode and literal whitespace, without changing history.
+class Capture(Host):
+    def rpc(self,m,p):
+        self.payload=p['input'][0]['text']
+        return super().rpc(m,p)
+req={'vraag':'Behoud 0012345678901234567890123456789  letterlijk 森','vorige_beurt':[{'vraag':'A','antwoord':'B'}]}
+h=Capture([])
+ctl=sh.ShellTurn();assert ctl.step(h,req,[],{},'low')=='klaar'
+assert json.loads(h.payload)==req and len(h.payload.encode())<len(json.dumps(req,ensure_ascii=False).encode())
+print('OK | exact text and history in more compact model request JSON')

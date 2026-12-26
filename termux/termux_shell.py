@@ -148,7 +148,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
         self.result(host,ident,dict(status='niet uitgevoerd',exitcode=None,output=hint),success=False)
     def result(self,host,ident,data,success=True):
         host.write(dict(id=ident,result=dict(success=success,contentItems=[
-            dict(type='inputText',text=json.dumps(data,ensure_ascii=False))])))
+            dict(type='inputText',text=json.dumps(data,ensure_ascii=False,separators=(',',':')))])))
     def outcome(self,host,ident,data,cached=False):
         ok=data.get('exitcode')==0 and data.get('status') in ('afgelopen','lokale meting')
         record=dict(data,status='al gemeten in deze opdracht') if cached else data
@@ -187,7 +187,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
         else:
             if self.turn is not None:raise LiveError('De vorige opdracht loopt nog.')
             response=host.rpc('turn/start',dict(threadId=host.thread,input=[
-                dict(type='text',text=json.dumps(req,ensure_ascii=False))],effort=effort,outputSchema=schema))
+                dict(type='text',text=json.dumps(req,ensure_ascii=False,separators=(',',':')))],effort=effort,outputSchema=schema))
             self.turn=turn_identity(response)
         final=None
         while True:
