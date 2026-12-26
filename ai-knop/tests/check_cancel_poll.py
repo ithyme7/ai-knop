@@ -68,3 +68,16 @@ with tempfile.TemporaryFile() as f:
         assert os.pread(f.fileno(),m.SLOT,0)==expected
         assert m.read_frame(f.fileno(),0,checked)==obj
 print('OK | single allocation frame and zero-copy checksum retain exact old wire bytes')
+
+# Diagnostic output is never a prompt, event, screen, model ID or secret.
+import io,contextlib
+with tempfile.TemporaryFile() as f,contextlib.redirect_stdout(io.StringIO()) as output:
+    s=m.Session(f.fileno(),'c'*32)
+    record=(20,3,200,100,1)
+    s.model_stats(record,None,(12,34,5678))
+    s.model_stats(record,record,(12,34,5678))
+    s.model_stats((21,4,200,100,0),record,('private',0,0))
+    log=output.getvalue()
+assert log.count('modelronde')==2 and log.count('modeltransport')==1
+assert 'private' not in log and '5678' in log
+print('OK | numeric detailed transport diagnostics emitted only for genuine newly completed rounds')

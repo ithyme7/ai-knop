@@ -475,7 +475,7 @@ class Session:
         ms=round((time.monotonic()-started)*1000)
         if all(type(n) is int and 0<=n<=1000 for n in counts):
             print('AI-knop • gesprek • %d ms • %d aanvragen • %d uitgevoerd • %d afgewezen'%(ms,*counts,repaired),flush=True)
-    def model_stats(self,record,previous):
+    def model_stats(self,record,previous,wire=None):
         # Keep the new diagnostics numeric and ephemeral, never the payload.
         # Report only a new structured round, not a local shortcut or stale
         # previous measurement. Reporting happens after the actual reply.
@@ -485,6 +485,8 @@ class Session:
         if boot>total or warm>1:return
         print('AI-knop • modelronde • %d ms • start %d ms • rest %d ms • uit %d B • in %d B • warm %d'%
               (total,boot,total-boot,sent,received,warm),flush=True)
+        if (type(wire) is tuple and len(wire)==3 and all(type(n) is int and n>=0 for n in wire)):
+            print('AI-knop • modeltransport • encoderen %d µs • decoderen %d µs • pipewacht %d µs'%wire,flush=True)
     def process(self,op):
         if time.monotonic()>=self.until and op.get('kind') not in ('stop','bye'):
             if not (self.client>=29 and self.brain.task and self.brain.active and not self.brain.expired()
@@ -612,6 +614,7 @@ class Session:
                 prior_round=getattr(self.writer,'last_round',None)
                 result=self.inline(req,self.cancelled,turns,())
                 model_round=getattr(self.writer,'last_round',None)
+                wire_timing=getattr(self.writer,'last_wire_timing',None)
                 if self.ended() or self.incoming() or result is None:return
                 if self.client>=36:
                     self.inline_stats(started)
@@ -623,7 +626,7 @@ class Session:
                     self.previous=dict(inline=thread,turns=turns)
                 self.reply('advice' if result.get('apps') else 'answer',**result)
                 self.prepare_text_idle()
-                self.model_stats(model_round,prior_round)
+                self.model_stats(model_round,prior_round,wire_timing)
                 print('AI-knop • '+('bediening' if kind=='assistant' else 'tekst')+
                       ' • '+('appvoorstel' if result.get('apps') else 'antwoord'),flush=True)
                 return
@@ -685,7 +688,8 @@ class Session:
                     self.prepare_recovery(choice)
                     self.prepare_page_connection(choice)
                     elapsed=int((time.monotonic()-started)*1000)
-                    self.model_stats(getattr(self.brain.server,'last_round',None),prior_round)
+                    self.model_stats(getattr(self.brain.server,'last_round',None),prior_round,
+                                     getattr(self.brain.server,'last_wire_timing',None))
                     if self.trace is not None:
                         try:
                             opts=op.get('options',[])
