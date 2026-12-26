@@ -124,3 +124,10 @@ class Verified(unittest.TestCase):
         self.fallback(self.first(lookaheadWindow=None))
         self.begin()
         self.fallback(self.first(loading=True))
+    def test_reconnect_clears_forecast(self):
+        self.begin()
+        old=self.b.server
+        self.b.reconnect()
+        self.assertIsNone(old.ahead)
+        self.fallback(self.first())
+        self.assertIsNot(old,self.b.server)
