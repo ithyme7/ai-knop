@@ -160,7 +160,7 @@ class Progress:
                 elif kind=='app':row['effect']='app nu actief'
                 else:row['effect']='uitgevoerd'
                 self.trail.append(row)
-                if frame and old_frame and moved:
+                if frame and old_frame and moved and old_frame[0]==old[0]:
                     if frame==old_frame:
                         self.same_frame_failures[frame,kind,label]=None
                         if len(self.same_frame_failures)>48:self.same_frame_failures.popitem(last=False)
