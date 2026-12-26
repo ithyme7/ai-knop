@@ -126,7 +126,7 @@ class Chain:
         if any(row['app']==self.app and row['keuze']==step.label for row in progress.trail):return None,None
         target,marker=unique(req,step.label),unique(req,step.marker)
         if not target or not marker:return None,None
-        result=dict(action='choose',index=target['index'],x=0,y=0,value='',answer='Ik open ‘'+step.label+'’.')
+        result=dict(action='choose',index=target['index'],x=0,y=0,value='',answer='Ik open ‘'+step.label+'’.',verified=True)
         remainder=None
         if len(self.steps)==2:
             remainder=Chain(self.tick+1,self.app,self.window,receipt('nav',step.label,'',self.app),
