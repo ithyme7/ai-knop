@@ -55,7 +55,9 @@ class Guide:
                 if k[0]==expired:self.failed.pop(k,None)
     def remember(self,r,result):
         self.pending=None
-        if result['action']!='choose' or not 1<=result['index']<=len(r['opties']):return
+        if (self.current is None or r.get('bezig_met_laden') or r['modus']!='Bedienen' or
+                result['action']!='choose' or type(result['index']) is not int or
+                not 1<=result['index']<=len(r['opties'])):return
         key=action_key(r['opties'][result['index']-1])
         if key is not None:self.pending=(self.current,key)
 

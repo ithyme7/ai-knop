@@ -128,3 +128,7 @@ assert o.supports(dict(app='Atlas',soort='lezen'),1)
 
 x=screen(options=[option(1,'named','Maan'),option(2,'review','Private synthetic content')]);o.observe(x)
 assert o.facts[1]['zichtbaar']==['Maan']
+
+g=Guide();g.remember(x,choice(1));assert g.pending is None
+g.current=signature(x);g.remember(dict(x,bezig_met_laden=True),choice(1));assert g.pending is None
+g.remember(x,choice(True));assert g.pending is None
