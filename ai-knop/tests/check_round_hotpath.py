@@ -193,3 +193,11 @@ rejects(ShellTurn().step,host,dict(vraag='test'),[],{},'low')
 host=ToolHost();host.permit=None
 for method,key in [('item/completed','item'),('turn/completed','turn')]:
     host.event=dict(method=method,params=dict(threadId='thread',turnId='turn',**{key:[]}));rejects(ShellTurn().step,host,dict(vraag='test'),[],{},'low')
+
+class CompleteHost(ToolHost):
+    def __init__(self):self.events=iter([dict(method='item/completed',params=dict(threadId='thread',turnId='turn',item=dict(type='agentMessage',text='{'))),dict(method='turn/completed',params=dict(threadId='thread',turn=dict(id='turn',status='completed')))])
+    def read(self,phone=False):return next(self.events)
+    def check_time(self):pass
+try:AndroidTurn().step(CompleteHost(),dict(req,beurt=1),[],form,'low')
+except live.InvalidReply:pass
+else:raise AssertionError('expected invalid reply')

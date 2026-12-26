@@ -6,7 +6,7 @@ delta, action proposal or the order of options never counts as a receipt.
 """
 import base64,json
 import live_rank
-from live_brain import ProtocolError,InvalidSelection,TemporaryFailure,valid,turn_id
+from live_brain import ProtocolError,InvalidSelection,TemporaryFailure,valid,turn_id,InvalidReply
 
 def obj(fields):
     return dict(type='object',additionalProperties=False,properties=fields,required=list(fields))
@@ -287,7 +287,9 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 if announced or p['turn'].get('status')!='completed' or not final:reject()
                 server.check_time()
                 self.turn=None
-                return self.finish(json.loads(final),screen,schema)
+                try:args=json.loads(final)
+                except (TypeError,ValueError,RecursionError) as error:raise InvalidReply() from error
+                return self.finish(args,screen,schema)
     def finish(self,args,screen,schema):
         try:original=unpack(args,screen,schema,False)
         except InvalidSelection as error:
