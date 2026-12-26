@@ -81,3 +81,16 @@ with tempfile.TemporaryFile() as f,contextlib.redirect_stdout(io.StringIO()) as 
 assert log.count('modelronde')==2 and log.count('modeltransport')==1
 assert 'private' not in log and '5678' in log
 print('OK | numeric detailed transport diagnostics emitted only for genuine newly completed rounds')
+
+# Valid CRC and header are not permission to accept alternate encodings,
+# malformed UTF-8 or nonstandard JSON numeric values.
+import struct,zlib
+def slot(body):
+    frame=bytearray(m.SLOT);frame[:5]=('%05d'%len(body)).encode()
+    frame[5:5+len(body)]=body
+    struct.pack_into('>4sI',frame,m.SLOT-8,m.FRAME_TAG,zlib.crc32(frame[:5+len(body)]))
+    return bytes(frame)
+for bad in ('{"v":1}'.encode('utf-16'),b'{"v":NaN}',b'{"v":Infinity}',b'{"v":"\xff"}'):
+    assert m.decode_frame(slot(bad),True)=={}
+assert m.decode_frame(slot('{"v":1,"goal":"森 0001"}'.encode()),True)=={'v':1,'goal':'森 0001'}
+print('OK | checked slots accept only strict UTF-8 JSON, including exact printable Unicode')

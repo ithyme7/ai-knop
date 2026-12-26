@@ -298,7 +298,7 @@ def decode_frame(raw,checked=False):
         stamp=len(raw)==SLOT and raw[-8:-4]==FRAME_TAG
         if checked and not stamp:return {}
         if stamp and zlib.crc32(memoryview(raw)[:5+n])!=int.from_bytes(raw[-4:],'big'):return {}
-        obj=json.loads(raw[5:5+n])
+        obj=json.loads(raw[5:5+n].decode('utf-8'),parse_constant=live_brain.invalid_constant)
         if (isinstance(obj,dict) and obj.get('kind')=='link' and
                 type(obj.get('client')) is int and obj['client']>=31 and not stamp):return {}
         return obj if isinstance(obj,dict) else {}
