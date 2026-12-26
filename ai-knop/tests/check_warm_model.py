@@ -20,7 +20,11 @@ with open(path,'a',buffering=1) as log:
         elif method=='initialized':continue
         elif method=='model/list':
             time.sleep(float(catalog_delay))
-            result={'data':[{'id':'gpt-6.1-terra','inputModalities':['text','image'] if mode=='image' else ['text']}]}
+            if mode=='paged':
+                result=({'data':[],'nextCursor':'second-page'} if 'cursor' not in x['params'] else
+                        {'data':[{'id':'gpt-6.1-terra','inputModalities':['text','image']}]})
+            else:
+                result={'data':[{'id':'gpt-6.1-terra','inputModalities':['text','image'] if mode=='image' else ['text']}]}
         elif method=='thread/start':result={'thread':{'id':'new','ephemeral':True},'sandbox':{'type':'readOnly'},'model':x['params'].get('model','default')}
         else:raise AssertionError(method)
         print(json.dumps({'id':x['id'],'result':result}),flush=True)
@@ -221,6 +225,14 @@ with tempfile.TemporaryDirectory() as folder:
     logfile.unlink()
     target=claim(slot,cache);wait_for(4)
     assert sum(x['method']=='model/list' for x in methods())==1
+    target.close()
+    class Paged(Slow):
+        catalog_mode='paged'
+    slot,cache=prime_list(Paged)
+    target=claim(slot,cache);wait_for(5)
+    listings=[x['params'] for x in methods() if x['method']=='model/list']
+    assert listings==[{'limit':80},{'limit':80,'cursor':'second-page'}]
+    assert methods()[-1]['params']['model']==Phone.preferred and cache.get(Phone.preferred)
     target.close()
     assert all(p.poll() is not None for p in launched)
 print('OK | prefetched catalog, in-flight adoption, positive cache, no negative cache, text isolation')
