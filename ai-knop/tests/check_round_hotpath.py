@@ -236,3 +236,7 @@ with tempfile.TemporaryDirectory() as home:
     trace=Trace(home);trace.store.test_mode(True);trace.begin(60,1)
     trace.profile([4,3,2,1,1,0,0],'Lees pagina',[dict(type='input'),dict(type='scroll'),dict(type='named',content=True)],0,5)
     assert trace.d['rows'][-1][2]==TEST and trace.d['rows'][-1][-6:]==[3,1,1,1,0,0]
+
+from android_runtime import unpack, MOVE
+bad={k:None for k in MOVE['required']};bad['beurt']=1;bad['action']=[]
+rejects(unpack,bad,dict(req,beurt=1),form,True)

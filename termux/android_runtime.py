@@ -40,10 +40,10 @@ def unpack(args,screen,schema,moving):
         if isinstance(args,dict) and set(args)==set(expected['required']):raise Misfit(live_rank.FIELD)
     if not isinstance(args,dict) or set(args)!=keys:reject()
     if type(args['beurt']) is not int or args['beurt']!=screen['beurt']:reject()
-    if args['action'] not in expected['properties']['action']['enum']:reject()
+    if type(args['action']) is not str or args['action'] not in expected['properties']['action']['enum']:reject()
     if not moving:
         reason=args['blokkade']
-        if reason not in FINISH['properties']['blokkade']['enum']:reject()
+        if type(reason) is not str or reason not in FINISH['properties']['blokkade']['enum']:reject()
         if reason and args['action']!='ask':reject()
     fields=schema['properties']
     if args['action'] not in fields['action']['enum']:
