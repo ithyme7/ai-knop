@@ -698,9 +698,22 @@ class Server:
             self.start_thread()
     def discover_model(self):
         if not self.preferred:return {}
-        try:result=self.rpc('model/list',{'limit':80})
-        except RpcRejected:return {}
-        return self.select_model(result)
+        params={'limit':80};seen=set()
+        # A preferred image-capable model may be on a later catalog page.
+        # Keep the existing turn deadline and bound malformed cursors.
+        for _ in range(4):
+            try:result=self.rpc('model/list',params)
+            except RpcRejected:return {}
+            selected=self.select_model(result)
+            if selected:return selected
+            cursor=self.next_catalog_cursor(result)
+            if cursor is None or cursor in seen:return {}
+            seen.add(cursor);params={'limit':80,'cursor':cursor}
+        return {}
+    @staticmethod
+    def next_catalog_cursor(result):
+        cursor=wire_object(result).get('nextCursor')
+        return cursor if isinstance(cursor,str) and 0<len(cursor)<=4096 else None
     def begin_catalog(self):
         if not self.initialized or self.catalog_pending or self.thread is not None:
             raise LiveError('Geen vrije modelverbinding.')
