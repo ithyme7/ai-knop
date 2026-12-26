@@ -65,3 +65,13 @@ assert g.path(r,SimpleNamespace(forbidden={1}),lambda x:x==end) is None
 task=Task(screen(goal='Tik op Details'));g.current=signature(r);g.screens[g.current]=2
 hint=g.describe(r,SimpleNamespace(forbidden=set(),change=''),task)
 assert hint['bekende_route']==dict(index=1,stappen=2) and 'routegeheugen' in hint
+
+class Fake:
+    def __init__(self):self.seen=[]
+    def ask(self,r,images,cancel):self.seen.append(r);return choice(1)
+    def close(self):pass
+b=live.Brain(Fake,accelerate=False)
+wire=dict(run='a'*32,tick=1,goal='Tik op Menu',apps=['Atlas'],current=0,mode='assist',vision=False,task=True,last='',options=[dict(type='nav',label='Menu')])
+assert b.step(wire,[],lambda:False)['index']==1
+assert b.guide is not None
+b.close();assert b.guide is None

@@ -7,6 +7,7 @@ from live_route import Route,conditions,Followup,Itinerary,Opening,CANON_SET as 
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
 import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan
+from live_guidance import Guide
 from live_supervisor import Task,BLOCKERS,status,draft_goal
 
 class LiveError(Exception):pass
@@ -612,7 +613,7 @@ class PhoneServer(Server):
 class Brain:
     def __init__(self,factory=PhoneServer,accelerate=True):
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
-        self.task=None
+        self.task=None;self.guide=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.conditions=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
@@ -620,7 +621,7 @@ class Brain:
     def close(self):
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
-        self.task=None
+        self.task=None;self.guide=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.conditions=None;self.awaiting_image=False
         self.route=self.followup=None
@@ -687,7 +688,7 @@ class Brain:
                 self.progress=Progress(request)
                 self.conditions=Conditions(request['doel'])
                 if key[7]:
-                    self.task=Task(request)
+                    self.task=Task(request);self.guide=Guide()
                     if isinstance(self.server,Server):self.server.task=True
                     if self.accelerate:self.draft_grant=live_draft_route.grant(op,request)
                     if self.accelerate and (immediate or key[3] and op.get('fastView') is True and op.get('ahead') is True):
@@ -759,6 +760,7 @@ class Brain:
                 self.itinerary=None
             if self.task:
                 self.task.observe(request,self.progress)
+                self.guide.observe(request,self.progress)
                 if self.progress.confirmed:self.until=time.monotonic()+MAX_TIME
             # Steps resolved on the phone still produce real evidence. The
             # next model turn must see them even if several calls were skipped.
@@ -893,7 +895,10 @@ class Brain:
                 if self.itinerary:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')
-                if self.task:current=self.task.describe(current)
+                if self.task:
+                    current=self.task.describe(current)
+                    guidance=self.guide.describe(current,self.progress,self.task)
+                    if guidance:current['orientatie']=guidance
                 if revisited and group is not None:
                     current['herlezing']=('Controleer of de nieuwe waarnemingen de ontbrekende gegevens bevatten. '
                         'Als verder lezen nodig is en je niets hoeft te activeren, kies dan opnieuw '
@@ -970,6 +975,7 @@ class Brain:
             self.awaiting_image=result['action']=='inspect'
             if self.itinerary:self.itinerary.remember(request,result)
             self.progress.remember(request,result)
+            if self.guide:self.guide.remember(request,result)
             # Even a terminal suggestion can go stale before Android verifies
             # the current screen. Stop only upon the actual stop/bye or TTL.
             return dict(run=op['run'],tick=op['tick'],local=local,**result)
