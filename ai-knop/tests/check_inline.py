@@ -52,3 +52,11 @@ with tempfile.TemporaryFile() as f:
             assert result['kind']=='answer' and '53' in result['answer']
             if i==1:assert result['font']==22 and result['rows']==3
         assert call('stop')['kind']=='ready' and session.previous is None
+
+# Distinguish an intentional text-only reply from malformed routing fields.
+for bad in (None,False,{},'',0):
+    try:m.chat_answer(json.dumps(dict(answer='Goed.',rows=0,font=17,apps=bad,vision=False)),True)
+    except m.LinkError:pass
+    else:raise AssertionError(bad)
+assert m.chat_answer(json.dumps(dict(answer='A'*700,rows=0,font=17,apps=[],vision=False)),True)['answer']=='A'*700
+print('OK | malformed empty app proposal rejected; valid text-only answer keeps its original display limit')

@@ -109,9 +109,13 @@ def chat_answer(raw,routing=False):
         rows=result.get('rows');font=result.get('font')
         out=dict(answer=msg,rows=rows if type(rows) is int and 2<=rows<=12 else 0,
                  font=font if type(font) is int and 14<=font<=22 else 17)
-        if routing and result.get('apps'):
+        if routing:
             from goal_advice import checked_object
-            out.update(checked_object(dict(apps=result['apps'],beeld=result.get('vision'),voorstel=msg)))
+            # Missing/invalid routing fields are malformed proposals, not
+            # successful text-only responses. Empty valid lists stay text.
+            names=result.get('apps');vision=result.get('vision')
+            if not isinstance(names,list) or type(vision) is not bool:raise ValueError()
+            if names:out.update(checked_object(dict(apps=names,beeld=vision,voorstel=msg)))
         return out
     except (ValueError,TypeError,RecursionError) as e:
         raise LinkError('Geen leesbaar antwoord.') from e
