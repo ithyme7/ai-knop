@@ -169,3 +169,17 @@ try:
         assert ready.call_count and all(0<=c.args[3]<=.018 for c in ready.call_args_list)
 finally:server.p.stdout.close();os.close(wr)
 print('OK | model wait bounded by remaining deadline, not fixed polling period')
+
+rd,wr=os.pipe()
+server=Server();server.p=Process(os.fdopen(rd,'rb',buffering=0));server.until=time.monotonic()+5
+server.stdout_nonblocking=True;os.set_blocking(rd,False);server.counter=1
+try:
+    raw=b'{"notification":"ready"}\n{"id":1,"result":{}}\n'
+    os.write(wr,raw)
+    with patch('live_brain.select.select',side_effect=AssertionError('unnecessary readiness syscall')):
+        assert server.read()=={'notification':'ready'}
+        assert server.poll_rpc()=={}
+        assert server.poll_rpc() is NO_RPC_REPLY
+        assert server.received_bytes==len(raw)
+finally:server.p.stdout.close();os.close(wr)
+print('OK | direct nonblocking model reads, idle EAGAIN and exact stream accounting')

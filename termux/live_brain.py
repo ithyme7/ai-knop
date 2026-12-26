@@ -381,7 +381,7 @@ class Server:
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
         self.observed=Objectives()
-        self.p=None;self.temp=None;self.buf=bytearray();self.counter=0;self.thread=None
+        self.p=None;self.temp=None;self.buf=bytearray();self.counter=0;self.thread=None;self.stdout_nonblocking=False
         self.early=deque();self.early_bytes=0;self.last_wire_size=0
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
@@ -415,7 +415,7 @@ class Server:
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
         self.buf.clear();self.clear_early();self.last_wire_size=0;self.thread=None;self.page_wait=None;self.counter=0;self.initializing=False;self.initialized=False
-        self.catalog_pending=False;self.catalog_prepared=None
+        self.catalog_pending=False;self.catalog_prepared=None;self.stdout_nonblocking=False
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>=self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
@@ -463,11 +463,27 @@ class Server:
             if i>=0:return self.pop_wire(i,phone)
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
             scanned=len(self.buf)
-            if not select.select([self.p.stdout],[],[],min(.05,max(0.,self.until-time.monotonic())))[0]:continue
-            chunk=os.read(self.p.stdout.fileno(),65536)
-            if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
-            self.received_bytes+=len(chunk)
+            pause=min(.05,max(0.,self.until-time.monotonic()))
+            if self.stdout_nonblocking:
+                chunk=self.read_available(65536)
+                if chunk is None:
+                    select.select([self.p.stdout],[],[],pause)
+                    continue
+            else:
+                if not select.select([self.p.stdout],[],[],pause)[0]:continue
+                chunk=self.read_chunk(65536)
             self.buf.extend(chunk)
+    def read_chunk(self,limit):
+        chunk=os.read(self.p.stdout.fileno(),limit)
+        if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
+        self.received_bytes+=len(chunk)
+        return chunk
+    def read_available(self,limit):
+        # Nonblocking stdout avoids a readiness syscall for data already
+        # waiting in the pipe. Keep the select path for injected adapters.
+        if not self.stdout_nonblocking and not select.select([self.p.stdout],[],[],0)[0]:return None
+        try:return self.read_chunk(limit)
+        except BlockingIOError:return None
     def clear_early(self):
         self.early.clear();self.early_bytes=0
     def queue_event(self,row,size):
@@ -496,11 +512,8 @@ class Server:
                 continue
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
             if len(self.buf)>=budget:break
-            if not select.select([self.p.stdout],[],[],0)[0]:
-                return tuple(row for row,_ in self.early),bool(self.buf)
-            chunk=os.read(self.p.stdout.fileno(),min(65536,budget-len(self.buf)))
-            if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
-            self.received_bytes+=len(chunk)
+            chunk=self.read_available(min(65536,budget-len(self.buf)))
+            if chunk is None:return tuple(row for row,_ in self.early),bool(self.buf)
             self.buf.extend(chunk)
         return tuple(row for row,_ in self.early),True
     def begin_rpc(self,method,params):
@@ -538,10 +551,9 @@ class Server:
                 if 'id' in row:raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
                 continue
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
-            if len(self.buf)>=budget or not select.select([self.p.stdout],[],[],0)[0]:break
-            chunk=os.read(self.p.stdout.fileno(),min(65536,budget-len(self.buf)))
-            if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
-            self.received_bytes+=len(chunk)
+            if len(self.buf)>=budget:break
+            chunk=self.read_available(min(65536,budget-len(self.buf)))
+            if chunk is None:break
             self.buf.extend(chunk)
         return NO_RPC_REPLY
     def finish_rpc(self,method,params):
@@ -578,6 +590,7 @@ class Server:
         self.p=sp.Popen(args,stdin=sp.PIPE,stdout=sp.PIPE,stderr=sp.DEVNULL,bufsize=0,
                         cwd=self.temp.name,env=env,start_new_session=True)
         os.set_blocking(self.p.stdin.fileno(),False)
+        os.set_blocking(self.p.stdout.fileno(),False);self.stdout_nonblocking=True
     def initialize_params(self,quiet=True):
         hello={'clientInfo':{'name':'aiknop','title':'AI-knop','version':'6.1'}}
         if self.isolated:
@@ -1010,6 +1023,7 @@ class WarmSlot:
         # Transfer only the transport and outstanding handshake, not model
         # configuration, instructions, task state or cancellation callback.
         target.p,spare.p=spare.p,None
+        target.stdout_nonblocking=spare.stdout_nonblocking
         target.temp,spare.temp=spare.temp,None
         target.buf,spare.buf=spare.buf,bytearray()
         target.counter=spare.counter;target.initializing=spare.initializing;target.initialized=spare.initialized;target.hello_quiet=spare.hello_quiet
