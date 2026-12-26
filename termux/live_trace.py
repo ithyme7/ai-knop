@@ -227,7 +227,9 @@ def read(path):
         if not (stat.S_ISREG(meta.st_mode) and meta.st_uid==os.getuid() and
                 meta.st_mode&0o077==0 and 0<meta.st_size<=LIMIT):
             raise ValueError()
-        return json.loads(os.read(fd,LIMIT+1))
+        raw=os.read(fd,LIMIT+1)
+        if len(raw)!=meta.st_size:raise ValueError()
+        return json.loads(raw)
     finally:os.close(fd)
 
 def save(path,data):

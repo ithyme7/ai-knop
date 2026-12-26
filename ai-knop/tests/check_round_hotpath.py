@@ -161,3 +161,12 @@ with tempfile.TemporaryDirectory() as home:
     with store.lock():
         damaged=store.base/(str(stamp())+'-0.json');damaged.write_text('{');damaged.chmod(0o600)
     store.clear_tests();assert not damaged.exists()
+
+from unittest.mock import patch
+from live_trace import read as read_trace
+with tempfile.TemporaryDirectory() as home:
+    path=Path(home)/'trace';path.write_text('[1,2]');path.chmod(0o600)
+    with patch('live_trace.os.read',return_value=b'[]'):
+        try:read_trace(path)
+        except ValueError:pass
+        else:raise AssertionError('short read accepted')
