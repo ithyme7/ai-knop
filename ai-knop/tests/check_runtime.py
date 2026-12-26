@@ -402,3 +402,14 @@ for cause in ('stable','modified','compaction','rejection'):
     assert sent['eerder']['antwoord']==prior['antwoord']
     assert first['eerder']==prior
 print('OK | exact long earlier question sent once per stable turn, restored in full on context changes')
+
+# Other callers still get the conservative full snapshot. Only the
+# authenticated same-turn ledger can mark prior context as already present.
+ledger=rt.EvidenceLedger()
+evidence={'beurt':20,'eerder':prior,'uitgevoerd':[{'beurt':i} for i in range(1,20)]}
+ledger.steps=evidence['uitgevoerd'][:]
+assert rt.incremental(evidence,19,ledger)==evidence
+compact=rt.incremental(evidence,19,ledger,prior_known=True)
+assert len(compact['uitgevoerd'])==5 and compact['eerder']==prior
+assert rt.incremental(dict(evidence,hercontrole=True),19,ledger,prior_known=True)['uitgevoerd']==evidence['uitgevoerd']
+print('OK | exact already-submitted prior context permits the existing evidence ledger compaction')

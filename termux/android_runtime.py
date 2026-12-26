@@ -107,7 +107,7 @@ class EvidenceLedger:
         self.steps=[previous[i] if i<len(previous) and previous[i]==row else copy.deepcopy(row)
                     for i,row in enumerate(full.get('uitgevoerd',[]))]
 
-def incremental(data,previous,ledger=None):
+def incremental(data,previous,ledger=None,prior_known=False):
     """Compact only immutable evidence that was actually transmitted.
 
     The verifier still checks the full, private evidence table. Preserve all
@@ -117,7 +117,8 @@ def incremental(data,previous,ledger=None):
     tick=data['beurt']
     if (ledger is None or not previous or tick<=previous or
             any(data.get(key) for key in ('bijsturen','herstelroute','hercontrole','niet_uitgevoerd',
-                                          'andere_ingang','reeks','bezig_met_laden','eerder'))):
+                                          'andere_ingang','reeks','bezig_met_laden')) or
+            (data.get('eerder') and not prior_known)):
         return data
     gap=tick-previous
     if gap>8:return data
@@ -248,7 +249,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                      'niet_uitgevoerd','andere_ingang','reeks','bezig_met_laden')) or
                  data.get('eerder')!=self.initial_prior)
         if self.supervised and self.pending and not refresh:
-            data=incremental(data,self.pending[1],self.ledger)
+            data=incremental(data,self.pending[1],self.ledger,prior_known=True)
         self.sync_history=False
         declined,self.declined=self.declined,''
         if declined:
