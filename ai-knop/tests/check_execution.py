@@ -43,3 +43,7 @@ assert task.lookup_sources=={'Atlas':1}
 y=dict(x,beurt=2,actief='Noord');observe(task,p,y);assert task.lookup_sources=={'Atlas':1,'Noord':2}
 
 task.lookup_visual_sources={'Noord'};task.forget_images();assert task.lookup_sources=={'Atlas':1}
+
+task.lookup_sources={'Atlas':1,'Noord':2};task.lookup_visual_sources={'Noord'}
+z=dict(y,beurt=3,vorige_stap=STALE);observe(task,p,z)
+assert task.lookup_sources=={'Atlas':1} and not task.lookup_visual_sources

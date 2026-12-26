@@ -143,6 +143,9 @@ class Task:
         last=r['vorige_stap'];tick=r['beurt']
         if last.startswith(STALE):
             if self.lookup_at==tick-1:self.lookup_at=0
+            for app,seen in list(self.lookup_sources.items()):
+                if seen==tick-1:
+                    self.lookup_sources.pop(app,None);self.lookup_visual_sources.discard(app)
             if self.require_detail:
                 self.open_detail=self.deferred_detail=None
                 self.original_rows=frozenset()
