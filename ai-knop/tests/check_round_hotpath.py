@@ -225,3 +225,8 @@ with tempfile.TemporaryFile() as f:
     session=link.Session(f.fileno(),'c'*32)
     session.process(dict(kind='link',seq=1,client=True))
     assert not session.connected and link.read_frame(session.fd,link.REPLY)['kind']=='error'
+
+from live_supervisor import Task
+search_req=dict(req,doel='Zoek Blauwe Hal',gekozen_apps=['Atlas'],actief='Atlas',vorige_stap='',beurt=1,zichtbaar=['Blauwe Hal'])
+p=Progress(search_req);p.observe(search_req);task=Task(search_req);task.observe(search_req,p)
+assert task.lookup_at==1

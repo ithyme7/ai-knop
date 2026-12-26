@@ -184,9 +184,10 @@ class Task:
             chosen=norm(step.get('keuze',''))
             movement=step.get('actie') in ('nav','named','review','scroll') and chosen not in ENTRY
             relevant=movement and chosen and re.search(r'(?<!\w)'+re.escape(chosen)+r'(?!\w)',self.asked)
-            visible=any(norm(v) not in ENTRY and norm(v)!=norm(here) and
-                        re.search(r'(?<!\w)'+re.escape(norm(v))+r'(?!\w)',self.asked)
-                        for v in r.get('zichtbaar',[]))
+            active_name=norm(here)
+            visible=any(v not in ENTRY and v!=active_name and
+                        re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',self.asked)
+                        for v in map(norm,r.get('zichtbaar',[])))
             results=any(o['type']=='nav' and o['label'] in ('Zoekresultaten','Search results') for o in r['opties'])
             content=any(o.get('inhoud') for o in r['opties'])
             picture_only=(self.search_pending.get(here)=='invoer' and not last.endswith(FIELD)
