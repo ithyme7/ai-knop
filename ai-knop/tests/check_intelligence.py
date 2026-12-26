@@ -167,3 +167,6 @@ y=dict(x,beurt=2,vorige_stap=STALE);o.observe(y);o.receipt(y,SimpleNamespace(con
 
 o=Objectives();o.typed=True;x=screen();o.observe(x);o.facts[1]['navigatie']=1
 y=dict(x,beurt=2,vorige_stap=REJECTED);o.observe(y);o.receipt(y,SimpleNamespace(confirmed=False,change='reject',trail=[]));assert 'navigatie' not in o.facts[2]
+
+assert Task(screen(goal='Please tap on the button Menu.')).target=='menu'
+assert not Task(screen(goal="Don't tap Menu")).target

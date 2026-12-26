@@ -12,6 +12,7 @@ LOOK=re.compile(r"\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer|laat zien waa
 COMPARE=re.compile(r"\b(?:vergelijk|overeenkomst(?:en)?|verschil(?:len)?|in (?:alle|beide)|per app|elk van)\b")
 WRITE=re.compile(r"(?:^|(?:en|daarna|vervolgens|dan|[.,!?]) )(?:schrijf|typ|type|vul in|noteer|maak (?:in (?:de app )?(?:samsung )?(?:notes|notities) )?(?:een )?(?:nieuwe )?notitie|zet\b.{0,110}?\bin (?:de app )?(?:samsung )?(?:notes|notities))\b")
 READ_FIRST=re.compile(r"^(?:(?:kun|kan|wil) je (?:eerst )?|eerst )?(?:lees|zoek|vind|bekijk|vergelijk|controleer|raadpleeg|open|ga naar|kijk in|haal|pak|vat)\b|\b(?:dit scherm|deze (?:pagina|app|lijst)|het huidige scherm|op (?:mijn|m[’']?n) scherm)\b")
+CLICK_EN=re.compile(r'^(?:please )?(?:click|tap|press) (?:on )?(?:the )?(?:button |tab )?([^.,?!]{1,56})[.! ]*$')
 CLICK=re.compile(r'^(?:(?:kun|kan|wil) je )?(?:klik|druk|tik) op (?:de |het )?(?:knop |tabblad )?([^.,?!]{1,56})[.! ]*$')
 DETAIL=re.compile(r'\b(?:open|bekijk|toon)\b[^.,!?]{0,88}\b(?:detail(?:pagina|scherm|weergave)|(?:eerste|tweede|derde|laatste|beste|juiste|bovenste|passende) (?:zoek)?(?:resultaat|artikel|item|video|foto|afbeelding))\b')
 FIRST=re.compile(r"^(?:(?:kun je|kan je|wil je) )?(?:tik|druk|klik|veeg|swipe|scroll|blader|ga naar|navigeer naar|kies|zoek in|zoek naar)\b")
@@ -95,7 +96,7 @@ class Task:
             # scherm" instead of spelling out an app name. Ignore an empty
             # editor in the destination when checking other apps below.
             self.required=list(self.apps)
-        click=CLICK.fullmatch(required)
+        click=CLICK.fullmatch(required) or CLICK_EN.fullmatch(required)
         self.target=click[1] if click else ''
         self.require_detail=bool(DETAIL.search(required))
         self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required)))
