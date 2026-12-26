@@ -111,6 +111,9 @@ class Task:
         self.move=bool(FIRST.search(required))
         self.sources={}
         self.visual_sources=set()
+        self.lookup_by_app={}
+        self.visual_lookups=set()
+        self.search_apps=tuple(self.required) if self.search and re.search(r'\b(?:per app|in (?:alle|beide)|elk van)\b',required) else ()
         self.visual_lookup=False
         self.repairs=self.outages=self.waits=0
         self.next_hint=''
@@ -128,7 +131,9 @@ class Task:
         return True
     def forget_images(self):
         for app in self.visual_sources:self.sources.pop(app,None)
-        if self.visual_lookup:self.lookup_at=0
+        for app in self.visual_lookups:self.lookup_by_app.pop(app,None)
+        self.visual_lookups.clear()
+        if self.visual_lookup:self.lookup_at=max(self.lookup_by_app.values(),default=0)
         self.visual_sources.clear()
         self.visual_lookup=False
     def observe(self,r,progress):
