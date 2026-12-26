@@ -174,7 +174,7 @@ final class TextSheet extends Dialog {
                     }
                     return;
                 }
-                if(plan!=null)c.livePanel.offer(text,plan);
+                if(plan!=null)c.livePanel.offer(text,plan,aloud);
                 else{
                     c.open(true);
                     if(c.mode==Controls.WRITE)c.helper.submitSpoken(text,aloud);

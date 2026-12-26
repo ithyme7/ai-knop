@@ -343,7 +343,7 @@ final class Companion {
     private void searchApps(String name){
         cancelLookup();
         long turn=++revision;
-        final boolean direct=submitted;
+        final boolean direct=submitted,aloud=spokenSubmission;
         if(direct)c.preparing("App zoeken");
         else{
             LinearLayout wait=card("App zoeken","Even…",null,"Annuleer",()->c.cancel(null));
@@ -357,7 +357,7 @@ final class Companion {
                 String goal="Open "+name;
                 LiveFast fast=direct&&DirectAccess.ordinary(app)?LiveFast.parse(goal,app):null;
                 if(fast!=null&&fast.query.isEmpty()){
-                    c.armDirect(app.label,()->c.live.direct(goal,app,fast));return;
+                    c.armDirect(app.label,()->c.live.direct(goal,app,fast,aloud));return;
                 }
                 chooseApp(app);return;
             }
@@ -452,7 +452,7 @@ final class Companion {
             if(!ModelLink.live()){c.hint("Koppel Codex in Termux met AI → l. Je opdracht blijft staan.");return;}
             endInline();forceQuestion=follow=liveInput=false;
             c.draft=takeover;c.typed=true;
-            c.livePanel.request(takeover);return;
+            c.livePanel.request(takeover,spokenSubmission);return;
         }
         if(c.direct()&&earlier==null&&attachment==null&&notes.handles(s)){
             liveInput=forceQuestion=follow=false;chat(s,null,null);return;
@@ -475,6 +475,9 @@ final class Companion {
         chat(s,topic,skip,0);
     }
     private void chat(String s,String topic,ArrayList<String> skip,int history){
+        chat(s,topic,skip,history,spokenSubmission);
+    }
+    private void chat(String s,String topic,ArrayList<String> skip,int history,boolean aloud){
         if(!Assistant.clean(s,Live.MAX_GOAL)){problem(GoalInput.localReason(s));return;}
         if(c.mode!=WRITE||c.input==null){c.draft="";write();}
         if(c.mode!=WRITE||c.input==null||c.closing)return;
@@ -482,7 +485,6 @@ final class Companion {
         if(thread==null&&history==0)thread=java.util.UUID.randomUUID().toString().replace("-","");
         ReplyBox panel=c.reply;
         EditText field=c.input;
-        final boolean aloud=spokenSubmission;
         c.draft="";field.setText("");field.setHint(Recording.visible()?"● Film · typ verder…":"Typ verder…");
         c.first.setAlpha(.5f);c.second.setEnabled(false);answering=true;
         if(history!=0){
@@ -532,7 +534,7 @@ final class Companion {
             if(c.mode!=WRITE||c.reply!=panel||c.input!=field||c.closing)return;
             answering=false;c.first.setAlpha(1f);c.second.setEnabled(true);
             if(route&&r!=null&&!r.apps.isEmpty()&&field.length()==0&&c.stopReady()){
-                c.livePanel.offer(s,r);return;
+                c.livePanel.offer(s,r,aloud);return;
             }
             if(r==null&&field.length()==0){field.setText(s);field.setSelection(s.length());}
             panel.show(r==null?error:r.text,r==null?0:r.rows,r==null?16:r.font);
@@ -558,7 +560,8 @@ final class Companion {
                 !source.matches("(?iu)^(?:tik|klik|druk|tap|veeg|swipe|scroll)\\s+.+")){
                 if(submitted&&source.length()<=350&&Live.multiStep(source)&&!Live.guideOnly(source)&&!TextCommand.wantsDraft(source)&&
                    !Live.restricted(source)){
-                    c.livePanel.named(source,()->chat(source,null,null));return;
+                    final boolean aloud=spokenSubmission;
+                    c.livePanel.named(source,aloud,()->chat(source,null,null,0,aloud));return;
                 }
                 liveGoal(source);return;
             }
@@ -871,9 +874,9 @@ final class Companion {
         c.draft=goal;c.typed=true;forceQuestion=follow=liveInput=false;drop();hush();
         if(modelUsed){ModelLink.stop();modelUsed=false;}
         Live.Prior context=earlier;earlier=null;
-        if(submitted&&context==null&&!watching)c.livePanel.request(goal);
-        else if(submitted&&context!=null&&!watching)c.livePanel.followHere(goal,context);
-        else c.livePanel.preview(goal,watching,context);
+        if(submitted&&context==null&&!watching)c.livePanel.request(goal,spokenSubmission);
+        else if(submitted&&context!=null&&!watching)c.livePanel.followHere(goal,context,spokenSubmission);
+        else c.livePanel.previewSpoken(goal,watching,context,spokenSubmission);
     }
     void liveDetails(String goal,String message,Runnable resume,Runnable edit){
         LinearLayout a=card("Live staat op pauze","Verder",resume,"Wijzig",edit);
