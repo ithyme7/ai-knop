@@ -311,7 +311,9 @@ class TextAgent(Server):
             scope,instructions=self.scope,self.instructions
             first_round=self.last_round;first_wire=self.last_wire_timing
             self.close();remaining=end-time.monotonic()
-            if remaining<10 or cancel():raise
+            if remaining<10 or cancel():
+                self.last_round=first_round;self.last_wire_timing=first_wire
+                raise
             self.scope=scope;self.instructions=instructions;self.tools=ShellTurn()
             self.turn_timeout=remaining
             try:raw=self.structured(req,[],cancel,schema)

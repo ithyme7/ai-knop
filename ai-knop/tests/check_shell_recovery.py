@@ -182,3 +182,18 @@ with patch.object(agent,'structured',side_effect=measured_wire):
     assert agent.answer(fr,lambda:False,history,'regels',{})=='klaar'
 assert agent.last_wire_timing==(3,7,15)
 print('OK | first-round retry preserves detailed cost of both attempts')
+
+# A retry must not reset a deadline already largely spent by the failed
+# attempt; maintain the original failure diagnostics in that case.
+agent=sh.TextAgent();clock=[100.]
+def expires(*args):
+    clock[0]+=58
+    agent.last_round=(58000,3,200,100,0);agent.last_wire_timing=(3,5,7)
+    raise live.TemporaryFailure()
+with patch('termux_shell.time.monotonic',side_effect=lambda:clock[0]),patch.object(agent,'structured',side_effect=expires) as attempt:
+    try:agent.answer(fr,lambda:False,history,'regels',{})
+    except live.TemporaryFailure:pass
+    else:raise AssertionError
+    assert attempt.call_count==1 and agent.last_round==(58000,3,200,100,0)
+    assert agent.last_wire_timing==(3,5,7)
+print('OK | no retry with insufficient time in original deadline; failure timing retained')
