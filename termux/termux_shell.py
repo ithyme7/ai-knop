@@ -4,8 +4,8 @@ Only exact, constant diagnostics run without a human check. Other commands
 run under the Termux uid, not in an OS sandbox, after a one-use confirmation.
 """
 from pathlib import Path
-import json,os,re,secrets,select,signal,subprocess as sp,sys,time,unicodedata
-from live_brain import Interrupted,LiveError,TemporaryFailure,Server,wire_object,wire_identity,turn_identity,model_failure
+import json,os,re,secrets,signal,subprocess as sp,sys,time,unicodedata
+from live_brain import Interrupted,LiveError,TemporaryFailure,Server,wire_object,wire_identity,turn_identity,model_failure,pipe_ready
 import device_tools
 
 BIN=Path(sys.executable).absolute().parent
@@ -79,7 +79,7 @@ def execute(cmd,cancel,permit=None):
             if time.monotonic()>=end:
                 reason='tijdslimiet bereikt';break
             if eof:time.sleep(.02);continue
-            if select.select([p.stdout],[],[],.035)[0]:
+            if pipe_ready([p.stdout],[],min(.035,max(0.,end-time.monotonic())))[0]:
                 data=os.read(p.stdout.fileno(),min(4096,MAX_BYTES+1-len(out)))
                 if not data:eof=True
                 else:out.extend(data)

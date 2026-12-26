@@ -131,3 +131,19 @@ with tempfile.TemporaryDirectory() as d:
         finally:
             s.closed=True;t.join(4)
             assert not t.is_alive()
+
+# A long-lived Termux session may have a high descriptor number. Use the
+# same readiness fallback as the model transport for a real harmless child.
+import fcntl,resource
+if resource.getrlimit(resource.RLIMIT_NOFILE)[0]>1100:
+    spawn=sh.sp.Popen
+    def high_pipe(*args,**kwargs):
+        p=spawn(*args,**kwargs)
+        fd=fcntl.fcntl(p.stdout.fileno(),fcntl.F_DUPFD,1050)
+        p.stdout.close();p.stdout=os.fdopen(fd,'rb',buffering=0)
+        return p
+    permit=sh.Proposal('printf Test','scope')
+    assert permit.take('scope',permit.code)
+    with patch.object(sh.sp,'Popen',side_effect=high_pipe):
+        assert sh.execute(permit.command,lambda:False,permit)['output']=='Test'
+    print('OK | approved short shell operation works above the select descriptor limit')
