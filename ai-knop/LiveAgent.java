@@ -433,7 +433,7 @@ final class LiveAgent {
             c.cancel("Zoekactie gestopt.");return true;
         }
         try{
-            c.startActivity(LiveScreen.searchIntent(app.pkg,text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            c.startActivity(LiveScreen.searchIntent(app.pkg,text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION));
         }catch(RuntimeException refused){
             signal(RunSignals.REJECT);run.failedNavigation();return false;
         }
@@ -583,7 +583,7 @@ final class LiveAgent {
             }
         }else{
             if(!Live.maySearch(run.goal,query)){c.cancel("Ongeldige zoekterm.");return;}
-            c.startActivity(LiveScreen.searchIntent(app.pkg,query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            c.startActivity(LiveScreen.searchIntent(app.pkg,query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION));
         }
         signal(open?RunSignals.OPEN:RunSignals.SEARCH);
         info("Controle","Ik controleer "+app.label+".");delay(APP,calm?320:70,this::verifyFast);
@@ -1384,7 +1384,7 @@ final class LiveAgent {
                     Intent i=LiveScreen.searchIntent(after.pkg,d.value);
                     ResolveInfo r=c.getPackageManager().resolveActivity(i,PackageManager.MATCH_DEFAULT_ONLY);
                     if(r==null||r.activityInfo==null||!r.activityInfo.exported||!after.pkg.equals(r.activityInfo.packageName))break;
-                    c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));success=true;break;
+                    c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION));success=true;break;
                 case "back":success=c.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);break;
             }
             if(!success){

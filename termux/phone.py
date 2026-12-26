@@ -153,7 +153,7 @@ class Target:
             action=PANELS[self.panel][1]
             return ['am','start','-a',action]+(['-c',HOME] if action==MAIN else [])
         if not self.panel and COMPONENT.fullmatch(self.component):
-            return ['am','start','-f','0x10200000','-a',MAIN,'-c',LAUNCHER,'-n',self.component]
+            return ['am','start','-f','0x10200000','--activity-no-animation','-a',MAIN,'-c',LAUNCHER,'-n',self.component]
         raise Unavailable('Geen geldig startpunt.')
     def search_args(self,query):
         if not self.component or self.panel or not COMPONENT.fullmatch(self.component) or not search_text(query):
@@ -163,7 +163,7 @@ class Target:
         result=cmd('resolve-activity','--brief','--user','0','-a',SEARCH,'-c','android.intent.category.DEFAULT','-p',self.package)
         if not any(COMPONENT.fullmatch(line.strip()) and line.strip().startswith(self.package+'/') for line in result.splitlines()):
             raise Unavailable('Deze app biedt geen directe zoekingang. Probeer Taak in AI-knop 4.1.')
-        return ['am','start','-f','0x10000000','-a',SEARCH,'-p',self.package,'--es','query',query]
+        return ['am','start','-f','0x10000000','--activity-no-animation','-a',SEARCH,'-p',self.package,'--es','query',query]
     def open(self,cancel=lambda:False,query=None):
         argv=self.argv() if query is None else self.search_args(query)
         if self.component and self.component not in components(self.package).get(self.package,()):

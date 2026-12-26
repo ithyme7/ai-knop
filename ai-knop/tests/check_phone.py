@@ -25,7 +25,7 @@ with patch.object(p.sp,'check_output',return_value=IG+'\nnot.a.real/.Two\ninvali
     with patch.object(p.sp,'run',return_value=sp.CompletedProcess([],0,'Starting:','')) as start:
         assert REAL.open() and not REAL.open(lambda:True)
         assert start.call_count==1 and not start.call_args.kwargs.get('shell')
-        assert start.call_args.args[0]==['am','start','-f','0x10200000','-a',p.MAIN,'-c',p.LAUNCHER,'-n',IG]
+        assert start.call_args.args[0]==['am','start','-f','0x10200000','--activity-no-animation','-a',p.MAIN,'-c',p.LAUNCHER,'-n',IG]
         assert start.call_args.kwargs['stdin']==sp.DEVNULL
         assert p.select('Wi-Fi')[0].argv()==['am','start','-a','android.settings.WIFI_SETTINGS']
         assert p.select('startscherm')[0].argv()[-1]==p.HOME
@@ -100,7 +100,7 @@ with patch.object(p,'select',return_value=[YOUTUBE]),patch.object(p,'components'
     with patch('builtins.input',return_value=''):assert p.direct_search('taak zoek op YouTube naar origami')
     am.assert_not_called()
     with patch('builtins.input',return_value='1'):assert p.direct_search('taak zoek naar origami op YouTube')
-    assert am.call_args.args[0]==['am','start','-f','0x10000000','-a',p.SEARCH,'-p',YOUTUBE.package,'--es','query','origami']
+    assert am.call_args.args[0]==['am','start','-f','0x10000000','--activity-no-animation','-a',p.SEARCH,'-p',YOUTUBE.package,'--es','query','origami']
     assert am.call_count==1 and not am.call_args.kwargs.get('shell')
     for s in ['--unsafe','https://foo','127.0.0.1:8123','private\nline', 'wallet','12345678','$HOME']:
         try:YOUTUBE.search_args(s)

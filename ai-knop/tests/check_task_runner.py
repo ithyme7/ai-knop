@@ -39,11 +39,11 @@ public class Handler{
 }''',
 'android.content.Intent':'''public class Intent{
  public String pkg,query,action;
- public static final String ACTION_SEARCH="SEARCH",ACTION_VIEW="VIEW";public static final int FLAG_ACTIVITY_NEW_TASK=1;
+ public static final String ACTION_SEARCH="SEARCH",ACTION_VIEW="VIEW";public static final int FLAG_ACTIVITY_NEW_TASK=1,FLAG_ACTIVITY_NO_ANIMATION=65536; public int flags;
  public Intent(String a){action=a;}public Intent(String a,android.net.Uri u){action=a;}
  public Intent setPackage(String p){pkg=p;return this;}
  public Intent putExtra(String k,String q){query=q;return this;}
- public Intent addFlags(int f){return this;}
+ public Intent addFlags(int f){flags|=f;return this;}
 }''',
 'android.content.pm.ResolveInfo':'''public class ResolveInfo{
  public static class Activity {public boolean exported=true;public String packageName;}
@@ -140,6 +140,8 @@ class Controls{
  boolean matches(CharSequence actual,String value){return actual!=null&&value.equalsIgnoreCase(actual.toString());}
  android.content.pm.PackageManager getPackageManager(){return pm;}
  void startActivity(android.content.Intent i){
+  if(i.flags!=(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION))
+   throw new AssertionError("Unexpected search launch flags");
   intents++;root.pkg=i.pkg;root.text=i.query;
  }
 }'''}

@@ -86,7 +86,7 @@ final class PhoneApps {
                 ActivityInfo a=r.activityInfo;
                 if(!usable(a)||!item.pkg.equals(a.packageName)||!item.activity.equals(a.name))continue;
                 Intent i=Intent.makeMainActivity(new ComponentName(a.packageName,a.name))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
                 c.startActivity(i);
                 return true;
             }

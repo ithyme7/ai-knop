@@ -1,6 +1,6 @@
 # Samenwerken aan AI-knop
 
-Een URL naar een privérepository geeft op zichzelf geen toegang. Verbind de ontwikkelomgeving met het GitHub-account dat toegang heeft tot deze repository. Voor het maken van commits op GitHub is schrijftoegang nodig. Deel nooit een sessie, token of ondertekenbestand in een prompt.
+Iedereen kan de openbare broncode lezen. Werk in een eigen fork of gebruik een branch als je schrijftoegang hebt. Houd persoonlijke schermen, logs en installatiebestanden buiten Git. Deel nooit een sessie, token of ondertekenbestand in een prompt.
 
 ## Kleine, controleerbare wijzigingen
 

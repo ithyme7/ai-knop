@@ -45,7 +45,7 @@ De testsleutel bestaat alleen tijdens deze build. Een test-APK met zo'n handteke
 
 Versie 9.4 controleert ook na zoeken en openen of de assistent verder kan lezen. [De herstelproef](ai-knop/tests/check_scan_after.py) simuleert gemiste schermdelen, een verbroken verbinding en STOP. De resultaten van offline tests gelden voor de gesimuleerde schermen. De snelheid van externe apps, echte modelaanvragen en websites moet afzonderlijk worden gemeten.
 
-## Jarvis in 9.6
+## Jarvis vanaf 9.6
 
 Een opdracht vanuit de balk of de geopende spraakbediening kan desgewenst beginnen met ‘Jarvis, ’. Dezelfde opdracht loopt door de lokale navigatie en vervolgens, als interpretatie nodig is, door Codex. Elke stap gebruikt het actuele scherm en de gekozen apps. Een tik, een zichtbare stopknop in de opdracht en een geopende pagina hebben elk hun eigen controle.
 
@@ -61,6 +61,16 @@ python3 tools/route_trial.py --model --interrupt
 ```
 
 De assistent zoekt in een fictieve app, opent een resultaat en vergelijkt 36 routes. Een afzonderlijke controle verwacht vier juiste getallen en alle elf schermen. Met `--interrupt` valt de bevestiging van een beweging weg. De proef slaagt alleen als de onderbreking echt plaatsvond én de ontbrekende delen alsnog aan het model zijn getoond. Geef beide opdrachten dezelfde `--seed` om een nieuwe reeks te vergelijken. De gemeten tijd begint na het genereren van de afbeeldingen en omvat de modelverbinding en de beslissingen. De snelheid van Android zelf meet je hiermee niet.
+
+## Leesproef op een gekoppelde telefoon
+
+In Termux met AI-knop 9.6 of hoger en een actieve Codex-koppeling kun je een eigen Android-venster met 24 fictieve zalen laten openen. De proef begint op het derde schermdeel. De assistent moet de voordeligste zaal voor minstens zes personen vinden en ook de eerste en laatste naam controleren. Houd het scherm vrij. Met STOP breek je de proef af.
+
+```sh
+python tools/table_trial.py --device --model
+```
+
+Het model krijgt alleen de gegenereerde tabel. De test vraagt Android voor dit venster de openingsanimatie over te slaan. De controle vereist zeven bevestigde scrolls, alle zes schermdelen, één modelronde en de juiste vier waarden. Het resultaat toont de tijd in milliseconden vanaf de eerste lezing tot en met de eindcontrole. Het numerieke meetbestand blijft in `~/AI-werk/proeven`. Zonder beide opties wordt er geen toestelproef gestart.
 
 ## Uitvoeren op een toestel
 

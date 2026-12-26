@@ -32,8 +32,8 @@ with tempfile.TemporaryDirectory() as h:
         os.write(m,b'\x18\x07');time.sleep(.32);os.write(m,b'o');time.sleep(.18)
         os.write(m,b'open instagram\n')
         args=waitfile('requested').splitlines()
-        assert args[:8]==['start','-f','0x10200000','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n']
-        assert len(args)==9 and args[8].startswith('com.instagram.android/')
+        assert args[:9]==['start','-f','0x10200000','--activity-no-animation','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n']
+        assert len(args)==10 and args[9].startswith('com.instagram.android/')
         time.sleep(.25);os.write(m,b'\x18\x07');time.sleep(.35);os.write(m,b'a')
         time.sleep(.28);os.write(m,b'zoek op YouTube naar origami\n')
         assert waitfile('goal')=='taak zoek op YouTube naar origami'

@@ -1,4 +1,4 @@
-# AI-knop 9.6 op deze Samsung
+# AI-knop 9.7 op deze Samsung
 
 ## Typ je doel en druk op Ga
 
@@ -7,6 +7,8 @@ Je kunt ook beginnen met ‘Jarvis, ’ als je de balk of de spraakknop al hebt 
 Probeer in een app die deze knoppen heeft ‘Druk eerst op Menu en kies Bibliotheek. Stop zodra je de knop Meer opties ziet.’ Als die knop al zichtbaar is, stopt de route daar. Bij ‘Open Bibliotheek’ vraagt de assistent bewijs dat de pagina zelf open is. Bij ‘Tik op Bibliotheek’ is de tik zelf het doel. Bij twijfel controleert Codex het huidige scherm met de oorspronkelijke opdracht en de uitgevoerde stappen.
 
 Typ direct in de balk boven je toetsenbord. Met **Minder bevestigingen** en **Alle gewone apps** aan kun je bijvoorbeeld **tik op Zoeken**, **veeg omhoog 2x** of **tik op Pauzeren** geven. De balk wacht niet op een tweede druk op Start. Een opdracht vanuit het voorstelmenu van Termux vraagt nog wel om Start.
+
+Bij het openen van een app of het starten van een zoekopdracht vraagt AI-knop Android de overgangsanimatie over te slaan. Dat helpt voorkomen dat de eerste schermcontrole een verschuivende lijst ziet. De systeeminstellingen blijven gelijk. De app kan nog eigen animaties tonen.
 
 Bij een zoekopdracht met een bekende app, een duidelijke zoekterm en een vervolg kan de telefoon meteen beginnen. Hij zoekt een uniek leeg zoekveld als de app geen directe zoekingang heeft. Alleen de zoekterm gaat in het veld. Hij geeft de hele opdracht door als hij Codex nodig heeft voor de volgende stap.
 

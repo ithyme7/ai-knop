@@ -63,6 +63,7 @@ def check(args):
         run(sys.executable, "-B", "make_aliases.py")
         if (app / "Aliases.java").read_bytes() != (ROOT / "ai-knop/Aliases.java").read_bytes():
             raise SystemExit("Aliases.java is out of sync with termux/phone.py")
+        run(sys.executable, "-B", str(ROOT / "tools" / "test_table_trial.py"))
         for test in OFFLINE:
             run(sys.executable, "-B", f"tests/check_{test}.py")
         if args.benchmark:

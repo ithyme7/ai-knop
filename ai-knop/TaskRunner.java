@@ -111,7 +111,7 @@ final class TaskRunner {
         try{
             ResolveInfo r=c.getPackageManager().resolveActivity(intent,android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
             if(r==null||r.activityInfo==null||!r.activityInfo.exported||!pkg.equals(r.activityInfo.packageName))return false;
-            c.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            c.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION));
             return true;
         }catch(RuntimeException denied){return false;}
     }
