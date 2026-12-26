@@ -277,14 +277,14 @@ def write_frame(fd,offset,obj,checked=True):
     if len(data)>LIMIT:raise LinkError('Bericht te lang.')
     # Replace the whole slot in one write, like Android. A shorter message
     # must not leave the tail of a prior answer in the shared descriptor.
-    body=('%05d'%len(data)).encode()+data
-    frame=body.ljust(LIMIT+5,b'\0')
-    # A legacy answer can follow a tagged hello in the same slot. Zero the
-    # trailer too, or the next reader verifies the old CRC against new bytes.
-    if checked:frame+=struct.pack('>4sI',FRAME_TAG,zlib.crc32(body))
-    # A new descriptor must have the exact old greeting size until Android
-    # accepts it and negotiates the version. Never extend a fresh hello.
-    elif os.fstat(fd).st_size>offset+len(frame):frame+=bytes(8)
+    end=LIMIT+5
+    tagged=checked or os.fstat(fd).st_size>offset+end
+    frame=bytearray(end+(8 if tagged else 0))
+    frame[:5]=('%05d'%len(data)).encode()
+    frame[5:5+len(data)]=data
+    # CRC covers the actual header and bytes, not the zeroed padding.
+    # A legacy answer clears any old trailer without extending a new hello.
+    if checked:struct.pack_into('>4sI',frame,end,FRAME_TAG,zlib.crc32(memoryview(frame)[:5+len(data)]))
     if os.pwrite(fd,frame,offset)!=len(frame):raise LinkError('Schrijven mislukt.')
 def decode_frame(raw,checked=False):
     try:
@@ -293,7 +293,7 @@ def decode_frame(raw,checked=False):
         if n<2 or n>LIMIT or n+5>len(raw):return {}
         stamp=len(raw)==SLOT and raw[-8:-4]==FRAME_TAG
         if checked and not stamp:return {}
-        if stamp and zlib.crc32(raw[:5+n])!=int.from_bytes(raw[-4:],'big'):return {}
+        if stamp and zlib.crc32(memoryview(raw)[:5+n])!=int.from_bytes(raw[-4:],'big'):return {}
         obj=json.loads(raw[5:5+n])
         if (isinstance(obj,dict) and obj.get('kind')=='link' and
                 type(obj.get('client')) is int and obj['client']>=31 and not stamp):return {}

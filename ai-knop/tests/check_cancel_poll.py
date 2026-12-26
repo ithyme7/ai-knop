@@ -54,3 +54,17 @@ for fn,req in [(m.answer,{'knoppen':[]}),(m.plan_answer,{'vraag':'x'})]:
     except m.LinkError:pass
     else:raise AssertionError
 print('OK | deeply nested malformed Android or model payload cannot interrupt STOP')
+
+# Exact byte compatibility with both generations, including clearing a
+# previous longer message and CRC trailer, and non-ASCII text.
+with tempfile.TemporaryFile() as f:
+    for checked,obj in [(False,{'kind':'hello'}),(True,{'text':'é森 0012 '*700}),
+                        (False,{'kind':'ready'}),(True,{'text':'x'})]:
+        data=m.json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode()
+        body=('%05d'%len(data)).encode()+data
+        old=body.ljust(m.LIMIT+5,b'\0')
+        expected=old+struct.pack('>4sI',m.FRAME_TAG,zlib.crc32(body)) if checked else old+(bytes(8) if os.fstat(f.fileno()).st_size>len(old) else b'')
+        m.write_frame(f.fileno(),0,obj,checked)
+        assert os.pread(f.fileno(),m.SLOT,0)==expected
+        assert m.read_frame(f.fileno(),0,checked)==obj
+print('OK | single allocation frame and zero-copy checksum retain exact old wire bytes')
