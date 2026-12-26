@@ -383,7 +383,7 @@ class Session:
         raw=os.pread(self.fd,SLOT,0)
         if self._incoming_seq<=self.last and raw==self._incoming_raw:return {}
         obj=decode_frame(raw,self.client>=31)
-        if obj.get('key')!=self.key or obj.get('v')!=1 or type(obj.get('seq')) is not int or not self.last<obj['seq']<1_000_000:return {}
+        if obj.get('key')!=self.key or type(obj.get('v')) is not int or obj['v']!=1 or type(obj.get('seq')) is not int or not self.last<obj['seq']<1_000_000:return {}
         self._incoming_raw=raw;self._incoming_seq=obj['seq']
         return obj
     def deadline(self):

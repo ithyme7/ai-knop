@@ -84,3 +84,9 @@ rejects(live.observation,dict(wire,goal='Lees de notitie'),[])
 wire2=dict(wire,goal='Open de knop Menu',options=[dict(type='named',label='Menu')]*4,seen=['Menu'])
 assert len(live.observation(wire2,[])['opties'])==4
 rejects(live.observation,dict(wire2,seen=['Men']),[])
+
+with tempfile.TemporaryFile() as f:
+    session=link.Session(f.fileno(),'c'*32)
+    for version in (True,1.0,'1'):
+        link.write_frame(session.fd,0,dict(v=version,key=session.key,seq=1,kind='stop'))
+        assert not session.incoming()
