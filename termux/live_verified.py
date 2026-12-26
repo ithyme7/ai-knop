@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 import live_ahead
 from live_route import conditions
-from live_progress import receipt, confirmed, signature
+from live_progress import receipt, signature
 
 FIELD = 'vooruit'
 # A conservative subset of the existing navigation vocabulary. Preferences,
@@ -117,10 +117,13 @@ class Chain:
         """Return at most one current index and a one-use remainder."""
         if (window!=self.window or req['beurt']!=self.tick or req['actief']!=self.app
             or not eligible(req,plan,window) or not pending_read(req,plan)
-            or not confirmed(req['vorige_stap'],self.previous) or not progress.confirmed
+            or req['vorige_stap']!=self.previous or not progress.confirmed
             or progress.change or progress.forbidden or progress.arrived or progress.end
             or progress.missing or relevant(req,plan) or progress.delta.get('zelfde_vensterbeeld') is True
             or signature(req)==self.source):return None,None
+        if not progress.trail:return None,None
+        last=progress.trail[-1]
+        if last['app']!=self.app or last['actie']!='nav' or last['effect']!='uitgevoerd':return None,None
         step=self.steps[0]
         if step.label in self.old_names or step.label in self.visited:return None,None
         if any(row['app']==self.app and row['keuze']==step.label for row in progress.trail):return None,None
