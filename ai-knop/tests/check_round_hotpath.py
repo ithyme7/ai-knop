@@ -94,3 +94,7 @@ with tempfile.TemporaryFile() as f:
 server=live.Server();server.write=lambda msg:None
 rows=iter([dict(id=True,result='wrong'),dict(id=1.0,result='wrong'),dict(id=1,result='correct')]);server.read=lambda:next(rows)
 assert server.rpc('test',{})=='correct'
+
+malformed=b'['*2000+b'0'+b']'*2000
+frame=f'{len(malformed):05d}'.encode()+malformed
+assert link.decode_frame(frame)=={}

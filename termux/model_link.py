@@ -296,7 +296,7 @@ def decode_frame(raw,checked=False):
         if (isinstance(obj,dict) and obj.get('kind')=='link' and
                 type(obj.get('client')) is int and obj['client']>=31 and not stamp):return {}
         return obj if isinstance(obj,dict) else {}
-    except (ValueError,UnicodeError):return {}
+    except (ValueError,UnicodeError,RecursionError):return {}
 def read_frame(fd,offset,checked=False):
     return decode_frame(os.pread(fd,SLOT,offset),checked)
 def wipe(fd,offset):
