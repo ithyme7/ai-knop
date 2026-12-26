@@ -218,9 +218,10 @@ def write_prompt(proc,prompt,cancel,until):
         if cancel():return False
         if time.monotonic()>=until:raise LinkError('Geen tijdig antwoord. Probeer een kortere vraag.')
         if proc.poll() is not None:raise LinkError('Codex kon de vraag niet ontvangen.')
-        if not select.select([],[fd],[],.04)[1]:continue
-        try:n=os.write(fd,pending[:16384])
-        except BlockingIOError:continue
+        try:n=os.write(fd,pending[:65536])
+        except BlockingIOError:
+            select.select([],[fd],[],.04)
+            continue
         except (BrokenPipeError,OSError) as exc:raise LinkError('Codex kon de vraag niet ontvangen.') from exc
         if n<=0:raise LinkError('Codex kon de vraag niet ontvangen.')
         pending=pending[n:]

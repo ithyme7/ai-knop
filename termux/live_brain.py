@@ -358,16 +358,21 @@ class Server:
         if self.p is not None and self.p.poll() is not None:raise TemporaryFailure('Codex werd afgesloten. Hervat om opnieuw te koppelen.')
     def write(self,msg):
         data=memoryview((json.dumps(msg,ensure_ascii=False,separators=(',',':'))+'\n').encode())
+        fd=self.p.stdin.fileno()
         while data:
             self.check_time()
-            if select.select([],[self.p.stdin],[],.04)[1]:
-                try:k=os.write(self.p.stdin.fileno(),data[:16384])
-                except BlockingIOError:continue
-                if k<=0:raise TemporaryFailure('Codex is gestopt.')
-                data=data[k:]
+            # The pipe is nonblocking. Most small requests fit immediately;
+            # large screenshots and long text use larger partial writes.
+            # Only wait on select after actual backpressure, then recheck STOP.
+            try:k=os.write(fd,data[:65536])
+            except BlockingIOError:
+                select.select([],[fd],[],.04)
+                continue
+            if k<=0:raise TemporaryFailure('Codex is gestopt.')
+            data=data[k:]
     def read(self,phone=False):
-        self.check_time()
         if self.early:
+            self.check_time()
             row=self.early.popleft()
             if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
                 raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
