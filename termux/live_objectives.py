@@ -93,7 +93,7 @@ class Objectives:
             f['actie']=row['actie']
             if row['actie'] in ('input','search'):
                 f['resultaat_zichtbaar']=row.get('effect')=='zoekterm op pagina'
-        if r['beurt']==1 and progress.trail and progress.trail[0]['actie']=='search':
+        if r['beurt']==1 and progress.trail and progress.trail[0]['actie']=='search' and progress.trail[0]['app']==r['actief']:
             f['actie']='search'
             f['resultaat_zichtbaar']=progress.trail[0].get('effect')=='zoekterm op pagina'
         if r['vorige_stap'].endswith(PROOF):f['resultaat_zichtbaar']=True
