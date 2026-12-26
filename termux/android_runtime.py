@@ -197,7 +197,12 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
     def step(self,server,screen,images,schema,effort):
         self.reason=''
         data=dict(screen,toegestaan=schema['properties']['action']['enum'])
-        if self.supervised and self.pending and not (self.recover or self.declined or self.sync_history):
+        # A compaction or correction invalidates assumptions about what the
+        # model remembers. Restore the entire original brief and history.
+        refresh=(self.recover or self.declined or self.sync_history or
+                 any(data.get(k) for k in ('bijsturen','herstelroute','hercontrole',
+                     'niet_uitgevoerd','andere_ingang','reeks','bezig_met_laden','eerder')))
+        if self.supervised and self.pending and not refresh:
             data=incremental(data,self.pending[1])
         self.sync_history=False
         declined,self.declined=self.declined,''
@@ -223,7 +228,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         else:
             ident,tick=self.pending
             if screen['beurt']<=tick:reject()
-            data=same_turn_brief(data,self.initial_brief)
+            if not refresh:data=same_turn_brief(data,self.initial_brief)
             server.write(dict(id=ident,result=dict(success=not bool(declined),contentItems=parts(data,images,True))))
             self.pending=None
         final=announced=None

@@ -143,3 +143,22 @@ for bad in [dict(args,beurt=8),dict(args,extra='illegal'),dict(args,beurt=True)]
     rejected(lambda:adapter.step(test,obs,[],schema,'low'))
     assert not adapter.pending and not test.writes
 print('OK invalid scoped arguments rejected, new observation and call required, stale or unknown protocol closed')
+
+# A long text command is sent completely on compaction, correction and
+# recovery. Only stable same-turn replies may refer to a previous brief.
+long_goal='Behoud 123456789012345678901234567890 en alle tekst: '+('abc ' * 25000)
+for refresh in ('stable','recover','sync_history','declined','bijsturen','hercontrole'):
+    machine=rt.AndroidTurn(True)
+    host=Host(opened(tool),call(tool,args))
+    first=dict(obs,doel=long_goal)
+    machine.step(host,first,[],schema,'low')
+    second=dict(first,beurt=2)
+    if refresh in ('recover','sync_history'):setattr(machine,refresh,True)
+    elif refresh=='declined':machine.declined='gewijzigd'
+    elif refresh!='stable':second[refresh]=True
+    host.items=iter([opened(tool,'next'),call(tool,dict(args,beurt=2),callId='next')])
+    machine.step(host,second,[],schema,'low')
+    payload=json.loads(host.writes[0]['result']['contentItems'][0]['text'])
+    assert (payload['doel']==long_goal)==(refresh!='stable'), refresh
+    assert second['doel']==long_goal
+print('OK | stable brief reuse; complete long text and numbers restored after context changes')
