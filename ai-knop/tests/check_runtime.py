@@ -16,7 +16,7 @@ def call(name,args,**overrides):
     return dict(id=19,method='item/tool/call',params=dict(data,**overrides))
 class Host:
     thread='t'
-    permit=None
+    permit=pending=None
     def __init__(self,*packets):
         self.items=iter(packets);self.writes=[];self.until=__import__('time').monotonic()+26
     def read(self,phone=False):assert phone;return next(self.items)
