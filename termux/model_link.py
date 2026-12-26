@@ -363,7 +363,7 @@ class Session:
         self.prime_pending=False;self.prime_catalog=False
         self.startup='';self.client=0;self.events=None
         self.offered=0;self.update_state=0;self.next_check=0.;self.lost_peer=False
-        self.phase=0;self.text_hint=0;self.trace=None
+        self.phase=0;self.text_hint=0;self.text_hint_at=0;self.trace=None
         self.until=time.monotonic()+ttl
         self.expiry=int((time.time()+ttl)*1000)
         self._closed=False;self.connected=False;self.path=None
@@ -515,6 +515,7 @@ class Session:
         if kind in ('stop','bye','link'):
             self.cancel_warm()
             self.text_hint=int.from_bytes(os.pread(self.fd,1,TEXT_HINT),'big')
+            self.text_hint_at=0
         if kind!='step':self.brief_cache.clear();self.brain.close()
         if kind not in ('assistant','chat'):self.writer.close()
         if kind=='bye':
@@ -742,12 +743,18 @@ class Session:
         code=int.from_bytes(os.pread(self.fd,1,TEXT_HINT),'big')
         if code==self.text_hint:return
         self.text_hint=code
+        self.text_hint_at=time.monotonic() if code else 0
         if self.warm is None:return
         if not code:
             if not self.prime_catalog and self.warm.catalog_target is None:self.cancel_warm()
-        elif (not self.brain.active and self.writer.p is None and not self.writer.pending and
-                self.phase!=5 and not self.prime_catalog and self.warm.catalog_target is None):
-            if not self.cancelled():self.warm.renew_text()
+        else:self.prepare_text_idle(renew=True)
+    def prepare_text_idle(self,renew=False):
+        if (self.warm is not None and self.connected and self.client>=58 and self.text_hint and
+                self.text_hint_at and time.monotonic()-self.text_hint_at<20 and
+                not self.brain.active and self.writer.p is None and not self.writer.pending and
+                self.phase!=5 and not self.prime_catalog and self.warm.catalog_target is None and
+                not self.cancelled()):
+            if renew:self.warm.renew_text()
             self.prime_pending=True
     def warm_idle(self):
         if self.warm is None:return
@@ -789,8 +796,9 @@ class Session:
                 if not self.connected and now-idle>70:
                     raise LinkError('AI-knop heeft de koppeling niet geopend. Houd Termux in beeld en kies L opnieuw.')
                 if self.brain.expired():self.brief_cache.clear();self.brain.close();self.cancel_warm()
+                if self.writer.deadline and now>=self.writer.deadline:
+                    self.writer.close();self.prepare_text_idle()
                 self.warm_idle()
-                if self.writer.deadline and now>=self.writer.deadline:self.writer.close()
                 deadline=self.deadline()
                 if self.writer.deadline:deadline=min(deadline,self.writer.deadline)
                 if self.warm is not None and self.warm.until:deadline=min(deadline,self.warm.until)

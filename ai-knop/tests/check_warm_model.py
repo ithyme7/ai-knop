@@ -296,3 +296,17 @@ with tempfile.TemporaryDirectory() as folder:
         slot.expire()
     assert slot.spare is None and p.poll() is not None
 print('OK | active typing renews only a bounded idle connection')
+
+with tempfile.TemporaryFile() as f:
+    session=link.Session(f.fileno(),'c'*32,prewarm=True)
+    session.connected=True;session.client=58
+    session.writer.p=object()
+    os.pwrite(f.fileno(),b'\x01',link.TEXT_HINT)
+    session.text_preparation();assert not session.prime_pending
+    session.writer.p=None
+    session.prepare_text_idle();assert session.prime_pending
+    session.cancel_warm();session.text_hint_at-=21
+    session.prepare_text_idle();assert not session.prime_pending
+    session.process(dict(kind='stop',v=1,key=session.key,seq=1))
+    session.prepare_text_idle();assert not session.prime_pending
+print('OK | a recently active editor can replace an expired text thread, but stale hints cannot')
