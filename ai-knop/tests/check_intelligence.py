@@ -161,3 +161,6 @@ assert g.search_options(x,SimpleNamespace(forbidden=set()))==[dict(index=2,soort
 x=screen(options=[option(1,'nav','Zoekresultaten')]);x.update(beeld=True,vorige_stap='test '+UNKNOWN)
 o=Objectives();o.typed=True;o.observe(x);o.facts[1]['zoekactie']=1
 assert not o.supports(dict(app='Atlas',soort='zoeken'),1)
+
+o=Objectives();o.typed=True;x=screen();o.observe(x);o.facts[1]['zoekactie']=1
+y=dict(x,beurt=2,vorige_stap=STALE);o.observe(y);o.receipt(y,SimpleNamespace(confirmed=False,change='stale',trail=[]));assert 'zoekactie' not in o.facts[2]

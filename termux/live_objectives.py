@@ -100,7 +100,8 @@ class Objectives:
         # observations can then age out without erasing a pinned proof.
         prior=next((x for x in reversed(self.facts.values()) if x is not f and x['app']==r['actief']),{})
         if f.get('actie') in ('input','search'):f['zoekactie']=r['beurt']
-        elif prior.get('zoekactie'):f['zoekactie']=prior['zoekactie']
+        elif prior.get('zoekactie') and not r['vorige_stap'].startswith((STALE,REJECTED,NO_EFFECT)):
+            f['zoekactie']=prior['zoekactie']
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
         elif prior.get('navigatie'):f['navigatie']=prior['navigatie']
     def supports(self,item,idx):
