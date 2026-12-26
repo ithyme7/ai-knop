@@ -170,3 +170,7 @@ y=dict(x,beurt=2,vorige_stap=REJECTED);o.observe(y);o.receipt(y,SimpleNamespace(
 
 assert Task(screen(goal='Please tap on the button Menu.')).target=='menu'
 assert not Task(screen(goal="Don't tap Menu")).target
+
+assert Task(screen(goal='Please search for the Moon')).search
+assert Task(screen(goal='Look up the weather')).search
+assert not Task(screen(goal='Find the search field')).search

@@ -18,6 +18,7 @@ DETAIL=re.compile(r'\b(?:open|bekijk|toon)\b[^.,!?]{0,88}\b(?:detail(?:pagina|sc
 FIRST=re.compile(r"^(?:(?:kun je|kan je|wil je) )?(?:tik|druk|klik|veeg|swipe|scroll|blader|ga naar|navigeer naar|kies|zoek in|zoek naar)\b")
 END=re.compile(r"\b(?:eindig(?: daarna)? in|laat (?:ten slotte )?|keer (?:daarna )?terug naar|ga (?:daarna )?terug naar)\s*(.+?)(?: open)?[.! ]*$")
 BLOCKERS=('veiligheid','toegang','keuze')
+SEARCH_EN=re.compile(r'^(?:please |could you |can you )?(?:search(?: in| for)?|find|look up)\s+(?!(?:the )?(?:button|search field|search bar)\b)')
 SEARCH=re.compile(r"(?:^|(?:en|dan|daarna|vervolgens|je|jij|[.,!?])\s+)(?:zoek|vind)\s+(?!(?:de |het )?(?:knop|zoekbalk|zoekveld|zoekfunctie)\b)")
 INF_LINK=re.compile(r"\b(?:opzoeken|terugvinden)\b|\b(?:wil|kan|kun|zou) (?:je|jij)\b.*\b(?:zoeken|vinden)\b")
 ENTRY={'zoek','zoeken','search','zoekopdracht','zoekbalk','zoekveld','startpagina','home'}
@@ -99,7 +100,7 @@ class Task:
         click=CLICK.fullmatch(required) or CLICK_EN.fullmatch(required)
         self.target=click[1] if click else ''
         self.require_detail=bool(DETAIL.search(required))
-        self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required)))
+        self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required) or SEARCH_EN.search(required)))
         self.lookup_at=0
         self.asked=required
         self.search_pending={}
