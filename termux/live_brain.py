@@ -6,7 +6,7 @@ import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedat
 from live_route import Route,conditions,ConditionMemo,Followup,Itinerary,Opening,SearchOpening,CANON
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
-import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan
+import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan,live_verified
 from live_supervisor import Task,BLOCKERS,status,draft_goal
 
 class LiveError(Exception):pass
@@ -329,6 +329,7 @@ class Server:
     def __init__(self):
         self.tools=None
         self.allow_ahead=False;self.ahead=None;self.draft_app=""
+        self.chain_capable=False;self.chain_window=None
         self.group=None;self.scan_gate=''
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
@@ -524,6 +525,12 @@ class Server:
                 form['properties']['na_openen']=dict(type='string',enum=[''])
                 form['required'].append('na_openen')
             form['properties']['na_openen']['enum'].append(live_scan.LABEL)
+        chain=(self.chain_capable and self.allow_ahead and not (draft or jump or returning or scan)
+               and live_verified.eligible(request,goals,self.chain_window))
+        if chain:
+            form['properties'][live_verified.FIELD]=live_verified.SCHEMA
+            form['required'].append(live_verified.FIELD)
+            data['vooruit_instructie']=live_verified.INSTRUCTION
         if goals.corrected:
             data['hercontrole']='De vorige uitkomst was nog onvoldoende aangetoond. Controleer open doelen en ga gericht verder. Bij een blokkade kies ask.'
         raw=self.structured(data,images,cancel,form,effort)
@@ -534,6 +541,7 @@ class Server:
             if not isinstance(proposed,dict) or set(proposed)!=set(form['required']):raise Incomplete()
             if proposed.get('action') not in form['properties']['action']['enum']:raise Incomplete()
             target=proposed.pop('na_openen','')
+            chain_raw=proposed.pop(live_verified.FIELD,[])
             measures=proposed.pop(live_rank.FIELD,None)
             # Resolve a visual target before checking the plan. An image tap
             # or list item must obey the same app boundary as a named choice.
@@ -554,7 +562,9 @@ class Server:
             goals.accept(request,{**proposed,**choice})
             if self.allow_ahead and goals.typed:
                 self.listing=live_return.Listing.capture(request,choice,goals)
-            if scan and target==live_scan.LABEL:
+            if chain and chain_raw:
+                self.ahead=live_verified.Chain.stage(request,goals,choice,chain_raw,self.chain_window) if not target else None
+            elif scan and target==live_scan.LABEL:
                 self.group.arm(request,choice,goals)
                 self.scan_gate='requested' if self.group.next else 'plan'
             elif returning and target in prior_list.options:
@@ -601,7 +611,7 @@ class Server:
             return self.read_turn(turn,final,ticket,waits)
         if self.agent and self.p is None and request.get('modus')=='Bedienen':
             from android_runtime import AndroidTurn
-            self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],self.ranking is not None)
+            self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],self.ranking is not None,self.chain_capable)
             self.instructions=self.instructions.replace('Gebruik geen tools, bestanden, internet of shell.',
                 'Gebruik alleen de aangeboden telefoonfunctie. Geen bestanden, internet of shell.')
         if self.p is None:self.boot()
