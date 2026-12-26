@@ -1,0 +1,65 @@
+"""Ordered lookahead regressions on real Brain, model decisions supplied by a double."""
+import json
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
+sys.path.insert(1,str(Path(__file__).resolve().parents[2]/'termux'))
+import live_brain as live
+import live_verified as verified
+from live_progress import receipt,STALE,NO_EFFECT,REJECTED
+from android_runtime import AndroidTurn,unpack,DEFAULTS
+
+def nav(label):return dict(type='nav',label=label)
+def tap(label):return receipt('nav',label,'','Atlas')
+def forecast():
+    return [dict(label='Bibliotheek',marker='Help'),dict(label='Collecties',marker='Info')]
+
+BASE=dict(run='4'*32,goal='Geef de categorie voor lectuur in Atlas.',mode='assist',
+          vision=False,instant=True,task=True,ahead=True,current=0,apps=['Atlas','Podium'],lookaheadWindow=17)
+
+class Model(live.PhoneServer):
+    calls=0
+    offer=staticmethod(forecast)
+    def structured(self,req,images,cancel,schema,effort='low'):
+        self.calls+=1
+        self.last_request=req
+        result=dict(action='choose' if req['beurt']==1 else 'wait',index=1 if req['beurt']==1 else 0,
+                    answer='Controleer de volgende pagina.',bewijs=[0])
+        if 'doelen' in schema['properties']:
+            result.update(doelen=[dict(app='Atlas',resultaat='Lees categorie',soort='lezen')],eindplek='')
+        if 'na_openen' in schema['properties']:result['na_openen']=''
+        if verified.FIELD in schema['properties']:result[verified.FIELD]=self.offer() if req['beurt']==1 else []
+        for field in ('x','y','value'):
+            if field in schema['properties']:result[field]='' if field=='value' else 0
+        return json.dumps(result)
+
+class Verified(unittest.TestCase):
+    def begin(self,model=Model,**changes):
+        self.b=live.Brain(model)
+        self.addCleanup(self.b.close)
+        self.base=dict(BASE,**changes)
+        return self.step(1,[nav('Menu'),nav('Zoeken')])
+    def step(self,tick,options,last='',cancel=lambda:False,**changes):
+        op=dict(self.base,tick=tick,options=options,last=last)
+        op.update(changes)
+        return self.b.step(op,[bytes([tick])] if op['vision'] else [],cancel)
+    def first(self,**changes):
+        return self.step(2,[nav('Help'),nav('Bibliotheek')],tap('Menu'),**changes)
+    def second(self,**changes):
+        return self.step(3,[nav('Collecties'),nav('Info')],tap('Bibliotheek'),**changes)
+    def local(self,response,index):
+        self.assertTrue(response['local'])
+        self.assertTrue(response['verified'])
+        self.assertEqual((response['action'],response['index']),('choose',index))
+    def fallback(self,response):
+        self.assertFalse(response['local'])
+        self.assertIsNone(self.b.server.ahead)
+    def test_two_steps_current_index(self):
+        self.assertFalse(self.begin()['local'])
+        self.local(self.first(),2)
+        self.local(self.second(),1)
+        self.assertEqual(self.b.server.calls,1)
+        self.assertIsNone(self.b.server.ahead)
+        self.fallback(self.step(4,[nav('Thema')],tap('Collecties')))
+        self.assertEqual(self.b.server.calls,2)
