@@ -518,6 +518,9 @@ class Session:
         if kind=='bye':
             self.closed=True;self.previous=None;return
         if kind=='link':
+            # A fresh pairing does not inherit provider capability results.
+            self.brain.catalog.invalidate()
+            if self.warm is not None:self.warm.legacy_until=0
             if self.path is not None:
                 # The two open descriptors now suffice. No question is written to a
                 # named document, even if Android kills a process mid-session.

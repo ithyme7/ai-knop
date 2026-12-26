@@ -246,3 +246,11 @@ with tempfile.TemporaryDirectory() as folder:
         assert session.warm.spare is None and len(launched)==1
         session.brain.close()
 print('OK | recover connection during fresh observation, without starting another turn or delaying wait reply')
+
+with tempfile.TemporaryFile() as f:
+    session=link.Session(f.fileno(),'c'*32,prewarm=True)
+    session.brain.catalog.remember(Server.preferred);session.warm.note_legacy()
+    session.process(dict(v=1,key=session.key,seq=1,kind='link',client=31,controls=True,capture=True))
+    assert not session.brain.catalog.get(Server.preferred) and session.warm.quiet_supported()
+    session.cancel_warm()
+print('OK | fresh Android pairing clears provider capability caches')
