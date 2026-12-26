@@ -90,3 +90,7 @@ with tempfile.TemporaryFile() as f:
     for version in (True,1.0,'1'):
         link.write_frame(session.fd,0,dict(v=version,key=session.key,seq=1,kind='stop'))
         assert not session.incoming()
+
+server=live.Server();server.write=lambda msg:None
+rows=iter([dict(id=True,result='wrong'),dict(id=1.0,result='wrong'),dict(id=1,result='correct')]);server.read=lambda:next(rows)
+assert server.rpc('test',{})=='correct'

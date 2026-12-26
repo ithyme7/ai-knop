@@ -372,7 +372,7 @@ class Server:
         self.counter+=1;self.write(dict(id=self.counter,method=method,params=params))
         while True:
             o=self.read()
-            if o.get('id')!=self.counter:continue
+            if type(o.get('id')) is not int or o['id']!=self.counter:continue
             if 'error' in o or 'result' not in o:raise LiveError('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
             return o['result']
     def boot(self):
