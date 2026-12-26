@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 CANON = """Zoeken|Zoek|Menu|Meer opties|Startpagina|Home|Overzicht|Bibliotheek|Collecties|Ontdekken|Verkennen|Help|Informatie|Info|Details|Filters|Weergave|Tabbladen|Vandaag|Week|Maand|Kaart|Search|Overview|Explore|Library|Taal|Instellingen|Thema|Settings|Bekijk alles|Alles|Alle|Meer|Geschiedenis|Proefknop|Afspelen|Pauzeren|Pauze|Hervatten|Volledig scherm|Play|Pause|Vooruit|Terugspoelen|Lijst|Raster|Zoekopdracht|Zoekbalk|Sorteren|Filteren|Zoekresultaten|More options|Afbeeldingen|Video's|Video's bekijken|Meer tonen|Volgende video|Vorige video|Volgende pagina|Vorige pagina|Volledig scherm afsluiten|Fullscreen|Exit fullscreen|Images|Videos|Next video|Previous video|Search results""".split('|')
 LABELS={x.casefold():x for x in CANON}
+CANON=frozenset(CANON)
 SPLIT=re.compile(r'(?:[.,]\s*|\s+)(?:en\s+)?(?:dan |daarna |vervolgens )?(?=(?:open|ga|tik|klik|druk|kies|navigeer|stop)\b)')
 STEP=re.compile(r'(?:(?:open|kies) (?:daarna |vervolgens )?|(?:tik|klik|druk) (?:daarna )?op |(?:ga|navigeer) (?:daar |dan |daarna )?naar )(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?(.+)')
 END=re.compile(r'stop (?:zodra|als|wanneer) (?:je (?:(?:de|het) )?(?:(?:knop|tabblad) )?(.+) ziet|(?:(?:de|het) )?(?:knop )?(.+) (?:zichtbaar|in beeld) is)')
