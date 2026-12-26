@@ -23,6 +23,12 @@ class InvalidReply(LiveError):
 def require_reply(flag,category=10):
     if not flag:raise InvalidReply(category)
 
+def turn_id(response):
+    turn=response.get("turn") if isinstance(response,dict) else None
+    ident=turn.get("id") if isinstance(turn,dict) else None
+    if not isinstance(ident,str) or not ident:raise ProtocolError("Geen geldige modelbeurt gestart.")
+    return ident
+
 ROLES=('','knop','beeldknop','rij met tekst','inhoudsrij','leeg veld','leeg veld met focus')
 class Interrupted(Exception):pass
 
@@ -563,7 +569,7 @@ class Server:
         for data in images:
             parts.append(dict(type='image',url='data:image/jpeg;base64,'+base64.b64encode(data).decode('ascii')))
         r=self.rpc('turn/start',dict(threadId=self.thread,input=parts,effort=effort,outputSchema=schema))
-        return self.read_turn(r['turn']['id'],None,ticket,0)
+        return self.read_turn(turn_id(r),None,ticket,0)
     def read_turn(self,turn,final,ticket,waits):
         def defer():
             if self.cancel():raise Interrupted()

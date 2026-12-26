@@ -178,3 +178,6 @@ for names in (ACTION,OPTION,REASONS,SCAN,REPORT):
 
 # Model discovery is optional; the requested model only qualifies with explicit image support.
 assert live.Server.preferred
+
+assert live.turn_id(dict(turn=dict(id='turn-1')))=='turn-1'
+for response in (None,{},dict(turn=[]),dict(turn=dict(id=True)),dict(turn=dict(id=''))):rejects(live.turn_id,response)
