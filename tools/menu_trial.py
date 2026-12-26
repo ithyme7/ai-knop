@@ -9,7 +9,7 @@ MODES = {"control": "O", "stable": "M", "detour": "N"}
 
 
 def tag(version, mode):
-    require(version >= 65, "Deze proef vereist AI-knop 10.5 of hoger")
+    require(version >= 66, "Deze proef vereist AI-knop 10.6 of hoger")
     return "AICHECK" + MODES[mode] + " "
 
 
@@ -27,7 +27,7 @@ def parse(data, header):
     if len(lines) == 2:
         return
     code, taps, local, verified, calls, elapsed, waiting, recorded, polls = map(int, lines[1].split()[1:])
-    require(code == 0, f"Controle {code} stopte na {taps} tikken en {calls} modelbeslissingen")
+    require(code == 0, f"Controle {code} is gestopt. Aantal tikken {taps}. Aantal modelbeslissingen {calls}.")
     require(len(lines) == 3 and re.fullmatch(r"verified \d{1,8} 0", lines[2]))
     require(taps == 3 and 0 <= verified <= local <= 2 and calls + local == 4)
     require(not header.startswith("AICHECKO ") or verified == 0)

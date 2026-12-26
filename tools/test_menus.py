@@ -12,8 +12,8 @@ def rejects(f, *args):
 
 
 def test_device():
-    rejects(tag, 64, 'stable')
-    head = tag(65, 'stable') + 'synthetic\n'
+    rejects(tag, 65, 'stable')
+    head = tag(66, 'stable') + 'synthetic\n'
     row = 'menu 0 3 2 2 2 1234 998 1240 0'
     report = head + 'active 6 0\n' + row + '\nverified 1250 0\n'
     assert parse(report, head) == dict(taps=3, local=2, verified=2, model_calls=2,
@@ -26,9 +26,9 @@ def test_device():
                 'menu 0 3 2 2 2 1234 998 1240 0\n'+row, 'stop 10 0', 'private'):
         rejects(parse, report.replace(row, bad), head)
     rejects(parse, report.replace('verified', 'stop'), head)
-    other = tag(65, 'control') + 'synthetic\n'
+    other = tag(66, 'control') + 'synthetic\n'
     rejects(parse, report.replace(head, other), other)
-    assert tag(65, 'detour') == 'AICHECKN '
+    assert tag(66, 'detour') == 'AICHECKN '
 
 
 def test_comparison():

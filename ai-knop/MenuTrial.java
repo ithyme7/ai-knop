@@ -87,16 +87,22 @@ final class MenuTrial {
         // Decorative duplicate of the dialog title. Keep all controls exposed.
         caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         board.addView(caption,-1,dp(45));
+        // The entire dialog, including the answer, must retain exactly
+        // the pinned window bounds through the final independent scan.
         Button help=button("Help");
+        View first,second;
         if(step==3){
             TextView t=new TextView(owner);t.setText(answer);t.setTextSize(20);t.setTextColor(Main.MINT);
-            board.addView(t,-1,dp(62));board.addView(help,-1,dp(62));target=null;
+            t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            first=t;second=help;target=null;
         }else{
             target=button(route[step]);
-            board.addView(step%2==0?target:help,-1,dp(62));
-            board.addView(new View(owner),-1,dp(6));
-            board.addView(step%2==0?help:target,-1,dp(62));
+            first=step%2==0?target:help;
+            second=step%2==0?help:target;
         }
+        board.addView(first,-1,dp(62));
+        board.addView(new View(owner),-1,dp(6));
+        board.addView(second,-1,dp(62));
     }
     private void pressed(View which){
         if(closed)return;
