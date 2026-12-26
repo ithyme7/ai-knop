@@ -165,7 +165,7 @@ class Guide:
     def search_options(self,r,progress):
         out=[]
         for o in r['opties']:
-            if o['index'] in progress.forbidden:continue
+            if o['index'] in progress.forbidden or o.get('bevestiging'):continue
             if o['type']=='input':out.append(dict(index=o['index'],soort='veld',focus=o.get('rol')=='leeg veld met focus'))
             elif o['type']=='search':out.append(dict(index=o['index'],soort='appzoeken'))
             elif o['type']=='nav' and norm(o['label']) in ('zoeken','zoek','search'):

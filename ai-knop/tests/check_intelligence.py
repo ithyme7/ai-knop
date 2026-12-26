@@ -154,3 +154,6 @@ g=Guide();g.current=signature(r);key=(g.current,('nav','Menu'));g.edges[key]=sig
 g.observe(dict(r,vorige_stap=STALE),SimpleNamespace(confirmed=False,change='stale'));assert key not in g.edges
 
 x=screen(options=[option(1,'nav','Menu'),option(2,'review','Menu')]);g.current=signature(x);g.remember(x,choice(1));assert not g.pending
+
+x=screen(options=[option(1,'search','Zoeken',bevestiging=True),option(2,'input','Leeg zoekveld')])
+assert g.search_options(x,SimpleNamespace(forbidden=set()))==[dict(index=2,soort='veld',focus=False)]
