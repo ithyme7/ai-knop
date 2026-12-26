@@ -34,6 +34,10 @@ public class TestTypedNumbers {
         "BSN: 123456789","Accountnummer 123456789","IBAN NL11TEST0000000000",
         "token=abc","mijn wachtwoord: demo","mail a@example.com"})
    check(!GoalInput.allowed(s),"private number accepted");
+  String huge="BSN: "+new String(new char[99995]).replace((char)0,'7');
+  check(!GoalInput.allowed(huge),"long contextual ID not blocked");
+  String digits=new String(new char[100000]).replace((char)0,'0');
+  check(GoalInput.allowed(digits),"full size ordinary number rejected");
   check(Assistant.clean("森 🌿 0001",100),"valid Unicode rejected");
   for(String invalid:new String[]{String.valueOf((char)0xd800),String.valueOf((char)0xdc00),new String(Character.toChars(0xe0001)), "x"+(char)0x200b})
    check(!Assistant.clean(invalid,100),"invalid scalar or format accepted");

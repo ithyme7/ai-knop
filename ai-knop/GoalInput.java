@@ -9,7 +9,7 @@ final class GoalInput {
     // Length alone does not make an explicitly typed number a secret.
     // Keep an identifier block for contextual personal-number disclosures;
     // ordinary quantities, reference numbers and calculations stay exact.
-    private static final Pattern PERSONAL_NUMBER=Pattern.compile("(?iu)\\b(?:bsn|burgerservicenummer|telefoonnummer|mobiel nummer|klantnummer|kaartnummer|accountnummer|phone number|social security number|bank account number)\\b(?:\\s*[:=]|\\s+(?:is|was|nummer))?\\s*\\+?\\d(?:[ -]?\\d){5,}");
+    private static final Pattern PERSONAL_NUMBER=Pattern.compile("(?iu)\\b(?:bsn|burgerservicenummer|telefoonnummer|mobiel nummer|klantnummer|kaartnummer|accountnummer|phone number|social security number|bank account number)\\b(?:\\s*[:=]|\\s+(?:is|was|nummer))?\\s*\\+?\\d(?:[ -]?\\d){5}");
     private static final Pattern SECRET=Pattern.compile("(?iu)\\b(?:pincode\\w*|wachtwoor\\w*|pass(?:word|wd)\\w*|passcode|verificatiecode|beveiligingscode|herstelzin|herstelwoord\\w*|herstelsleutel|recovery phrase|seed phrase|priv[eé]sleutel|private key|cvv|creditcard|bankpas|rekeningnummer|iban|api[ _-]?key|sms.code|secret key|access token|one.time code)\\b");
     // Only classify the current clause. Never erase constraints from the
     // request, options, search payloads or the actual text being inserted.
