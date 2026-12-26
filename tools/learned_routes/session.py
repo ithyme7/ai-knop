@@ -28,6 +28,7 @@ class Session:
         self.closed = False
         self.offer = Offer(())
         self.route = None
+        self.alternatives = ()
         self.stage = 0
         self.awaiting = None
         self.now = now
@@ -50,6 +51,7 @@ class Session:
 
     def _discard(self):
         self.route = None
+        self.alternatives = ()
         self.offer = Offer(())
         self.awaiting = None
 
@@ -65,7 +67,10 @@ class Session:
         """Called for the planner's first decision, not a local execution."""
         if self.valid() and not self.decided and not self.dispatching and self.current is self.first and self.awaiting is None:
             self.decided = True
-            self.route = self.offer.select(code, action)
+            self.alternatives = self.offer.selected_paths(code, action)
+            self.route = self.alternatives[0] if self.alternatives else None
+        else:
+            self._discard()
         self.offer = Offer(())
         self.stage = 0
         return self.route is not None
@@ -104,6 +109,13 @@ class Session:
         if self.stage >= 3:
             self._discard()
             return False
+        if self.stage == 1:
+            matches = tuple(r for r in self.alternatives if r.middle == screen.shape)
+            self.alternatives = ()
+            if len(matches) != 1:
+                self._discard()
+                return False
+            self.route = matches[0]
         expected = (self.route.middle, self.route.last)[self.stage-1]
         if screen.shape != expected:
             self._discard()

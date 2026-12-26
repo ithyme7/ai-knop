@@ -6,7 +6,8 @@ from .vocabulary import LABELS
 BUDGET = 384
 INSTRUCTION = ('Eerdere menuroutes [eerste knop, tussenknop, bestemming]. Kies alleen een '
                'passende padcode EN de eerste zichtbare knop; anders lege code. '
-               'Bij afwijking stopt het pad. Verifieer het resultaat zelf.')
+               'Bij afwijking stopt het pad. Verifieer het resultaat zelf. '
+               'Kies de combinatiecode alleen als beide routes passend zijn.')
 
 
 def compact(value):
@@ -33,13 +34,29 @@ class Offer:
         return compact({code: [LABELS[r.first], LABELS[r.second], LABELS[r.third]]
                         for code, r in self.entries})
 
+    def combination(self):
+        if len(self.entries) != 2:
+            return ''
+        (a, r), (b, s) = self.entries
+        if (r.source == s.source and r.first is s.first and r.third is s.third
+                and r.last == s.last and r.marker is s.marker
+                and r.middle != s.middle and r.second is not s.second):
+            return a+'+'+b
+        return ''
+
     def schema(self):
-        return {'type': 'string', 'enum': ['', *(code for code, _ in self.entries)]}
+        codes = ['', *(code for code, _ in self.entries)]
+        if self.combination():
+            codes.append(self.combination())
+        return {'type': 'string', 'enum': codes}
 
     def payload(self):
         if not self.entries:
             return {}
-        return {'menupaden': self.summary().decode('utf-8'), 'menupad_instructie': INSTRUCTION}
+        payload = {'menupaden': self.summary().decode('utf-8'), 'menupad_instructie': INSTRUCTION}
+        if self.combination():
+            payload['menupad_combinatie'] = self.combination()
+        return payload
 
     def wire_bytes(self):
         return len(compact(self.payload())) + len(compact({'menupad': self.schema()})) if self.entries else 0
@@ -49,3 +66,13 @@ class Offer:
             if type(code) is str and name == code and action is route.first:
                 return route
         return None
+
+    def selected_paths(self, code, action):
+        selected = self.select(code, action)
+        if selected is not None:
+            return (selected,)
+        if self.combination() and type(code) is str and code == self.combination():
+            paths = tuple(route for _, route in self.entries)
+            if all(action is route.first for route in paths):
+                return paths
+        return ()

@@ -31,6 +31,9 @@ class Planner:
                 return Decision()
         label=candidates[0]
         routes=json.loads(payload.get('menupaden','{}'))
+        combination=payload.get('menupad_combinatie','')
+        if combination and all(routes.get(code, [None,None,None])[0]==label and routes.get(code,[None,None,None])[-1]==view.goal for code in combination.split('+')):
+            return Decision(label=label,code=combination)
         for code, path in routes.items():
             if path[0]==label and path[-1]==view.goal:
                 return Decision(label=label,code=code)

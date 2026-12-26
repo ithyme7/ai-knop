@@ -10,10 +10,12 @@ class OfferTests(unittest.TestCase):
         offer=Offer.build(choices)
         self.assertEqual(len(offer.entries),2)
         self.assertLessEqual(len(offer.summary()),BUDGET)
-        self.assertEqual(offer.schema()['enum'],['','pad1','pad2'])
+        self.assertEqual(offer.schema()['enum'],['','pad1','pad2','pad1+pad2'])
         self.assertEqual(offer.wire_bytes(),len(compact(offer.payload()))+len(compact({'menupad':offer.schema()})))
         self.assertEqual(json.loads(offer.summary())['pad1'],['Menu','Bibliotheek','Collecties'])
         self.assertEqual(offer.select('pad2',A),choices[1])
+        self.assertEqual(offer.selected_paths('pad1+pad2',A),tuple(choices[:2]))
+        self.assertEqual(offer.selected_paths('pad1+pad2',B),())
         for code, action in (('',A),('pad3',A),('pad1',C),('pad1',int(A)),(True,A)):
             self.assertIsNone(offer.select(code,action))
         for key in ('scope','app','profile','version','window','tick','confirmed'):
