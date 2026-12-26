@@ -1077,6 +1077,45 @@ public class TestLiveRunner {
   }
   System.out.println("Parallel observation • "+(checks-n)+" checks, no action or sharing after STOP, secret, partial or changed window");
  }
+ static void menuPermutations(){
+  String[] names={"Menu","Bibliotheek","Overzicht","Verkennen","Informatie"};
+  reset();
+  AccessibilityNodeInfo original=add("Menu",255);
+  for(int i=1;i<names.length;i++)add(names[i],255+i*115);
+  original.change=()->original.text=original.clicks==1?"Collecties":"Help";
+  c.live.startTask("Open Menu en ga naar Collecties. Stop zodra je de knop Help ziet.",new Phone.Entry[]{reader},true,false,null);
+  time(1400);
+  expect(original.clicks==2&&c.result&&c.memory.size()==1);
+  java.util.Map<String,Integer> memory=new java.util.HashMap<>(c.memory);
+  for(int k=0;k<120;k++){
+   java.util.List<String> pool=new java.util.ArrayList<>(java.util.Arrays.asList(names));
+   String[] order=new String[names.length];
+   int idx=k;
+   for(int i=0;i<order.length;i++){
+    int size=pool.size();
+    order[i]=pool.remove(idx%size);idx/=size;
+   }
+   for(boolean changed:new boolean[]{false,true}){
+    reset();ModelLink.signals.clear();
+    c.memory.putAll(memory);
+    AccessibilityNodeInfo[] buttons=new AccessibilityNodeInfo[order.length];
+    for(int i=0;i<order.length;i++){
+     String text=changed&&order[i].equals("Verkennen")?"Kaart":order[i];
+     AccessibilityNodeInfo b=buttons[i]=add(text,205+115*i);
+     if("Menu".equals(text))b.change=()->{
+       b.text="Collecties";
+       if(b.clicks==2){b.heading=true;b.clickable=false;}
+     };
+    }
+    c.live.startTask("Open Collecties",new Phone.Entry[]{reader},true,false,null);
+    time(1400);
+    for(int i=0;i<buttons.length;i++)expect(buttons[i].clicks==(!changed&&order[i].equals("Menu")?2:0));
+    expect(changed?!c.result&&ModelLink.calls==1&& !signal(RunSignals.LEARNED):
+           c.result&&ModelLink.calls==0&&LiveImage.calls==0&&signal(RunSignals.LEARNED));
+   }
+  }
+  System.out.println("Menu permutations • 120 reordered layouts, zero model calls. Changed button set: 120 fresh decisions, zero local taps.");
+ }
  static void learnedTests(){
   int n=checks;
   long now=1870000000000L;
@@ -1750,6 +1789,7 @@ public class TestLiveRunner {
  }
  public static void main(String[] args){
   if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}
+  if(args.length==1&&args[0].equals("permutations")){menuPermutations();return;}
   verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();

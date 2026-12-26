@@ -319,4 +319,5 @@ with tempfile.TemporaryDirectory() as h:
             for v in ([0,5] if '--real' in sys.argv else range(6)):run(args+[str(v)])
         else:run(args)
     elif '--interruptions' in sys.argv:sp.run(args+['interruptions'],check=True,timeout=100)
+    elif '--permutations' in sys.argv:sp.run(args+['permutations'],check=True,timeout=50)
     else:sp.run(args,check=True,timeout=12)
