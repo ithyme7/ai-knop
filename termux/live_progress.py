@@ -37,7 +37,8 @@ def scroll_target(req):
 
 def signature(req):
     # Ignore ordering. A button can move without becoming a new way forward.
-    return (req['actief'],tuple(sorted((o['type'],o['label']) for o in req['opties'])))
+    return (req['actief'],tuple(sorted((o['type'],o['label']) for o in req['opties'])),
+            tuple(sorted(req.get('zichtbaar',[]))),tuple(sorted(req.get('paginakoppen',[]))))
 
 def confirmed(last,expected):
     if last==expected:return True
@@ -214,7 +215,7 @@ class Progress:
         if self.failed and moved and kind=='nav' and not self.change and not req['beeld']:
             for o in req['opties']:
                 if o['type']!='nav' or o['label'] not in CANON or names.count(o['label'])!=1:continue
-                for (pkg,items),previous,failed in self.failed:
+                for (pkg,items,*_),previous,failed in self.failed:
                     if pkg!=here or previous!='nav' or failed!=o['label']:continue
                     prior={name for typ,name in items if typ=='nav' and name in CANON}
                     new=set(names)

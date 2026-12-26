@@ -162,3 +162,8 @@ o=Objectives();x=screen(apps=['Atlas','Noord'],options=[option(1,'review','Picto
 o.items=[dict(app='Atlas',resultaat='Menu'),dict(app='Noord',resultaat='Lees')]
 expect_incomplete(lambda:o.accept(x,dict(action='choose',index=1,bewijs=[1,0])))
 assert o.review_streak==0
+
+from live_progress import signature as progress_signature
+x=screen(options=[option(1,'nav','Menu')],zichtbaar=['Maan'])
+assert progress_signature(x)!=progress_signature(dict(x,zichtbaar=['Zon']))
+assert progress_signature(x)!=progress_signature(dict(x,paginakoppen=['Details']))
