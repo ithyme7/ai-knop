@@ -45,6 +45,9 @@ class Session:
                 and positive_code(self.now) and 0 <= self.clock()-self.started < TASK_SECONDS
                 and self.store.lease() == self.epoch)
 
+    def effective_time(self):
+        return self.now+int(self.clock()-self.started)
+
     def stop(self):
         # Publish cancellation even if a trusted actuator is currently in flight.
         self.cancelled.set()
@@ -63,7 +66,7 @@ class Session:
     def hints(self):
         if self.valid() and not self.offered and not self.decided and not self.dispatching and self.current is self.first and self.awaiting is None:
             self.offered = True
-            self.offer = Offer.build(self.store.lookup(self.first.scope, self.first.shape, self.now, self.epoch))
+            self.offer = Offer.build(self.store.lookup(self.first.scope, self.first.shape, self.effective_time(), self.epoch))
         return self.offer if self.valid() else Offer(())
 
     @serialized
@@ -139,6 +142,12 @@ class Session:
                     or self.dispatching or not fresh.shape or fresh.shape != self.current.shape
                     or fresh.generation is not self.current.generation
                     or (fresh.scope, fresh.window, fresh.tick) != (self.current.scope, self.current.window, self.current.tick)):
+                self._discard()
+                return False
+            # Expiry or eviction can happen while a planner request is in flight.
+            # Never keep a formerly valid route alive past its storage lease.
+            if self.route not in self.store.lookup(self.first.scope, self.first.shape,
+                                                   self.effective_time(), self.epoch):
                 self._discard()
                 return False
             action = (self.route.second, self.route.third)[self.stage-1]
