@@ -170,6 +170,7 @@ class Progress:
                         self.visual_hops.append((old_frame,kind,label,frame))
                 else:self.visual_hops.clear()
             else:
+                self.visits.clear();self.visual_hops.clear()
                 self.change='De vorige keuze is niet bevestigd. Controleer het huidige scherm.'
         # Cycle detection compares the two most recent paths. Bound both
         # allocation and comparison cost independently of total task length.

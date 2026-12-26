@@ -171,3 +171,6 @@ assert progress_signature(x)!=progress_signature(dict(x,paginakoppen=['Details']
 assert progress_signature(x)!=progress_signature(dict(x,opties=[option(1,'nav','Menu',bevestiging=True)]))
 
 p=Progress(x);p.visits=[('old','nav','Menu')];y=dict(x,beurt=2,vorige_stap=STALE);p.observe(y);assert not p.visits
+
+p=Progress(x);p.observe(x);p.remember(x,choice(1));p.visits=[('old','nav','Menu')];p.visual_hops=[('old',)]
+p.observe(dict(x,beurt=2,vorige_stap='Wacht op de app'));assert not p.visits and not p.visual_hops
