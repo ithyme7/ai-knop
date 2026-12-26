@@ -110,3 +110,5 @@ assert Task(screen(goal='Zoek naar Maan. Open geen instellingen. Eindig in Noord
 
 o=Objectives();x=screen(options=[option(1,'nav','Details')],paginakoppen=['Overzicht']);o.observe(x)
 assert o.facts[1]['paginakoppen']==['Overzicht'] and 'Details' in o.facts[1]['zichtbaar']
+
+o=Objectives();x=screen();o.observe(x);assert not o.supports(dict(app='Atlas'),1)

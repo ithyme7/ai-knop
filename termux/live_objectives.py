@@ -109,7 +109,7 @@ class Objectives:
     def supports(self,item,idx):
         fact=self.facts.get(idx)
         if not fact or fact.get('laden') or item['app'] and item['app']!=fact['app']:return False
-        if not self.typed:return True
+        if not self.typed:return bool(fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar'))
         kind=item.get('soort')
         # Insertion is finalized by the Android editor after re-reading the
         # exact text. It can never be certified by a language-model answer.
