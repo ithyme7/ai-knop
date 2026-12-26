@@ -59,3 +59,14 @@ with patch.object(live,'literal',wraps=live.literal) as search:
     else:raise AssertionError
     assert search.call_count==2
 print('OK | repeat literal selection checks share only exact goal predicates, not screen authorization')
+
+from live_objectives import Objectives
+obj=Objectives()
+req={'doel':'x '*50000,'gekozen_apps':['A'],'actief':'A'}
+schema={'properties':{'action':{'type':'string','enum':['ask','point']}}}
+with patch('live_objectives.re.search',wraps=live.re.search) as search:
+    for _ in range(10):assert obj.prepare(req,schema)[1]['properties']['action']['enum']==['ask']
+    assert search.call_count==1
+    assert 'point' in obj.prepare(dict(req,doel=req['doel']+' wijs aan'),schema)[1]['properties']['action']['enum']
+    assert search.call_count==2
+print('OK | immutable pointer goal predicate is memoized without caching action schema or evidence')

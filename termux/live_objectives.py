@@ -56,6 +56,7 @@ class Objectives:
     def __init__(self):
         self.items=[];self.finish='';self.facts={};self.proofs=[];self.corrected=False
         self.typed=False;self.reformat=False
+        self.point_goal=None;self.point_allowed=None
     def forget_images(self):
         # A replacement model can see the bounded text ledger, but none of
         # the previous thread's pixels. Remove the *reference* as well as the
@@ -139,8 +140,11 @@ class Objectives:
         allowed=list(props['action']['enum'])
         if self.finish and self.finish!=r['actief'] and 'done' in allowed:allowed.remove('done')
         # A pointer ends an Android session. An action goal must first be verified.
-        if 'point' in allowed and not re.search(r'\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer)\b',r['doel'],re.I):
-            allowed.remove('point')
+        if 'point' in allowed:
+            if self.point_goal!=r['doel']:
+                self.point_goal=r['doel']
+                self.point_allowed=bool(re.search(r'\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer)\b',r['doel'],re.I))
+            if not self.point_allowed:allowed.remove('point')
         props['action']=dict(props['action'],enum=allowed)
         return data,dict(schema,properties=props,required=list(props))
     def accept(self,r,obj):
