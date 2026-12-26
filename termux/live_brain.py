@@ -417,13 +417,13 @@ class Server:
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
         self.observed=Objectives()
-        self.close_transport();self.last_round=None
+        self.last_round=None;self.close_transport()
     def close_transport(self):
         # Also used before any thread exists, e.g. a legacy initialize
         # rejection. Keep the actual task instructions and tools intact.
         p,self.p=self.p,None
-        if p is not None:
-            if p.poll() is None:
+        try:
+            if p is not None and p.poll() is None:
                 try:os.killpg(p.pid,signal.SIGTERM)
                 except ProcessLookupError:pass
                 try:p.wait(timeout=.8)
@@ -431,10 +431,21 @@ class Server:
                     try:os.killpg(p.pid,signal.SIGKILL)
                     except ProcessLookupError:pass
                     p.wait(timeout=2)
-            p.stdin.close();p.stdout.close()
-        if self.temp:self.temp.cleanup();self.temp=None
-        self.buf.clear();self.clear_early();self.last_wire_size=0;self.thread=None;self.page_wait=None;self.counter=0;self.initializing=False;self.initialized=False
-        self.catalog_pending=False;self.catalog_prepared=None;self.stdout_nonblocking=False
+        finally:
+            # One broken descriptor or failed process wait must not retain
+            # model messages, a pending tool, or the other open descriptor.
+            try:
+                if p is not None:
+                    for stream in (getattr(p,'stdin',None),getattr(p,'stdout',None)):
+                        if stream is not None:
+                            try:stream.close()
+                            except OSError:pass
+                if self.temp:self.temp.cleanup();self.temp=None
+            finally:
+                self.buf.clear();self.clear_early();self.last_wire_size=0
+                self.thread=None;self.page_wait=None;self.counter=0
+                self.initializing=False;self.initialized=False
+                self.catalog_pending=False;self.catalog_prepared=None;self.stdout_nonblocking=False
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>=self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')

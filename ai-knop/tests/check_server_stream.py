@@ -199,3 +199,18 @@ finally:
     if high is not None:os.close(high)
     os.close(rd);os.close(wr)
 print('OK | high-numbered Android descriptors have a poll fallback')
+
+class ClosedProcess:
+    def __init__(self):
+        self.stdin=__import__('unittest').mock.Mock()
+        self.stdin.close.side_effect=OSError('already closed')
+        self.stdout=__import__('unittest').mock.Mock()
+    def poll(self):return 0
+server=Server();p=ClosedProcess();server.p=p;server.thread='old';server.catalog_pending=True
+server.temp=__import__('unittest').mock.Mock();tmp=server.temp
+server.buf.extend(b'old');server.queue_event({'old':'message'},12)
+server.close_transport()
+assert server.p is None and server.thread is None and not server.buf and not server.early
+assert server.early_bytes==0 and not server.catalog_pending and server.temp is None
+p.stdout.close.assert_called_once();tmp.cleanup.assert_called_once()
+print('OK | closing after a broken stream releases the other pipe and all queued task state')
