@@ -134,3 +134,6 @@ assert o.proof_issues==[dict(deeldoel=1,reden='waarneming_ontbreekt')]
 
 data,_=o.prepare(x,live.response_schema(x));assert data['bewijscontrole']==o.proof_issues
 o.accept(x,dict(action='wait',bewijs=[0]));assert 'bewijscontrole' not in o.prepare(x,live.response_schema(x))[0]
+
+o=Objectives();o.facts={1:dict(app='Atlas',zichtbaar=[],vensterbeeld=True),2:dict(app='Noord',zichtbaar=['Menu'])};o.proofs=[1,2]
+o.forget_images();assert o.proofs==[0,2] and o.proof_issues==[dict(deeldoel=1,reden='beeldcontext_verloren')]

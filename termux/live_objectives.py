@@ -62,7 +62,9 @@ class Objectives:
         # the previous thread's pixels. Remove the *reference* as well as the
         # assigned proof so it cannot be resubmitted on a subsequent turn.
         self.facts={i:row for i,row in self.facts.items() if not row.get('vensterbeeld')}
-        self.proofs=[i if i in self.facts else 0 for i in self.proofs]
+        old=self.proofs
+        self.proofs=[i if i in self.facts else 0 for i in old]
+        self.proof_issues=[dict(deeldoel=k,reden='beeldcontext_verloren') for k,(a,b) in enumerate(zip(old,self.proofs),1) if a and not b]
     def observe(self,r):
         n=r['beurt']
         # The previous candidate screen may have gone stale during a turn.
