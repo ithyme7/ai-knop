@@ -124,7 +124,7 @@ class Objectives:
                 any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results')))
         return kind=='openen' and bool(fact.get('navigatie'))
     def prepare(self,r,schema):
-        keys=list(self.facts)
+        keys=sorted(self.facts)
         props={}
         if not self.items:
             app=dict(type='string',enum=list(dict.fromkeys(['',*r['gekozen_apps']])))
@@ -179,7 +179,7 @@ class Objectives:
                         or item['app'] not in ['',*r['gekozen_apps']]):raise Incomplete()
             if sum(len(item['resultaat']) for item in items)>PLAN_BUDGET:raise Incomplete()
             self.reformat=False
-            self.items=items;self.finish=finish
+            self.items=[dict(item) for item in items];self.finish=finish
         proof=obj.pop('bewijs',None)
         if not isinstance(proof,list) or len(proof)!=len(self.items):raise Incomplete()
         checked=[]
