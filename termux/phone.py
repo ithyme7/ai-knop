@@ -60,7 +60,9 @@ alias('googleagenda googlecalendar','com.google.android.calendar','Google Agenda
 
 class Unavailable(Exception):pass
 def clean(s,limit=90):
-    return isinstance(s,str) and 0<len(s)<=limit and not any(unicodedata.category(c) in ('Cc','Cf','Cs','Zl','Zp') for c in s)
+    if not isinstance(s,str) or not 0<len(s)<=limit:return False
+    if s.isprintable():return True
+    return not any(unicodedata.category(c) in ('Cc','Cf','Cs','Zl','Zp') for c in s)
 def norm(s):
     return ''.join(c for c in unicodedata.normalize('NFKD',s.casefold()) if c.isalnum())
 def spoken(s):
