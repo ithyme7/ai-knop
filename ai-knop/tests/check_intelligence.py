@@ -114,3 +114,6 @@ x=screen(goal='Zoek naar Maan',options=[option(1,'input','Leeg zoekveld')]);p=Pr
 observe(task,p,x);p.remember(x,dict(choice(1),value='Maan'));task.assess(x,dict(choice(1),value='Maan'),p,'',None)
 y=dict(x,beurt=2,vorige_stap='Vul ‘Maan’ in het lege zoekveld in '+FIELD,zichtbaar=['Maan']);observe(task,p,y)
 assert not task.lookup_at and task.search_pending
+
+task.lookup_at=1;task.visual_lookup=True;observe(task,p,y)
+assert not task.lookup_at and not task.visual_lookup
