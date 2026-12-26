@@ -220,3 +220,8 @@ page.close()
 
 # The raw decoder and the structured page decoder share the same bounded failure semantics.
 rejects(live.decode_reply,malformed,req,form)
+
+with tempfile.TemporaryFile() as f:
+    session=link.Session(f.fileno(),'c'*32)
+    session.process(dict(kind='link',seq=1,client=True))
+    assert not session.connected and link.read_frame(session.fd,link.REPLY)['kind']=='error'

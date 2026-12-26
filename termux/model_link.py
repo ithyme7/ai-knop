@@ -500,12 +500,15 @@ class Session:
         if kind=='bye':
             self.closed=True;self.previous=None;return
         if kind=='link':
+            version=op.get('client',0)
+            if type(version) is not int or not 0<=version<=2147483647:
+                self.reply('error',answer='Ongeldige versie van AI-knop.');return
             if self.path is not None:
                 # The two open descriptors now suffice. No question is written to a
                 # named document, even if Android kills a process mid-session.
                 self.path.unlink(missing_ok=True)
                 self.path=None
-            self.client=op.get('client',0) if type(op.get('client')) is int else 0
+            self.client=version
             self.connected=True;self.previous=None
             caps={'updates':1} if self.client>=27 else {}
             caps.update(self.test_capability())
