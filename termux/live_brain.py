@@ -675,6 +675,9 @@ class Brain:
             check(key==self.active and op['tick']==self.tick+1 and not self.expired())
             if 'clarify' in op:
                 check(self.task and valid(op['clarify'],120) and self.task.clarify(op['clarify']))
+                self.itinerary=self.opening=self.route=self.followup=None
+                if isinstance(self.server,Server):
+                    self.server.ahead=self.server.listing=None
             elif self.task:
                 check(not self.task.pending or request['vorige_stap'].startswith(STALE))
                 self.task.pending=''
