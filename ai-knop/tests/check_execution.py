@@ -25,3 +25,6 @@ from live_evidence import search_apps
 assert search_apps('Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',['Atlas','Noord'])==['Atlas','Noord']
 assert search_apps('Zoek in Atlas naar Noord',['Atlas','Noord'])==['Atlas']
 assert not search_apps('Welke zoekfunctie in Atlas?',['Atlas'])
+
+assert search_apps('Search in the app Atlas for Moon and search in Noord for Sun',['Atlas','Noord'])==['Atlas','Noord']
+assert not search_apps('Zoek in Atlas Pro naar maan',['Atlas'])
