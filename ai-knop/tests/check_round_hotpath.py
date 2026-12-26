@@ -98,3 +98,6 @@ assert server.rpc('test',{})=='correct'
 malformed=b'['*2000+b'0'+b']'*2000
 frame=f'{len(malformed):05d}'.encode()+malformed
 assert link.decode_frame(frame)=={}
+
+server=live.Server();server.until=time.monotonic()+1;server.buf.extend(malformed+b'\n')
+rejects(server.read)

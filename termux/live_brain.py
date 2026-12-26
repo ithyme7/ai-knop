@@ -355,8 +355,8 @@ class Server:
             i=self.buf.find(b'\n',scanned)
             if i>=0:
                 if i>3_000_000:raise LiveError('Te groot antwoord.')
-                try:row=json.loads(bytes(self.buf[:i]))
-                except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
+                try:row=json.loads(self.buf[:i])
+                except (ValueError,UnicodeError,RecursionError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
                 del self.buf[:i+1]
                 if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
                 if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
