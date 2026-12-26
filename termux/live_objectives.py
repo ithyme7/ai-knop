@@ -119,7 +119,7 @@ class Objectives:
         if kind=='lezen':return not fact.get('alleen_zoekveld') or bool(fact.get('vensterbeeld') and fact['zichtbaar'])
         if fact.get('actie_niet_bevestigd'):return False
         if kind=='zoeken':
-            return bool(fact.get('zoekactie')) and not fact.get('alleen_zoekveld') and (
+            return bool(fact.get('zoekactie') or fact.get('resultaat_zichtbaar')) and not fact.get('alleen_zoekveld') and (
                 fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
                 any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results')))
         return kind=='openen' and bool(fact.get('navigatie'))
