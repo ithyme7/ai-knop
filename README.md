@@ -77,3 +77,61 @@ Het model krijgt alleen de gegenereerde tabel. De test vraagt Android voor dit v
 Het ontwikkelscript maakt de indeling voor de bestaande Termux-runtime tijdelijk aan. Op het toestel staan de Android-bronnen in `~/ai-knop`, de Python-modules en `tmux.conf` in `~/.local/share/ai`, de zes `ai`-commando's in `~/.local/bin` en `termux-file-editor` in `~/bin`. Voor een werkende modelverbinding gebruikt deze installatie daarnaast de lokale Codex CLI en tmux. De gedetailleerde handleiding veronderstelt die indeling.
 
 Een commit of pull request verandert de geïnstalleerde app niet. Het bestaande `release.py` is bestemd voor de lokale installatie met de bijbehorende ondertekening en controles. Gebruik bij ontwikkeling de tijdelijke proefbuild hierboven.
+
+## Jarvis: lokaal gesprek, geheugen en spraak
+
+Zeg een opdracht via **Praat** of de ingestelde Samsung-zijknop. Een uitgesproken
+zin die begint met ‘Jarvis, ’ kan het antwoord met een geïnstalleerde Nederlandse
+offline stem terugspreken. Gewone getypte opdrachten blijven stil. STOP, een
+nieuwe tekst en het sluiten van het antwoord stoppen het voorlezen. Bij een
+app-taak blijft de bestaande eindcontrole leidend; het model mag geen successen
+verzinnen. De app luistert niet permanent naar een wake word. De spraakherkenning
+zelf wordt nog door de ingestelde Android-spraakdienst geleverd.
+
+| Voorbeeld | Wat gebeurt er? |
+| --- | --- |
+| Jarvis, hoe laat is het? | Lees de lokale klok. |
+| Welke datum is het morgen? | Bereken de datum op basis van de lokale klok. |
+| Jarvis, bereken (2 plus 3) keer 4 | Reken exact, zonder float-afronding. |
+| Wat is mijn toestelstatus? | Lees lokaal batterijpercentage, vrije Termux-opslag en tijd sinds opstarten, waar Android dit toestaat. |
+| Jarvis, onthoud project: nieuwe app | Bewaar een expliciete naam en waarde op dit toestel. |
+| Geheugen lees project | Toon de waarde; geheugen wordt niet automatisch voorgelezen. |
+| Geheugen lijst | Toon opgeslagen namen, eventueel met paginanummer. |
+| Geheugen wis project | Verwijder deze ene opgeslagen naam. |
+
+De herkende eenvoudige feiten vragen geen model. Een niet-herkende of
+samengestelde vraag gaat intact naar de gewone planner. De exacte rekenroute
+herkent een beperkte grammatica; dit is geen nieuwe invoergrens voor de app.
+Het batterijpercentage kan ontbreken als Android het kernelbestand afschermt.
+
+Het geheugen is opt-in: maximaal 64 benoemde waarden van 700 tekens, met
+expliciet lezen, bijwerken of wissen. De bestanden staan in de private
+Termux-map, worden atomair bijgewerkt en verlaten die map niet via de
+gespreksgeschiedenis. Dit is geen versleutelde wachtwoordkluis; sla er geen
+wachtwoorden of herstelsleutels in op. De nieuwe Android-client controleert bij
+de koppeling of het lokale geheugenprotocol wordt ondersteund; een oude
+Termux-koppeling krijgt geen geheugenopdracht. Het gewone app- en beeldakkoord
+wordt hierdoor niet verruimd.
+
+Zonder gekoppelde app kun je dezelfde lokale feiten en geheugenopdrachten direct
+in Termux gebruiken:
+
+```sh
+ai jarvis hoe laat is het?
+ai jarvis bereken "(2 + 3) * 4"
+ai jarvis onthoud project: nieuwe app
+ai jarvis geheugen lees project
+```
+
+Voer de ontwikkelproeven uit met:
+
+```sh
+python3 tools/check.py --benchmark --voice
+python3 tools/check_offline.py
+```
+
+De Jarvis-benchmark meet 500 antwoorden door het echte lokale frameprotocol,
+zonder model, Android-scherm, microfoon of audio. De stemproef compileert de
+Java-klasse tegen deterministische vervangers van de Android TTS-service. Een
+echte Android-build, werking op een S24 en de spreek- en herkenningslatentie
+moeten afzonderlijk op een toestel worden getest.
