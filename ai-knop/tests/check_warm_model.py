@@ -46,6 +46,14 @@ with tempfile.TemporaryDirectory() as folder:
         until=time.monotonic()+3
         while len(methods())<n and time.monotonic()<until:time.sleep(.005)
         assert len(methods())==n,methods()
+    def advance_until(slot,condition):
+        end=time.monotonic()+3
+        while not condition():
+            assert slot.spare is not None and time.monotonic()<end
+            fd=slot.wait_fd()
+            assert fd is not None
+            if select.select([fd],[],[],max(0,end-time.monotonic()))[0]:slot.advance()
+        assert slot.spare is not None
     slot=WarmSlot(Pipe)
     slot.prime(lambda:False)
     p=slot.spare.p
@@ -168,8 +176,7 @@ with tempfile.TemporaryDirectory() as folder:
         if logfile.exists():logfile.unlink()
         cache=ModelCatalog();slot=WarmSlot(factory)
         slot.prime(lambda:False,cache)
-        assert select.select([slot.wait_fd()],[],[],3)[0]
-        slot.advance();wait_for(3)
+        advance_until(slot,lambda:slot.spare is not None and slot.spare.catalog_pending);wait_for(3)
         assert slot.spare.catalog_pending and slot.spare.thread is None
         return slot,cache
     def claim(slot,cache,cls=Phone):
@@ -178,8 +185,7 @@ with tempfile.TemporaryDirectory() as folder:
         return target
     slot,cache=prime_list()
     p=slot.spare.p
-    assert select.select([slot.wait_fd()],[],[],3)[0]
-    slot.advance()
+    advance_until(slot,lambda:cache.get(Phone.preferred))
     assert cache.get(Phone.preferred) and slot.wait_fd() is None
     target=claim(slot,cache);wait_for(4)
     assert target.p is p and methods()[-1]['params']['model']==Phone.preferred
