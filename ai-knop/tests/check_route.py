@@ -96,4 +96,33 @@ assert r['local'] and r['index']==2
 r=brain.step(dict(turn(2,['Menu'],'Tik op ‘Zoeken’'),goal='Tik op Zoeken',instant=True),[],lambda:False)
 assert r['local'] and r['action']=='done' and brain.server.count==0
 brain.close()
+def visual(n,names,last='',**kw):
+    return dict(turn(n,names,last),vision=True,task=True,ahead=True,fastView=True,**kw)
+brain=live.Brain(Fake)
+a=brain.step(visual(1,['Zoeken','Bibliotheek']),[b'beeld1'],lambda:False)
+b=brain.step(visual(2,['Collecties','Help'],'Tik op ‘Bibliotheek’'),[b'beeld2'],lambda:False)
+c=brain.step(visual(3,['Meer opties','Zoeken'],'Tik op ‘Collecties’'),[b'beeld3'],lambda:False)
+assert a['local'] and b['local'] and c['local'] and c['action']=='done' and brain.server.count==0
+brain.close()
+for changed in (dict(ahead=False),dict(fastView=False),dict(loading=True)):
+    brain=live.Brain(Fake)
+    request=visual(1,['Zoeken','Bibliotheek']);request.update(changed)
+    assert not brain.step(request,[b'beeld1'],lambda:False)['local']
+    brain.close()
+for names,last,image in [(['Collecties','Collecties'],'Tik op ‘Bibliotheek’',b'beeld2'),
+                         (['Collecties'],'',b'beeld2'),
+                         (['Collecties'],'Tik op ‘Bibliotheek’',b'beeld1'),
+                         (['Zoeken','Bibliotheek'],'Tik op ‘Bibliotheek’',b'beeld1')]:
+    brain=live.Brain(Fake)
+    assert brain.step(visual(1,['Zoeken','Bibliotheek']),[b'beeld1'],lambda:False)['local']
+    assert not brain.step(visual(2,names,last),[image],lambda:False)['local']
+    brain.close()
+brain=live.Brain(Fake)
+assert brain.step(visual(1,['Zoeken','Bibliotheek']),[b'beeld1'],lambda:False)['local']
+assert not brain.step(visual(2,['Collecties'],'Tik op ‘Bibliotheek’',loading=True),[b'beeld2'],lambda:False)['local']
+brain.close()
+brain=live.Brain(Fake)
+assert brain.step(visual(1,['Zoeken','Bibliotheek']),[b'beeld1'],lambda:False)['local']
+assert brain.step(visual(2,['Collecties'],'Tik op ‘Bibliotheek’'),[b'beeld2'],lambda:True) is None
+brain.close()
 print('Scoped navigation OK:' ,len(CANON),'label permutations, wrong receipts, ambiguous targets, vision, interruption and model fallback')

@@ -732,7 +732,18 @@ class Brain:
                     self.followup=Followup.parse(request)
                     self.route=Route.parse(request,True)
                     result=self.route.first(request) if self.route else None
-            else:result=self.route.next(request) if self.route else None
+            elif (self.tick==1 and self.accelerate and self.task and key[3] and
+                    op.get('ahead') is True and op.get('fastView') is True and
+                    not request.get('eerder') and not request.get('bezig_met_laden') and
+                    not self.progress.trail):
+                # Only a completely explicit allowlisted route. Every next
+                # choice still requires a new unique target and a receipt.
+                self.route=Route.parse(request,True,visual=True)
+                result=self.route.first(request) if self.route else None
+            else:
+                result=(self.route.next(request) if self.route and self.progress.confirmed and
+                    self.progress.delta.get('zelfde_vensterbeeld') is not True and
+                    not request.get('bezig_met_laden') else None)
             if result is None and self.followup:result=self.followup.next(request,self.progress.trail)
             if (not result and forecast and key[3] and self.server.allow_ahead and self.task
                     and not self.itinerary and not self.task.pending):

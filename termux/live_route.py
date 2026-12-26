@@ -15,8 +15,8 @@ class Route:
     def __init__(self,steps):
         self.steps=steps;self.at=0;self.receipt='';self.diverted=False
     @staticmethod
-    def parse(req,immediate=False):
-        if req['beeld'] or req['modus']!='Bedienen' or len(req['gekozen_apps'])!=1:return None
+    def parse(req,immediate=False,visual=False):
+        if (req['beeld'] and not visual) or req['modus']!='Bedienen' or len(req['gekozen_apps'])!=1:return None
         text=norm(req['doel']).rstrip('.! ')
         parts=SPLIT.split(text)
         if not 1<=len(parts)<=7 or any(not p for p in parts):return None
@@ -36,7 +36,7 @@ class Route:
         if not steps or steps[0][0]!='nav' or len(steps)<2 and not immediate:return None
         return Route(steps)
     def first(self,req):
-        if self.at or req['vorige_stap'] not in ('',OPENED):return None
+        if self.at or req.get('bezig_met_laden') or req['vorige_stap'] not in ('',OPENED):return None
         name=self.steps[0][1]
         opts=self.matches(req,name)
         if len(opts)!=1:return None
