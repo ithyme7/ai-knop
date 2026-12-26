@@ -241,7 +241,7 @@ public class Main extends Activity {
   label("Probeer ‘zoek op YouTube naar origami’, ‘vind de knop Help’ of ‘ga in YouTube naar Bibliotheek’. Met Praat pauzeer je om de opdracht te veranderen.",16,LIGHT);
   label("Kies in de balk ••• → Meekijken. Meekijken vraagt apart om beeld. Met Deel + start deel je tijdelijk beelden van het gekozen venster via Termux met Codex. STOP beëindigt de sessie.",16,LIGHT);
   button("Digitale assistent kiezen (optioneel)",v->startActivity(new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)));
-  label("AI-knop 9.3",14,LIGHT);
+  label("AI-knop 9.4",14,LIGHT);
   box=home;
   if(b==null&&DeviceCheck.ACTION.equals(getIntent().getAction()))DeviceCheck.start(this,getIntent());
   if(b==null&&ReportExport.ACTION.equals(getIntent().getAction()))ReportExport.save(this,getIntent());
@@ -305,7 +305,7 @@ public class Main extends Activity {
   else proposalText.setText("");
   live=Controls.instance!=null;
   boolean linked=ModelLink.ready();
-  connection.setText(ModelLink.status()+"   ·   9.3");
+  connection.setText(ModelLink.status()+"   ·   9.4");
   updateSource.setVisibility(SelfUpdate.enabled(this)&&!SelfUpdate.permitted(this)?View.VISIBLE:View.GONE);
   images.setChecked(getSharedPreferences("controls",MODE_PRIVATE).getBoolean("autoImage",false));
   assistant.setText("Typ je opdracht…");link.setVisibility(linked?View.GONE:View.VISIBLE);

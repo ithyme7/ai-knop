@@ -58,6 +58,7 @@ python tests/check_details.py
 python tests/check_scroll.py
 python tests/check_pages.py
 python tests/check_scan.py
+python tests/check_scan_after.py
 python tests/check_soak.py
 python tests/check_lifecycle.py
 python tests/check_crossprocess.py

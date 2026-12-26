@@ -41,6 +41,13 @@ REASONS = ('','laden','herstel','controle','verbinding','route','keuze','veiligh
 CAUSE = ('','overname door gebruiker afgewend','andere route nodig','eindantwoord te vroeg',
          'ongeldige knopkeuze','verbinding met model weg','bewijs voor deeldoel ontbrak','herhaald laden',
          'uitkomst voldeed niet aan je grens','wacht op dezelfde Codex-aanvraag')
+SCAN = ('','surface','scope','direction','plan','single','requested','local','combined','motion','changed','page','revisit')
+SCAN_LABEL = ('','geen bevestigde leesroute voor dit scherm','taak of bediening vraagt een losse stap',
+              'geen unieke optie omlaag','andere deelstap nog nodig of onbevestigd',
+              'model koos één stap','leesgroep aangevraagd','lokaal doorgelezen',
+              'schermdelen samen aangeboden','leesgroep onderbroken door onzekere beweging',
+              'leesgroep onderbroken na verandering','volledige pagina','gemiste delen opnieuw bekijken')
+assert len(SCAN)==len(SCAN_LABEL)
 MISSING = ('bronapp','eindapp','knop','tekstinvoer','detailpagina','zoekresultaat','eerste stap','eindmarkering','deeldoel','geladen pagina','gekozen grens')
 SIGNALS = (
     "onbekend",  # 0 NONE
@@ -131,14 +138,15 @@ SIGNALS = (
     "titel direct in beeld gevraagd",  # 85 FIND_SHOW
     "doel in beeld gecontroleerd",  # 86 FIND_CONFIRMED
     "richting van de verplaatsing onbevestigd",  # 87 MOTION_UNKNOWN
+    "scherm vernieuwd tijdens observatie",  # 88 REOBSERVE
 )
 # Row [elapsed_ms, app, event, ...]. Only DEC adds values
-# [turn, via, decision, option, reason, ms, progress, required, missing, changed, count, visual, cause].
+# [turn, via, decision, option, reason, ms, progress, required, missing, changed, count, visual, cause, optional scan].
 DEC = 100
 ERROR = DEC+1
 PENDING = DEC+2
 ROW_LIMITS = (MAX,2,PENDING,STEP_LIMIT,1,len(ACTION)-1,len(OPTION)-1,
-              len(REASONS)-1,MAX,96,96,(1<<len(MISSING))-1,3,200,1,len(CAUSE)-1)
+              len(REASONS)-1,MAX,96,96,(1<<len(MISSING))-1,3,200,1,len(CAUSE)-1,len(SCAN)-1)
 COUNTS = ('version','start','client','status','steps','tick','gate','kind','events','model',
           'local','retries','wait','late','changes','no_effect','reject','decision_ms','max_ms',
           'slowest','source','gaps','known','ms','touched')
@@ -160,7 +168,7 @@ def vector(seq, count):
     return type(seq) is list and len(seq)==count and all(valid(i) for i in seq)
 
 def row_ok(r):
-    return (type(r) is list and len(r) in (3,len(ROW_LIMITS)) and
+    return (type(r) is list and len(r) in (3,len(ROW_LIMITS)-1,len(ROW_LIMITS)) and
             all(valid(n,h) for n,h in zip(r,ROW_LIMITS)) and
             (r[2]==DEC)==(len(r)>3) and (0<r[2]<len(SIGNALS) or DEC<=r[2]<=PENDING))
 
@@ -356,15 +364,17 @@ class Trace:
             self.slot=num(slot,2)
             if not rows or rows[-1][2]!=43:self.event([self.point,self.slot,PENDING])
             self.flush(d['tick']==1)
-    def choice(self,action,option,reason,local,elapsed,reached,total,needs,receipt,available,visual,cause=0):
+    def choice(self,action,option,reason,local,elapsed,reached,total,needs,receipt,available,visual,cause=0,scan=''):
         if self.d is None or self.generation is None:return
         d=self.d
         act=code(action,ACTION)
         ms=num(elapsed)
         why=code(reason,REASONS)
+        reading=code(scan,SCAN) if visual is True else 0
         self.event([min(MAX,self.point+ms),self.slot,DEC,d['tick'],int(local is True),act,
                     code(option,OPTION),why,ms,num(reached,96),num(total,96),
-                    num(needs,2047),num(receipt,3),num(available,200),int(visual is True),num(cause,len(CAUSE)-1)])
+                    num(needs,2047),num(receipt,3),num(available,200),int(visual is True),num(cause,len(CAUSE)-1)]+
+                   ([reading] if reading else []))
         if cause!=9:d['local' if local is True else 'model']+=1
         d['decision_ms']=min(MAX,d['decision_ms']+ms)
         if ms>d['max_ms']:d['slowest'],d['max_ms']=d['tick'],ms
@@ -471,12 +481,13 @@ def major(d):
 def detail(row):
     at,app,kind=row[:3]
     if kind==DEC:
-        n,local,act,opt,why,ms,yes,all_,missing,change,available,visual,cause=row[3:]
+        n,local,act,opt,why,ms,yes,all_,missing,change,available,visual,cause=row[3:16]
         if cause==9:return '%d %s · %s'%(n,CAUSE[cause],secs(ms))
         text=DECISIONS[act]
         if opt and act==1:text=KINDS[opt]
         if why:text+=' ('+REASONS[why]+')'
         if cause:text+=' · '+CAUSE[cause]
+        if len(row)==17 and row[16]:text+=' · '+SCAN_LABEL[row[16]]
         if yes or all_:text+=' · %d/%d'%(yes,all_)
         if change==2:text+=' · vorige stap onzeker'
         if change==3:text+=' · bijsturing'
@@ -573,7 +584,7 @@ def speed(d):
     model=[];held=total=0
     for r in rows:
         if r[2]!=DEC:continue
-        if r[-1]==9:
+        if r[15]==9:
             held+=r[8];total+=r[8];continue
         if not r[4]:model.append(r[8]+held)
         held=0
@@ -586,6 +597,9 @@ def speed(d):
     elif d['model']:out.append(str(d['model'])+' modelkeuzes')
     elif d['known'] and not partial:out.append('Geen modelkeuzes')
     if d['local']:out.append(str(d['local'])+' lokale keuzes in Termux')
+    scans=[r[16] for r in rows if r[2]==DEC and len(r)==17 and r[16]]
+    for k in sorted(set(scans),key=lambda j:(-scans.count(j),j)):
+        out.append(str(scans.count(k))+'× '+SCAN_LABEL[k])
     if d['perf']:out.append('%d schermcontroles in %s'%(d['perf'][2],secs(d['perf'][3])))
     if d['phases']:
         for k in (3,1,8):
@@ -598,7 +612,7 @@ def speed(d):
         out.append(text)
         for k,why in ((67,'dubbele naam'),(68,'geen naam'),(69,'effect onbekend'),(70,'buiten je startkeuze')):
             if k in ids:out.append(str(ids.count(k))+'× '+why)
-    for k,why in ((66,'resultaatkaart direct geopend'),(76,'pagina weer beschikbaar'),(82,'knop opnieuw gevonden')):
+    for k,why in ((66,'resultaatkaart direct geopend'),(76,'pagina weer beschikbaar'),(82,'knop opnieuw gevonden'),(88,'opnieuw gekeken na verversing')):
         if k in ids:out.append(str(ids.count(k))+'× '+why)
     return out
 

@@ -635,7 +635,8 @@ class Session:
                             flags,status,cause=self.brain.diagnostics()
                             self.record('choice',choice.get('action'),opt,choice.get('reason'),choice.get('local'),
                                         elapsed,choice.get('reached'),choice.get('total'),flags,status,len(opts),
-                                        op.get('vision'),cause)
+                                        op.get('vision'),cause,
+                                        self.brain.scan_diagnostic(opt) if hasattr(self.brain,'scan_diagnostic') else '')
                         except Exception:self.trace=None
                     via='lokaal' if choice.get('local') else 'model'
                     print('Live • beurt %d • %d ms • %s'%(choice['tick'],elapsed,via),flush=True)

@@ -266,7 +266,7 @@ class Server:
     def __init__(self):
         self.tools=None
         self.allow_ahead=False;self.ahead=None;self.draft_app=""
-        self.group=None
+        self.group=None;self.scan_gate=''
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
         self.observed=Objectives()
@@ -388,6 +388,7 @@ class Server:
             self.objectives=self.observed
             self.instructions=RULES+INSTRUCTIONS
         goals=self.objectives
+        self.scan_gate='plan' if self.group else ''
         effort='medium' if request.get('bijsturen') or request.get('herstelroute') or goals and goals.corrected else 'low'
         schema=response_schema(request,self.compact)
         if not goals:
@@ -426,8 +427,10 @@ class Server:
                 labels=(*labels,live_draft_route.NEW)
             form['properties']['na_openen']=dict(type='string',enum=['',*labels])
             form['required'].append('na_openen')
-        scan=self.group and self.group.offer(request,goals)
+        if self.group:self.scan_gate=self.group.barrier(request,goals)
+        scan=self.group is not None and not self.scan_gate
         if scan:
+            self.scan_gate='single'
             data['vervolgstap']=data.get('vervolgstap','')+live_scan.HINT
             if 'na_openen' not in form['properties']:
                 form['properties']['na_openen']=dict(type='string',enum=[''])
@@ -463,6 +466,7 @@ class Server:
                 self.listing=live_return.Listing.capture(request,choice,goals)
             if scan and target==live_scan.LABEL:
                 self.group.arm(request,choice,goals)
+                self.scan_gate='requested' if self.group.next else 'plan'
             elif returning and target in prior_list.options:
                 self.ahead=prior_list.stage(request,choice,target)
             elif staged:
@@ -550,7 +554,7 @@ class PhoneServer(Server):
 
 class Brain:
     def __init__(self,factory=PhoneServer,accelerate=True):
-        self.reader=None
+        self.reader=None;self.read_gap=None;self.scan_state=''
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.awaiting_image=False
@@ -558,7 +562,7 @@ class Brain:
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
     def close(self):
         if self.reader is not None:self.reader.close()
-        self.reader=None
+        self.reader=None;self.read_gap=None;self.scan_state=''
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.awaiting_image=False
@@ -576,6 +580,14 @@ class Brain:
         if plan and plan.items and not all(plan.proofs):flags|=256
         if self.reader is not None and self.reader.deferred is not None:return flags,status,9
         return flags,status,getattr(self.task,'cause',0)
+    def scan_diagnostic(self,option):
+        # Called after replying to Android. Only the fixed code crosses
+        # into the recorder. Nothing here participates in a decision.
+        if not self.task or not self.active or not self.active[3]:return ''
+        if self.reader is not None:return 'page' if option=='scroll' else ''
+        if self.scan_state in ('combined','local','motion','changed'):return self.scan_state
+        if option!='scroll':return ''
+        return self.scan_state or getattr(self.server,'scan_gate','')
     def expired(self):return self.server is not None and time.monotonic()>=self.until
     def reconnect(self):
         old=self.server
@@ -640,6 +652,7 @@ class Brain:
                 check(not self.task.pending or request['vorige_stap'].startswith(STALE))
                 self.task.pending=''
             self.tick=op['tick']
+            self.scan_state=''
             if cancel():raise Interrupted()
             if 'pageRead' in op or self.reader is not None:
                 # The reader is selected on turn 1 by the phone, never by
@@ -683,7 +696,13 @@ class Brain:
             forecast=None
             group=None
             grouped=None
+            had_group=False;pending_views=0
+            revisited=bool(self.read_gap and not self.read_gap.check(request,self.progress))
+            if revisited:self.read_gap=None
             if isinstance(self.server,Server):
+                had_group=bool(self.server.group and self.server.group.next)
+                if had_group:pending_views=len(self.server.group.captures)
+                self.server.scan_gate=''
                 last=request['vorige_stap']
                 if self.task and last.startswith((STALE,REJECTED)):
                     self.server.not_applied(self.tick-1,'gewijzigd' if last.startswith(STALE) else 'geweigerd')
@@ -697,7 +716,7 @@ class Brain:
                         self.task.answer or self.task.pending or self.task.answers or not self.task.writing):
                     self.draft_grant=''
                 self.server.draft_app=self.draft_grant
-                if (lane and self.server.agent and self.server.allow_ahead and self.task and
+                if (lane and not self.read_gap and self.server.agent and self.server.allow_ahead and self.task and
                     not self.draft_grant and not self.task.writing and not self.task.answer and
                     not self.task.pending and not self.task.answers and not self.itinerary and
                     not self.progress.change and not self.progress.forbidden):
@@ -769,6 +788,19 @@ class Brain:
             if group is not None and group.next:
                 if result:group.clear()
                 else:result,grouped=group.advance(request,images[0],plan,self.progress,lane==2)
+            if grouped:self.scan_state='combined'
+            elif had_group:
+                if result and group and group.next==self.tick+1:self.scan_state='local'
+                elif self.progress.change or self.progress.forbidden:self.scan_state='changed'
+                elif lane==1:self.scan_state='motion'
+                else:self.scan_state='changed'
+            elif not lane:self.scan_state='surface'
+            elif group is None:self.scan_state='scope'
+            if pending_views and self.scan_state in ('motion','changed') and self.task:
+                self.read_gap=live_scan.Interruption(self.tick,pending_views)
+            if self.read_gap and self.task:
+                if not pending_views:self.scan_state='revisit'
+                self.task.notes.append(self.read_gap.hint())
             local=result is not None
             if local and isinstance(self.server,Server) and key[3]:
                 # A picture used solely by the local engine cannot be
@@ -782,6 +814,10 @@ class Brain:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')
                 if self.task:current=self.task.describe(current)
+                if revisited and group is not None:
+                    current['herlezing']=('Controleer of de nieuwe waarnemingen de ontbrekende gegevens bevatten. '
+                        'Als verder lezen nodig is en je niets hoeft te activeren, kies dan opnieuw '
+                        'Omlaag met na_openen "Lees verder" zodra die mogelijkheid wordt aangeboden.')
                 try:
                     if grouped:live_scan.attach(current,grouped)
                     try:
@@ -803,6 +839,9 @@ class Brain:
                     result=status('wait','Die stap is hier niet beschikbaar. Ik controleer dit scherm opnieuw.','herstel')
                 except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
                     if not self.task:raise
+                    if pending_views and self.scan_state=='combined':
+                        self.read_gap=live_scan.Interruption(self.tick,pending_views)
+                        self.scan_state='changed'
                     if cancel() or self.expired():raise Interrupted()
                     result=self.task.outage()
                     if result['action']=='wait':self.reconnect()

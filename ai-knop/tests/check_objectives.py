@@ -52,6 +52,29 @@ with tempfile.NamedTemporaryFile() as temp:
         assert r['action']=='choose' and 'reached' not in r and 'total' not in r
         send('stop')
 r=live.observation(frame(1),[]);r['beeld']=True
+from live_objectives import PLAN_BUDGET
+def descriptions(values):
+    return dict(action='choose',index=2,doelen=[dict(resultaat=v,app='Noord',soort='lezen') for v in values],
+                bewijs=[0]*len(values),eindplek='')
+for size in (1,109,110,111,115,117,512,PLAN_BUDGET-5):
+    record=live.Objectives();record.typed=True;record.observe(r)
+    requested=['x'*size]+['y']*5
+    assert record.accept(r,descriptions(requested))['action']=='choose'
+    assert [row['resultaat'] for row in record.items]==requested
+    assert record.counts()==(0,6)
+    assert 'doelen_herstellen' not in record.prepare(r,live.response_schema(r))[0]
+for invalid in (['x'*PLAN_BUDGET,'b'],['x'*(PLAN_BUDGET+1)],[' '*PLAN_BUDGET+'y'],['a']*7,[],
+                [''],[' '],['a\u202eb'],['a\x00c'],['a\nb'],['a\u200d'],[42],[{}],[False]):
+    record=live.Objectives();record.typed=True;record.observe(r)
+    try:record.accept(r,descriptions(invalid))
+    except live.Incomplete:pass
+    else:raise AssertionError
+    data,_=record.prepare(r,live.response_schema(r))
+    assert not record.items and not record.proofs and 'doelen_herstellen' in data
+    assert record.accept(r,descriptions(['Hersteld']))['action']=='choose'
+    assert 'doelen_herstellen' not in record.prepare(r,live.response_schema(r))[0]
+    assert record.proofs==[0]
+print('OK checklist budget, 111–117 characters, exact preservation, malformed metadata, no false proof and reformat')
 plan=live.Objectives();plan.observe(r)
 _,form=plan.prepare(r,live.response_schema(r))
 assert 'point' not in form['properties']['action']['enum']
