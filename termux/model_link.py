@@ -332,14 +332,14 @@ class SlotWatch:
                 pause=min(delay,fallback)
                 if extra is None:time.sleep(pause)
                 else:
-                    try:select.select([extra],[],[],pause)
+                    try:live_brain.pipe_ready([extra],[],pause)
                     except (OSError,ValueError):time.sleep(pause)
             return 0
         mask=0
         try:
             streams=[self.fd,self.wake]
             if extra is not None:streams.append(extra)
-            ready=select.select(streams,[],[],max(0.,delay))[0]
+            ready=live_brain.pipe_ready(streams,[],max(0.,delay))[0]
             if self.fd not in ready:return 0
             raw=os.read(self.fd,4096);pos=0
             while pos+16<=len(raw):

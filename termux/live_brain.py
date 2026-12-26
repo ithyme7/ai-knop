@@ -358,6 +358,25 @@ class ModelCatalog:
 # The UI consumes completed items and tool requests, never streamed token
 # fragments. Exact notification names from the App Server initialize schema.
 # Do not suppress completion, errors, compaction, approvals or tool events.
+def pipe_ready(readers,writers,seconds):
+    """select for ordinary descriptors, poll for Android's high FD numbers."""
+    try:return select.select(readers,writers,[],seconds)
+    except ValueError:
+        # select() cannot represent file descriptors >= FD_SETSIZE.
+        # poll accepts both file objects and integers without that limit.
+        def number(fd):return fd if isinstance(fd,int) else fd.fileno()
+        by_fd={}
+        for fd in readers:by_fd[number(fd)]=by_fd.get(number(fd),0)|select.POLLIN
+        for fd in writers:by_fd[number(fd)]=by_fd.get(number(fd),0)|select.POLLOUT
+        if not by_fd or max(by_fd)<1024:raise
+        poll=select.poll()
+        for fd,mask in by_fd.items():poll.register(fd,mask)
+        ready=dict(poll.poll(max(0,int(seconds*1000+.999))))
+        invalid=select.POLLNVAL
+        if any(mask&invalid for mask in ready.values()):raise OSError('Ongeldige modelverbinding.')
+        fault=select.POLLERR|select.POLLHUP
+        return ([fd for fd in readers if ready.get(number(fd),0)&(select.POLLIN|fault)],
+                [fd for fd in writers if ready.get(number(fd),0)&(select.POLLOUT|fault)],[])
 NO_RPC_REPLY=object()
 def invalid_constant(value):raise ValueError('Ongeldig JSON-getal.')
 QUIET_NOTIFICATIONS=(
@@ -430,7 +449,7 @@ class Server:
             # Only wait on select after actual backpressure, then recheck STOP.
             try:k=os.write(fd,data[:65536])
             except BlockingIOError:
-                select.select([],[fd],[],min(.04,max(0.,self.until-time.monotonic())))
+                pipe_ready([],[fd],min(.04,max(0.,self.until-time.monotonic())))
                 continue
             if k<=0:raise TemporaryFailure('Codex is gestopt.')
             self.sent_bytes+=k
@@ -467,10 +486,10 @@ class Server:
             if self.stdout_nonblocking:
                 chunk=self.read_available(65536)
                 if chunk is None:
-                    select.select([self.p.stdout],[],[],pause)
+                    pipe_ready([self.p.stdout],[],pause)
                     continue
             else:
-                if not select.select([self.p.stdout],[],[],pause)[0]:continue
+                if not pipe_ready([self.p.stdout],[],pause)[0]:continue
                 chunk=self.read_chunk(65536)
             self.buf.extend(chunk)
     def read_chunk(self,limit):
@@ -481,7 +500,7 @@ class Server:
     def read_available(self,limit):
         # Nonblocking stdout avoids a readiness syscall for data already
         # waiting in the pipe. Keep the select path for injected adapters.
-        if not self.stdout_nonblocking and not select.select([self.p.stdout],[],[],0)[0]:return None
+        if not self.stdout_nonblocking and not pipe_ready([self.p.stdout],[],0)[0]:return None
         try:return self.read_chunk(limit)
         except BlockingIOError:return None
     def clear_early(self):

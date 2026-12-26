@@ -183,3 +183,19 @@ try:
         assert server.received_bytes==len(raw)
 finally:server.p.stdout.close();os.close(wr)
 print('OK | direct nonblocking model reads, idle EAGAIN and exact stream accounting')
+
+import fcntl
+rd,wr=os.pipe()
+try:
+    high=fcntl.fcntl(rd,fcntl.F_DUPFD,1024)
+except OSError:high=None
+try:
+    if high is not None:
+        os.write(wr,b'{}\n')
+        assert __import__('live_brain').pipe_ready([high],[],0)[0]==[high]
+        assert os.read(high,3)==b'{}\n'
+        assert not __import__('live_brain').pipe_ready([high],[],.001)[0]
+finally:
+    if high is not None:os.close(high)
+    os.close(rd);os.close(wr)
+print('OK | high-numbered Android descriptors have a poll fallback')
