@@ -7,7 +7,7 @@ from .vocabulary import Nav
 SEED = 27122026
 FAMILIES = (
     (Nav.MENU, Nav.LIBRARY, Nav.OVERVIEW, Nav.COLLECTIONS, Nav.HELP, Nav.MAP),
-    (Nav.MORE_OPTIONS, Nav.EXPLORE, Nav.EN_OVERVIEW, Nav.VIEW_ALL, Nav.INFO, Nav.INFORMATION),
+    (Nav.MORE_OPTIONS, Nav.EXPLORE, Nav.EN_OVERVIEW, Nav.VIEW_ALL, Nav.INFO, Nav.MAP),
     (Nav.MORE, Nav.EN_LIBRARY, Nav.DISCOVER, Nav.MAP, Nav.HELP, Nav.COLLECTIONS),
 )
 MODES = ('known','alternative','permuted','changed_middle','changed_marker','changed_last',
@@ -52,7 +52,7 @@ def held_out(seed=SEED, repeats=12):
             if mode=='unknown_app':scope=Scope(100+family,1,1)
             if mode=='other_profile':scope=Scope(family+1,2,1)
             if mode=='new_version':scope=Scope(family+1,1,2)
-            alt=next(x for x in Nav if x not in (*path,marker))
+            alt=next(x for x in (Nav.HELP,Nav.INFO,Nav.INFORMATION) if x not in (*path,marker))
             cases.append(Scenario(scope,path,marker,goal,mode,rng.randrange(1<<32),
                                   'held-out-result-'+str(rng.randrange(1<<64)),alt))
     rng.shuffle(cases)
