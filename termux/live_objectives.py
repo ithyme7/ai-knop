@@ -16,7 +16,8 @@ Bij een opdracht met resultaatcontrole:
 - Lever per deeldoel één getal in bewijs, in dezelfde volgorde. 0 betekent nog open. Een positief
   getal is het beurtnummer van een waarneming waarin dat specifieke resultaat aantoonbaar was.
   De actie die je NU voorstelt is nog niet uitgevoerd. Een mislukte tik, een geopend zoekscherm
-  of een ingevulde zoekterm bewijst geen zoekresultaat.
+  of een ingevulde zoekterm bewijst geen zoekresultaat. Bij bewijscontrole staat per deeldoel
+  waarom een eerder opgegeven bewijs niet geldig was. Herstel alleen dat ontbrekende bewijs.
 - Lees eerst. Als de vraag is welke mogelijkheden er zijn of welke opties overeenkomen, dan ZIJN
   de zichtbare keuzen het bewijs. Vergelijk de labels zonder er één te activeren. Ga direct naar
   de volgende bron zodra de gevraagde opties zichtbaar zijn. Verander geen voorkeur voor een
@@ -146,6 +147,7 @@ class Objectives:
         props.update(schema['properties'])
         data=dict(r,resultaatcontrole=dict(doelen=self.items,bewijs=self.proofs,eindplek=self.finish,
                   waarnemingen={str(k):self.facts[k] for k in keys}))
+        if self.proof_issues:data['bewijscontrole']=list(self.proof_issues)
         if self.review_streak>=3 and self.items and not all(self.proofs):
             # A sequence of requests for manual checks is not progress.
             # Reconsider the route without promoting an unverified outcome.

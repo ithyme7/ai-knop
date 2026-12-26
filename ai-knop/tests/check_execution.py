@@ -131,3 +131,6 @@ assert o.proof_issue(dict(app='Atlas',soort='lezen'),1)==''
 o.items=[dict(resultaat='Zoek Maan',app='Atlas',soort='zoeken')]
 expect_incomplete(lambda:o.accept(x,dict(action='done',bewijs=[99])))
 assert o.proof_issues==[dict(deeldoel=1,reden='waarneming_ontbreekt')]
+
+data,_=o.prepare(x,live.response_schema(x));assert data['bewijscontrole']==o.proof_issues
+o.accept(x,dict(action='wait',bewijs=[0]));assert 'bewijscontrole' not in o.prepare(x,live.response_schema(x))[0]
