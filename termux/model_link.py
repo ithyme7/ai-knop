@@ -403,7 +403,7 @@ class Session:
         checked=self.client>=31
         if self.ignored_frame==(self.last,checked,raw):return {}
         obj=decode_frame(raw,checked)
-        if obj.get('key')!=self.key or obj.get('v')!=1 or type(obj.get('seq')) is not int or not self.last<obj['seq']<1_000_000:
+        if obj.get('key')!=self.key or type(obj.get('v')) is not int or obj.get('v')!=1 or type(obj.get('seq')) is not int or not self.last<obj['seq']<1_000_000:
             self.ignored_frame=(self.last,checked,raw)
             return {}
         self.ignored_frame=None

@@ -94,3 +94,13 @@ for bad in ('{"v":1}'.encode('utf-16'),b'{"v":NaN}',b'{"v":Infinity}',b'{"v":"\x
     assert m.decode_frame(slot(bad),True)=={}
 assert m.decode_frame(slot('{"v":1,"goal":"森 0001"}'.encode()),True)=={'v':1,'goal':'森 0001'}
 print('OK | checked slots accept only strict UTF-8 JSON, including exact printable Unicode')
+
+with tempfile.TemporaryFile() as f:
+    s=m.Session(f.fileno(),'c'*32);s.client=35
+    for v in (True,1.0,'1',None):
+        m.write_frame(f.fileno(),0,dict(v=v,key=s.key,seq=1,kind='stop'))
+        assert not s.incoming() and not s.incoming() and s.last==0
+    m.write_frame(f.fileno(),0,dict(v=1,key=s.key,seq=1,kind='stop'))
+    assert s.incoming()['kind']=='stop'
+    s.brain.close()
+print('OK | malformed version fields cannot authorize even a byte-identical repeated request')
