@@ -42,6 +42,14 @@ public class TestTypedNumbers {
   ByteBuffer in=ByteBuffer.wrap(full);check(in.getInt()==99&&in.getInt()==200000&&in.getInt()==number.length(),"wrong UTF-8 sizes");
   byte[] main=new byte[200000],old=new byte[number.length()];in.get(main).get(old);
   check(unicode.equals(new String(main,StandardCharsets.UTF_8))&&number.equals(new String(old,StandardCharsets.UTF_8)),"large prior roundtrip");
+  Brief.Memo memo=new Brief.Memo();byte[] first=memo.encode(5,"run",unicode,number);
+  byte[] saved=first.clone();long before=Brief.checksum(first);
+  byte[] second=memo.encode(6,"run",unicode,number);
+  check(first==second&&ByteBuffer.wrap(second).getInt()==6&&before!=Brief.checksum(second),"same goal memo failed");
+  check(java.util.Arrays.equals(java.util.Arrays.copyOfRange(saved,4,saved.length),java.util.Arrays.copyOfRange(second,4,second.length)),"body changed");
+  byte[] other=memo.encode(7,"different run",unicode,number);
+  check(other!=second&&java.util.Arrays.equals(second,new byte[second.length]),"prior run body retained");
+  memo.clear();check(java.util.Arrays.equals(other,new byte[other.length]),"retired body not erased");
   try{Brief.encode(1,"a"+(char)0xd800,"");throw new AssertionError("lone surrogate accepted");}catch(IllegalArgumentException expected){}
   String padded="  Bereken  "+number+"  plus 5  ";
   check(ModelText.exact(padded,ModelText.command(padded),100000).equals(padded),"printable spacing changed");
