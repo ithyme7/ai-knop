@@ -150,7 +150,9 @@ class Objectives:
     def accept(self,r,obj):
         """Check evidence references before forwarding the one proposed step."""
         if not isinstance(obj,dict):raise Incomplete()
-        if not self.items:
+        new=not self.items
+        items,finish=self.items,self.finish
+        if new:
             self.reformat=True
             items=obj.pop('doelen',None);finish=obj.pop('eindplek',None)
             if (not isinstance(items,list) or not 1<=len(items)<=6 or finish not in ['',*r['gekozen_apps']]):raise Incomplete()
@@ -160,13 +162,12 @@ class Objectives:
                         or self.typed and item['soort'] not in KINDS
                         or item['app'] not in ['',*r['gekozen_apps']]):raise Incomplete()
             if sum(len(item['resultaat']) for item in items)>PLAN_BUDGET:raise Incomplete()
-            self.reformat=False
-            self.items=items;self.finish=finish
         proof=obj.pop('bewijs',None)
-        if not isinstance(proof,list) or len(proof)!=len(self.items):raise Incomplete()
+        if not isinstance(proof,list) or len(proof)!=len(items) or any(type(idx) is not int for idx in proof):raise Incomplete()
+        if new:
+            self.reformat=False;self.items=items;self.finish=finish
         checked=[]
-        for item,idx in zip(self.items,proof):
-            if type(idx) is not int:raise Incomplete()
+        for item,idx in zip(items,proof):
             if not self.supports(item,idx):idx=0
             checked.append(idx)
         self.proofs=checked

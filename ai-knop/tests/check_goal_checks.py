@@ -70,3 +70,14 @@ with patch('live_objectives.re.search',wraps=live.re.search) as search:
     assert 'point' in obj.prepare(dict(req,doel=req['doel']+' wijs aan'),schema)[1]['properties']['action']['enum']
     assert search.call_count==2
 print('OK | immutable pointer goal predicate is memoized without caching action schema or evidence')
+
+# A malformed proof vector cannot install a provisional objective plan.
+from live_objectives import Incomplete
+for bad_proof in ([],[True],[None],['1'],[1,2]):
+    obj=Objectives()
+    proposed={'doelen':[{'resultaat':'Antwoord','app':'A'}],'eindplek':'A','bewijs':bad_proof}
+    try:obj.accept(req,proposed)
+    except Incomplete:pass
+    else:raise AssertionError
+    assert not obj.items and not obj.proofs and obj.finish=='' and obj.reformat
+print('OK | malformed first proof vector leaves an explicitly repairable plan, not unverified state')
