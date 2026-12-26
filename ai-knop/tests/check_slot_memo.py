@@ -28,8 +28,10 @@ link=(root/'ModelLink.java').read_text()
 assert 'int size=Os.pread(file.getFileDescriptor(),frame,0,frame.length,LinkFrame.OFFSET);\n        if(rejected.same(frame,size))return null;' in link
 assert 'r.optLong("expires")!=expires || r.optInt("seq",-1)!=seq' in link
 assert 'rejected.remember(frame,size);return null;' in link
-assert 'rejected.clear();\n        payload.put("kind"' in link
-assert 'c.rejected.clear();Arrays.fill(c.frame,(byte)0);' in link
+write=link[link.index("private void write("):link.index("private JSONObject received(")]
+assert write.index("rejected.clear();")<write.index('payload.put("kind"')
+stop=link[link.index("c.rejected.clear();"):]
+assert stop.index("c.rejected.clear();")<stop.index("Arrays.fill(c.frame,(byte)0);")
 print('OK | fresh Android slot read before memo, full authentication on changed bytes, clear on new request and STOP (source contract)')
 assert 'if("busy".equals(r.optString("kind"))){rejected.remember(frame,size);return null;}' in link
 assert 'if(o==null||"busy".equals(o.optString("kind")))' in link
