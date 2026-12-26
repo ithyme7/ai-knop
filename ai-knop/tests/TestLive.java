@@ -216,6 +216,10 @@ public final class TestLive {
         test(Live.addressed("JARVIS open Reader").equals("open Reader"));
         test(Live.addressed("Typ Jarvis, open dit").equals("Typ Jarvis, open dit"));
         test(Live.addressed("Jarvis").equals("Jarvis"));
+        for(String said:new String[]{"stop"," Stop. ","Jarvis, stop","jarvis stoppen","Jarvis: annuleer","Jarvis, laat maar"})
+            test(Live.stopCommand(said));
+        for(String said:new String[]{"Jarvis","stop de video","Jarvis, stop zodra je Help ziet","typ stop","Jarvis, ga verder"})
+            test(!Live.stopCommand(said));
         test(Live.menuSequence("Druk eerst op Menu en druk daarna op Bibliotheek en druk op Help."));
         test(Live.menuSequence("Open het menu. Lees de eerste drie regels."));
         test(!Live.menuSequence("Druk op Menu of druk op Help."));

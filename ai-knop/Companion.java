@@ -224,7 +224,7 @@ final class Companion {
         if(!listening(id))return;
         speech=0;
         if(speechText==null){c.cancel(null);return;}
-        if("stop".equalsIgnoreCase(speechText.trim())){c.cancel("Gestopt");return;}
+        if(Live.stopCommand(speechText)){c.cancel("Gestopt");return;}
         if(!c.live.active()&&!c.task.active()&&!follow&&!Live.menuSequence(speechText)&&TextCommand.parse(speechText)!=null){
             openTools(TextCommand.parse(speechText),false);return;
         }

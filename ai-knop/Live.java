@@ -76,6 +76,10 @@ final class Live {
     static String addressed(String text){
         return text.replaceFirst("(?iu)^jarvis(?:[,!:] *| +)(?=\\S)","");
     }
+    // Stopping must not depend on whether the user says the name first.
+    static boolean stopCommand(String text){
+        return addressed(text.trim()).matches("(?iu)^(?:stop|stoppen|annuleer|laat maar)[.!]?$");
+    }
     private static final java.util.regex.Pattern MENU_START=java.util.regex.Pattern.compile(
         "(?iu)^(?:(?:open|kies)(?: eerst)? |(?:tik|klik|druk)(?: eerst)? op |(?:ga|navigeer)(?: eerst)? naar )"+
         "(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?([^,.;!?]{1,32}?)(?:[.,] *| +en +)(?:en +)?"+
