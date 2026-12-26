@@ -5,7 +5,11 @@ import java.util.regex.Matcher;
 /** A user's sentence is not a button label. Keep private input local and
  * check the actual operation again on the current Android node. */
 final class GoalInput {
-    private static final Pattern IDENTIFIER=Pattern.compile("(?iu)\\b(?:[a-z]{2}\\d{2}[a-z]{4}\\d{8,}|\\d{7,}(?! (?:inwoners|kilometer|km|woorden|dagen|jaar|meter|stuks)\\b))\\b|\\b[\\p{L}\\p{N}_.+-]+@[\\p{L}\\p{N}_.-]+\\.[a-z]{2,}\\b|https?://\\S*[?&#]\\S*");
+    private static final Pattern IDENTIFIER=Pattern.compile("(?iu)\\b(?:[a-z]{2}\\d{2}[a-z]{4}\\d{8,})\\b|\\b[\\p{L}\\p{N}_.+-]+@[\\p{L}\\p{N}_.-]+\\.[a-z]{2,}\\b|https?://\\S*[?&#]\\S*");
+    // Length alone does not make an explicitly typed number a secret.
+    // Keep an identifier block for contextual personal-number disclosures;
+    // ordinary quantities, reference numbers and calculations stay exact.
+    private static final Pattern PERSONAL_NUMBER=Pattern.compile("(?iu)\\b(?:bsn|burgerservicenummer|telefoonnummer|mobiel nummer|klantnummer|kaartnummer|accountnummer|phone number|social security number|bank account number)\\b(?:\\s*[:=]|\\s+(?:is|was|nummer))?\\s*\\+?\\d(?:[ -]?\\d){5,}");
     private static final Pattern SECRET=Pattern.compile("(?iu)\\b(?:pincode\\w*|wachtwoor\\w*|pass(?:word|wd)\\w*|passcode|verificatiecode|beveiligingscode|herstelzin|herstelwoord\\w*|herstelsleutel|recovery phrase|seed phrase|priv[eé]sleutel|private key|cvv|creditcard|bankpas|rekeningnummer|iban|api[ _-]?key|sms.code|secret key|access token|one.time code)\\b");
     // Only classify the current clause. Never erase constraints from the
     // request, options, search payloads or the actual text being inserted.
@@ -16,7 +20,7 @@ final class GoalInput {
     private static final Pattern VALUE=Pattern.compile("(?iu)\\b(?:sk-[a-zA-Z0-9_-]{16,}|(?:bearer|token|password|passcode|wachtwoord|pincode|otp|api[ _-]?key)\\s*[:=]\\s*\\S+)|\\b(?:code|pin|otp)\\s+\\d{3,}\\b");
     private static final Pattern NEXT=Pattern.compile("(?iu)^ *(?:$|[.,?!;]|\\b(?:en|of|maar|and|or|but|te|worden|gebruiken|bekijken|openen|lezen)\\b)");
     private static boolean containsPrivateData(String text){
-        if(IDENTIFIER.matcher(text).find()||VALUE.matcher(text).find())return true;
+        if(IDENTIFIER.matcher(text).find()||PERSONAL_NUMBER.matcher(text).find()||VALUE.matcher(text).find())return true;
         Matcher words=SECRET.matcher(text),breaks=BREAK.matcher(text);
         int start=0;
         boolean previousNegative=false;
