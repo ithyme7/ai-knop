@@ -139,3 +139,36 @@ except RpcRejected:raise AssertionError('Incomplete response is not a confirmed 
 except LiveError:pass
 else:raise AssertionError('Incomplete response accepted')
 print('OK | explicit transient stream failures, existing server retry, permanent errors and wrong turn isolation')
+
+from live_brain import PhoneServer,QUIET_NOTIFICATIONS
+class InitServer(PhoneServer):
+    def __init__(self,fail=None):
+        super().__init__();self.history=[];self.fail=fail
+        self.until=time.monotonic()+10
+    def launch(self):self.history.append('launch')
+    def close_transport(self):self.history.append('close')
+    def rpc(self,m,p):
+        self.history.append((m,p))
+        if self.fail:
+            error,self.fail=self.fail,None
+            raise error
+        return {}
+    def write(self,msg):self.history.append(msg)
+    def start_model_thread(self):self.history.append('thread')
+
+assert set(QUIET_NOTIFICATIONS)=={
+    'item/agentMessage/delta','item/plan/delta','item/reasoning/summaryTextDelta',
+    'item/reasoning/summaryPartAdded','item/reasoning/textDelta'}
+s=InitServer();s.boot()
+assert s.history[0]=='launch' and s.history[-1]=='thread'
+assert s.history[1][1]['capabilities']['optOutNotificationMethods']==list(QUIET_NOTIFICATIONS)
+assert s.history[2]=={'method':'initialized','params':{}}
+s=InitServer(RpcRejected());s.boot()
+assert s.history[2:4]==['close','launch']
+assert s.history[4][1]['capabilities']=={'experimentalApi':True}
+assert s.history[-1]=='thread'
+s=InitServer(TemporaryFailure())
+retry(s.boot)
+assert s.history[0]=='launch' and len(s.history)==2
+assert 'capabilities' not in Server().initialize_params()
+print('OK | suppress only unused token notifications, isolated legacy fallback and no retry on ambiguous failure')

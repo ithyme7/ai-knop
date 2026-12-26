@@ -297,6 +297,15 @@ class ModelCatalog:
     def invalidate(self):
         self.model=None;self.until=0
 
+# The UI consumes completed items and tool requests, never streamed token
+# fragments. Exact notification names from the App Server initialize schema.
+# Do not suppress completion, errors, compaction, approvals or tool events.
+QUIET_NOTIFICATIONS=(
+    'item/agentMessage/delta','item/plan/delta',
+    'item/reasoning/summaryTextDelta','item/reasoning/summaryPartAdded',
+    'item/reasoning/textDelta',
+)
+
 class Server:
     """One ephemeral Codex thread, over private pipes. Only one turn in flight."""
     turn_timeout=26
@@ -325,6 +334,10 @@ class Server:
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
         self.observed=Objectives()
+        self.close_transport()
+    def close_transport(self):
+        # Also used before any thread exists, e.g. a legacy initialize
+        # rejection. Keep the actual task instructions and tools intact.
         p,self.p=self.p,None
         if p is not None:
             if p.poll() is None:
@@ -337,7 +350,7 @@ class Server:
                     p.wait(timeout=2)
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
-        self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None
+        self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None;self.counter=0
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
@@ -412,7 +425,7 @@ class Server:
                 if len(self.early)>=64 or queued>3_000_000:
                     raise LiveError('Te groot antwoord vóór de modelbevestiging.')
                 self.early.append(o)
-    def boot(self):
+    def launch(self):
         self.temp=tempfile.TemporaryDirectory(prefix='ai-live-')
         args=['codex','app-server','--stdio','--log-dir',self.temp.name]
         for feature in ('shell_tool','unified_exec','apps','plugins','image_generation','code_mode','memories','multi_agent'):
@@ -423,10 +436,27 @@ class Server:
         self.p=sp.Popen(args,stdin=sp.PIPE,stdout=sp.PIPE,stderr=sp.DEVNULL,bufsize=0,
                         cwd=self.temp.name,env=env,start_new_session=True)
         os.set_blocking(self.p.stdin.fileno(),False)
+    def initialize_params(self,quiet=True):
         hello={'clientInfo':{'name':'aiknop','title':'AI-knop','version':'6.1'}}
-        if self.isolated:hello['capabilities']={'experimentalApi':True}
-        self.rpc('initialize',hello)
+        if self.isolated:
+            caps=hello['capabilities']={'experimentalApi':True}
+            if quiet:caps['optOutNotificationMethods']=list(QUIET_NOTIFICATIONS)
+        return hello
+    def initialize(self,quiet=True):
+        self.rpc('initialize',self.initialize_params(quiet))
         self.write({'method':'initialized','params':{}})
+    def boot(self):
+        self.launch()
+        try:self.initialize()
+        except RpcRejected:
+            if not self.isolated:raise
+            # Older clients may explicitly reject the optional capability.
+            # A fresh process with the original handshake is safe: neither
+            # process has received a task or started a model thread.
+            self.close_transport()
+            self.check_time()
+            self.launch()
+            self.initialize(False)
         # Only for Live. Don't modify the user's normal Codex settings or
         # service tier. A different account may have different model access.
         self.start_model_thread()
