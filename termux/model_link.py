@@ -348,7 +348,7 @@ class Session:
         self.pending=None
         self.brain=live_brain.Brain()
         self.writer=termux_shell.TextAgent()
-        self.startup='';self.client=0;self.events=None
+        self.startup='';self.client=0;self.events=None;self.inline_dirty=False
         self.offered=0;self.update_state=0;self.next_check=0.;self.lost_peer=False
         self.phase=0;self.trace=None
         self.until=time.monotonic()+ttl
@@ -479,7 +479,8 @@ class Session:
         self.last=op['seq']
         kind=op.get('kind')
         if kind!='step':self.brain.close()
-        if kind not in ('assistant','chat'):self.writer.close()
+        if kind not in ('assistant','chat'):
+            self.writer.close();self.inline_dirty=False
         if kind=='bye':
             self.closed=True;self.previous=None;return
         if kind=='link':
@@ -558,16 +559,19 @@ class Session:
                     local=jarvis_local.answer(req['vraag'])
                     if local is not None:
                         if self.cancelled():return
-                        # The model's warm thread has not seen this answer.
-                        # Close it so the next model turn receives our history.
-                        self.writer.close()
-                        if self.cancelled():return
+                        # Do not wait for a warm model process to exit before
+                        # answering a fact. Reset it before the next model
+                        # turn so the new thread receives our bounded history.
+                        self.inline_dirty=True
                         self.previous=dict(inline=thread,turns=turns[-2:]+[
                             dict(vraag=req['vraag'],antwoord=local,regels=0,letters=17)])
                         self.reply('answer',answer=local,rows=0,font=17)
                         print('AI-knop • gesprek • lokaal • geen modelvraag',flush=True)
                         return
                 started=time.monotonic()
+                if self.inline_dirty:
+                    self.writer.close();self.inline_dirty=False
+                    if self.cancelled():return
                 notice=self.writer.begin((thread,kind),req['vraag'],self.cancelled)
                 if notice is not None:
                     self.previous=None
@@ -676,6 +680,16 @@ class Session:
             if self.client<10 and self.local(req,op,pending):return
             prior=self.previous if op.get('follow') is True and not (self.previous or {}).get('inline') else None
             if op.get('follow') is True and not prior:raise LinkError('De vorige beurt is verlopen. Stel je vraag opnieuw.')
+            # The older explicit question card also has a fast path only
+            # when no attachment, label or earlier exchange was shared.
+            if (self.client>=40 and not req['knoppen'] and not prior
+                    and op.get('images',[])==[] and op.get('follow',False) is False):
+                local=jarvis_local.answer(req['vraag'])
+                if local is not None:
+                    if not self.cancelled():
+                        self.previous=dict(vraag=req['vraag'],antwoord=local)
+                        self.reply('answer',answer=local,action='none',index=0)
+                    return
             result=ask(req,self.cancelled,prior,media(self.fd,op))
             if self.ended() or self.incoming() or result is None:return
             self.previous={'vraag':req['vraag'],'antwoord':result['answer']}

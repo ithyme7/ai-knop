@@ -36,25 +36,42 @@ with tempfile.TemporaryFile() as f:
     request('link', client=40)
     with patch.object(s.writer, 'begin', side_effect=AssertionError('model setup must not run')), \
          patch.object(s, 'inline', side_effect=AssertionError('model must not run')), \
-         patch.object(j, 'datetime', wraps=datetime) as _:
+         patch.object(s.writer, 'close', side_effect=AssertionError('warm model must not delay local answer')):
         for i in range(5):
             result = chat('Hoe laat is het?', kind='chat' if i % 2 else 'assistant')
             assert result['kind'] == 'answer' and 'lokale klok' in result['answer']
             assert len(s.previous['turns']) == min(i + 1, 3)
         assert chat('Hoi', b)['kind'] == 'answer'
         assert len(s.previous['turns']) == 1 and s.previous['inline'] == b
+        assert s.inline_dirty
     observed = []
     def remote(req, cancel, turns, imgs):
         observed.append((req['vraag'], turns[:]))
         return dict(answer='Modelantwoord', rows=0, font=17)
-    with patch.object(s, 'inline', side_effect=remote):
+    with patch.object(s, 'inline', side_effect=remote), patch.object(s.writer, 'close', wraps=s.writer.close) as close:
         chat('Wat bedoel je?', b)
+        assert not s.inline_dirty and close.call_count >= 1
         assert observed[0][1][0]['vraag'] == 'Hoi'
         chat('Hoe laat is het in Tokio?', a)
         assert observed[-1] == ('Hoe laat is het in Tokio?', [])
         long = 'Leg uit: ' + '7' * 3000
         # The real long-body path is covered by check_long_input.
         assert j.answer(long) is None
+    with patch.object(m, 'ask', side_effect=AssertionError('plain question must be local')):
+        assert request('ask', question='Hoe laat is het?', follow=False, images=[], labels=[])['action']=='none'
+    with patch.object(m, 'ask', return_value=dict(answer='Model', action='none', index=0)) as model:
+        request('ask', question='Hoe laat is het?', follow=False, images=[], labels=['Menu'])
+        assert model.call_count == 1
+        request('ask', question='Hoe laat is het?', follow=True, images=[], labels=[])
+        assert model.call_count == 2
+    # A local fact never steals an outstanding numbered shell proposal.
+    from termux_shell import Proposal
+    s.writer.scope=(a,'assistant')
+    s.writer.pending=Proposal('pwd',s.writer.scope)
+    s.writer.deadline=s.writer.pending.until
+    with patch.object(s.writer, 'begin', return_value='Voorstel geannuleerd.') as begin:
+        assert chat('Hoe laat is het?')['answer']=='Voorstel geannuleerd.'
+        assert begin.call_count == 1
     request('stop')
     assert s.previous is None
     with patch.object(s, 'cancelled', return_value=True):
