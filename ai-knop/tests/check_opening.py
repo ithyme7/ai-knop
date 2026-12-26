@@ -78,4 +78,15 @@ for accelerated,expected_calls in ((False,3),(True,1)):
     no_image(b,3,options=[nav('Home')])
     assert len(b.server.requests)==expected_calls,(accelerated,b.server.requests)
     b.close()
+for initial in ('Open eerst het menu van Reader','Tik eerst op het menu van Reader',
+                'Ga eerst naar het menu van Reader'):
+    b=Brain(Server)
+    modified=initial+' en ga naar de bibliotheek. Bekijk de drie titels.'
+    result=no_image(b,1,goal=modified)
+    assert result['local'] and result['index']==2,initial
+    b.close()
+for modified in ('Open eerst het menu van Reader. Bekijk eerst de drie titels.',
+                 'Open eerst het menu van Reader. Vraag eerst toestemming.',
+                 'Open eerst het menu van Reader. Wijzig daarna de titel.'):
+    b=Brain(Server);assert not no_image(b,1,goal=modified)['local'],modified;b.close()
 print('Opening path • verified ordered prefix, intact goal, 2 receipts, 38 invalidations and no local completion')

@@ -156,6 +156,9 @@ class Opening:
             r.get('bezig_met_laden') or r['vorige_stap'] not in ('',OPENED) or
             len(r['doel'])>4096 or AMBIGUOUS.search(r['doel'])):return
         goal=norm(r['doel'])
+        # A leading "eerst" states the order of this explicit route. Keep
+        # every other occurrence blocked, including conditions in the tail.
+        goal=re.sub(r'^(open|kies|ga|navigeer|tik|klik) eerst ',r'\1 ',goal)
         if cls.BLOCK.search(goal):return
         m=cls.BOUNDARY.search(goal)
         if not m:return
