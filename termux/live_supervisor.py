@@ -84,7 +84,7 @@ class Task:
         if (COMPARE.search(goal) or re.match(r'^(?:please )?compare\b',goal)) and not re.search(r'\b(?:of|tenzij|eventueel|indien|or|unless|if)\b',goal):
             self.required=[a for a in self.apps if re.search(r'(?<!\w)'+re.escape(norm(a))+r'(?!\w)',goal)]
             if len(self.required)<2:self.required=[]
-        end=END.search(goal) or re.search(r'\b(?:finish in|end in|return to|leave) (.+?)(?: open)?[.! ]*$',goal)
+        end=END.search(evidence_scope(goal)) or re.search(r'\b(?:finish in|end in|return to|leave) (.+?)(?: open)?[.! ]*$',evidence_scope(goal))
         self.finish=next((a for a in self.apps if end and norm(a)==end[1]),'')
         self.point=bool(LOOK.search(goal) or re.match(r'^(?:please )?(?:point (?:to|out)|show me where|where is)\b',goal))
         required=evidence_scope(goal)

@@ -104,3 +104,6 @@ step(task,p,x,1);y=dict(x,beurt=2,vorige_stap='Tik op ‘Menu’');observe(task,
 assert not Task(screen(goal='Search for Moon if convenient.')).search
 assert not Task(screen(goal='Tap Menu unless blocked.')).target
 assert Task(screen(goal='Search for Moon. Do not send anything.')).search
+
+assert not Task(screen(goal='Zoek naar Maan. Eindig niet in Noord.',apps=['Atlas','Noord'])).finish
+assert Task(screen(goal='Zoek naar Maan. Open geen instellingen. Eindig in Noord.',apps=['Atlas','Noord'])).finish=='Noord'
