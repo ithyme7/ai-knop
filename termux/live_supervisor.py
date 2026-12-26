@@ -277,7 +277,10 @@ class Task:
             action='ask'
             reason='route'
         if action=='ask' and reason in BLOCKERS:
-            if reason=='keuze':self.pending=choice['answer']
+            if reason=='keuze':
+                if self.answers>=3:
+                    return status('ask','Ik heb meerdere keuzes ontvangen maar de resterende route blijft onduidelijk.','route')
+                self.pending=choice['answer']
             return dict(choice,reason=reason)
         if action=='ask' and not self.cause:self.cause=2
         self.next_hint=''
