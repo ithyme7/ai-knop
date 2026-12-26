@@ -37,7 +37,7 @@ De testsleutel bestaat alleen tijdens deze build. Een test-APK met zo'n handteke
 | Lokaal protocol en meetgegevens | [ModelLink](ai-knop/ModelLink.java), [model_link](termux/model_link.py), [live_trace](termux/live_trace.py) |
 | Testomgeving | [Tests](ai-knop/tests), [Tijdelijke Termux-indeling](tools/check.py) |
 
-De eerste import is de geteste versie 9.3. De resultaten van offline tests gelden voor de gesimuleerde schermen. De snelheid van externe apps, echte modelaanvragen en websites moet afzonderlijk worden gemeten.
+Versie 9.4 controleert ook na zoeken en openen of de assistent verder kan lezen. [De herstelproef](ai-knop/tests/check_scan_after.py) simuleert gemiste schermdelen, een verbroken verbinding en STOP. De resultaten van offline tests gelden voor de gesimuleerde schermen. De snelheid van externe apps, echte modelaanvragen en websites moet afzonderlijk worden gemeten.
 
 ## Uitvoeren op een toestel
 
