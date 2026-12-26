@@ -82,6 +82,7 @@ def summarize(rows):
     ordered=sorted(good)
     return dict(cases=len(rows),passed=sum(r['pass_'] for r in rows),
                 model_attempts=sum(r['attempts'] for r in rows),model_completed=sum(r['completed'] for r in rows),
+                cold_model_ms=[round(row['samples'][0]['ms'],2) for row in rows if row['samples'] and row['samples'][0]['correct'] and not row['samples'][0]['local']],
                 correct_model_steps=len(good),median_ms=round(statistics.median(good),2) if good else None,
                 p95_ms=round(ordered[math.ceil(.95*len(ordered))-1],2) if good else None)
 
