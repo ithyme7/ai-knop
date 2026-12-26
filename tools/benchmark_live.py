@@ -47,6 +47,15 @@ def measure(case, factory=live.PhoneServer, accelerate=False):
     base=dict(run=secrets.token_hex(16),goal=goal,apps=apps,mode='assist',
               vision=False,task=True,instant=accelerate)
     samples=[]
+    class Instrumented(factory):
+        attempts=0
+        finished=0
+        def structured(self,*args,**kwargs):
+            Instrumented.attempts+=1
+            result=super().structured(*args,**kwargs)
+            Instrumented.finished+=1
+            return result
+    brain.factory=Instrumented
     try:
         for tick,(view,expected) in enumerate(rows,1):
             start=time.perf_counter_ns()
@@ -58,9 +67,10 @@ def measure(case, factory=live.PhoneServer, accelerate=False):
                                 local=bool(response and response.get('local'))))
             if not good:break
         return dict(case=name,pass_=len(samples)==len(rows) and all(x['correct'] for x in samples),
-                    samples=samples)
+                    samples=samples,attempts=Instrumented.attempts,completed=Instrumented.finished)
     except live.LiveError as exc:
-        return dict(case=name,pass_=False,error=type(exc).__name__,samples=samples)
+        return dict(case=name,pass_=False,error=type(exc).__name__,samples=samples,
+                    attempts=Instrumented.attempts,completed=Instrumented.finished)
     finally:
         brain.close()
 
