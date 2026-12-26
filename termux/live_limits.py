@@ -141,16 +141,19 @@ class Limit(NamedTuple):
     def hint(self):
         return self.name+' '+self.sign+' '+self.shown
     def conflict(self,text):
-        candidates=[]
+        last=None
         for m in MEASURE.finditer(text):
             v=quantity(m)
             if not v or v[0]!=self.dimension:continue
             prefix=text[:m.start()]
             if TARGET.search(prefix):continue
             label=metric(prefix,text[m.end():],self.dimension)
-            if label==self.name:candidates.append(v)
-        if not candidates or any(compare(v[1],self.sign,self.threshold) for v in candidates):return ''
-        return 'Voor '+self.name+' meldde je '+candidates[-1][2]+'. De eis is '+self.hint()+'.'
+            if label==self.name:
+                if compare(v[1],self.sign,self.threshold):return ''
+                last=v
+        if last is None:return ''
+        return 'Voor '+self.name+' meldde je '+last[2]+'. De eis is '+self.hint()+'.'
+
 
 class Limits:
     def __init__(self,goal):

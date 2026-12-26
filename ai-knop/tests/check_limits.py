@@ -126,3 +126,11 @@ samples=['30 min 5','min. 5','één max 3','x_min 2','__ min 5','２\u00a0min 4'
 for s in samples+[(' | '.join(samples)+' ')*100]:assert limits.norm(s)==reference(s)
 assert limits.norm('; max 5 min 3 '*5000)==('; maximaal 5 min 3 '*5000).strip()
 print('OK | large repeated limits normalize with bounded preceding-token scans')
+
+from unittest.mock import patch
+limit=limits.Limits('maximaal 5 kg gewicht').rules[0]
+with patch('live_limits.quantity',wraps=limits.quantity) as parsed:
+    assert not limit.conflict(limits.norm('gewicht 4 kg. '+('gewicht 8 kg. '*4000)))
+    assert parsed.call_count==1
+assert '9 kg' in limit.conflict(limits.norm('gewicht 6 kg. gewicht 9 kg.'))
+print('OK | satisfying quantity short-circuits exactly the old any-match rule, otherwise last conflicting evidence remains')
