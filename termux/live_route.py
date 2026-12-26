@@ -9,7 +9,7 @@ SPLIT=re.compile(r'(?:[.,]\s*|\s+)(?:en\s+)?(?:dan |daarna |vervolgens )?(?=(?:o
 STEP=re.compile(r'(?:(?:open|kies) (?:daarna |vervolgens )?|(?:tik|klik|druk) (?:daarna )?op |(?:ga|navigeer) (?:daar |dan |daarna )?naar )(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?(.+)')
 END=re.compile(r'stop (?:zodra|als|wanneer) (?:je (?:(?:de|het) )?(?:(?:knop|tabblad) )?(.+) ziet|(?:(?:de|het) )?(?:knop )?(.+) (?:zichtbaar|in beeld) is)')
 def norm(text):
-    text=re.sub(r"(?<=\w)’(?=\w)",chr(39),text)
+    if "’" in text:text=re.sub(r"(?<=\w)’(?=\w)",chr(39),text)
     return ' '.join(text.replace('‘','').replace('’','').replace('"','').casefold().split())
 class Route:
     def __init__(self,steps,tap=False):
