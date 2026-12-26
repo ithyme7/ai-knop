@@ -220,3 +220,11 @@ print('OK | closing after a broken stream releases the other pipe and all queued
 for text in ('x'*65520,'x'*65536,'🙂'*65536):
     transmit({'text':text})
 print('OK | large UTF-8 lines avoid an extra whole-line copy and preserve one JSON delimiter')
+
+# Numeric per-round timing uses microseconds, not payload text.
+server=Server()
+with patch.object(server,'_structured',side_effect=lambda *a:setattr(server,'encode_ns',12000) or 'ok'):
+    assert server.structured({},[],lambda:False,{})=='ok'
+assert server.last_wire_timing==(12,0,0)
+server.close();assert server.last_wire_timing is None
+print('OK | local serialization cost measured privately per model round')

@@ -410,6 +410,7 @@ class Server:
         self.catalog_pending=False;self.catalog_prepared=None;self.catalog_cursor=None
         self.sent_bytes=0;self.received_bytes=0;self.last_round=None
         self.boot_ms=0;self.warmed=False
+        self.encode_ns=0;self.decode_ns=0;self.wait_ns=0;self.last_wire_timing=None
     def close(self):
         if self.group is not None:self.group.clear()
         self.group=None
@@ -418,7 +419,7 @@ class Server:
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
         self.observed=Objectives()
-        self.last_round=None;self.close_transport()
+        self.last_round=None;self.last_wire_timing=None;self.close_transport()
     def close_transport(self):
         # Also used before any thread exists, e.g. a legacy initialize
         # rejection. Keep the actual task instructions and tools intact.
@@ -452,7 +453,9 @@ class Server:
         if time.monotonic()>=self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
         if self.p is not None and self.p.poll() is not None:raise TemporaryFailure('Codex werd afgesloten. Hervat om opnieuw te koppelen.')
     def write(self,msg):
-        payload=json.dumps(msg,ensure_ascii=False,separators=(',',':')).encode()
+        started=time.perf_counter_ns()
+        try:payload=json.dumps(msg,ensure_ascii=False,separators=(',',':')).encode()
+        finally:self.encode_ns+=max(0,time.perf_counter_ns()-started)
         # Avoid copying an entire multi-image JSON line just to append LF.
         # Small requests retain the one-write fast path.
         if len(payload)<65536:self.write_bytes(memoryview(payload+b'\n'))
@@ -921,12 +924,15 @@ class Server:
         # describe the remainder as provider inference time.
         started=time.monotonic()
         sent,received=self.sent_bytes,self.received_bytes
+        timings=self.encode_ns,self.decode_ns,self.wait_ns
         self.boot_ms=0;self.warmed=False
         try:return self._structured(request,images,cancel,schema,effort)
         finally:
             total=max(0,round((time.monotonic()-started)*1000))
             self.last_round=(total,min(total,self.boot_ms),
                              self.sent_bytes-sent,self.received_bytes-received,int(self.warmed))
+            self.last_wire_timing=tuple(max(0,(a-b)//1000) for a,b in zip(
+                (self.encode_ns,self.decode_ns,self.wait_ns),timings))
     def _structured(self,request,images,cancel,schema,effort):
         self.cancel=cancel;self.until=time.monotonic()+self.turn_timeout;self.check_time()
         # A rate-limited, tool-free read can keep its existing server turn
