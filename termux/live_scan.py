@@ -109,7 +109,7 @@ class Group:
             self.app=req['actief']
             self.start=req['beurt']
             self.next=self.start+1
-    def advance(self,req,frame,plan,progress,movement):
+    def advance(self,req,frame,plan,progress,movement,frame_key=None):
         if not self.next:return None,None
         tick=req['beurt']
         if not(movement and self.next==tick and req['actief']==self.app and reading(plan)
@@ -117,7 +117,8 @@ class Group:
           and not progress.change and not progress.forbidden and not getattr(progress,'missing',None)
           and 4<=len(frame)<=262144 and frame[:2]==b'\xff\xd8' and frame[-2:]==b'\xff\xd9'):
             self.clear();return None,None
-        key=hashlib.sha256(frame).digest()
+        # Brain has already hashed this exact frame for its progress check.
+        key=frame_key if frame_key is not None else hashlib.sha256(frame).digest()
         if key in self.keys:
             self.clear();return None,None
         pos=down(req)

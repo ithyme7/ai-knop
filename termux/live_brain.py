@@ -1266,7 +1266,8 @@ class Brain:
                 result=None
             if group is not None and group.next:
                 if result:group.clear()
-                else:result,grouped=group.advance(request,images[0],plan,self.progress,lane==2)
+                else:result,grouped=group.advance(request,images[0],plan,self.progress,lane==2,
+                    self.progress.last_frame[-1] if self.progress.last_frame else None)
             if grouped:self.scan_state='combined'
             elif had_group:
                 if result and group and group.next==self.tick+1:self.scan_state='local'
