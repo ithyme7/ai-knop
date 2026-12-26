@@ -311,22 +311,28 @@ class SlotWatch:
     CLOSE_WRITE=8
     IGNORED=0x8000
     def __init__(self,slot):
-        self.fd=-1;self.wake=-1
+        self.fd=-1;self.wake=-1;self.wake_write=-1
         try:
             libc=ctypes.CDLL(None,use_errno=True)
             self.fd=libc.inotify_init1(os.O_CLOEXEC|os.O_NONBLOCK)
             if self.fd<0:return
             path=os.fsencode('/proc/self/fd/%s'%slot)
             if libc.inotify_add_watch(self.fd,path,self.MODIFY|self.CLOSE_WRITE)<0:self.close()
-            else:self.wake=os.eventfd(0,os.EFD_NONBLOCK|os.EFD_CLOEXEC)
+            else:
+                try:self.wake=os.eventfd(0,os.EFD_NONBLOCK|os.EFD_CLOEXEC)
+                except (OSError,AttributeError):
+                    self.wake,self.wake_write=os.pipe2(os.O_NONBLOCK|os.O_CLOEXEC)
         except (OSError,ValueError,AttributeError):self.close()
     def interrupt(self):
         if getattr(self,'wake',-1)>=0:
-            try:os.eventfd_write(self.wake,1)
+            try:
+                if self.wake_write>=0:os.write(self.wake_write,b'1')
+                else:os.eventfd_write(self.wake,1)
             except OSError:pass
     def close(self):
         if self.fd>=0:os.close(self.fd);self.fd=-1
         if getattr(self,'wake',-1)>=0:os.close(self.wake);self.wake=-1
+        if getattr(self,'wake_write',-1)>=0:os.close(self.wake_write);self.wake_write=-1
     def wait(self,delay,fallback=.22,extra=None):
         if self.fd<0:
             if delay>0:

@@ -47,3 +47,21 @@ try:
     m.SlotWatch.__init__=lambda self,slot:setattr(self,'fd',-1)
     trial(True)
 finally:m.SlotWatch.__init__=original
+
+# Older Android Python builds may support inotify but not expose eventfd.
+# Keep event-driven wakeups with a private nonblocking pipe in that case.
+from unittest.mock import patch
+with tempfile.TemporaryFile() as f, patch.object(m.os,'eventfd',side_effect=OSError('not implemented'),create=True):
+    watch=m.SlotWatch(f.fileno())
+    if watch.fd>=0:
+        assert watch.wake_write>=0
+        waiter=threading.Thread(target=watch.wait,args=(10,))
+        waiter.start();watch.interrupt();waiter.join(1)
+        assert not waiter.is_alive()
+        read,write=watch.wake,watch.wake_write;watch.close()
+        for fd in (read,write):
+            try:os.fstat(fd)
+            except OSError:pass
+            else:raise AssertionError('Wake descriptor leaked')
+    else:watch.close()
+print('OK | private pipe fallback preserves event-based Android stop wakeups')
