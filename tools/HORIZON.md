@@ -1,6 +1,6 @@
 # Hoe ver kan Codex vooruit plannen?
 
-Lokale proef van 26 december 2026 op basis van 6cfe5b8 met de kandidaat uit PR 7 (22fc2a5) en aanvullende controles. De geïnstalleerde versie is ongewijzigd.
+Eerste proef van 26 december 2026 op basis van 6cfe5b8 en de oorspronkelijke kandidaat uit PR 7 met aanvullende controles. Deze proef ging vooraf aan de aangepaste modelinstructies in 10.4. De [metingen van 10.4](MENUPROEF.md) staan apart.
 
 ## Alle fictieve schermen vooraf bekend
 
@@ -15,7 +15,7 @@ Dit meet plannen inclusief de modelverbinding. De plannen werden nooit uitgevoer
 
 ## Onbekende schermen één voor één
 
-De proef in benchmark_menu_probe.py toont Codex pas na elke keuze het volgende fictieve menu. Het model vond in twee proeven de zichtbare rubriek Taal. Eén proef draaide op de oorspronkelijke kandidaat, één op de aangepaste versie. Beide vroegen drie modelbeslissingen en gebruikten één lokale stap via na_openen. Beide keren kwam er geen voorstel via vooruit. De aangepaste versie kwam uit op 13,02 seconden. In een eerdere vergelijking van de oorspronkelijke kandidaat met 10.3 op unknown-library voldeden beide modellen niet aan de eindcontrole. Op het laatste scherm stond de verwachte tekst alleen op een knop. Er is geen aangetoonde snelheidswinst van twee stappen vooruit met het echte model.
+De proef in benchmark_menu_probe.py toont Codex pas na elke keuze het volgende fictieve menu. Het model vond in twee proeven de zichtbare rubriek Taal. Eén proef draaide op de oorspronkelijke kandidaat, één op de aangepaste versie. Beide vroegen drie modelbeslissingen en gebruikten één lokale stap via na_openen. Beide keren kwam er geen voorstel via vooruit. De aangepaste versie kwam uit op 13,02 seconden. In een eerdere vergelijking van de oorspronkelijke kandidaat met 10.3 op unknown-library voldeden beide modellen niet aan de eindcontrole. Op het laatste scherm stond de verwachte tekst alleen op een knop. In die eerste meting is geen snelheidswinst van twee stappen vooruit aangetoond.
 
 ## Lokale controle en onderbreking
 
@@ -29,10 +29,15 @@ Offline met de bouwomgeving van AI-knop en android.jar in ai-knop/
 
 ```sh
 python tools/test_benchmark_horizon.py
-(cd ai-knop && python tests/check_live_runner.py --interruptions)
+(
+  cd ai-knop
+  mkdir -p classes
+  javac --release 8 -encoding UTF-8 -cp android.jar -d classes *.java
+  python tests/check_live_runner.py --interruptions
+)
 ```
 
-De volgende optionele opdrachten gebruiken modeltegoed en verzenden fictieve gegevens. Er is geen verbinding met een echte app.
+De volgende optionele opdrachten gebruiken modeltegoed en verzenden fictieve gegevens. Er is geen verbinding met een echte app. De instructies van de menuproef hangen af van de gekozen revisie.
 
 ```sh
 for seed in 727 728 729 730 731

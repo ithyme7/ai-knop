@@ -4,6 +4,12 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Gecontroleerd vooruit navigeren in 10.6
+
+Bij een eenvoudig tussenmenu kan Codex tegelijk twee mogelijke vervolgstappen voorstellen. Android vergelijkt de knop en een tweede herkenningspunt op elk nieuw scherm. Direct voor de tik controleert de app beide opnieuw. Verandert het menu of verschijnt er inhoud, dan vervalt de rest van het voorstel en krijgt Codex het huidige scherm terug. STOP en de keuze voor directe bediening blijven gelden.
+
+De nieuwe functie is beperkt tot gewone navigatie. Ze kan geen invoer, bevestiging, appwissel of eindantwoord voorspellen. De [menuproef en resultaten](tools/MENUPROEF.md) onderscheiden modelbeslissingen, lokale controles en tijd op het toestel. De [proef met honderd vooraf bekende schermen](tools/HORIZON.md) meet alleen het maken van plannen.
+
 ## Taakherstel in de Termux-koppeling van 10.3
 
 De koppeling bewaart per opdracht welke zoekresultaten zijn bevestigd. Een zoekactie in een andere app kan een oudere waarneming niet opnieuw bevestigen. Bij herverbinding vervalt afhankelijkheid van eerder gedeeld beeld. Een dubbel gestelde keuzevraag geeft het model nog een kans om het bestaande antwoord te gebruiken. Eén hoeveelheid in een antwoord op twee verschillende vragen legt geen twee grenzen vast. Als de app geen voortgang kan bevestigen, stopt het herstel na een beperkt aantal pogingen.
