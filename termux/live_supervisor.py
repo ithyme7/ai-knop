@@ -252,6 +252,8 @@ class Task:
         if self.notes:current['nog_te_controleren']=self.notes
         if self.limits.rules:
             current['harde_eisen']=self.limits.hints()
+        if self.limits.unresolved:
+            current['nog_te_kiezen']=sorted(self.limits.unresolved)
         if self.next_hint:current['herstelroute']=self.next_hint
         if self.answer:current['antwoord_op_vraag']={'vraag':self.question,'antwoord':self.answer}
         if len(self.choices)>1:current['eerdere_keuzes']=[dict(c) for c in self.choices[:-1]]
