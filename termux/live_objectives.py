@@ -88,7 +88,7 @@ class Objectives:
     def receipt(self,r,progress):
         """Only verified Android feedback may prove an action occurred."""
         f=self.facts[r['beurt']]
-        if progress.confirmed and not progress.change and progress.trail:
+        if progress.confirmed and not progress.change and progress.trail and not r['vorige_stap'].startswith((STALE,REJECTED,NO_EFFECT)):
             row=progress.trail[-1]
             f['actie']=row['actie']
             if row['actie'] in ('input','search'):
