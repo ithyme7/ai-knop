@@ -141,8 +141,7 @@ final class ModelLink {
         return decode(buffer,size,checked);
     }
     private static JSONObject decode(byte[] buffer,int size,boolean checked)throws Exception{
-        if(checked&&!LinkFrame.intact(buffer,size))return null;
-        String raw=LinkFrame.decode(buffer,size);
+        String raw=checked?LinkFrame.checkedDecode(buffer,size):LinkFrame.decode(buffer,size);
         if(raw==null)return null;
         try{return new JSONObject(raw);}catch(JSONException malformed){return null;}
     }

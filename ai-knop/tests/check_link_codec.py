@@ -14,8 +14,9 @@ public class TestLinkCodec {
   for(String body:bodies){
    byte[] packet=LinkFrame.encode(body),slot=LinkFrame.slot(packet),direct=LinkFrame.pack(body);
    check(Arrays.equals(slot,direct)&&LinkFrame.intact(direct,direct.length));
-   check(body.equals(LinkFrame.decode(direct,direct.length)));
-   direct[5]^=1;check(!LinkFrame.intact(direct,direct.length));
+   check(body.equals(LinkFrame.decode(direct,direct.length))&&body.equals(LinkFrame.checkedDecode(direct,direct.length)));
+   check(LinkFrame.checkedDecode(packet,packet.length)==null&&LinkFrame.checkedDecode(direct,direct.length-1)==null);
+   direct[5]^=1;check(!LinkFrame.intact(direct,direct.length)&&LinkFrame.checkedDecode(direct,direct.length)==null);
   }
   for(String body:new String[]{"", "x",new String(new char[12289]).replace('\0','x')}){
    try{LinkFrame.pack(body);throw new AssertionError();}catch(IllegalArgumentException expected){}

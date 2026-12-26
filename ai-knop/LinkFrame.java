@@ -27,15 +27,20 @@ final class LinkFrame {
             return out;
         }finally{Arrays.fill(body,(byte)0);}
     }
-    static String decode(byte[] raw,int length){
-        if(length<7||length>raw.length)return null;
+    private static int bodyLength(byte[] raw,int length){
+        if(length<7||length>raw.length)return -1;
         int n=0;
         for(int i=0;i<5;i++){
             int b=raw[i]-'0';
-            if(b<0||b>9)return null;
+            if(b<0||b>9)return -1;
             n=n*10+b;
         }
-        if(n<2||n>LIMIT||n+5>length)return null;
+        return n<2||n>LIMIT||n+5>length?-1:n;
+    }
+    static String decode(byte[] raw,int length){return decodeBody(raw,bodyLength(raw,length));}
+    static String checkedDecode(byte[] raw,int length){return decodeBody(raw,checkedLength(raw,length));}
+    private static String decodeBody(byte[] raw,int n){
+        if(n<0)return null;
         String s=new String(raw,5,n,StandardCharsets.UTF_8);
         return s.indexOf('\ufffd')<0?s:null;
     }
@@ -51,20 +56,16 @@ final class LinkFrame {
         crc.update(out,0,length);
         java.nio.ByteBuffer.wrap(out).putInt(SLOT-8,TAG).putInt(SLOT-4,(int)crc.getValue());
     }
-    static boolean intact(byte[] raw,int length){
-        if(length!=SLOT||raw.length<length)return false;
+    static boolean intact(byte[] raw,int length){return checkedLength(raw,length)>=0;}
+    private static int checkedLength(byte[] raw,int length){
+        if(length!=SLOT||raw.length<length)return -1;
         java.nio.ByteBuffer data=java.nio.ByteBuffer.wrap(raw);
-        if(data.getInt(SLOT-8)!=TAG)return false;
-        int n=0;
-        for(int i=0;i<5;i++){
-            int digit=raw[i]-'0';
-            if(digit<0||digit>9)return false;
-            n=n*10+digit;
-        }
-        if(n<2||n>LIMIT)return false;
+        if(data.getInt(SLOT-8)!=TAG)return -1;
+        int n=bodyLength(raw,length);
+        if(n<0)return -1;
         java.util.zip.CRC32 crc=new java.util.zip.CRC32();
         crc.update(raw,0,n+5);
-        return (int)crc.getValue()==data.getInt(SLOT-4);
+        return (int)crc.getValue()==data.getInt(SLOT-4)?n:-1;
     }
     static final class Result {
         final String text, action, name;
