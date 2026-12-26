@@ -77,3 +77,6 @@ assert b.guide is not None
 b.close();assert b.guide is None
 
 assert 'geen toestemming' in live.RULES and 'routegeheugen' in live.RULES
+
+g=Guide();g.observe(r,SimpleNamespace(confirmed=False,change=''));g.observe(v,a);g.forget_images()
+assert list(g.screens)==[signature(r)] and g.current is None and not g.pending

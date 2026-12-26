@@ -107,3 +107,9 @@ class Guide:
             path=self.path(r,progress,lambda page:page[0]==r['actief'] and any(norm(label)==target for kind,label in page[1]))
             if path:out['bekende_route']=path
         return out
+
+    def forget_images(self):
+        self.pending=None;self.current=None
+        self.screens=OrderedDict((k,v) for k,v in self.screens.items() if len(k)==4)
+        self.edges=OrderedDict((k,v) for k,v in self.edges.items() if len(k[0])==len(v)==4)
+        self.failed=OrderedDict((k,v) for k,v in self.failed.items() if len(k[0])==4)

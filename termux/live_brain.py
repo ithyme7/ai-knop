@@ -657,6 +657,7 @@ class Brain:
         plan=getattr(old,'objectives',None)
         facts=getattr(old,'observed',None)
         old.close()
+        if self.guide:self.guide.forget_images()
         self.opening=self.route=self.followup=None
         self.server=self.factory()
         if isinstance(self.server,Server):
