@@ -116,6 +116,7 @@ stubs['android.accessibilityservice.AccessibilityServiceInfo']='public class Acc
 stubs['org.json.JSONException']='public class JSONException extends Exception{}'
 stubs['org.json.JSONObject']='public class JSONObject extends java.util.HashMap<String,Object>{}'
 stubs['org.json.JSONObject']='''public class JSONObject{
+ public static final Object NULL=new Object();
  public java.util.Map<String,Object> fields=new java.util.HashMap<>();
  public JSONObject put(String k,Object v){fields.put(k,v);return this;}
  public String toString(){return fields.toString();}
@@ -317,4 +318,5 @@ with tempfile.TemporaryDirectory() as h:
         if detour:
             for v in ([0,5] if '--real' in sys.argv else range(6)):run(args+[str(v)])
         else:run(args)
+    elif '--interruptions' in sys.argv:sp.run(args+['interruptions'],check=True,timeout=100)
     else:sp.run(args,check=True,timeout=12)

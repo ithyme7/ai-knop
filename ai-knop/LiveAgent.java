@@ -968,7 +968,7 @@ final class LiveAgent {
             boolean instant=!r.vision&&!r.watch&&!calm&&(!lab||LiveLab.quick()||LiveLab.detouring());
             JSONObject payload=screen.payload(r,apps,last,this::likelyReview).put("instant",instant);
             if(r.task)payload.put("task",true);
-            if(r.task&&!lab&&!r.watch&&!calm&&prior==null){
+            if(r.task&&routeScope()&&prior==null){
                 // Local identity only: the Python verifier never forwards it
                 // to Codex or uses it as a coordinate or action permission.
                 boolean eligible=screen.lookaheadMenu()&&DirectAccess.ordinary(apps[index])
@@ -1199,7 +1199,10 @@ final class LiveAgent {
         boolean granted=selected.option.manual()&&covered(screen,selected);
         boolean manual=screen.duplicates(selected)>1||selected.option.manual()&&!granted&&!browse&&!returnFromContent&&
             !((directNav||ordinary&&run.vision)&&!run.watch&&DirectAccess.navigation(run.goal,selected.option));
-        if(decision.verified&&(manual||browse||!screen.lookaheadMenu()||!c.stopReady())){retry();return;}
+        if(decision.verified){
+            if(!routeScope()){c.cancel("Directe bediening staat uit.");return;}
+            if(manual||browse||!run.task||prior!=null||!screen.lookaheadMenu()||!c.stopReady()){retry();return;}
+        }
         if(manual){
             int why=screen.duplicates(selected)>1?RunSignals.REVIEW_DUPLICATE:
                 "Pictogram".equals(selected.option.label)?RunSignals.REVIEW_ICON:
@@ -1321,7 +1324,10 @@ final class LiveAgent {
             if(after==null||!sameWindow(after)||!after.masks.equals(before.masks)){
                 retry();return;
             }
-            if(d.verified&&(!before.sameLookaheadMenu(after,d)||!c.stopReady()||c.mode!=LIVE)){retry();return;}
+            if(d.verified){
+                if(!routeScope()){c.cancel("Directe bediening staat uit.");return;}
+                if(!before.sameLookaheadMenu(after,d)||!c.stopReady()||c.mode!=LIVE){retry();return;}
+            }
             int resolved=d.index;
             boolean shifted=!after.key().equals(before.key());
             if(shifted&&redraws==0&&pathStep&&path!=null&&routeScope()&&!hintStep&&

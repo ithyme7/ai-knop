@@ -614,8 +614,13 @@ final class LiveScreen {
     boolean sameLookaheadMenu(LiveScreen other,Live.Decision d){
         if(other==null||!lookaheadMenu()||!other.lookaheadMenu()||!key().equals(other.key())||
             !layoutOnly(other,d)||d.index<1||d.index>hits.size())return false;
+        // The extra menu landmark is checked again after the preview.
+        if(d.markerIndex<1||d.markerIndex>hits.size()||d.markerIndex==d.index)return false;
+        Hit marker=hits.get(d.markerIndex-1),nextMarker=other.hits.get(d.markerIndex-1);
         Hit h=hits.get(d.index-1),fresh=other.hits.get(d.index-1);
-        return h.same(fresh)&&duplicates(h)==1&&other.duplicates(fresh)==1&&other.fresh(fresh);
+        return "nav".equals(marker.option.type)&&!marker.option.label.equals(h.option.label)&&
+            marker.same(nextMarker)&&duplicates(marker)==1&&other.duplicates(nextMarker)==1&&
+            h.same(fresh)&&duplicates(h)==1&&other.duplicates(fresh)==1&&other.fresh(nextMarker)&&other.fresh(fresh);
     }
     boolean stillPlayerControl(LiveScreen other,Live.Decision decision){
         if(other==null||watch||demo||!"choose".equals(decision.action)||decision.index<1||

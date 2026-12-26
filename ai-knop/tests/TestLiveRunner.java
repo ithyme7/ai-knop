@@ -1679,7 +1679,78 @@ public class TestLiveRunner {
   reply("done",0,"");time(400);expect(!c.live.active()&&!c.result);
   System.out.println("Whole task • "+(checks-before)+" checks, 13 STOP boundaries, no inherited approval, changed controls or extra image sharing");
  }
+ static void longRouteInterruptions(){
+  String[] names={"Menu","Collecties","Bibliotheek","Meer opties","Overzicht","Verkennen","Zoeken","Kaart","Home","Vandaag","Week","Details","Afbeeldingen","Informatie","Raster","Zoekresultaten","Lijst","Meer","Filters","Weergave"};
+  StringBuilder goal=new StringBuilder("Open Reader");
+  for(int i=0;i<100;i++)goal.append(", open ").append(names[i%names.length]);
+  goal.append(". Stop zodra je de knop Help ziet.");
+  for(boolean stop:new boolean[]{false,true})for(int at=0;at<100;at++){
+    final int interrupt=at;
+    reset();
+    AccessibilityNodeInfo button=add(at==0&&!stop?"Taal":names[0],310);
+    Handler ui=new Handler(android.os.Looper.getMainLooper());
+    button.change=()->{
+      int i=button.clicks;
+      if(stop&&i==interrupt)ui.postDelayed(()->c.cancel("STOP"),3);
+      button.text=(!stop&&i==interrupt)?"Taal":i==100?"Help":names[i%names.length];
+      button.rect.top=305+i;
+      ui.postDelayed(()->c.live.event(new AccessibilityEvent(){
+        public int getEventType(){return TYPE_WINDOW_CONTENT_CHANGED;}
+        public long getEventTime(){return Handler.t;}
+        public CharSequence getPackageName(){return reader.pkg;}
+      }),4);
+    };
+    c.live.startTask(goal.toString(),new Phone.Entry[]{reader},true,false,null);
+    if(stop&&at==0)c.cancel("STOP");
+    time(5500);
+    expect(!c.result&&button.clicks==at);
+    expect(ModelLink.calls==(stop?0:1));
+    if(stop)expect(!c.live.active());
+    else if(at>0)expect(ModelLink.params.contains(at+" van 100 tikken uitgevoerd"));
+  }
+  System.out.println("Long routes • changed menu at all 100 positions and 100 STOP positions, no extra tap");
+ }
+ static void verifiedMenuTests(){
+  int n=checks;
+  for(String mode:new String[]{"ok","stop","pause","duplicate","otherApp","moved","missing","replaced","wrongTitle","blocked","revoked","checkable","secret","content","link","hidden","markerRefresh","stopAfter","missingIndex","sameIndex"}){
+   reset();
+   AccessibilityNodeInfo h=add("Bibliotheek",270),marker=add("Help",500);
+   c.live.startTask("Lees de rubriek voor boeken",new Phone.Entry[]{reader},false,false,null);
+   time(600);
+   expect(ModelLink.calls==1&&ModelLink.params.contains("lookaheadWindow=2")&&h.clicks==0);
+   Live.Decision predicted=new Live.Decision("choose",1,0,0,"","Controle",true);
+   predicted.verified=true;predicted.markerIndex=2;
+   if(mode.equals("missingIndex"))predicted.markerIndex=0;
+   if(mode.equals("sameIndex"))predicted.markerIndex=1;
+   if(mode.equals("stop"))c.cancel("STOP");
+   if(mode.equals("pause"))c.live.pause("Pauze");
+   ModelLink.reply.done(predicted,null);
+   switch(mode){
+    case "duplicate":add("Bibliotheek",710);break;
+    case "otherApp":c.root.pkg=other.pkg;break;
+    case "moved":h.rect.top+=260;break;
+    case "missing":c.root.children.remove(marker);break;
+    case "replaced":c.root.children.set(1,new AccessibilityNodeInfo("Help",500));break;
+    case "wrongTitle":marker.text="Info";break;
+    case "blocked":c.visible=false;break;
+    case "revoked":c.enabled=false;break;
+    case "checkable":h.check=true;break;
+    case "secret":marker.password=true;break;
+    case "content":add("Nieuwe inhoud",730);break;
+    case "link":ModelLink.connected=false;break;
+    case "hidden":h.shown=false;break;
+    case "markerRefresh":marker.onRefresh=()->marker.text="Andere pagina";break;
+    case "stopAfter":c.cancel("STOP");break;
+   }
+   time(600);
+   expect(marker.clicks==0);
+   expect(h.clicks==(mode.equals("ok")?1:0));
+  }
+  System.out.println("Model conditional navigation • "+(checks-n)+" checks");
+ }
  public static void main(String[] args){
+  if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}
+  verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();
   privacyRecovery();

@@ -60,7 +60,7 @@ def plain(req):
     return True
 
 BLOCKERS=('eerder','reeks','bezig_met_laden','bijsturen','herstelroute','hercontrole',
-          'andere_ingang','antwoord_op_vraag','eerdere_keuzes','nog_niet_zichtbaar','harde_eisen')
+          'andere_ingang','antwoord_op_vraag','eerdere_keuzes','nog_niet_zichtbaar','harde_eisen','nog_te_kiezen')
 
 def eligible(req,plan,window):
     if window is None or req['modus']!='Bedienen' or not plain(req):return False
@@ -129,7 +129,7 @@ class Chain:
         if any(row['app']==self.app and row['keuze']==step.label for row in progress.trail):return None,None
         target,marker=unique(req,step.label),unique(req,step.marker)
         if not target or not marker:return None,None
-        result=dict(action='choose',index=target['index'],x=0,y=0,value='',answer='Ik open ‘'+step.label+'’.',verified=True)
+        result=dict(action='choose',index=target['index'],x=0,y=0,value='',answer='Ik open ‘'+step.label+'’.',verified=True,markerIndex=marker['index'])
         remainder=None
         if len(self.steps)==2:
             remainder=Chain(self.tick+1,self.app,self.window,receipt('nav',step.label,'',self.app),

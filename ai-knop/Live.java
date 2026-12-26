@@ -263,6 +263,7 @@ final class Live {
     static final class Decision {
         int reached,total,pages;
         boolean browse,verified;
+        int markerIndex;
         String reason="";
         final String action,value,text;
         final int index,x,y;
@@ -280,7 +281,9 @@ final class Live {
                 if(index<1||index>options.size()||x!=0||y!=0)return false;
                 Choice item=options.get(index-1);
                 if(!item.allowed(watch,vision))return false;
-                if(verified&&(!local||watch||browse||!"nav".equals(item.type)||!value.isEmpty()))return false;
+                if(verified&&(!local||watch||browse||!"nav".equals(item.type)||!value.isEmpty()||
+                        markerIndex<1||markerIndex>options.size()||markerIndex==index||
+                        !"nav".equals(options.get(markerIndex-1).type)))return false;
                 if("named".equals(item.type)&&!new LiveTargets(goal).includes(item.label))return false;
                 if("write".equals(item.type))return !watch&&TextCommand.proposal(goal,value);
                 if("compose".equals(item.type))return !watch&&TextCommand.wantsDraft(goal)&&value.isEmpty();

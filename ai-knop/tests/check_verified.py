@@ -51,6 +51,7 @@ class Verified(unittest.TestCase):
     def local(self,response,index):
         self.assertTrue(response['local'])
         self.assertTrue(response['verified'])
+        self.assertEqual(response['markerIndex'],3-index)
         self.assertEqual((response['action'],response['index']),('choose',index))
     def fallback(self,response):
         self.assertFalse(response['local'])

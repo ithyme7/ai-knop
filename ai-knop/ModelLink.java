@@ -495,7 +495,11 @@ final class ModelLink {
                 for(String f:new String[]{"index","x","y"})if(!(o.get(f) instanceof Integer))throw new IOException();
                 d=new Live.Decision(o.getString("action"),o.getInt("index"),o.getInt("x"),o.getInt("y"),o.getString("value"),message,o.optBoolean("local",false));
                 d.browse=o.optBoolean("browse",false);
-                d.verified=o.optBoolean("verified",false);
+                if(o.has("verified")){
+                    if(!Boolean.TRUE.equals(o.get("verified"))||!Boolean.TRUE.equals(o.get("local"))||
+                       !(o.get("markerIndex") instanceof Integer))throw new IOException();
+                    d.verified=true;d.markerIndex=o.getInt("markerIndex");
+                }else if(o.has("markerIndex"))throw new IOException();
                 d.reason=o.optString("reason","");
                 if(!d.reason.matches("|route|beeld|keuze|veiligheid|toegang|herstel|verbinding|controle|laden|limiet"))throw new IOException();
                 d.pages=o.optInt("pages",0);
