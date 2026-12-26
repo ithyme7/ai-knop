@@ -196,8 +196,8 @@ class Task:
                    movement and not any(o['type']=='input' for o in r['opties']))
             # A stale heading or the previous set of cards can coexist with
             # freshly entered text. Require a result outside that field.
-            if (last.endswith(PROOF) or self.open_detail==here or visible or
-                    not last.endswith(FIELD) and (results or image or relevant)):
+            if (last.endswith(PROOF) or not last.endswith(FIELD) and
+                    (self.open_detail==here or visible or results or image or relevant)):
                 self.search_pending.pop(here,None)
                 self.lookup_at=tick
                 self.visual_lookup=r['beeld'] and not last.endswith(PROOF)

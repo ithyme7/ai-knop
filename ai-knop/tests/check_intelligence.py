@@ -109,3 +109,8 @@ x=screen(options=[option(1,'scroll','Omlaag'),option(2,'scroll','Omhoog')]);g.cu
 assert g.describe(x,SimpleNamespace(forbidden={2},change='',missing=['Maan']),Task(x))['scrollmogelijkheden']==[1]
 
 assert all(k in live.RULES for k in ('gelijke_labels','naamloze_pictogrammen','zoekmogelijkheden','open_bronapps','bevestigde_paginatitels'))
+
+x=screen(goal='Zoek naar Maan',options=[option(1,'input','Leeg zoekveld')]);p=Progress(x);task=Task(x)
+observe(task,p,x);p.remember(x,dict(choice(1),value='Maan'));task.assess(x,dict(choice(1),value='Maan'),p,'',None)
+y=dict(x,beurt=2,vorige_stap='Vul ‘Maan’ in het lege zoekveld in '+FIELD,zichtbaar=['Maan']);observe(task,p,y)
+assert not task.lookup_at and task.search_pending
