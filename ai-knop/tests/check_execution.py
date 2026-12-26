@@ -81,3 +81,7 @@ y=dict(x,beurt=2,zichtbaar=['Zon']);observe(task,p,y);assert task.lookup_sources
 
 x=screen(goal='Vergelijk Atlas en Noord',apps=['Atlas','Noord'],paginakoppen=['Details']);task=Task(x);p=Progress(x);observe(task,p,x)
 assert task.sources=={'Atlas':1} and task.open==['Noord']
+
+x=screen(zichtbaar=['Maan']);x['beeld']=True;task=Task(x);p=Progress(x);p.observe(x,[b'frame']);task.observe(x,p)
+assert task.lookup_at==1 and not task.visual_lookup
+task.forget_images();assert task.lookup_sources=={'Atlas':1}

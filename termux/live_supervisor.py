@@ -219,7 +219,7 @@ class Task:
                     (self.open_detail==here or visible or results or relevant)):
                 self.search_pending.pop(here,None)
                 self.lookup_at=tick
-                self.visual_lookup=r['beeld'] and not last.endswith(PROOF)
+                self.visual_lookup=bool(r['beeld'] and not (last.endswith(PROOF) or not last.endswith((FIELD,UNKNOWN)) and (visible or relevant)))
                 self.lookup_sources[here]=tick
                 if self.visual_lookup:self.lookup_visual_sources.add(here)
                 else:self.lookup_visual_sources.discard(here)
