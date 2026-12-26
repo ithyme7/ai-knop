@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run the portable synthetic checks without a phone or a model session."""
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -16,6 +17,13 @@ shell_recovery screen_changes idle text_hint_source nested_output catalog_pages 
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--list',action='store_true',help='List portable suites without starting any process.')
+    parser.add_argument('--only',nargs='+',choices=CHECKS,help='Run these exact suites in the usual isolated workspace.')
+    args=parser.parse_args()
+    if args.list:
+        print('\n'.join(CHECKS));return False
+    selected=list(dict.fromkeys(args.only or CHECKS))
     failures = []
     with tempfile.TemporaryDirectory(prefix='ai-knop-checks-') as folder:
         root = Path(folder)
@@ -26,7 +34,7 @@ def main():
         (root / '.local/bin').symlink_to(root / 'termux/bin', target_is_directory=True)
         (root / 'bin').symlink_to(root / 'termux/bin', target_is_directory=True)
         env = dict(os.environ, HOME=str(root), PYTHONDONTWRITEBYTECODE='1')
-        for name in CHECKS:
+        for name in selected:
             try:
                 result = subprocess.run(
                     [sys.executable, 'tests/check_' + name + '.py'], cwd=root / 'ai-knop',
@@ -41,7 +49,7 @@ def main():
             print('FAIL' if result.returncode else 'OK', name, flush=True)
     for name, message in failures:
         print('\n--- ' + name + ' ---\n' + message, file=sys.stderr)
-    print(f'{len(CHECKS)-len(failures)}/{len(CHECKS)} controles geslaagd.')
+    print(f'{len(selected)-len(failures)}/{len(selected)} controles geslaagd.')
     return bool(failures)
 
 
