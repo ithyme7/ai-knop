@@ -325,3 +325,19 @@ with tempfile.TemporaryFile() as f:
     session.prepare_text_idle();assert not session.prime_pending
     session.writer.pending=None
 print('OK | local text results can prepare the next connection only after answering')
+
+# A page-reading task can overlap first-batch startup with the last few
+# accepted scrolls; no preparatory process for unrelated choices.
+with tempfile.TemporaryFile() as f:
+    s=link.Session(f.fileno(),'c'*32,prewarm=True)
+    s.brain.active=('approved',);s.brain.server=s.brain.new_server()
+    s.brain.reader=link.live_brain.live_pages.Reader()
+    reader=s.brain.reader;reader.pending='Omlaag'
+    reader.frames=[bytearray(b'x') for _ in range(5)]
+    s.prepare_page_connection({'action':'choose'});assert not s.prime_pending
+    reader.frames.append(bytearray(b'x'))
+    s.prepare_page_connection({'action':'wait'});assert not s.prime_pending
+    s.prepare_page_connection({'action':'choose'})
+    assert s.prime_pending and s.prime_catalog and s.warm.spare is None
+    s.cancel_warm();s.brain.close()
+print('OK | approved multi-screen read prepares the first model connection near its batch boundary')

@@ -683,6 +683,7 @@ class Session:
                         choice['reached'],choice['total']=plan.counts()
                     self.reply('decision',**choice)
                     self.prepare_recovery(choice)
+                    self.prepare_page_connection(choice)
                     elapsed=int((time.monotonic()-started)*1000)
                     self.model_stats(getattr(self.brain.server,'last_round',None),prior_round)
                     if self.trace is not None:
@@ -742,6 +743,15 @@ class Session:
         if (self.warm is not None and choice.get('action')=='wait' and
                 choice.get('reason')=='verbinding' and self.brain.active and
                 isinstance(server,live_brain.Server) and server.p is None):
+            self.prime_pending=True;self.prime_catalog=True
+    def prepare_page_connection(self,choice):
+        # Page reads may collect several fresh screens before the first
+        # model call. Prepare only transport/catalog after replying.
+        reader,server=self.brain.reader,self.brain.server
+        if (self.warm is not None and self.brain.active and reader is not None and
+                choice.get('action')=='choose' and reader.pending=='Omlaag' and
+                reader.deferred is None and isinstance(server,live_brain.Server) and
+                server.p is None and len(reader.frames)>=live_brain.live_pages.MAX_PART-2):
             self.prime_pending=True;self.prime_catalog=True
     def cancel_warm(self):
         self.prime_pending=False;self.prime_catalog=False
