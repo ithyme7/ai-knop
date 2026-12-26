@@ -233,6 +233,8 @@ class Task:
                  if self.deferred_detail else 'Er is nog geen geopend resultaat bevestigd. Open de juiste inhoudsrij en controleer de detailpagina.')
         if self.search_pending:
             need(32,'Controleer de zoekresultaten in '+', '.join(self.search_pending)+'. Een zoekveld of de invoer alleen is onvoldoende.')
+        elif any(app not in self.lookup_by_app for app in self.search_apps):
+            need(32,'Nog zoekresultaten te controleren in '+', '.join(app for app in self.search_apps if app not in self.lookup_by_app)+'.')
         elif self.search and not self.lookup_at:
             need(32,'Een geopende app of zoekknop is onvoldoende. Zoek verder en controleer de inhoud.')
         elif not r['beeld'] and last.endswith((FIELD,UNKNOWN)) and not self.lookup_at:
