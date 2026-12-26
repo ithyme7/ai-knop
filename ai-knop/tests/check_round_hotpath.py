@@ -181,3 +181,7 @@ assert live.Server.preferred
 
 assert live.turn_id(dict(turn=dict(id='turn-1')))=='turn-1'
 for response in (None,{},dict(turn=[]),dict(turn=dict(id=True)),dict(turn=dict(id=''))):rejects(live.turn_id,response)
+
+class BadTurnHost(ToolHost):
+    def rpc(self,*a):return dict(turn=dict(id=None))
+rejects(AndroidTurn().step,BadTurnHost(),dict(req,beurt=1),[],form,'low')

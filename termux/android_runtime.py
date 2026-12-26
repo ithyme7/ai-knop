@@ -6,7 +6,7 @@ delta, action proposal or the order of options never counts as a receipt.
 """
 import base64,json
 import live_rank
-from live_brain import ProtocolError,InvalidSelection,TemporaryFailure,valid
+from live_brain import ProtocolError,InvalidSelection,TemporaryFailure,valid,turn_id
 
 def obj(fields):
     return dict(type='object',additionalProperties=False,properties=fields,required=list(fields))
@@ -227,7 +227,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if self.turn is not None:reject()
             response=server.rpc('turn/start',dict(threadId=server.thread,input=parts(data,images,False),
                                  effort=effort,outputSchema=self.final))
-            self.turn=response['turn']['id']
+            self.turn=turn_id(response)
             self.initial_brief=data.get('doel')
             self.turns+=1
         else:
