@@ -33,7 +33,7 @@ verzonnen bronvermeldingen, woordtellers of uitleg over jezelf. Schrijf gewone p
 Bij letterlijk dicteren behoud je de tekst. Geef alleen een titel als die bij dit genre en deel past."""
     def generate(self,req,form,cancel):
         try:return json.loads(self.structured(req,[],cancel,form))
-        except (ValueError,TypeError) as exc:raise LiveError('De tekst was onleesbaar. Probeer opnieuw.') from exc
+        except (ValueError,TypeError,RecursionError) as exc:raise LiveError('De tekst was onleesbaar. Probeer opnieuw.') from exc
 
 def words(text):return len(text.split())
 
