@@ -5,7 +5,7 @@ cannot advance the run, expand access or turn a failed attempt into a result.
 """
 import re
 import unicodedata
-from live_progress import FIELD,UNKNOWN,PROOF,REJECTED,STALE,NO_EFFECT
+from live_progress import FIELD,UNKNOWN,PROOF,REJECTED,STALE,NO_EFFECT,search_proof
 from live_route import norm
 from live_limits import Limits
 
@@ -211,12 +211,14 @@ class Task:
                    movement and not any(o['type']=='input' for o in r['opties']))
             # A stale heading or the previous set of cards can coexist with
             # freshly entered text. Require a result outside that field.
-            if (last.endswith(PROOF) or self.open_detail==here or visible or
+            proven=search_proof(r)
+            wrong_receipt=last.endswith(PROOF) and not proven
+            if not wrong_receipt and (proven or self.open_detail==here or visible and not last.endswith(FIELD) or
                     not last.endswith(FIELD) and (results or image or relevant)):
                 self.search_pending.pop(here,None)
                 self.lookup_at=tick
                 self.lookup_by_app[here]=tick
-                self.visual_lookup=r['beeld'] and not last.endswith(PROOF)
+                self.visual_lookup=r['beeld'] and not proven
                 if self.visual_lookup:self.visual_lookups.add(here)
                 else:self.visual_lookups.discard(here)
         self.open=[a for a in self.required if a not in self.sources]
