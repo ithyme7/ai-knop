@@ -71,6 +71,7 @@ class Objectives:
         names+=r.get('zichtbaar',[])
         names+=r.get('paginakoppen',[])
         record={'app':r['actief'],'zichtbaar':list(dict.fromkeys(names))[:24]}
+        if r.get('paginakoppen'):record['paginakoppen']=list(dict.fromkeys(r['paginakoppen']))[:7]
         if r['beeld']:record['vensterbeeld']=True
         if r['vorige_stap'].endswith(FIELD):record['alleen_zoekveld']=True
         if r['vorige_stap'].endswith(UNKNOWN):record['zoekresultaat_onbevestigd']=True

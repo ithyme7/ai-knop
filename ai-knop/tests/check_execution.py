@@ -107,3 +107,6 @@ assert Task(screen(goal='Search for Moon. Do not send anything.')).search
 
 assert not Task(screen(goal='Zoek naar Maan. Eindig niet in Noord.',apps=['Atlas','Noord'])).finish
 assert Task(screen(goal='Zoek naar Maan. Open geen instellingen. Eindig in Noord.',apps=['Atlas','Noord'])).finish=='Noord'
+
+o=Objectives();x=screen(options=[option(1,'nav','Details')],paginakoppen=['Overzicht']);o.observe(x)
+assert o.facts[1]['paginakoppen']==['Overzicht'] and 'Details' in o.facts[1]['zichtbaar']
