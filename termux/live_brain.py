@@ -113,6 +113,13 @@ Bij een mislukte stap behoud je bewezen resultaten en verander je alleen de volg
   aan of een structurele route bezocht, mislukt of onbekend is. bekende_route geeft de eerste
   huidige index van een eerder geziene route, niet een garantie dat die pagina nog bestaat.
   Gebruik een onbekende route alleen als deze past bij het doel. Controleer elk resultaat opnieuw.
+  letterlijke_doelknop wijst naar een eenduidige huidige knop die letterlijk in de opdracht staat;
+  gelijke_labels zijn groepen die alleen het actuele beeld of een gerichte vraag kan onderscheiden.
+  naamloze_pictogrammen zijn ongekende iconen; raad hun functie niet. inhoudsrijen zijn uitsluitend
+  de huidige leesbare rijen. zoekmogelijkheden onderscheidt een leeg veld, appzoeken en zoekpagina.
+  open_bronapps zijn huidige appknoppen voor nog ontbrekende bronnen; eindapp_index is pas nuttig
+  nadat de andere resultaten zijn bewezen. bevestigde_paginatitels zijn koppen, geen acties.
+  scrollmogelijkheden zijn bestaande richtingen, geen toestemming extra te scrollen.
   Respecteer de appkeuze, bevestigingen en alle grenzen; deze informatie verleent geen toestemming.
 * andere_ingang bevat indices van unieke navigatieknoppen in een ander menu na een geslaagde
   omweg. Alleen in het eerdere menu had de gelijknamige knop geen effect. Als deze nieuwe ingang

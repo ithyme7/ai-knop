@@ -107,3 +107,5 @@ assert g.describe(dict(x,modus='Meekijken'),SimpleNamespace(forbidden=set(),chan
 
 x=screen(options=[option(1,'scroll','Omlaag'),option(2,'scroll','Omhoog')]);g.current=signature(x)
 assert g.describe(x,SimpleNamespace(forbidden={2},change='',missing=['Maan']),Task(x))['scrollmogelijkheden']==[1]
+
+assert all(k in live.RULES for k in ('gelijke_labels','naamloze_pictogrammen','zoekmogelijkheden','open_bronapps','bevestigde_paginatitels'))
