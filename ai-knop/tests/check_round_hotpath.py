@@ -146,3 +146,9 @@ with tempfile.TemporaryFile() as f:
             watch.interrupt();watch.wait(0.1)
             assert not select.select([watch.wake],[],[],0)[0]
     finally:watch.close()
+
+with tempfile.TemporaryFile() as f:
+    session=link.Session(f.fileno(),'c'*32);session.client=60;session.connected=True
+    session.cancelled=lambda:True
+    session.process(dict(kind='step',seq=1,tick=1,images=['not a valid image length']))
+    assert link.read_frame(session.fd,link.REPLY,True)['kind']=='busy'

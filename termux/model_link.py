@@ -640,7 +640,10 @@ class Session:
                 if 'pageRead' in op and self.client<46:raise LinkError('Werk AI-knop bij voor lange pagina’s.')
                 if self.client>=29 and type(op.get('tick')) is int and 1<=op['tick']<=live_brain.TASK_STEPS:
                     print('Live • beslissing '+str(op['tick']),flush=True)
-                choice=self.brain.step(dict(op,ahead=self.client>=16,longGoal=self.client>=29,fullBrief=self.client>=35),media(self.fd,op),self.cancelled)
+                if self.cancelled():return
+                frames=media(self.fd,op)
+                if self.cancelled():return
+                choice=self.brain.step(dict(op,ahead=self.client>=16,longGoal=self.client>=29,fullBrief=self.client>=35),frames,self.cancelled)
                 if choice is not None and not self.cancelled():
                     plan=getattr(self.brain.server,'objectives',None)
                     if self.client>=15 and plan and plan.items:
