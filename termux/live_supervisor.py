@@ -281,7 +281,11 @@ class Task:
             return dict(choice,reason=reason)
         if action=='ask' and not self.cause:self.cause=2
         self.next_hint=''
-        if action=='inspect':return choice
+        if action=='inspect':
+            if not r['beeld'] and r.get('beeld_mogelijk'):return choice
+            self.cause=3
+            action='ask'
+            reason='controle'
         if action=='choose':
             option=r['opties'][choice['index']-1]
             if option['type'] in ('write','compose') and self.destination and self.destination!=r['actief']:
