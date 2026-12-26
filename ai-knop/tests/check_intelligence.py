@@ -104,3 +104,6 @@ x=screen(options=[option(1,'nav','Menu')],paginakoppen=['Details']);g.current=si
 assert g.describe(x,SimpleNamespace(forbidden=set(),change=''),task)['bevestigde_paginatitels']==['Details']
 
 assert g.describe(dict(x,modus='Meekijken'),SimpleNamespace(forbidden=set(),change=''),task)=={}
+
+x=screen(options=[option(1,'scroll','Omlaag'),option(2,'scroll','Omhoog')]);g.current=signature(x)
+assert g.describe(x,SimpleNamespace(forbidden={2},change='',missing=['Maan']),Task(x))['scrollmogelijkheden']==[1]

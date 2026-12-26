@@ -116,6 +116,9 @@ class Guide:
             if len(matches)==1:out['eindapp_index']=matches[0]
         exact=self.exact(r,progress,task)
         if exact:out['letterlijke_doelknop']=exact[0]
+        if not exact and (progress.missing if hasattr(progress,'missing') else False):
+            directions=[o['index'] for o in r['opties'] if o['type']=='scroll' and o['index'] not in progress.forbidden]
+            if directions:out['scrollmogelijkheden']=directions
         target=task.target
         if target and not task.clicked and not exact and not r.get('eerder'):
             path=self.path(r,progress,lambda page:page[0]==r['actief'] and any(norm(label)==target for kind,label in page[1]))
