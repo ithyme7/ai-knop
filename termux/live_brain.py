@@ -488,8 +488,10 @@ class Server:
         if i>3_000_000:raise LiveError('Te groot antwoord.')
         # App Server stdio uses UTF-8 JSON Lines. Decode once, without an
         # intermediate bytes copy or permissive UTF-16/32 auto-detection.
+        started=time.perf_counter_ns()
         try:row=json.loads(self.buf[:i].decode('utf-8'),parse_constant=invalid_constant)
         except (ValueError,UnicodeError,RecursionError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
+        finally:self.decode_ns+=max(0,time.perf_counter_ns()-started)
         del self.buf[:i+1]
         self.last_wire_size=i+1
         if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')

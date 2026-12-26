@@ -228,3 +228,9 @@ with patch.object(server,'_structured',side_effect=lambda *a:setattr(server,'enc
 assert server.last_wire_timing==(12,0,0)
 server.close();assert server.last_wire_timing is None
 print('OK | local serialization cost measured privately per model round')
+
+server=Server();server.buf.extend(b'{"id":1,"result":{}}\n')
+with patch('live_brain.time.perf_counter_ns',side_effect=[1000,22000]):
+    assert server.pop_wire(len(server.buf)-1,False)['id']==1
+assert server.decode_ns==21000
+print('OK | decoding CPU time counted once for each actual wire frame')
