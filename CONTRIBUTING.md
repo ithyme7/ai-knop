@@ -24,3 +24,21 @@ Voeg alleen de bedoelde bestanden toe. Maak een commit met de reden voor de wijz
 - De tijdelijke testmap scheidt ontwikkelbestanden van de installatie. Voer onbekende code uit in een eigen geïsoleerde omgeving. Het testscript is geen beveiligde sandbox.
 
 Voor een wijziging in Android of het protocol is de extra proef met `--android-jar` nuttig. `ai-knop/test.sh` en optionele model- en telefoontests in de handleiding hebben aanvullende afhankelijkheden. Die vallen buiten het standaardcommando.
+
+### Real-model completion benchmark
+
+From the repository root on your authenticated Termux installation:
+
+```sh
+python tools/benchmark_live.py --live --runs 3 --compare
+```
+
+This opt-in benchmark consumes model allowance. It uses synthetic app observations,
+not your real apps, accounts or messages. It alternates model-only and accelerated
+journeys on the same fixtures, checks the exact action and target on every turn,
+and reports correct model-decision median/p95 separately from local choices. A
+failed case stops immediately; it cannot inflate the successful latency figures.
+A missing or incompatible Codex installation or authentication failure gives
+zero completed rounds and a nonzero exit status, not a measured speedup.
+Use the offline tests for protocol correctness; real-device timing and visual
+evidence still require your Android device.
