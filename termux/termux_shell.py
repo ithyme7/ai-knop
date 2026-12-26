@@ -149,6 +149,10 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
     def result(self,host,ident,data,success=True):
         host.write(dict(id=ident,result=dict(success=success,contentItems=[
             dict(type='inputText',text=json.dumps(data,ensure_ascii=False))])))
+    def outcome(self,host,ident,data,cached=False):
+        ok=data.get('exitcode')==0 and data.get('status') in ('afgelopen','lokale meting')
+        record=dict(data,status='al gemeten in deze opdracht') if cached else data
+        self.result(host,ident,record,success=ok)
     def check_approval(self,host,permit):
         host.check_time()
         if (self.turn is None or self.approval_call is None or
@@ -179,7 +183,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
             permit,host.permit=host.permit,None
             self.check_approval(host,permit);self.approval_call=None
             self.executions+=1;self.other+=1
-            self.result(host,permit.call,execute(permit.command,host.cancel,permit))
+            self.outcome(host,permit.call,execute(permit.command,host.cancel,permit))
         else:
             if self.turn is not None:raise LiveError('De vorige opdracht loopt nog.')
             response=host.rpc('turn/start',dict(threadId=host.thread,input=[
@@ -213,13 +217,13 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
                     host.pending=Proposal(cmd,host.scope,o['id'])
                     return None
                 if diagnostic and cmd in self.checks:
-                    self.result(host,o['id'],dict(self.checks[cmd],status='al gemeten in deze opdracht'))
+                    self.outcome(host,o['id'],self.checks[cmd],cached=True)
                     continue
                 self.executions+=1
                 if not diagnostic:self.other+=1
                 outcome=execute(cmd,host.cancel)
                 if diagnostic:self.checks[cmd]=outcome
-                self.result(host,o['id'],outcome)
+                self.outcome(host,o['id'],outcome)
                 continue
             if p.get('threadId')!=host.thread:continue
             if m in ('item/started','item/completed'):

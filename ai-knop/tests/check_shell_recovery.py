@@ -36,7 +36,7 @@ def blocked(host):
     try:run(host)
     except live.LiveError:return
     raise AssertionError('Expected rejection before running a command')
-out=dict(status='test',exitcode=0,output='ok')
+out=dict(status='afgelopen',exitcode=0,output='ok')
 with patch.object(sh,'execute',return_value=out)as exec_one:
     for why,bad in [('leeg',''),('spaties','date  -R'),('tekens','printf a\npwd'),('tekens','echo \u200e'),('lengte','print '+'a'*99994)]:
         h=Host(list(stream([bad,'ai-check verify'])))
@@ -95,3 +95,11 @@ with patch.object(sh,'execute',return_value=out) as run_it:
     ctl,h=approval([])
     assert ctl.step(h,{},[],{},'low')=='klaar' and run_it.call_count==1
 print('OK | approval preflight blocks closed or uncertain turns before shell effect')
+
+with patch.object(sh,'execute',return_value=dict(status='lokale meting',exitcode=1,output='niet gelukt')) as failed:
+    h=Host(list(stream(['ai-check verify','ai-check verify'])))
+    ctl,r=run(h)
+    assert r=='klaar' and failed.call_count==1
+    assert [row['result']['success'] for row in h.writes]==[False,False]
+    assert 'al gemeten' in str(h.writes[-1])
+print('OK | failed diagnostic and its exact cached receipt both report unsuccessful, no duplicate execution')
