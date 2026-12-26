@@ -66,3 +66,5 @@ blocked=dict(req,beeld=True,opties=[dict(index=1,type='indicator',label='Menu',r
 assert 'tap' not in live.response_schema(blocked)['properties']['action']['enum']
 assert 'browse' not in live.response_schema(blocked)['properties']['action']['enum']
 assert live.response_schema(blocked)['properties']['index']['enum']==[0]
+
+for i in (0.0,False,True,'0',None):rejects(live.decode_reply_object,dict(short,action='wait',index=i),req,form)

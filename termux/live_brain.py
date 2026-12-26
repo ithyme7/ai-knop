@@ -267,7 +267,8 @@ def decode_reply_object(reply,req,schema):
     by the client. Never repair a missing field or index from a model."""
     require_reply(isinstance(reply,dict) and set(reply)==set(schema['required']))
     fields=schema['properties']
-    require_reply(reply['action'] in fields['action']['enum'] and reply['index'] in fields['index']['enum'])
+    require_reply(type(reply['action']) is str and type(reply['index']) is int and
+                  reply['action'] in fields['action']['enum'] and reply['index'] in fields['index']['enum'])
     if reply['action'] in ('tap','browse'):
         require_reply(req['beeld'] and req['modus']=='Bedienen' and not reply.get('value') and
             all(type(reply.get(k)) is int for k in ('index','x','y')))
