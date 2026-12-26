@@ -107,3 +107,15 @@ with tempfile.TemporaryFile() as temp:
             send('stop',report='klaar',count=2)
             print('Synthetic model + private link OK, %.2fs'%(time.monotonic()-t))
     finally:s.brain.close()
+
+# Direct object decoding is identical to wire decoding and never mutates
+# authenticated model fields; no JSON roundtrip in the checklist route.
+from unittest.mock import patch
+sample=dict(short)
+expected=live.decode_reply(json.dumps(sample),req,minimal)
+with patch('live_brain.json.dumps',side_effect=AssertionError('redundant serialization')),patch('live_brain.json.loads',side_effect=AssertionError('redundant decoding')):
+    assert live.decode_reply_object(sample,req,minimal)==expected and sample==short
+    try:live.decode_reply_object(dict(sample,index=True),req,minimal)
+    except live.LiveError:pass
+    else:raise AssertionError('bool index accepted')
+print('OK | direct structured decision, same validators and zero JSON roundtrips')

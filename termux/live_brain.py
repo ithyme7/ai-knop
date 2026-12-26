@@ -250,8 +250,13 @@ def observation(op,images,checks=None):
     return req
 
 def decision(raw,req):
+    try:o=json.loads(raw)
+    except (ValueError,TypeError,RecursionError) as exc:
+        raise LiveError('Codex gaf geen bruikbare stap. De telefoon is gepauzeerd.') from exc
+    return decision_object(o,req)
+
+def decision_object(o,req):
     try:
-        o=json.loads(raw)
         check(isinstance(o,dict) and set(o)==set(REPLY['required']))
         what,idx,x,y,val=(o[k] for k in ('action','index','x','y','value'))
         check(what in ACTIONS and all(type(v) is int for v in (idx,x,y)))
@@ -306,7 +311,10 @@ def decode_reply(raw,req,schema):
     """Only materialize harmless defaults for fields deliberately omitted
     by the client. Never repair a missing field or index from a model."""
     try:reply=json.loads(raw)
-    except (TypeError,ValueError) as error:raise LiveError('Geen leesbare reactie van Codex.') from error
+    except (TypeError,ValueError,RecursionError) as error:raise LiveError('Geen leesbare reactie van Codex.') from error
+    return decode_reply_object(reply,req,schema)
+
+def decode_reply_object(reply,req,schema):
     check(isinstance(reply,dict) and set(reply)==set(schema['required']))
     fields=schema['properties']
     check(reply['action'] in fields['action']['enum'] and reply['index'] in fields['index']['enum'])
@@ -325,11 +333,10 @@ def decode_reply(raw,req,schema):
             if len(targets)!=1 or targets[0]['type'] not in ('review','named','nav'):
                 return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer opnieuw welke knop hier staat.')
             i=targets[0]['index']
-        reply.update(action='choose',index=i,x=0,y=0)
-        result=decision(json.dumps({'value':'',**reply},ensure_ascii=False),req)
+        result=decision_object(dict({'value':'',**reply},action='choose',index=i,x=0,y=0),req)
         if browse:result['browse']=True
         return result
-    return decision(json.dumps({'x':0,'y':0,'value':'',**reply},ensure_ascii=False),req)
+    return decision_object({'x':0,'y':0,'value':'',**reply},req)
 
 class ModelCatalog:
     """Short-lived positive capability cache, private to one linked Brain.
@@ -763,7 +770,7 @@ class Server:
                 fields={key:proposed.pop(key) for key in schema['required']}
                 staged=fields.get('value','') if draft and target==live_draft_route.NEW else ''
                 if staged:fields['value']=''
-                choice=decode_reply(json.dumps(fields),request,schema)
+                choice=decode_reply_object(fields,request,schema)
                 if (choice['action']=='ask' and self.tools and self.tools.reason in BLOCKERS):
                     return choice
                 # Source receipts and a result check are independent. Rows from
