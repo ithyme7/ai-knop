@@ -1,0 +1,79 @@
+{
+  "id": "long-list",
+  "goal": "Geef de categorie onderaan de boekenlijst in Atlas.",
+  "apps": [
+    "Atlas"
+  ],
+  "control": false,
+  "rows": [
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Menu"
+        },
+        {
+          "type": "nav",
+          "label": "Zoeken"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": ""
+    },
+    {
+      "options": [
+        {
+          "type": "scroll",
+          "label": "Omlaag"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "Tik op ‘Menu’"
+    },
+    {
+      "options": [
+        {
+          "type": "scroll",
+          "label": "Omlaag"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "Scroll omlaag"
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Thema"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "done",
+        0,
+        "Thema"
+      ],
+      "last": "Scroll omlaag"
+    }
+  ]
+}
