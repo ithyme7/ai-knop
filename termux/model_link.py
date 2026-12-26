@@ -4,7 +4,7 @@ and optionally a window image. Replies never enter the phone command parser.
 from pathlib import Path
 import json, os, re, secrets, signal, stat, subprocess as sp, sys, tempfile, time, unicodedata
 from urllib.parse import quote
-import phone,live_brain,termux_shell,brief,jarvis_local
+import phone,live_brain,termux_shell,brief,jarvis_local,jarvis_memory
 import ctypes,select,struct,zlib
 
 APP='nl.lokaal.aiknop'
@@ -553,6 +553,16 @@ class Session:
                 if kind=='assistant':
                     if self.client<21 or self.client<29 and len(op['question'])>350:raise LinkError('Gebruik een korter doel.')
                     req['telefoon']=True
+                # User-authored private memories are deliberately not
+                # conversation history, not even a retrieved memory. Do not
+                # send malformed memory commands to a model either.
+                memory=jarvis_memory.parse(req['vraag'])
+                if memory is not None:
+                    self.writer.close();self.inline_dirty=False;self.previous=None
+                    local=jarvis_memory.answer(memory,self.cancelled)
+                    if local is not None and not self.cancelled():
+                        self.reply('answer',answer=local,rows=0,font=17)
+                    return
                 # A local fact is an ordinary conversation turn, not an
                 # action. Never consume a pending shell confirmation here.
                 if self.writer.pending is None and self.writer.permit is None:
@@ -684,6 +694,13 @@ class Session:
             # when no attachment, label or earlier exchange was shared.
             if (self.client>=40 and not req['knoppen'] and not prior
                     and op.get('images',[])==[] and op.get('follow',False) is False):
+                memory=jarvis_memory.parse(req['vraag'])
+                if memory is not None:
+                    self.previous=None
+                    local=jarvis_memory.answer(memory,self.cancelled)
+                    if local is not None and not self.cancelled():
+                        self.reply('answer',answer=local,action='none',index=0)
+                    return
                 local=jarvis_local.answer(req['vraag'])
                 if local is not None:
                     if not self.cancelled():
