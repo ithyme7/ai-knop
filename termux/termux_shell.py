@@ -177,6 +177,8 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
                 raise LiveError('De shellaanvraag is al afgesloten. Niets uitgevoerd.')
             if 'id' in event and event['id']==permit.call:
                 raise LiveError('Dubbele shellaanvraag. Niets uitgevoerd.')
+    def retryable(self,host):
+        return not (self.calls or self.opened or self.executions or self.approval_call or host.pending or host.permit)
     def step(self,host,req,images,schema,effort):
         if images:raise LiveError('Shell is alleen beschikbaar via het tekstvak.')
         if host.permit:
@@ -242,9 +244,12 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
                     raise LiveError('Extra hulpmiddel gevraagd. De opdracht is gestopt.')
                 elif kind=='agentMessage' and m=='item/completed':final=item.get('text')
             if m=='error' and p.get('turnId')==self.turn and p.get('willRetry') is False:
-                # A shell command may have run; never replay it automatically.
-                raise model_failure(p.get('error'),retry=False)
+                # Only a turn with no opened or consumed tool call can be
+                # considered for transport recovery by the text agent.
+                raise model_failure(p.get('error'),retry=self.retryable(host))
             if m=='turn/completed' and wire_identity(wire_object(p.get('turn')).get('id'))==self.turn:
+                if p['turn'].get('status')=='failed':
+                    raise model_failure(p['turn'].get('error'),retry=self.retryable(host))
                 if self.opened or p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:
                     raise LiveError('Geen volledig antwoord van Codex.')
                 self.turn=None;host.check_time()

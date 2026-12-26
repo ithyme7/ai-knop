@@ -115,3 +115,19 @@ h=Capture([])
 ctl=sh.ShellTurn();assert ctl.step(h,req,[],{},'low')=='klaar'
 assert json.loads(h.payload)==req and len(h.payload.encode())<len(json.dumps(req,ensure_ascii=False).encode())
 print('OK | exact text and history in more compact model request JSON')
+
+# Explicit, authenticated stream failures are retryable only before a tool
+# was opened; authorization, quotas and completed effects never get replayed.
+for method in ('error','turn/completed'):
+    error={'codexErrorInfo':'responseStreamDisconnected'}
+    def notice(e):
+        p=dict(threadId='t',turnId='a',willRetry=False,error=e)
+        if method=='turn/completed':p['turn']=dict(id='a',status='failed',error=e)
+        return dict(method=method,params=p)
+    for events,expected in [([notice(error)],live.TemporaryFailure),
+                           ([item('1'),notice(error)],live.LiveError),
+                           ([notice({'codexErrorInfo':'usageLimitExceeded'})],live.LiveError)]:
+        try:run(Host(events))
+        except live.LiveError as exc:assert type(exc) is expected
+        else:raise AssertionError('Expected typed model failure')
+print('OK | recover only explicit pre-tool transient stream failures')
