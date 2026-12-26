@@ -189,8 +189,12 @@ class Limits:
             # A bare number is sufficient only if the question supplied a
             # single, unambiguous unit for this exact user-specified measure.
             if not m and number(a) is not None:
-                units={z[2] for z in MEASURE.finditer(q) if quantity(z)}
-                if len(units)==1:m=MEASURE.fullmatch(a+' '+next(iter(units)))
+                units={}
+                for z in MEASURE.finditer(q):
+                    if quantity(z):
+                        dimension,factor,_=UNITS[z[2]]
+                        units[(dimension,factor)]=z[2]
+                if len(units)==1:m=MEASURE.fullmatch(a+' '+next(iter(units.values())))
             v=quantity(m)
             if not v or not matches(name,v[0]):continue
             self.rules.append(Limit(name,v[0],sign,v[1],v[2]))
