@@ -406,7 +406,7 @@ class Server:
         self.cancel=lambda:False;self.until=0
         self.catalog=None
         self.warm_slot=None;self.initializing=False;self.initialized=False;self.hello_quiet=True
-        self.catalog_pending=False;self.catalog_prepared=None
+        self.catalog_pending=False;self.catalog_prepared=None;self.catalog_cursor=None
         self.sent_bytes=0;self.received_bytes=0;self.last_round=None
         self.boot_ms=0;self.warmed=False
     def close(self):
@@ -445,7 +445,7 @@ class Server:
                 self.buf.clear();self.clear_early();self.last_wire_size=0
                 self.thread=None;self.page_wait=None;self.counter=0
                 self.initializing=False;self.initialized=False
-                self.catalog_pending=False;self.catalog_prepared=None;self.stdout_nonblocking=False
+                self.catalog_pending=False;self.catalog_prepared=None;self.catalog_cursor=None;self.stdout_nonblocking=False
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>=self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
@@ -686,8 +686,10 @@ class Server:
         self.start_model_thread()
     def start_model_thread(self):
         prepared,self.catalog_prepared=self.catalog_prepared,None
+        cursor,self.catalog_cursor=self.catalog_cursor,None
         cached=self.catalog is not None and self.catalog.get(self.preferred)
-        self.setup=prepared if prepared is not None else {'model':self.preferred} if cached else self.discover_model()
+        self.setup=(self.discover_model(cursor) if cursor and not prepared and not cached else
+                    prepared if prepared is not None else {'model':self.preferred} if cached else self.discover_model())
         try:self.start_thread()
         except RpcRejected:
             if not (self.setup.get('model') and (cached or prepared is not None)):raise
@@ -696,12 +698,13 @@ class Server:
             if self.catalog is not None:self.catalog.invalidate()
             self.setup=self.discover_model()
             self.start_thread()
-    def discover_model(self):
+    def discover_model(self,cursor=None):
         if not self.preferred:return {}
         params={'limit':80};seen=set()
+        if cursor:params['cursor']=cursor;seen.add(cursor)
         # A preferred image-capable model may be on a later catalog page.
         # Keep the existing turn deadline and bound malformed cursors.
-        for _ in range(4):
+        for _ in range(3 if cursor else 4):
             try:result=self.rpc('model/list',params)
             except RpcRejected:return {}
             selected=self.select_model(result)
@@ -721,6 +724,7 @@ class Server:
         self.catalog_pending=True
     def accept_catalog(self,result):
         self.catalog_prepared=self.select_model(result)
+        self.catalog_cursor=None if self.catalog_prepared else self.next_catalog_cursor(result)
         self.catalog_pending=False
     def finish_catalog(self):
         try:result=self.finish_rpc('model/list',{})
@@ -1078,6 +1082,7 @@ class WarmSlot:
         target.counter=spare.counter;target.initializing=spare.initializing;target.initialized=spare.initialized;target.hello_quiet=spare.hello_quiet
         if same_catalog:
             target.catalog_pending=spare.catalog_pending;target.catalog_prepared=spare.catalog_prepared
+            target.catalog_cursor=spare.catalog_cursor
         self.close()
         return True
 
