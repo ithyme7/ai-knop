@@ -177,3 +177,5 @@ assert not Task(screen(goal='Find the search field')).search
 
 assert Task(screen(goal='Open the first search result')).require_detail
 assert not Task(screen(goal='Show the search results')).require_detail
+
+task=Task(screen(goal='Show me where the search button is'));assert task.point and not task.search

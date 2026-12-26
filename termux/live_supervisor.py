@@ -85,7 +85,7 @@ class Task:
             if len(self.required)<2:self.required=[]
         end=END.search(goal)
         self.finish=next((a for a in self.apps if end and norm(a)==end[1]),'')
-        self.point=bool(LOOK.search(goal))
+        self.point=bool(LOOK.search(goal) or re.match(r'^(?:please )?(?:point (?:to|out)|show me where|where is)\b',goal))
         required=evidence_scope(goal)
         self.writing=bool(WRITE.search(required) and draft_goal(req['doel']) and re.search(r'\b(?:notitie|notities|notes|tekstvak|concept)\b',required))
         destinations=[a for a in self.apps if re.search(
