@@ -58,3 +58,16 @@ assert 'tap' not in response_schema(data)['properties']['action']['enum']
 step(s,r,b'other results')
 assert not s.forbidden
 print('OK unsuccessful list click suppressed until the page changes')
+
+# Duplicate loop checks must use the exact same current signature, not sort
+# the already validated 32 controls several times in one observation.
+import live_progress as progress_module
+from unittest.mock import patch
+r=dict(doel='Onderzoek de opties',modus='Bedienen',gekozen_apps=['A'],actief='A',beeld=True,
+       beurt=1,vorige_stap='',opties=[dict(index=i+1,type='nav',label='Kop '+str(i)) for i in range(32)])
+p=progress_module.Progress(r)
+key=progress_module.signature(r);p.failed[key,'nav','Kop 1']=None
+with patch('live_progress.signature',wraps=progress_module.signature) as calls:
+    p.observe(r,[b'image'])
+    assert calls.call_count==1 and p.forbidden=={2}
+print('OK | one fresh option signature for same-frame and failed-route checks')
