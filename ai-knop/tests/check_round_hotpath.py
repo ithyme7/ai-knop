@@ -154,3 +154,10 @@ with tempfile.TemporaryFile() as f:
     assert link.read_frame(session.fd,link.REPLY,True)['kind']=='busy'
 
 b=live.Brain();assert b.step({},[],lambda:True) is None and b.active is None
+
+from live_trace import Store,stamp
+with tempfile.TemporaryDirectory() as home:
+    store=Store(home)
+    with store.lock():
+        damaged=store.base/(str(stamp())+'-0.json');damaged.write_text('{');damaged.chmod(0o600)
+    store.clear_tests();assert not damaged.exists()

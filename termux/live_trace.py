@@ -308,8 +308,11 @@ class Store:
             save(self.base/'state',[on,(old+1)%10**18])
             (self.base/'test').unlink(missing_ok=True)
             for path in self.files(clean=not on):
-                d=read(path)
-                if not checked(d):continue
+                try:
+                    d=read(path)
+                    if not checked(d):raise ValueError()
+                except (OSError,ValueError,RecursionError):
+                    path.unlink(missing_ok=True);continue
                 rows=[r for r in d['rows'] if r[2]!=TEST]
                 if len(rows)<len(d['rows']):
                     d['events']-=len(d['rows'])-len(rows)
