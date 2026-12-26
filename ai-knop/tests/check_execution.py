@@ -137,3 +137,7 @@ o.accept(x,dict(action='wait',bewijs=[0]));assert 'bewijscontrole' not in o.prep
 
 o=Objectives();o.facts={1:dict(app='Atlas',zichtbaar=[],vensterbeeld=True),2:dict(app='Noord',zichtbaar=['Menu'])};o.proofs=[1,2]
 o.forget_images();assert o.proofs==[0,2] and o.proof_issues==[dict(deeldoel=1,reden='beeldcontext_verloren')]
+
+o=Objectives();x=screen(options=[option(1,'nav','Menu')]);o.observe(x);o.proofs=[1]
+y=dict(x,beurt=2,vorige_stap=STALE);o.observe(y)
+assert o.proofs==[0] and o.proof_issues==[dict(deeldoel=1,reden='scherm_verouderd')]

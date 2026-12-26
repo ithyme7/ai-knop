@@ -70,7 +70,9 @@ class Objectives:
         # The previous candidate screen may have gone stale during a turn.
         if r['vorige_stap'].startswith(STALE):
             self.facts.pop(n-1,None)
-            self.proofs=[i if i in self.facts else 0 for i in self.proofs]
+            old=self.proofs
+            self.proofs=[i if i in self.facts else 0 for i in old]
+            self.proof_issues=[dict(deeldoel=k,reden='scherm_verouderd') for k,(a,b) in enumerate(zip(old,self.proofs),1) if a and not b]
         names=[v['label'] for v in r['opties'] if (v['type'] in ('nav','indicator') and v['label'] in CANON) or v['type']=='named']
         names+=r.get('zichtbaar',[])
         names+=r.get('paginakoppen',[])
