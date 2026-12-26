@@ -89,3 +89,6 @@ task.forget_images();assert task.lookup_sources=={'Atlas':1}
 x=screen(options=[option(1,'input','Leeg zoekveld')],zichtbaar=['Maan']);task=Task(x);p=Progress(x);observe(task,p,x);assert task.lookup_at
 step(task,p,x,1,'Maan');y=dict(x,beurt=2,bezig_met_laden=True,vorige_stap='Vul ‘Maan’ in het lege zoekveld in '+UNKNOWN)
 observe(task,p,y);assert not task.lookup_at and not task.lookup_sources and task.search_pending
+
+x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','Noord'],options=[option(1,'nav','Zoekresultaten')]);task=Task(x);p=Progress(x);observe(task,p,x)
+assert not task.lookup_sources and task.search_missing==['Atlas','Noord']

@@ -214,6 +214,8 @@ class Task:
                         re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',asked)
                         for v in map(norm,r.get('zichtbaar',[])))
             results=any(o['type']=='nav' and o['label'] in ('Zoekresultaten','Search results') for o in r['opties'])
+            if self.search_terms and here not in self.search_pending and here not in self.lookup_sources:
+                results=False
             content=any(o.get('inhoud') for o in r['opties'])
             picture_only=(self.search_pending.get(here)=='invoer' and not last.endswith(FIELD)
                           and all(o['type'] in ('scroll','back','app','search') for o in r['opties']))
