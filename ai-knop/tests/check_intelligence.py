@@ -50,3 +50,6 @@ g=Guide();g.observe(r,SimpleNamespace(confirmed=False,change=''));g.observe(s,Si
 g.edges[(signature(r),('nav','Menu'))]=signature(s)
 for i in range(MAX_SCREENS):g.observe(dict(r,zichtbaar=[str(i)]),SimpleNamespace(confirmed=False,change=''))
 assert not g.edges and len(g.screens)==MAX_SCREENS
+
+g=Guide();v=dict(r,beeld=True);a=SimpleNamespace(last_frame=(b'x'*32,),confirmed=False,change='');g.observe(v,a);first=g.current
+a.last_frame=(b'y'*32,);g.observe(v,a);assert first!=g.current and len(g.screens)==2

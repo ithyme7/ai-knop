@@ -32,7 +32,7 @@ class Guide:
         self.current=signature(r)
         if r['beeld']:
             frame=getattr(progress,'last_frame',None)
-            self.current+=(frame[-1] if frame else None,)
+            self.current+=(frame[-1] if frame and isinstance(frame[-1],bytes) and len(frame[-1])==32 else None,)
         previous,self.pending=self.pending,None
         if (previous is not None and progress.confirmed and not progress.change and
                 not r.get('bezig_met_laden') and not r['vorige_stap'].startswith(STALE) and self.current!=previous[0]):
