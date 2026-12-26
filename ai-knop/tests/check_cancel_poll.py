@@ -37,3 +37,20 @@ with tempfile.TemporaryFile() as f:
     m.write_frame(s.fd,0,dict(stop,seq=4))
     assert s.incoming()==dict(stop,seq=4)
     print('OK | 3000 identical stale slots: 1 decode; %.1f ms cached vs %.1f ms repeated decoding (local synthetic timing)'%(fast,baseline))
+
+# A malformed deeply nested frame must not terminate the link or hide a
+# later authenticated STOP. CRC alone does not establish a valid payload.
+import struct,zlib
+with tempfile.TemporaryFile() as f:
+    s=m.Session(f.fileno(),'c'*32);s.client=31;s.connected=True
+    raw=b'['*2000+b'0'+b']'*2000
+    body=('%05d'%len(raw)).encode()+raw
+    os.pwrite(f.fileno(),body.ljust(m.LIMIT+5,b'\0')+struct.pack('>4sI',m.FRAME_TAG,zlib.crc32(body)),0)
+    assert not s.incoming()
+    m.write_frame(f.fileno(),0,dict(v=1,key=s.key,seq=1,kind='stop'))
+    assert s.cancelled()
+for fn,req in [(m.answer,{'knoppen':[]}),(m.plan_answer,{'vraag':'x'})]:
+    try:fn('['*2000+'0'+']'*2000,req)
+    except m.LinkError:pass
+    else:raise AssertionError
+print('OK | deeply nested malformed Android or model payload cannot interrupt STOP')

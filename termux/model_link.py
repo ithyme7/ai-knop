@@ -113,7 +113,7 @@ def chat_answer(raw,routing=False):
             from goal_advice import checked_object
             out.update(checked_object(dict(apps=result['apps'],beeld=result.get('vision'),voorstel=msg)))
         return out
-    except (ValueError,TypeError) as e:
+    except (ValueError,TypeError,RecursionError) as e:
         raise LinkError('Geen leesbaar antwoord.') from e
 PLAN_SCHEMA={
     'type':'object','additionalProperties':False,'required':['answer','action','app','value'],
@@ -147,7 +147,7 @@ def plan_answer(raw,req):
         if action=='search' and not exact(value):raise ValueError()
         if action!='search' and not re.fullmatch('[A-Za-zÀ-ž ]{1,36}',value):raise ValueError()
         return dict(answer=msg,action=action,app=app,value=value)
-    except (ValueError,TypeError) as e:
+    except (ValueError,TypeError,RecursionError) as e:
         raise LinkError('Geen passend plan. Noem de app en je zoekterm of een knop.') from e
 class LinkError(Exception): pass
 def valid(s,n):
@@ -171,7 +171,7 @@ def answer(raw,req):
         obj=json.loads(raw)
         if not isinstance(obj,dict):raise ValueError()
         text=clean_answer(obj.get('answer'))
-    except (ValueError,TypeError) as e:
+    except (ValueError,TypeError,RecursionError) as e:
         raise LinkError('Geen geldig antwoord ontvangen. Probeer opnieuw.') from e
     action=obj.get('action')
     num=obj.get('index')
@@ -298,7 +298,7 @@ def decode_frame(raw,checked=False):
         if (isinstance(obj,dict) and obj.get('kind')=='link' and
                 type(obj.get('client')) is int and obj['client']>=31 and not stamp):return {}
         return obj if isinstance(obj,dict) else {}
-    except (ValueError,UnicodeError):return {}
+    except (ValueError,UnicodeError,RecursionError):return {}
 def read_frame(fd,offset,checked=False):
     return decode_frame(os.pread(fd,SLOT,offset),checked)
 def wipe(fd,offset):
