@@ -105,3 +105,15 @@ class Verified(unittest.TestCase):
         self.assertIsNone(self.step(4,[nav('Thema')],tap('Collecties'),cancel=lambda:True))
         self.assertEqual(server.calls,1)
         self.assertIsNone(self.b.server)
+    def test_late_model_reply_cannot_arm_a_chain(self):
+        stopped=[False]
+        class Late(Model):
+            def structured(self,*args,**kwargs):
+                reply=super().structured(*args,**kwargs)
+                stopped[0]=True
+                return reply
+        self.b=live.Brain(Late)
+        self.addCleanup(self.b.close)
+        self.base=BASE
+        self.assertIsNone(self.step(1,[nav('Menu'),nav('Zoeken')],cancel=lambda:stopped[0]))
+        self.assertIsNone(self.b.server)
