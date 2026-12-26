@@ -40,11 +40,7 @@ def words(text):return len(text.split())
 def requested(goal):
     m=re.search(r'(?i)(?<![\d.,])(\d+(?:[., ]\d{3})?)\s*(k|duizend)?\s*(?:woorden?|words?)\b',goal)
     if not m:return 0
-    digits=re.sub(r'\D','',m[1]).lstrip('0') or '0'
-    # Avoid an unbounded int conversion for an accidentally pasted number.
-    if len(digits)>len(str(MAX_WORDS)):
-        raise LiveError('Kies voor één notitie maximaal 20.000 woorden.')
-    n=int(digits)*(1000 if m[2] else 1)
+    n=int(re.sub(r'\D','',m[1]))*(1000 if m[2] else 1)
     if not 1<=n<=MAX_WORDS:raise LiveError('Kies voor één notitie maximaal 20.000 woorden.')
     return n
 
