@@ -745,6 +745,7 @@ class Session:
         finally:
             self.writer.close();self.brain.close()
             self.events.close();self.events=None
+            self._incoming_raw=None;self._incoming_seq=0
             self.record('end',21)
             if self.trace is not None and self.trace.pending:self.record('retry')
 def installed():

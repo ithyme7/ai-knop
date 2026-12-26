@@ -24,3 +24,9 @@ with tempfile.TemporaryFile() as f:
     assert session.incoming()['kind']=='stop'
     session.last=2
     assert session.incoming()=={}
+
+with tempfile.TemporaryFile() as f:
+    session=link.Session(f.fileno(),'c'*32)
+    session._incoming_raw=b'private synthetic input';session._incoming_seq=1
+    session.closed=True;session.loop()
+    assert session._incoming_raw is None and session._incoming_seq==0
