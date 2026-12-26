@@ -28,19 +28,41 @@ def turn_identity(response):
 # Recognize only the protocol's explicit response-stream connection errors.
 # Authentication, rate limits, invalid requests and arbitrary message text
 # are not evidence of a transient failure.
-STREAM_ERRORS=frozenset(('responseStreamConnectionFailed','responseStreamDisconnected',
-                         'responseStreamTooManyFailedAttempts'))
-def transient_error(error):
-    if not isinstance(error,dict):return False
+STREAM_ERRORS=frozenset(('httpConnectionFailed','responseStreamConnectionFailed','responseStreamDisconnected',
+                         'responseTooManyFailedAttempts','responseStreamTooManyFailedAttempts'))
+RETRY_HTTP=frozenset((408,425,500,502,503,504))
+ACCOUNT_ERRORS=frozenset(('unauthorized','rateLimitExceeded','usageLimitExceeded',
+                          'sessionBudgetExceeded','apiKeySpendLimitExceeded','projectSpendLimitExceeded',
+                          'organizationSpendLimitExceeded','inferenceHookDenied','policyCapacityUnavailable',
+                          'cyberPolicy','bioPolicy','misalignmentPolicyViolation','tooManyDenials'))
+def error_info(error):
+    if not isinstance(error,dict):return None
     info=error.get('codexErrorInfo')
-    if isinstance(info,str):return info in STREAM_ERRORS
-    if isinstance(info,dict):return bool(STREAM_ERRORS.intersection(info))
+    if info is not None:return info
     data=error.get('data')
-    if isinstance(data,dict):
-        info=data.get('codexErrorInfo')
-        return (isinstance(info,str) and info in STREAM_ERRORS or
-                isinstance(info,dict) and bool(STREAM_ERRORS.intersection(info)))
-    return False
+    return data.get('codexErrorInfo') if isinstance(data,dict) else None
+def transient_error(error):
+    info=error_info(error)
+    if isinstance(info,str):return info in STREAM_ERRORS
+    if not isinstance(info,dict) or len(info)!=1:return False
+    name,value=next(iter(info.items()))
+    if name not in STREAM_ERRORS or not isinstance(value,dict):return False
+    code=value.get('httpStatusCode')
+    # A connection-shaped error can carry a permanent provider status.
+    # In particular don't turn 401/403 or 429 into a burst of new threads.
+    return code is None or type(code) is int and code in RETRY_HTTP
+def account_error(error):
+    info=error_info(error)
+    if isinstance(info,str):return info in ACCOUNT_ERRORS
+    if not isinstance(info,dict) or len(info)!=1:return False
+    name,value=next(iter(info.items()))
+    if name in ACCOUNT_ERRORS:return True
+    return (name in STREAM_ERRORS and isinstance(value,dict) and
+            type(value.get('httpStatusCode')) is int and value['httpStatusCode'] in (401,403,429))
+def model_failure(error,retry=True):
+    if retry and transient_error(error):return TemporaryFailure('Modelverbinding onderbroken.')
+    if account_error(error):return LiveError('Codex heeft de beurt geweigerd. Controleer aanmelding, toegang of modelquotum.')
+    return LiveError('Codex kon deze modelbeurt niet afronden.')
 
 MAX_STEPS=18
 TASK_STEPS=800008
@@ -458,7 +480,7 @@ class Server:
                     raise LiveError('Onverwacht antwoord van Codex.')
                 if 'error' in o:
                     self.early.clear()
-                    if transient_error(o['error']):raise TemporaryFailure('Modelverbinding onderbroken.')
+                    if transient_error(o['error']) or account_error(o['error']):raise model_failure(o['error'])
                     if not isinstance(o['error'],dict):raise LiveError('Onleesbare modelfout.')
                     raise RpcRejected('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
                 if 'result' not in o:raise LiveError('Onvolledig modelantwoord.')
@@ -781,9 +803,9 @@ class Server:
                 if p.get('willRetry') is not True:raise live_pages.Busy()
                 if not waits:defer()
             if (o.get('method')=='error' and p.get('turnId')==turn and
-                    p.get('willRetry') is False and transient_error(p.get('error'))):
+                    p.get('willRetry') is False):
                 self.page_wait=None
-                raise TemporaryFailure('Modelverbinding onderbroken.')
+                raise model_failure(p.get('error'))
             if o.get('method') in ('item/started','item/completed') and p.get('turnId')==turn:
                 item=wire_object(p.get('item'));kind=item.get('type')
                 if kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):
@@ -793,8 +815,8 @@ class Server:
                 self.page_wait=None
                 if ticket is not None and p['turn'].get('status')!='completed' and (waits or live_pages.throttle(p['turn'].get('error'))):
                     raise live_pages.Busy()
-                if p['turn'].get('status')=='failed' and transient_error(p['turn'].get('error')):
-                    raise TemporaryFailure('Modelverbinding onderbroken.')
+                if p['turn'].get('status')=='failed':
+                    raise model_failure(p['turn'].get('error'))
                 if p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:raise LiveError('Geen antwoord. Controleer internet en je Codex-aanmelding.')
                 self.check_time()
                 return final

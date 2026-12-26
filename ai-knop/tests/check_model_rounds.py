@@ -219,3 +219,30 @@ for response in (None,[],dict(thread=[],sandbox={}),dict(thread=dict(ephemeral=T
     s=PhoneServer();s.setup={}
     with patch.object(s,'rpc',return_value=response):rejected(s.start_thread)
 print('OK | malformed model protocol fails closed without an uncaught shape error')
+
+# Connection variants carry HTTP status codes. The current schema uses
+# responseTooManyFailedAttempts, with the old spelling also accepted.
+from live_brain import account_error,model_failure
+for code in ('httpConnectionFailed','responseTooManyFailedAttempts','responseStreamTooManyFailedAttempts',
+             'responseStreamConnectionFailed','responseStreamDisconnected'):
+    for status in (None,408,425,500,502,503,504):
+        assert transient_error({'codexErrorInfo':{code:{'httpStatusCode':status}}})
+    for status in (400,401,403,404,429,501,True,'503'):
+        failure={'codexErrorInfo':{code:{'httpStatusCode':status}}}
+        assert not transient_error(failure)
+        assert not isinstance(model_failure(failure),TemporaryFailure)
+        if status in (401,403,429):
+            assert account_error(failure)
+            s=Wire([dict(id=1,error=failure)])
+            try:s.rpc('turn/start',dict(threadId='t'))
+            except (TemporaryFailure,RpcRejected):raise AssertionError('Account rejection should not recreate a thread')
+            except LiveError:pass
+            else:raise AssertionError('Account rejection accepted')
+        s=Wire([event('error',error=failure,willRetry=False)]);s.thread='t'
+        try:s.read_turn('a',None,None,0)
+        except TemporaryFailure:raise AssertionError('Permanent provider status was retried')
+        except LiveError:pass
+        else:raise AssertionError('Terminal provider error ignored')
+assert not transient_error({'codexErrorInfo':{'responseStreamDisconnected':{},'unauthorized':{}}})
+assert not transient_error({'codexErrorInfo':{'responseStreamDisconnected':'bad'}})
+print('OK | correct response retry variants, typed HTTP limits, no retry storm on account errors')

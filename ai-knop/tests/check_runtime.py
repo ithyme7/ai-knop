@@ -315,3 +315,15 @@ for packet in (dict(method='item/started',params=dict(threadId='t',turnId='a',it
     rejected(lambda:machine.step(h,obs,[],schema,'low'))
     assert not h.writes
 print('OK | malformed dynamic tool events rejected before execution')
+
+# A shell task is not replayed after a stream failure; terminal account
+# errors from phone turns likewise stop immediately instead of timing out.
+for factory,method in ((lambda:rt.AndroidTurn(True),'android_step'),(sh.ShellTurn,'termux_shell')):
+    h=Host(dict(method='error',params=dict(threadId='t',turnId='a',willRetry=False,
+        error=dict(codexErrorInfo={'responseStreamDisconnected':{'httpStatusCode':429}}))))
+    try:factory().step(h,obs,[],schema,'low')
+    except live.TemporaryFailure:raise AssertionError('Retry loop on throttled task')
+    except live.LiveError:pass
+    else:raise AssertionError('Terminal error ignored')
+    assert not h.writes
+print('OK | terminal rate-limit rejection never replays phone or shell actions')

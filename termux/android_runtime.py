@@ -6,7 +6,7 @@ delta, action proposal or the order of options never counts as a receipt.
 """
 import base64,copy,json
 import live_rank
-from live_brain import LiveError,InvalidSelection,TemporaryFailure,transient_error,valid,wire_object,wire_identity,turn_identity
+from live_brain import LiveError,InvalidSelection,TemporaryFailure,transient_error,model_failure,valid,wire_object,wire_identity,turn_identity
 
 def obj(fields):
     return dict(type='object',additionalProperties=False,properties=fields,required=list(fields))
@@ -286,20 +286,21 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 if item.get('type')=='contextCompaction':self.sync_history=True
                 if method=='item/started' and item.get('type')=='dynamicToolCall':reject()
             if method=='error' and p.get('turnId')==self.turn and p.get('willRetry') is False:
-                if transient_error(p.get('error')):raise TemporaryFailure('Modelverbinding onderbroken.')
-                reject()
+                raise model_failure(p.get('error'))
             if method=='turn/completed' and wire_identity(wire_object(p.get('turn')).get('id'))==self.turn:
-                if transient_error(p['turn'].get('error')):raise TemporaryFailure('Modelverbinding onderbroken.')
+                if p['turn'].get('status')=='failed':raise model_failure(p['turn'].get('error'))
                 reject()
     def can_repair_result(self,server,screen,reserve=10):
         # Same observation, no execution, one shared correction budget.
         # Leave time for the normal model round and the device deadline.
         import time
-        if reserve and self.pending and not self.repaired:self.check_pending(server)
-        return bool(self.supervised and getattr(server,'fast_repair',False) and
+        eligible=bool(self.supervised and getattr(server,'fast_repair',False) and
                     not self.repaired and not self.sync_history and not self.recover and
                     self.turn is not None and self.pending and self.pending[1]==screen['beurt'] and
                     server.until-time.monotonic()>=reserve)
+        if not eligible:return False
+        if reserve:self.check_pending(server)
+        return not self.sync_history
     def repair_result(self,server,screen,schema,detail):
         if not self.can_repair_result(server,screen,0):raise LiveError('De modelcorrectie is verlopen.')
         server.check_time()
@@ -379,13 +380,11 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     elif item.get('id') not in self.seen:reject()
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):reject()
                 elif kind=='agentMessage' and method=='item/completed':final=item.get('text')
-            if (self.supervised and not announced and method=='error' and p.get('turnId')==self.turn and
-                    p.get('willRetry') is False and transient_error(p.get('error'))):
-                raise TemporaryFailure('Modelverbinding onderbroken.')
+            if method=='error' and p.get('turnId')==self.turn and p.get('willRetry') is False:
+                raise model_failure(p.get('error'),retry=bool(self.supervised and not announced))
             if method=='turn/completed' and wire_identity(wire_object(p.get('turn')).get('id'))==self.turn:
                 if self.supervised and not announced and p['turn'].get('status')=='failed':
-                    if transient_error(p['turn'].get('error')):
-                        raise TemporaryFailure('Modelverbinding onderbroken.')
+                    raise model_failure(p['turn'].get('error'))
                 if announced or p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:reject()
                 server.check_time()
                 self.turn=None

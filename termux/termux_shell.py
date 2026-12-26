@@ -5,7 +5,7 @@ run under the Termux uid, not in an OS sandbox, after a one-use confirmation.
 """
 from pathlib import Path
 import json,os,re,secrets,select,signal,subprocess as sp,sys,time,unicodedata
-from live_brain import Interrupted,LiveError,Server,wire_object,wire_identity,turn_identity
+from live_brain import Interrupted,LiveError,Server,wire_object,wire_identity,turn_identity,model_failure
 import device_tools
 
 BIN=Path(sys.executable).absolute().parent
@@ -211,6 +211,9 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):
                     raise LiveError('Extra hulpmiddel gevraagd. De opdracht is gestopt.')
                 elif kind=='agentMessage' and m=='item/completed':final=item.get('text')
+            if m=='error' and p.get('turnId')==self.turn and p.get('willRetry') is False:
+                # A shell command may have run; never replay it automatically.
+                raise model_failure(p.get('error'),retry=False)
             if m=='turn/completed' and wire_identity(wire_object(p.get('turn')).get('id'))==self.turn:
                 if self.opened or p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:
                     raise LiveError('Geen volledig antwoord van Codex.')
