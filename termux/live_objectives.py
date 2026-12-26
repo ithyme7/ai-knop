@@ -184,7 +184,8 @@ class Objectives:
         if not self.items:
             self.reformat=True
             items=obj.pop('doelen',None);finish=obj.pop('eindplek',None)
-            if (not isinstance(items,list) or not 1<=len(items)<=6 or finish not in ['',*r['gekozen_apps']]):raise Incomplete()
+            if (not isinstance(items,list) or not 1<=len(items)<=6 or finish not in ['',*r['gekozen_apps']] or
+                    r.get('gevraagde_eindapp') in r['gekozen_apps'] and finish!=r['gevraagde_eindapp']):raise Incomplete()
             for item in items:
                 keys={'resultaat','app','soort'} if self.typed else {'resultaat','app'}
                 if (not isinstance(item,dict) or set(item)!=keys or not description(item['resultaat'])

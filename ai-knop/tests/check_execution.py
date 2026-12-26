@@ -154,3 +154,6 @@ o.accept(x,dict(action='wait',doelen=[dict(app='Atlas',resultaat='Lees menu')],e
 x=screen(goal='Vergelijk Atlas en Noord. Eindig in Noord.',apps=['Atlas','Noord']);task=Task(x);p=Progress(x);observe(task,p,x);current=task.describe(x)
 o=Objectives();o.observe(x);_,form=o.prepare(current,live.response_schema(x))
 assert form['properties']['eindplek']['enum']==['Noord']
+
+expect_incomplete(lambda:o.accept(current,dict(action='wait',doelen=[dict(app='Atlas',resultaat='Lees')],eindplek='Atlas',bewijs=[0])))
+assert not o.items
