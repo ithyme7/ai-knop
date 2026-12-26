@@ -60,7 +60,8 @@ class Guide:
         if key is not None:self.pending=(self.current,key)
 
     def alternatives(self,r,progress):
-        if r.get('bezig_met_laden') or self.current is None:return []
+        if (r.get('bezig_met_laden') or self.current is None or r['modus']!='Bedienen' or
+                not self.current[1] or r.get('eerder')):return []
         counts=Counter(norm(o['label']) for o in r['opties'])
         rows=[]
         for o in r['opties']:

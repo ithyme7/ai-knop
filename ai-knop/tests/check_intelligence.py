@@ -53,3 +53,6 @@ assert not g.edges and len(g.screens)==MAX_SCREENS
 
 g=Guide();v=dict(r,beeld=True);a=SimpleNamespace(last_frame=(b'x'*32,),confirmed=False,change='');g.observe(v,a);first=g.current
 a.last_frame=(b'y'*32,);g.observe(v,a);assert first!=g.current and len(g.screens)==2
+
+assert not g.alternatives(dict(v,modus='Meekijken'),SimpleNamespace(forbidden=set()))
+assert not g.alternatives(dict(v,bezig_met_laden=True),SimpleNamespace(forbidden=set()))
