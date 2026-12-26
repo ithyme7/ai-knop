@@ -34,7 +34,8 @@ class Guide:
             frame=getattr(progress,'last_frame',None)
             self.current+=(frame[-1] if frame else None,)
         previous,self.pending=self.pending,None
-        if previous is not None and progress.confirmed and not progress.change and self.current!=previous[0]:
+        if (previous is not None and progress.confirmed and not progress.change and
+                not r.get('bezig_met_laden') and not r['vorige_stap'].startswith(STALE) and self.current!=previous[0]):
             self.edges[previous]=self.current
             self.edges.move_to_end(previous)
             while len(self.edges)>MAX_EDGES:self.edges.popitem(last=False)

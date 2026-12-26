@@ -31,3 +31,6 @@ p.observe(s);g.observe(s,p);assert g.edges[(a,('nav','Menu'))]==signature(s)
 g.remember(s,choice(1));p.remember(s,choice(1));t=dict(s,beurt=3,vorige_stap=NO_EFFECT)
 p.observe(t);g.observe(t,p);assert g.failed[(signature(s),('nav','Overzicht'))]==1
 assert (signature(s),('nav','Overzicht')) not in g.edges
+
+g=Guide();p=Progress(r);p.observe(r);g.observe(r,p);p.remember(r,choice(1));g.remember(r,choice(1))
+loading=dict(s,bezig_met_laden=True);p.observe(loading);g.observe(loading,p);assert not g.edges
