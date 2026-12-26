@@ -635,11 +635,11 @@ class Server:
         self.initializing=False
         self.write({'method':'initialized','params':{}})
         self.initialized=True
-    def prepare(self):
+    def prepare(self,quiet=None):
         # Only the small client handshake is sent. No task, model request,
         # selected apps, thread or screen exists in this spare process.
         self.launch()
-        self.hello_quiet=self.quiet_supported()
+        self.hello_quiet=self.quiet_supported() if quiet is None else quiet
         self.begin_rpc('initialize',self.initialize_params(self.hello_quiet))
         self.initializing=True
     def finish_initialize(self):
@@ -1040,8 +1040,16 @@ class WarmSlot:
         spare.until=min(self.until,time.monotonic()+.1)
         try:
             if spare.initializing:
-                if spare.poll_rpc() is NO_RPC_REPLY:return
+                try:result=spare.poll_rpc()
+                except RpcRejected:
+                    if not spare.hello_quiet:raise
+                    # No thread or turn exists: negotiate legacy capability
+                    # here instead of charging the next user for two boots.
+                    spare.close_transport();spare.check_time();spare.prepare(False)
+                    return
+                if result is NO_RPC_REPLY:return
                 spare.accept_initialize()
+                if not spare.hello_quiet:self.note_legacy()
             # Only an explicitly approved Live preparation can schedule the
             # read-only model catalog request, and only if the positive link
             # cache is cold. General text never needs to wait for this RPC.

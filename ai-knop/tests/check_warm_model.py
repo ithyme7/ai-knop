@@ -354,3 +354,26 @@ with tempfile.TemporaryFile() as f:
     s.prepare_page_connection({'action':'choose'});assert not s.prime_pending
     s.brain.server.p=None;s.brain.close()
 print('OK | final page summary can use an already prepared context reset without sending pages early')
+
+# A real private-pipe simulator explicitly rejects the optional capability.
+with tempfile.TemporaryDirectory() as folder:
+    logfile=Path(folder)/'wire';launched=[]
+    original=PROGRAM
+    PROGRAM=original.replace("if method=='initialize':result={}", """if method=='initialize':
+            if 'optOutNotificationMethods' in x['params'].get('capabilities',{}):
+                print(json.dumps({'id':x['id'],'error':{'code':-32602,'message':'unsupported'}}),flush=True)
+                continue
+            result={}""")
+    try:
+        slot=WarmSlot(Pipe);slot.prime(lambda:False)
+        assert select.select([slot.wait_fd()],[],[],3)[0];slot.advance()
+        assert slot.spare is not None and slot.spare.initializing and not slot.spare.hello_quiet
+        assert select.select([slot.wait_fd()],[],[],3)[0];slot.advance()
+        assert slot.spare.initialized and not slot.quiet_supported()
+        wait_for(3)
+        assert [x['method'] for x in methods()]==['initialize','initialize','initialized']
+        target=Text();target.warm_slot=slot;target.until=time.monotonic()+5
+        target.boot();assert target.warmed and len(launched)==2
+        target.close()
+    finally:PROGRAM=original
+print('OK | idle explicit quiet rejection is resolved before a real task; legacy cached only after success')
