@@ -201,3 +201,7 @@ class CompleteHost(ToolHost):
 try:AndroidTurn().step(CompleteHost(),dict(req,beurt=1),[],form,'low')
 except live.InvalidReply:pass
 else:raise AssertionError('expected invalid reply')
+
+server=live.Server();server.thread='thread';server.check_time=lambda:None
+server.read=lambda:dict(method='turn/completed',params=dict(threadId='thread',turn=dict(id='turn',status='completed')))
+rejects(server.read_turn,'turn',{'invalid':1},None,0)

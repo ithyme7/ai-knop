@@ -601,7 +601,7 @@ class Server:
                 self.page_wait=None
                 if ticket is not None and p['turn'].get('status')!='completed' and (waits or live_pages.throttle(p['turn'].get('error'))):
                     raise live_pages.Busy()
-                if p['turn'].get('status')!='completed' or not final:raise LiveError('Geen antwoord. Controleer internet en je Codex-aanmelding.')
+                if p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:raise LiveError('Geen antwoord. Controleer internet en je Codex-aanmelding.')
                 self.check_time()
                 return final
 
