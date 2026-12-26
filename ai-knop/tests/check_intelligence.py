@@ -157,3 +157,7 @@ x=screen(options=[option(1,'nav','Menu'),option(2,'review','Menu')]);g.current=s
 
 x=screen(options=[option(1,'search','Zoeken',bevestiging=True),option(2,'input','Leeg zoekveld')])
 assert g.search_options(x,SimpleNamespace(forbidden=set()))==[dict(index=2,soort='veld',focus=False)]
+
+x=screen(options=[option(1,'nav','Zoekresultaten')]);x.update(beeld=True,vorige_stap='test '+UNKNOWN)
+o=Objectives();o.typed=True;o.observe(x);o.facts[1]['zoekactie']=1
+assert not o.supports(dict(app='Atlas',soort='zoeken'),1)
