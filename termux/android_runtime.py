@@ -215,6 +215,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
 """
         self.turn=None
         self.initial_brief=None
+        self.initial_prior=None
         self.sync_history=False
         self.pending=None
         self.seen=set()
@@ -236,7 +237,8 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         # model remembers. Restore the entire original brief and history.
         refresh=(self.recover or self.declined or self.sync_history or
                  any(data.get(k) for k in ('bijsturen','herstelroute','hercontrole',
-                     'niet_uitgevoerd','andere_ingang','reeks','bezig_met_laden','eerder')))
+                     'niet_uitgevoerd','andere_ingang','reeks','bezig_met_laden')) or
+                 data.get('eerder')!=self.initial_prior)
         if self.supervised and self.pending and not refresh:
             data=incremental(data,self.pending[1],self.ledger)
         self.sync_history=False
@@ -260,6 +262,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             self.turn=turn_identity(response)
             self.seen.clear() # previous completed turn cannot authorize a new call
             self.initial_brief=data.get('doel')
+            self.initial_prior=copy.deepcopy(data.get('eerder'))
             self.ledger.record(screen,data,reset=True)
             self.turns+=1
         else:

@@ -370,3 +370,18 @@ for mode in ('short','compacted','closed'):
     else:raise AssertionError('Expected normal recovery/failure')
     assert not h.writes
 print('OK | both correction paths preserve deadline reserve and preflight the stream')
+
+# An unchanged previous turn was already sent in full. It need not prevent
+# same-turn brief reuse; a changed prior answer must restore the whole brief.
+prior={'vraag':'Behoud 001234567890123456789','antwoord':'gezien'}
+for changed in (False,True):
+    machine=rt.AndroidTurn(True);host=Host(opened(tool),call(tool,args))
+    first=dict(obs,doel=long_goal,eerder=prior.copy())
+    machine.step(host,first,[],schema,'low')
+    second=dict(first,beurt=2,eerder=dict(prior,antwoord='anders') if changed else prior.copy())
+    host.items=iter([opened(tool,'next'),repaired_call('next',20,dict(args,beurt=2))])
+    machine.step(host,second,[],schema,'low')
+    sent=json.loads(host.writes[0]['result']['contentItems'][0]['text'])
+    assert (sent['doel']==long_goal)==changed
+    assert sent['eerder']==second['eerder']
+print('OK | immutable prior history no longer prevents exact same-turn brief reuse')
