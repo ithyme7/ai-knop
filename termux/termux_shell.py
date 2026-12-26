@@ -309,7 +309,7 @@ class TextAgent(Server):
             # The first request contains its full original text and history.
             if self.turns or not self.tools.retryable(self) or cancel():raise
             scope,instructions=self.scope,self.instructions
-            first_round=self.last_round
+            first_round=self.last_round;first_wire=self.last_wire_timing
             self.close();remaining=end-time.monotonic()
             if remaining<10 or cancel():raise
             self.scope=scope;self.instructions=instructions;self.tools=ShellTurn()
@@ -322,6 +322,8 @@ class TextAgent(Server):
                     _,boot2,out2,inside2,warm2=self.last_round
                     elapsed=max(0,round((time.monotonic()-(end-timeout))*1000))
                     self.last_round=(elapsed,min(elapsed,boot+boot2),out+out2,inside+inside2,int(bool(warm or warm2)))
+                if first_wire is not None and self.last_wire_timing is not None:
+                    self.last_wire_timing=tuple(a+b for a,b in zip(first_wire,self.last_wire_timing))
         self.deadline=self.pending.until if self.pending else time.monotonic()+80
         if raw is not None:self.turns+=1
         return raw

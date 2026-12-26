@@ -170,3 +170,15 @@ with patch.object(agent,'structured',side_effect=measured):
     assert agent.answer(fr,lambda:False,history,'regels',{})=='klaar'
 assert agent.last_round[2:]==(400,600,1) and 0<=agent.last_round[1]<=agent.last_round[0]
 print('OK | retry metrics include both wire attempts instead of hiding the first failure')
+
+agent=sh.TextAgent()
+def measured_wire(*args):
+    if agent.turn_timeout==65:
+        agent.last_wire_timing=(2,4,8)
+        raise live.TemporaryFailure()
+    agent.last_wire_timing=(1,3,7)
+    return 'klaar'
+with patch.object(agent,'structured',side_effect=measured_wire):
+    assert agent.answer(fr,lambda:False,history,'regels',{})=='klaar'
+assert agent.last_wire_timing==(3,7,15)
+print('OK | first-round retry preserves detailed cost of both attempts')
