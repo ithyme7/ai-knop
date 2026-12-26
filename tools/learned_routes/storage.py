@@ -23,6 +23,10 @@ def private_file(path):
     # Reject symlinks, non-regular files and group/world-accessible files.
     import stat
     path = Path(path)
+    directory = path.parent.lstat()
+    if (not stat.S_ISDIR(directory.st_mode) or directory.st_mode & 0o077
+            or directory.st_uid != os.getuid()):
+        raise StorageUnavailable('non-private route directory')
     try:
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
         os.close(fd)
@@ -43,6 +47,7 @@ class Store:
             self.db = sqlite3.connect(path if path == ':memory:' else private_file(path),
                                       isolation_level=None, check_same_thread=False)
             self.db.execute('PRAGMA secure_delete=ON')
+            self.db.execute('PRAGMA trusted_schema=OFF')
             with self.atomic():
                 version = self.db.execute('PRAGMA user_version').fetchone()[0]
                 if version == 0:
