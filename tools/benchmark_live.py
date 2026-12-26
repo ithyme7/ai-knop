@@ -2,6 +2,8 @@
 """Opt-in real Codex model benchmark using only synthetic Android observations."""
 import argparse
 import json
+import math
+import statistics
 from pathlib import Path
 import secrets
 import sys
@@ -73,6 +75,15 @@ def measure(case, factory=live.PhoneServer, accelerate=False):
                     attempts=Instrumented.attempts,completed=Instrumented.finished)
     finally:
         brain.close()
+
+
+def summarize(rows):
+    good=[s['ms'] for row in rows for s in row['samples'] if s['correct'] and not s['local']]
+    ordered=sorted(good)
+    return dict(cases=len(rows),passed=sum(r['pass_'] for r in rows),
+                model_attempts=sum(r['attempts'] for r in rows),model_completed=sum(r['completed'] for r in rows),
+                correct_model_steps=len(good),median_ms=round(statistics.median(good),2) if good else None,
+                p95_ms=round(ordered[math.ceil(.95*len(ordered))-1],2) if good else None)
 
 
 def main():
