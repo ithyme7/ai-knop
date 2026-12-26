@@ -16,6 +16,15 @@ class RpcRejected(LiveError):pass
 class InvalidSelection(LiveError):pass
 class Interrupted(Exception):pass
 
+def wire_object(value):
+    if not isinstance(value,dict):raise LiveError('Onleesbaar modelantwoord.')
+    return value
+def wire_identity(value):
+    if not isinstance(value,str) or not value:raise LiveError('Ongeldige modelsessie.')
+    return value
+def turn_identity(response):
+    return wire_identity(wire_object(wire_object(response).get('turn')).get('id'))
+
 # Recognize only the protocol's explicit response-stream connection errors.
 # Authentication, rate limits, invalid requests and arbitrary message text
 # are not evidence of a transient failure.
@@ -539,7 +548,7 @@ class Server:
             self.start_thread()
     def discover_model(self):
         if not self.preferred:return {}
-        try:models=self.rpc('model/list',{'limit':80}).get('data',[])
+        try:models=wire_object(self.rpc('model/list',{'limit':80})).get('data',[])
         except RpcRejected:return {}
         if not isinstance(models,list):raise LiveError('Onleesbare modellenlijst.')
         for item in models:
@@ -558,10 +567,12 @@ class Server:
         else:
             params.update(cwd=self.temp.name,approvalPolicy='never',sandbox='read-only',
                     config={'web_search':'disabled','project_doc_max_bytes':0})
-        r=self.rpc('thread/start',params)
-        if r['thread'].get('ephemeral') is not True or r['sandbox'].get('type')!='readOnly':
+        r=wire_object(self.rpc('thread/start',params))
+        thread=wire_object(r.get('thread'))
+        sandbox=wire_object(r.get('sandbox'))
+        if thread.get('ephemeral') is not True or sandbox.get('type')!='readOnly':
             raise LiveError('Een tijdelijke modelsessie is niet beschikbaar.')
-        self.thread=r['thread']['id'];self.model=r.get('model','')
+        self.thread=wire_identity(thread.get('id'));self.model=r.get('model','')
     def not_applied(self,tick,reason):
         # A local navigation shortcut may follow a model call. Only mark
         # the matching call unsuccessful, never an older confirmed action.
@@ -748,7 +759,7 @@ class Server:
         for data in images:
             parts.append(dict(type='image',url='data:image/jpeg;base64,'+base64.b64encode(data).decode('ascii')))
         r=self.rpc('turn/start',dict(threadId=self.thread,input=parts,effort=effort,outputSchema=schema))
-        return self.read_turn(r['turn']['id'],None,ticket,0)
+        return self.read_turn(turn_identity(r),None,ticket,0)
     def read_turn(self,turn,final,ticket,waits):
         def defer():
             if self.cancel():raise Interrupted()
@@ -762,8 +773,9 @@ class Server:
                     if time.monotonic()>=self.until and self.p is not None and self.p.poll() is None:defer()
                     raise live_pages.Busy()
                 raise
-            p=o.get('params',{})
-            if not isinstance(p,dict) or p.get('threadId')!=self.thread:continue
+            if 'id' in o:raise LiveError('Onverwacht antwoord tijdens de modelbeurt.')
+            p=wire_object(o.get('params',{}))
+            if p.get('threadId')!=self.thread:continue
             if (ticket is not None and o.get('method')=='error' and p.get('turnId')==turn and
                     live_pages.throttle(p.get('error'))):
                 if p.get('willRetry') is not True:raise live_pages.Busy()
@@ -773,17 +785,17 @@ class Server:
                 self.page_wait=None
                 raise TemporaryFailure('Modelverbinding onderbroken.')
             if o.get('method') in ('item/started','item/completed') and p.get('turnId')==turn:
-                item=p.get('item',{});kind=item.get('type')
+                item=wire_object(p.get('item'));kind=item.get('type')
                 if kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):
                     raise LiveError('De taak vroeg om een extra hulpmiddel en is gestopt.')
                 if kind=='agentMessage' and o['method']=='item/completed':final=item.get('text')
-            if o.get('method')=='turn/completed' and p['turn'].get('id')==turn:
+            if o.get('method')=='turn/completed' and wire_identity(wire_object(p.get('turn')).get('id'))==turn:
                 self.page_wait=None
                 if ticket is not None and p['turn'].get('status')!='completed' and (waits or live_pages.throttle(p['turn'].get('error'))):
                     raise live_pages.Busy()
                 if p['turn'].get('status')=='failed' and transient_error(p['turn'].get('error')):
                     raise TemporaryFailure('Modelverbinding onderbroken.')
-                if p['turn'].get('status')!='completed' or not final:raise LiveError('Geen antwoord. Controleer internet en je Codex-aanmelding.')
+                if p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:raise LiveError('Geen antwoord. Controleer internet en je Codex-aanmelding.')
                 self.check_time()
                 return final
 

@@ -6,7 +6,7 @@ delta, action proposal or the order of options never counts as a receipt.
 """
 import base64,copy,json
 import live_rank
-from live_brain import LiveError,InvalidSelection,TemporaryFailure,transient_error,valid
+from live_brain import LiveError,InvalidSelection,TemporaryFailure,transient_error,valid,wire_object,wire_identity,turn_identity
 
 def obj(fields):
     return dict(type='object',additionalProperties=False,properties=fields,required=list(fields))
@@ -251,7 +251,8 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if self.turn is not None:reject()
             response=server.rpc('turn/start',dict(threadId=server.thread,input=parts(data,images,False),
                                  effort=effort,outputSchema=self.final))
-            self.turn=response['turn']['id']
+            self.turn=turn_identity(response)
+            self.seen.clear() # previous completed turn cannot authorize a new call
             self.initial_brief=data.get('doel')
             self.ledger.record(screen,data,reset=True)
             self.turns+=1
@@ -281,13 +282,13 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if method=='thread/compacted' and p.get('turnId')==self.turn:
                 self.sync_history=True
             if method in ('item/started','item/completed') and p.get('turnId')==self.turn:
-                item=p.get('item',{})
+                item=wire_object(p.get('item'))
                 if item.get('type')=='contextCompaction':self.sync_history=True
                 if method=='item/started' and item.get('type')=='dynamicToolCall':reject()
             if method=='error' and p.get('turnId')==self.turn and p.get('willRetry') is False:
                 if transient_error(p.get('error')):raise TemporaryFailure('Modelverbinding onderbroken.')
                 reject()
-            if method=='turn/completed' and p.get('turn',{}).get('id')==self.turn:
+            if method=='turn/completed' and wire_identity(wire_object(p.get('turn')).get('id'))==self.turn:
                 if transient_error(p['turn'].get('error')):raise TemporaryFailure('Modelverbinding onderbroken.')
                 reject()
     def can_repair_result(self,server,screen,reserve=10):
@@ -367,24 +368,25 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 self.sync_history=True
             if method in ('item/started','item/completed'):
                 if p.get('turnId')!=self.turn:reject()
-                item=p.get('item',{});kind=item.get('type')
+                item=wire_object(p.get('item'));kind=item.get('type')
                 if kind=='contextCompaction':self.sync_history=True
                 if kind=='dynamicToolCall':
                     if item.get('namespace') or item.get('tool')!='android_step':reject()
                     if method=='item/started':
-                        if announced is not None:reject()
-                        announced=item.get('id')
+                        ident=wire_identity(item.get('id'))
+                        if announced is not None or ident in self.seen:reject()
+                        announced=ident
                     elif item.get('id') not in self.seen:reject()
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):reject()
                 elif kind=='agentMessage' and method=='item/completed':final=item.get('text')
             if (self.supervised and not announced and method=='error' and p.get('turnId')==self.turn and
                     p.get('willRetry') is False and transient_error(p.get('error'))):
                 raise TemporaryFailure('Modelverbinding onderbroken.')
-            if method=='turn/completed' and p['turn'].get('id')==self.turn:
+            if method=='turn/completed' and wire_identity(wire_object(p.get('turn')).get('id'))==self.turn:
                 if self.supervised and not announced and p['turn'].get('status')=='failed':
                     if transient_error(p['turn'].get('error')):
                         raise TemporaryFailure('Modelverbinding onderbroken.')
-                if announced or p['turn'].get('status')!='completed' or not final:reject()
+                if announced or p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:reject()
                 server.check_time()
                 self.turn=None
                 return self.finish(json.loads(final),screen,schema)

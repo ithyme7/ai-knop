@@ -305,3 +305,13 @@ for notice,error in ((failure,live.TemporaryFailure),
     else:raise AssertionError('Receipt sent into a closed or concurrent model turn')
     assert not host.writes
 print('OK | compaction and terminal errors detected before the next receipt; no duplicate model action')
+
+# Malformed objects and duplicate tool starts must never be treated as
+# a valid action or keep a model turn waiting for an impossible call.
+for packet in (dict(method='item/started',params=dict(threadId='t',turnId='a',item=[])),
+               dict(method='turn/completed',params=dict(threadId='t',turn=[])),
+               opened(tool,None),opened(tool,5)):
+    h=Host(packet);machine=rt.AndroidTurn(True)
+    rejected(lambda:machine.step(h,obs,[],schema,'low'))
+    assert not h.writes
+print('OK | malformed dynamic tool events rejected before execution')

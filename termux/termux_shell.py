@@ -5,7 +5,7 @@ run under the Termux uid, not in an OS sandbox, after a one-use confirmation.
 """
 from pathlib import Path
 import json,os,re,secrets,select,signal,subprocess as sp,sys,time,unicodedata
-from live_brain import Interrupted,LiveError,Server
+from live_brain import Interrupted,LiveError,Server,wire_object,wire_identity,turn_identity
 import device_tools
 
 BIN=Path(sys.executable).absolute().parent
@@ -159,7 +159,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
             if self.turn is not None:raise LiveError('De vorige opdracht loopt nog.')
             response=host.rpc('turn/start',dict(threadId=host.thread,input=[
                 dict(type='text',text=json.dumps(req,ensure_ascii=False))],effort=effort,outputSchema=schema))
-            self.turn=response['turn']['id']
+            self.turn=turn_identity(response)
         final=None
         while True:
             o=host.read(phone=True);m=o.get('method');p=o.get('params',{})
@@ -198,7 +198,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
             if p.get('threadId')!=host.thread:continue
             if m in ('item/started','item/completed'):
                 if p.get('turnId')!=self.turn:raise LiveError('Verlopen opdracht.')
-                item=p.get('item',{});kind=item.get('type')
+                item=wire_object(p.get('item'));kind=item.get('type')
                 if kind=='dynamicToolCall':
                     if item.get('namespace') or item.get('tool')!='termux_shell':
                         raise LiveError('Onbekend hulpmiddel.')
@@ -211,8 +211,8 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):
                     raise LiveError('Extra hulpmiddel gevraagd. De opdracht is gestopt.')
                 elif kind=='agentMessage' and m=='item/completed':final=item.get('text')
-            if m=='turn/completed' and p['turn'].get('id')==self.turn:
-                if self.opened or p['turn'].get('status')!='completed' or not final:
+            if m=='turn/completed' and wire_identity(wire_object(p.get('turn')).get('id'))==self.turn:
+                if self.opened or p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:
                     raise LiveError('Geen volledig antwoord van Codex.')
                 self.turn=None;host.check_time()
                 return final

@@ -203,3 +203,19 @@ s=Wire([compact,ack()]);s.tools=object()
 assert s.rpc('turn/start',dict(threadId='t'))['turn']['id']=='a'
 assert s.read(phone=True)==compact
 print('OK | early context compaction notice survives turn acknowledgement')
+
+# Malformed identities, objects and final messages fail immediately with a
+# normal LiveError rather than crashing the session or waiting 26 seconds.
+from live_brain import turn_identity
+for raw in (None,[],{},dict(turn=[]),dict(turn={}),dict(turn=dict(id=42)),dict(turn=dict(id=''))):
+    rejected(lambda:turn_identity(raw))
+assert turn_identity(dict(turn=dict(id='a')))=='a'
+for packet in (dict(id=4,result={}),dict(method='item/completed',params=[]),
+               event('item/completed',item=[]),event('turn/completed',turn=[]),
+               event('item/completed',item=dict(type='agentMessage',text=['invalid']))):
+    s=Wire([packet,end]);s.thread='t'
+    rejected(lambda:s.read_turn('a',None,None,0))
+for response in (None,[],dict(thread=[],sandbox={}),dict(thread=dict(ephemeral=True,id=7),sandbox=dict(type='readOnly'))):
+    s=PhoneServer();s.setup={}
+    with patch.object(s,'rpc',return_value=response):rejected(s.start_thread)
+print('OK | malformed model protocol fails closed without an uncaught shape error')
