@@ -189,3 +189,7 @@ rejects(AndroidTurn().step,BadTurnHost(),dict(req,beurt=1),[],form,'low')
 from termux_shell import ShellTurn
 host=BadTurnHost();host.permit=None
 rejects(ShellTurn().step,host,dict(vraag='test'),[],{},'low')
+
+host=ToolHost();host.permit=None
+for method,key in [('item/completed','item'),('turn/completed','turn')]:
+    host.event=dict(method=method,params=dict(threadId='thread',turnId='turn',**{key:[]}));rejects(ShellTurn().step,host,dict(vraag='test'),[],{},'low')

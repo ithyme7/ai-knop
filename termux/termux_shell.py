@@ -198,7 +198,9 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
             if p.get('threadId')!=host.thread:continue
             if m in ('item/started','item/completed'):
                 if p.get('turnId')!=self.turn:raise LiveError('Verlopen opdracht.')
-                item=p.get('item',{});kind=item.get('type')
+                item=p.get('item',{})
+                if not isinstance(item,dict):raise LiveError('Geen leesbaar bericht.')
+                kind=item.get('type')
                 if kind=='dynamicToolCall':
                     if item.get('namespace') or item.get('tool')!='termux_shell':
                         raise LiveError('Onbekend hulpmiddel.')
@@ -211,6 +213,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):
                     raise LiveError('Extra hulpmiddel gevraagd. De opdracht is gestopt.')
                 elif kind=='agentMessage' and m=='item/completed':final=item.get('text')
+            if m=='turn/completed' and not isinstance(p.get('turn'),dict):raise LiveError('Geen leesbaar bericht.')
             if m=='turn/completed' and p['turn'].get('id')==self.turn:
                 if self.opened or p['turn'].get('status')!='completed' or not final:
                     raise LiveError('Geen volledig antwoord van Codex.')
