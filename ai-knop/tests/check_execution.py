@@ -174,3 +174,6 @@ p=Progress(x);p.visits=[('old','nav','Menu')];y=dict(x,beurt=2,vorige_stap=STALE
 
 p=Progress(x);p.observe(x);p.remember(x,choice(1));p.visits=[('old','nav','Menu')];p.visual_hops=[('old',)]
 p.observe(dict(x,beurt=2,vorige_stap='Wacht op de app'));assert not p.visits and not p.visual_hops
+
+p.last_frame=(b'old',);p.visual_hops=[('old',)];p.same_frame_failures[('old',)]=None;p.delta={'zelfde_vensterbeeld':True}
+p.forget_images();assert p.last_frame is None and not p.visual_hops and not p.same_frame_failures and not p.delta

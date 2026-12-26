@@ -248,6 +248,12 @@ class Progress:
         if len(options)!=1:return None
         return dict(action='choose',index=options[0]['index'],x=0,y=0,value='',answer='Ik kijk verder in de lijst.')
 
+    def forget_images(self):
+        self.last_frame=None
+        self.visual_hops.clear()
+        self.same_frame_failures.clear()
+        self.delta.pop('zelfde_vensterbeeld',None)
+
     def describe(self,req):
         if req['modus']!='Bedienen':return req
         out=dict(req)
