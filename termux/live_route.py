@@ -302,8 +302,8 @@ class Itinerary:
         self.at=0
         self.expected=None
     @classmethod
-    def parse(cls,r):
-        if (r['modus']!='Bedienen' or r['beeld'] or r.get('eerder') or
+    def parse(cls,r,visual=False):
+        if (r['modus']!='Bedienen' or r['beeld'] and not visual or r.get('eerder') or r.get('bezig_met_laden') or
             r['vorige_stap'] not in ('',OPENED)):return
         apps={norm(a):a for a in r['gekozen_apps']}
         if len(apps)!=len(r['gekozen_apps']) or set(apps).intersection(LABELS):return
@@ -335,14 +335,16 @@ class Itinerary:
         return cls(steps+[(here,'visible',target)])
     def observe(self,r,progress):
         pending,self.expected=self.expected,None
-        if pending and progress.confirmed and not progress.change and pending==r['actief']:
+        if (pending and progress.confirmed and not progress.change and not r.get('bezig_met_laden') and
+                progress.delta.get('zelfde_vensterbeeld') is not True and pending==r['actief']):
             self.at+=1
     def note(self):
         app,kind,label=self.steps[self.at]
         return dict(app=app,volgende=label,soort=kind,afgerond=self.at,aantal=len(self.steps))
     def choice(self,r,progress):
         app,kind,label=self.steps[self.at]
-        if r['actief']!=app or progress.change:return
+        if (r['actief']!=app or progress.change or r.get('bezig_met_laden') or
+                progress.delta.get('zelfde_vensterbeeld') is True):return
         if kind=='visible':
             if not any(o['label']==label and o['type']=='nav' for o in r['opties']):return
             return dict(action='done',index=0,x=0,y=0,value='',answer='Ik zie ‘'+label+'’ in '+app+'.')

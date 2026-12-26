@@ -619,7 +619,8 @@ class Brain:
                     self.task=Task(request)
                     if isinstance(self.server,Server):self.server.task=True
                     if self.accelerate:self.draft_grant=live_draft_route.grant(op,request)
-                    if immediate and self.accelerate:self.itinerary=Itinerary.parse(request)
+                    if self.accelerate and (immediate or key[3] and op.get('fastView') is True and op.get('ahead') is True):
+                        self.itinerary=Itinerary.parse(request,visual=key[3])
                     if (not self.itinerary and self.accelerate and op.get('ahead') is True and
                             (immediate or op.get('fastView') is True and key[3])):
                         self.opening=Opening.parse(request)
