@@ -40,7 +40,9 @@ KINDS = ('','navigatie','genoemde knop','scroll','terug','andere app','zoekveld'
 REASONS = ('','laden','herstel','controle','verbinding','route','keuze','veiligheid','toegang','beeld')
 CAUSE = ('','overname door gebruiker afgewend','andere route nodig','eindantwoord te vroeg',
          'ongeldige knopkeuze','verbinding met model weg','bewijs voor deeldoel ontbrak','herhaald laden',
-         'uitkomst voldeed niet aan je grens','wacht op dezelfde Codex-aanvraag')
+         'uitkomst voldeed niet aan je grens','wacht op dezelfde Codex-aanvraag',
+         'modelstap onjuist gevormd','model koos geen bestaande knop','zoekterm buiten opdracht',
+         'geen geldige inhoudsrij','antwoord leeg of te lang')
 SCAN = ('','surface','scope','direction','plan','single','requested','local','combined','motion','changed','page','revisit',
         'lists','loading','vertical','apps','limited')
 SCAN_LABEL = ('','geen bevestigde leesroute voor dit scherm','taak of bediening vraagt een losse stap',
@@ -144,11 +146,34 @@ SIGNALS = (
     "richting van de verplaatsing onbevestigd",  # 87 MOTION_UNKNOWN
     "scherm vernieuwd tijdens observatie",  # 88 REOBSERVE
 )
-# Row [elapsed_ms, app, event, ...]. Only DEC adds values
+# Row [elapsed_ms, app, event, ...]. DEC adds values
 # [turn, via, decision, option, reason, ms, progress, required, missing, changed, count, visual, cause, optional scan].
 DEC = 100
 ERROR = DEC+1
 PENDING = DEC+2
+# Additional integers require explicit test mode. Never
+# serialize prompts, screen strings, package names, responses or images.
+TEST=DEC+3
+ERROR_NAMES=('onbekend','scherm of volgorde ongeldig','modelprotocol afgewezen',
+             'ongeldig voorstel na herstel','model of looptijd','verbinding met Android',
+             'verwerking mislukt')
+INTENTS=('openen','zoeken','scrollen','lezen','vergelijken','schrijven','bedienen')
+AIMS=(r'open|bekijk|ga naar',r'zoek|zoeken|vind',r'scroll|scrol|veeg|swipe',r'lees|vertel|vat samen|beschrijf',
+      r'vergelijk|goedkoopste|snelste|bereken',r'schrijf|typ|vul|maak een notitie',r'tik|klik|kies|druk')
+AIM_PATTERNS=tuple(re.compile(r'\b(?:'+w+r')\b',re.I) for w in AIMS)
+T_ROLES=('','knop','beeldknop','rij met tekst','inhoudsrij','leeg veld','veld met focus')
+# tick, goal categories, tree shape, offered actions and chosen element
+TEST_LIMITS=(MAX,2,TEST,STEP_LIMIT,127,8192,8192,8192,8192,8192,8192,1,32,32,32,32,32,6)
+def test_detail(row):
+    tick,mask,nodes,shown,buttons,lists,edit,ambig,web,offered,fields,scroll,contents,index,role=row[3:]
+    goal=' + '.join(word for i,word in enumerate(INTENTS) if mask&(1<<i)) or 'overig'
+    text='%d %s · %s · %d/%d zichtbaar · %d klikbaar · %d lijsten · %d velden'%(
+        tick,goal,'WebView' if web else 'Android',shown,nodes,buttons,lists,edit)
+    if ambig:text+=' · %d dubbele labels'%ambig
+    text+=' · %d opties (%d invulbaar, %d scroll, %d inhoud)'%(offered,fields,scroll,contents)
+    if index:text+=' · voorstel #%d%s'%(index,' '+T_ROLES[role] if role else '')
+    return text
+
 ROW_LIMITS = (MAX,2,PENDING,STEP_LIMIT,1,len(ACTION)-1,len(OPTION)-1,
               len(REASONS)-1,MAX,96,96,(1<<len(MISSING))-1,3,200,1,len(CAUSE)-1,len(SCAN)-1)
 COUNTS = ('version','start','client','status','steps','tick','gate','kind','events','model',
@@ -172,6 +197,10 @@ def vector(seq, count):
     return type(seq) is list and len(seq)==count and all(valid(i) for i in seq)
 
 def row_ok(r):
+    if type(r) is list and len(r)==len(TEST_LIMITS) and r[2]==TEST:
+        return all(valid(n,h) for n,h in zip(r,TEST_LIMITS)) and r[16]<=r[12] and r[7]<=r[6]<=r[5]
+    if type(r) is list and len(r)==4 and r[2]==ERROR:
+        return vector(r,4) and r[1]<=2 and r[3]<len(ERROR_NAMES)
     return (type(r) is list and len(r) in (3,len(ROW_LIMITS)-1,len(ROW_LIMITS)) and
             all(valid(n,h) for n,h in zip(r,ROW_LIMITS)) and
             (r[2]==DEC)==(len(r)>3) and (0<r[2]<len(SIGNALS) or DEC<=r[2]<=PENDING))
@@ -248,7 +277,36 @@ class Store:
             if cmd=='uit':on=0
             # Every clear rotates a generation, invalidating all open writers.
             save(self.base/'state',[on,(old+1)%10**18])
+            (self.base/'test').unlink(missing_ok=True)
             self.files(clean=True)
+    def testing(self,generation):
+        # A local, explicit choice survives reconnection. Binding the flag
+        # to the generation invalidates it on clear or global opt-out.
+        if generation is None:return False
+        try:value=read(self.base/'test')
+        except (ValueError,OSError,RecursionError):return False
+        return vector(value,1) and value[0]==generation
+    def test_mode(self,enabled):
+        with self.lock():
+            on,generation=self.state()
+            if enabled and on:
+                save(self.base/'test',[generation])
+                return True
+            (self.base/'test').unlink(missing_ok=True)
+            return False
+    def clear_tests(self):
+        with self.lock():
+            on,old=self.state()
+            save(self.base/'state',[on,(old+1)%10**18])
+            (self.base/'test').unlink(missing_ok=True)
+            for path in self.files(clean=not on):
+                d=read(path)
+                if not checked(d):continue
+                rows=[r for r in d['rows'] if r[2]!=TEST]
+                if len(rows)<len(d['rows']):
+                    d['events']-=len(d['rows'])-len(rows)
+                    d['rows']=rows
+                    save(path,d)
     def recent(self):
         with self.lock():
             on,_=self.state()
@@ -303,6 +361,7 @@ class Trace:
                       phases=[],perf=[],rows=[])
         self.path=None
         self.generation=self.store.enabled_generation()
+        self.testing=client>=59 and self.store.testing(self.generation)
         self.slot=self.point=0
         self.flushed=-1.
     def flush(self,force=False,ending=False):
@@ -390,9 +449,23 @@ class Trace:
         old=self.d['gate']
         self.d['gate']=gate
         self.flush(0<gate<5 or 0<old<5)
-    def error(self):
+    def profile(self,shape,goal,options,index,elapsed):
+        if self.d is None or self.generation is None or not self.testing or self.d['kind'] in (2,3):return
+        if not (vector(shape,7) and shape[2]<=shape[1]<=shape[0]<=8192 and
+                isinstance(options,list) and len(options)<=32 and all(type(o) is dict for o in options)
+                and isinstance(goal,str)):return
+        # Derive categories, redact all arguments. The trace owns no
+        # references to orders, controls or Android payloads after return.
+        mask=sum(1<<i for i,p in enumerate(AIM_PATTERNS) if p.search(goal[:1200]))
+        kinds=[o.get('type') for o in options]
+        index=num(index,len(options))
+        role=num(options[index-1].get('role'),6) if index else 0
+        self.event([min(MAX,self.point+num(elapsed)),self.slot,TEST,self.d['tick'],mask,*shape,len(kinds),
+                    kinds.count('input')+kinds.count('write'),kinds.count('scroll'),
+                    sum(o.get('content') is True for o in options),index,role])
+    def error(self,stage=0,elapsed=0):
         if self.d is None or self.generation is None:return
-        self.event([self.point,self.slot,ERROR])
+        self.event([min(MAX,self.point+num(elapsed)),self.slot,ERROR,num(stage,len(ERROR_NAMES)-1)])
         self.flush(True)
     def end(self,reason):
         if self.d is None:return
@@ -496,7 +569,8 @@ def detail(row):
         if change==2:text+=' · vorige stap onzeker'
         if change==3:text+=' · bijsturing'
         return '%d %s · %s · %s'%(n,'lokaal' if local else 'model',text,secs(ms))
-    if kind==ERROR:return 'fout bij beslissing'
+    if kind==TEST:return test_detail(row)
+    if kind==ERROR:return 'fout bij beslissing'+(' · '+ERROR_NAMES[row[3]] if len(row)>3 else '')
     if kind==PENDING:return 'beslissing gevraagd'
     return SIGNALS[kind]
 def verdict(d):
@@ -506,6 +580,8 @@ def verdict(d):
     if step and issue(d) and step[11]:
         names=[name for k,name in enumerate(MISSING) if step[11]&(1<<k)]
         found.append('Nog open bij laatste beslissing  ·  '+', '.join(names))
+    error=next((r for r in reversed(rows) if r[2]==ERROR and len(r)>3),None)
+    if error:found.append(detail(error))
     problem=next((r for r in reversed(rows) if r[2] in TROUBLE),None)
     if problem:
         found.append(('Onderweg  ·  ' if d['status'] in SUCCESS else 'Laatste signaal  ·  ')+TROUBLE[problem[2]])
@@ -620,8 +696,20 @@ def speed(d):
         if k in ids:out.append(str(ids.count(k))+'× '+why)
     return out
 
+def test_report(store,short):
+    on,records=store.recent()
+    if not on:return ['Taaklog staat uit. Typ ‘taaklog aan’ om te meten.']
+    for d in records:
+        if not any(r[2]==TEST for r in d['rows']):continue
+        if not short:return show(d,True)
+        rows=[detail(r) for r in d['rows'] if r[2] in (TEST,DEC,ERROR)]
+        return [label(d),*verdict(d),*rows[-4:],'Alle stappen in Termux met ai logs test.']
+    if store.testing(store.enabled_generation()):return ['Testlog aan. Nog geen gekoppelde test gemeten.']
+    return ['Nog geen test gemeten. Typ ‘testlog aan’ en geef een opdracht in de balk.']
+
 def command(store,args):
     cmd=args[0].lower() if len(args)==1 else 'help' if args else ''
+    if cmd=='test':return test_report(store,False)
     if cmd in ('wis','wissen','aan','uit'):
         cmd='wis' if cmd=='wissen' else cmd
         store.change(cmd)
@@ -630,7 +718,7 @@ def command(store,args):
     if cmd in ('help','-h','--help'):
         return ['ai logs        laatste taak','ai logs 1      alle stappen','ai logs lijst  recente taken',
                 'ai logs fout   laatste onderbreking','ai logs analyse   vertragingen','ai logs uit   uitzetten en wissen',
-                'ai logs aan    aanzetten','ai logs wis    wissen',
+                'ai logs aan    aanzetten','ai logs wis    wissen','ai logs test   laatste test met schermstructuur',
                 'Alleen lokale meetcodes tijdens gekoppelde taken.',
                 'Maximaal 12 taken. Na 24 uur opgeschoond bij gebruik.']
     on,records=store.recent()
@@ -648,7 +736,18 @@ def command(store,args):
     return ['Kies een taak uit ai logs lijst of gebruik ai logs help.']
 
 def mobile(store,option):
-    if not valid(option,7) or option==0:raise ValueError()
+    if not valid(option,11) or option==0:raise ValueError()
+    if option==8:return '  ·  '.join(test_report(store,True))[:950]
+    if option==9:
+        if not store.test_mode(True):return 'Taaklog staat uit. Typ eerst ‘taaklog aan’.'
+        return ('Testlog aan tot je ‘testlog uit’ typt. Bij verbonden taken meet ik taaksoort, schermstructuur, voorstellen, tijden en fouten. '
+                'Geen tekst of beelden in het log. Typ ‘testlog’ voor het verslag of ‘testlog wis’ om de extra gegevens te wissen. STOP beëindigt de lopende taak.')
+    if option==10:
+        store.test_mode(False)
+        return 'Testlog uit.'
+    if option==11:
+        store.clear_tests()
+        return 'Testlog uit en de extra gegevens zijn gewist.'
     if option==7:return '  ·  '.join(command(store,['snelheid']))[:950]
     cmd=('','','fout','analyse','uit','aan','wis')[option]
     if option>3:

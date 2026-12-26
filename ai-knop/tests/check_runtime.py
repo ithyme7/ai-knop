@@ -143,3 +143,64 @@ for bad in [dict(args,beurt=8),dict(args,extra='illegal'),dict(args,beurt=True)]
     rejected(lambda:adapter.step(test,obs,[],schema,'low'))
     assert not adapter.pending and not test.writes
 print('OK invalid scoped arguments rejected, new observation and call required, stale or unknown protocol closed')
+
+def replay_rejections():
+    from live_progress import receipt
+    class StepServer(live.Server):
+        def __init__(self):
+            super().__init__()
+            self.tools=rt.AndroidTurn(True)
+            self.host=Host()
+            self.proposal={}
+        def structured(self,data,imgs,cancel,form,effort='low'):
+            if self.proposal is None:return json.dumps(dict(action='done',index=0,answer='Menu is geopend.'))
+            n=str(data['beurt'])
+            step=dict(rt.DEFAULTS,beurt=int(n),action='choose',answer='Ik kijk opnieuw.')
+            step.update(self.proposal)
+            self.host.items=iter([opened(tool,n),call(tool,step,callId=n)])
+            return self.tools.step(self.host,data,imgs,form,effort)
+    base=dict(task=True,mode='assist',vision=False,apps=['Atlas'],current=0,goal='Tik op Menu',run='8'*32)
+    menu=dict(type='nav',label='Menu',role=1)
+    other=dict(type='nav',label='Help',role=2)
+    for i in range(100):
+        b=live.Brain(StepServer,accelerate=False)
+        op=dict(base,options=[menu,other])
+        a=b.step(dict(op,tick=1),[],lambda:False)
+        assert a['action']=='wait' and a['index']==0 and b.diagnostics()[2]==11
+        server=b.server
+        assert server.tools.pending and server.tools.declined=='index'
+        server.proposal={'index':2}
+        r=b.step(dict(op,options=[other,menu],tick=2,last='Wacht op de app'),[],lambda:False)
+        assert r['action']=='choose' and r['index']==2 and b.rejections==0
+        ack=server.host.writes[0]['result']
+        fresh=json.loads(ack['contentItems'][0]['text'])
+        assert not ack['success'] and fresh['beurt']==2 and 'niet_uitgevoerd' in fresh
+        assert fresh['opties'][1]['rol']=='knop' and fresh['opties'][0]['rol']=='beeldknop'
+        server.proposal=None
+        r=b.step(dict(op,options=[other],tick=3,last=receipt('nav','Menu','','Atlas')),[],lambda:False)
+        assert r['action']=='done' and b.server is server
+        b.close()
+    for case in ('stale','stop','budget','protocol','old','role','input'):
+        b=live.Brain(StepServer,accelerate=False)
+        if case=='old':
+            rejected(lambda:b.step(dict(op,tick=1,task=False,options=[dict(type='nav',label='Menu')]),[],lambda:False))
+        elif case=='role':
+            for value in (True,0,'button',5,{},7):
+                rejected(lambda:b.step(dict(op,tick=1,options=[dict(menu,role=value)]),[],lambda:False))
+        else:
+            assert b.step(dict(op,tick=1),[],lambda:False)['action']=='wait'
+            if case=='stale':rejected(lambda:b.step(dict(op,tick=3),[],lambda:False))
+            elif case=='stop':assert b.step(dict(op,tick=2),[],lambda:True) is None
+            elif case=='protocol':
+                b.server.proposal=dict(beurt=1,index=2)
+                rejected(lambda:b.step(dict(op,tick=2),[],lambda:False))
+            else:
+                if case=='input':
+                    b.server.proposal=dict(index=1,value='Andere zoekterm')
+                    now=dict(op,tick=2,options=[dict(type='input',label='Leeg zoekveld',role=6)])
+                    assert b.step(now,[],lambda:False)['action']=='wait' and b.diagnostics()[2]==12
+                else:assert b.step(dict(op,tick=2),[],lambda:False)['action']=='wait'
+                rejected(lambda:b.step(dict(op,tick=3),[],lambda:False))
+        assert not b.active
+    print('Rejected output • 100 fresh selections, negative receipt, changed index, valid finish, STOP and strict scope')
+replay_rejections()

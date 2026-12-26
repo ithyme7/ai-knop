@@ -161,6 +161,9 @@ final class ModelLink {
             }
         }
         String raw=payload.toString();
+        if(payload.has("testShape")&&raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>LinkFrame.LIMIT-800){
+            payload.remove("testShape");raw=payload.toString();
+        }
         byte[] packet="step".equals(kind)||"stop".equals(kind)?trail.frame(raw):LinkFrame.encode(raw);
         byte[] slot=LinkFrame.slot(packet);
         try{
@@ -197,6 +200,7 @@ final class ModelLink {
             JSONObject r=received();
             if(r!=null && "ready".equals(r.optString("kind"))){
                 live=r.optInt("live")==1;notes=r.optInt("notes")==1;photos=r.optInt("photo")==1;advice=r.optInt("advice")==1;ready=true;Bubble.signal();
+                testLog=r.optInt("testlog")==1;
                 reporting=r.optInt("availability")==1;
                 controlsChanged();
                 ConnectionService.keep(ctx);
@@ -275,8 +279,12 @@ final class ModelLink {
     static void ask(String question,List<String> labels,boolean follow,Frames frames,Callback reply){
         send(question,labels,follow,frames,false,reply);
     }
+    // Only the handshake and a local history request may change this flag.
+    private boolean testLog;
+    private int historySeq=-1;
+    static boolean testActive(){return live()&&current.testLog;}
     static void history(int option,Callback reply){
-        if(!live()||option<1||option>7){reply.done(null,"Gebruik ai logs in Termux.");return;}
+        if(!live()||option<1||option>11){reply.done(null,"Gebruik ai logs in Termux.");return;}
         ModelLink c=current;
         if(c.listener!=null||c.step!=null||c.picture!=null||c.note!=null){
             reply.done(null,"Er loopt al een opdracht.");return;
@@ -284,6 +292,7 @@ final class ModelLink {
         c.listener=reply;c.names=Collections.emptyList();c.advising=false;c.planning=null;
         try{
             c.write("history",new JSONObject().put("option",option));
+            c.historySeq=c.seq;
             int id=c.seq;long deadline=SystemClock.elapsedRealtime()+8000;
             c.poll.postDelayed(()->c.waitForAnswer(id,deadline),35);
         }catch(Exception e){c.close(false);}
@@ -401,6 +410,7 @@ final class ModelLink {
                     }
                     result=new LinkFrame.Result(answer,labels,obj.getBoolean("vision"));
                 }else if("answer".equals(kind)){
+                    if(id==historySeq)testLog=obj.optInt("testlog")==1;
                     if(planning==null){
                         result=new LinkFrame.Result(answer,obj.optString("action"),obj.optInt("index"),names);
                         result.rows=DialogSize.rows(obj.optInt("rows"));

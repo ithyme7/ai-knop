@@ -1040,6 +1040,57 @@ public class TestLiveRunner {
   }
   System.out.println("Menu memory • "+(checks-n)+" checks, learned only after success, scoped to app, navigation only, no user text");
  }
+ static void crowdedTests(){
+  int count=checks;
+  for(int j=0;j<120;j++){
+    reset();
+    String title="Rivierdal "+(j+1);
+    c.root.role=new String[]{"android.webkit.WebView","android.widget.ListView","test.RecyclerView"}[j%3];
+    for(int k=0;k<21+j%30;k++){
+      AccessibilityNodeInfo skip=add("Andere route "+(k+1),310+k*6);
+      skip.role="android.widget.Button";
+    }
+    AccessibilityNodeInfo card=child(c.root,"",660);card.clickable=true;card.role="android.widget.FrameLayout";
+    child(card,title,660);
+    card.change=()->{
+       c.root.children.clear();
+       AccessibilityNodeInfo heading=child(c.root,title,330);heading.heading=true;
+    };
+    c.live.startTask("Open het resultaat ‘"+title+"’.",new Phone.Entry[]{reader},true,false,null);
+    time(950);
+    expect(card.clicks==1&&c.result&&ModelLink.calls==0&&LiveImage.calls==0);
+  }
+  for(String blocked:new String[]{"duplicate","secret","stop","disabled","moved"}){
+    reset();
+    c.root.role="android.webkit.WebView";
+    for(int k=0;k<37;k++)add("Overzicht "+(k+1),310+k*6);
+    AccessibilityNodeInfo card=child(c.root,"",601);card.clickable=true;card.role="android.widget.FrameLayout";
+    child(card,"Havenkade",601);
+    if(blocked.equals("duplicate")){
+        AccessibilityNodeInfo second=child(c.root,"",700);second.clickable=true;second.role=card.role;
+        child(second,"Havenkade",700);
+    }
+    if(blocked.equals("secret"))child(c.root,"Wachtwoord",715);
+    if(blocked.equals("disabled"))card.clickable=false;
+    c.live.startTask("Open het resultaat ‘Havenkade’.",new Phone.Entry[]{reader},true,false,null);
+    if(blocked.equals("stop"))c.cancel("STOP");
+    if(blocked.equals("moved")){time(70);card.children.get(0).text="Andere bestemming";}
+    time(950);
+    expect(!c.result&&card.clicks==0);
+    if(blocked.equals("secret"))expect(ModelLink.calls==0&&LiveImage.calls==0);
+  }
+  for(boolean testing:new boolean[]{false,true}){
+    reset();ModelLink.testing=testing;
+    AccessibilityNodeInfo control=add("Menu",310);control.role="android.widget.Button";
+    c.live.startTask("Wat kan deze app?",new Phone.Entry[]{reader},true,false,null);
+    time(600);
+    expect(ModelLink.calls==1&&ModelLink.params.contains("role=1")&&
+        ModelLink.params.contains("testShape=")==testing&&control.clicks==0);
+    c.cancel("STOP");time(500);expect(control.clicks==0);
+    ModelLink.testing=false;
+  }
+  System.out.println("Native targets • "+(checks-count)+" checks including 120 late labels across three container types");
+ }
  static void literalTests(){
   int n=checks;
   for(String goal:new String[]{"Open ‘Opslaan’","Open ‘Stop’ en bel me","Kies ‘Verwijderen’","Open ‘Versturen’",
@@ -1537,7 +1588,7 @@ public class TestLiveRunner {
   System.out.println("Whole task • "+(checks-before)+" checks, 13 STOP boundaries, no inherited approval, changed controls or extra image sharing");
  }
  public static void main(String[] args){
-  scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
+  crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();
   loadTests();
   recoveryTests();

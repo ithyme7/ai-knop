@@ -136,7 +136,7 @@ final class Companion {
     void write(){
         resultVisible=false;hush();c.typed=true;c.layout(WRITE);if(c.closing)return;
         EditText field=new EditText(c);c.input=field;
-        field.setHint(Recording.visible()?"● Film · typ je opdracht…":earlier!=null||follow?"Vervolg…":forceQuestion?"Je vraag…":"Je opdracht…");
+        field.setHint(Recording.visible()?"● Film · typ je opdracht…":ModelLink.testActive()?"LOG · je opdracht…":earlier!=null||follow?"Vervolg…":forceQuestion?"Je vraag…":"Je opdracht…");
         field.setContentDescription("Vraag of opdracht aan AI-knop");
         field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         field.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);

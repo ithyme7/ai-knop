@@ -30,6 +30,12 @@ public class TestSignals {
             s.add(70,0,8);
             assert decode(s.frame(full)).equals(full)&&s.size()==0;
         }
+        assert RunSignals.command("testlog")==8;
+        assert RunSignals.command("Testlog   aan")==9;
+        assert RunSignals.command("testlog uit")==10;
+        assert RunSignals.command("testlog wis")==11;
+        assert RunSignals.command("typ testlog aan")==0;
+        assert RunSignals.command("testlog aan en zoek")==0;
         assert RunSignals.command("Snelheid")==7;
         assert RunSignals.command(" AI snelheid ")==7;
         assert RunSignals.command("controleer mijn snelheid")==0;

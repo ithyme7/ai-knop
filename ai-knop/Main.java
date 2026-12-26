@@ -235,13 +235,14 @@ public class Main extends Activity {
   label("Tik in een tekstvak en houd Vraag AI ingedrukt. Via ••• kun je ook tekenen of een foto of video kiezen.",16,LIGHT);
   label("Tik op de microfoon of Vraag AI. Stel je vraag, of zeg ‘waar zit Zoeken?’ om de knop aan te wijzen. Probeer ‘tik op Zoeken’ of ‘swipe omhoog 3x’. Controleer de stappen en tik op Start.",16,LIGHT);
   label("Typ ‘snelheid’ voor de wachttijden, ‘taaklog’ voor het verloop of ‘taaklog uit’ om te wissen en uit te zetten. Termux bewaart lokaal de stappen en tijden van maximaal 12 gekoppelde taken. Na 24 uur worden ze bij gebruik opgeruimd. Het taaklog bevat geen tekst, appnamen of beelden.",15,LIGHT);
+  label("Typ ‘testlog aan’ voor extra metingen per opdracht. ‘testlog’ toont het verslag. Met ‘testlog uit’ stop je deze metingen. ‘testlog wis’ wist ook de extra gegevens.",15,LIGHT);
   label("STOP wist de volgende stappen. Een begonnen beweging kan nog aflopen. Bij scherm uit stopt de reeks ook. Vermijd betalingen, wachtwoorden en bevestigingen.",16,LIGHT);
   heading("Schermhulp en spraak");
   label("Voeg in Vraag AI een afbeelding of maximaal drie beelden uit een video toe. Voor de aparte route naar Termux kies je een screenshot of video en tik je op EDIT. Bevestig wat naar Codex mag. De kopie blijft in Termux staan.",16,LIGHT);
   label("Probeer ‘zoek op YouTube naar origami’, ‘vind de knop Help’ of ‘ga in YouTube naar Bibliotheek’. Met Praat pauzeer je om de opdracht te veranderen.",16,LIGHT);
   label("Kies in de balk ••• → Meekijken. Meekijken vraagt apart om beeld. Met Deel + start deel je tijdelijk beelden van het gekozen venster via Termux met Codex. STOP beëindigt de sessie.",16,LIGHT);
   button("Digitale assistent kiezen (optioneel)",v->startActivity(new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)));
-  label("AI-knop 9.8",14,LIGHT);
+  label("AI-knop 9.9",14,LIGHT);
   box=home;
   if(b==null&&DeviceCheck.ACTION.equals(getIntent().getAction()))DeviceCheck.start(this,getIntent());
   if(b==null&&ReportExport.ACTION.equals(getIntent().getAction()))ReportExport.save(this,getIntent());
@@ -310,7 +311,7 @@ public class Main extends Activity {
   else proposalText.setText("");
   live=Controls.instance!=null;
   boolean linked=ModelLink.ready();
-  connection.setText(ModelLink.status()+"   ·   9.8");
+  connection.setText(ModelLink.status()+"   ·   9.9");
   updateSource.setVisibility(SelfUpdate.enabled(this)&&!SelfUpdate.permitted(this)?View.VISIBLE:View.GONE);
   images.setChecked(getSharedPreferences("controls",MODE_PRIVATE).getBoolean("autoImage",false));
   assistant.setText("Typ je opdracht…");link.setVisibility(linked?View.GONE:View.VISIBLE);

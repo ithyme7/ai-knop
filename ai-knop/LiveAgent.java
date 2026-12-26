@@ -897,6 +897,7 @@ final class LiveAgent {
             boolean instant=!r.vision&&!r.watch&&!calm&&(!lab||LiveLab.quick()||LiveLab.detouring());
             JSONObject payload=screen.payload(r,apps,last).put("instant",instant);
             if(r.task)payload.put("task",true);
+            if(r.task&&!lab&&!r.watch&&ModelLink.testActive())payload.put("testShape",screen.profile());
             if(r.readPage){
                 if(!readLocation(screen)||image==null){
                     report="onvolledig";finish("Ik kan dit schermdeel niet meer controleren.",false);return;

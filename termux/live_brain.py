@@ -12,6 +12,18 @@ from live_supervisor import Task,BLOCKERS,status,draft_goal
 class LiveError(Exception):pass
 class TemporaryFailure(LiveError):pass
 class InvalidSelection(LiveError):pass
+class InvalidObservation(LiveError):pass
+class ProtocolError(LiveError):pass
+class InvalidReply(LiveError):
+    """Only for a decoded proposal from this turn, never for input or permissions."""
+    def __init__(self,category=10):
+        self.category=category
+        super().__init__('Het model gaf een onbruikbare stap. Ik heb niets uitgevoerd.')
+
+def require_reply(flag,category=10):
+    if not flag:raise InvalidReply(category)
+
+ROLES=('','knop','beeldknop','rij met tekst','inhoudsrij','leeg veld','leeg veld met focus')
 class Interrupted(Exception):pass
 
 MAX_STEPS=18
@@ -112,7 +124,7 @@ def valid(s,n,empty=False):
     if s.isprintable():return '\ufffd' not in s
     return not any(unicodedata.category(c) in ('Cc','Cs','Cf','Zl','Zp') or c=='\ufffd' for c in s)
 def check(flag):
-    if not flag:raise LiveError('De live waarneming is ongeldig of verlopen.')
+    if not flag:raise InvalidObservation('De live waarneming is ongeldig of verlopen.')
 def literal(goal,text):
     return valid(text,100) and re.search(r'(?<!\w)'+re.escape(text)+r'(?!\w)',goal,re.I) is not None
 def observation(op,images):
@@ -142,6 +154,11 @@ def observation(op,images):
         if kind=='named':check(3<=len(name)<=56 and literal(goal,name))
         if not vision:check(kind not in ('review',))
         row={'index':i+1,'type':kind,'label':name}
+        if 'role' in entry:
+            role=entry['role']
+            check(task and type(role) is int and 1<=role<len(ROLES) and
+                  (kind in ('input','write') if role>=5 else kind in ('nav','named','review','compose')))
+            row['rol']=ROLES[role]
         if 'multiline' in entry:
             check(kind=='write' and type(entry['multiline']) is bool)
             if entry['multiline']:row['meerdere_regels']=True
@@ -182,34 +199,34 @@ def observation(op,images):
 def decision(raw,req):
     try:
         o=json.loads(raw)
-        check(isinstance(o,dict) and set(o)==set(REPLY['required']))
+        require_reply(isinstance(o,dict) and set(o)==set(REPLY['required']))
         what,idx,x,y,val=(o[k] for k in ('action','index','x','y','value'))
-        check(what in ACTIONS and all(type(v) is int for v in (idx,x,y)))
+        require_reply(what in ACTIONS and all(type(v) is int for v in (idx,x,y)))
         multi=(what=='choose' and 1<=idx<=len(req['opties']) and
                req['opties'][idx-1]['type']=='write' and req['opties'][idx-1].get('meerdere_regels') is True)
         if multi and isinstance(val,str):val=val.replace('\r\n','\n')
         single=val.replace('\n',' ') if multi and isinstance(val,str) else val
-        check(valid(single,350,True) and isinstance(o['answer'],str))
+        require_reply(valid(single,350,True) and isinstance(o['answer'],str))
         answer=' '.join(o['answer'].split())
-        check(valid(answer,650))
+        require_reply(valid(answer,650),14)
         if what=='choose':
-            check(1<=idx<=len(req['opties']))
+            require_reply(1<=idx<=len(req['opties']),11)
             option=req['opties'][idx-1]
-            check(option['type'] not in ('indicator','zonder_effect') and (req['modus']=='Bedienen' or option['type'] in ('mark','named')))
+            require_reply(option['type'] not in ('indicator','zonder_effect') and (req['modus']=='Bedienen' or option['type'] in ('mark','named')))
             if option['type'] in ('input','search'):
-                check(literal(req['doel'],val))
+                require_reply(literal(req['doel'],val),12)
             elif option['type']=='write':
-                check(draft_goal(req['doel']) and valid(single,350))
+                require_reply(draft_goal(req['doel']) and valid(single,350))
             else:val=''
         else:idx=0;val=''
-        if what=='point':check(req['beeld'] and 0<=x<=1000 and 0<=y<=1000)
+        if what=='point':require_reply(req['beeld'] and 0<=x<=1000 and 0<=y<=1000)
         else:x=y=0
-        if what=='watch':check(req['modus']=='Meekijken')
-        if what=='inspect':check(req.get('beeld_mogelijk') is True and not req['beeld'] and req['modus']=='Bedienen')
-        if what=='done':check(not req.get('nog_niet_zichtbaar'))
+        if what=='watch':require_reply(req['modus']=='Meekijken')
+        if what=='inspect':require_reply(req.get('beeld_mogelijk') is True and not req['beeld'] and req['modus']=='Bedienen')
+        if what=='done':require_reply(not req.get('nog_niet_zichtbaar'))
         return dict(action=what,index=idx,x=x,y=y,value=val,answer=answer)
     except (ValueError,TypeError,KeyError) as exc:
-        raise LiveError('Codex gaf geen bruikbare stap. De telefoon is gepauzeerd.') from exc
+        raise InvalidReply() from exc
 
 def response_schema(req,compact=True):
     """Constrain the model before decoding, as well as validating its answer."""
@@ -236,20 +253,20 @@ def decode_reply(raw,req,schema):
     """Only materialize harmless defaults for fields deliberately omitted
     by the client. Never repair a missing field or index from a model."""
     try:reply=json.loads(raw)
-    except (TypeError,ValueError) as error:raise LiveError('Geen leesbare reactie van Codex.') from error
-    check(isinstance(reply,dict) and set(reply)==set(schema['required']))
+    except (TypeError,ValueError) as error:raise InvalidReply() from error
+    require_reply(isinstance(reply,dict) and set(reply)==set(schema['required']))
     fields=schema['properties']
-    check(reply['action'] in fields['action']['enum'] and reply['index'] in fields['index']['enum'])
+    require_reply(reply['action'] in fields['action']['enum'] and reply['index'] in fields['index']['enum'])
     if reply['action'] in ('tap','browse'):
-        check(req['beeld'] and req['modus']=='Bedienen' and not reply.get('value') and
+        require_reply(req['beeld'] and req['modus']=='Bedienen' and not reply.get('value') and
             all(type(reply.get(k)) is int for k in ('index','x','y')))
         x,y=reply['x'],reply['y']
         browse=reply['action']=='browse'
         if browse:
             i=reply['index']
-            check(x==y==0 and 1<=i<=len(req['opties']) and req['opties'][i-1].get('inhoud') is True)
+            require_reply(x==y==0 and 1<=i<=len(req['opties']) and req['opties'][i-1].get('inhoud') is True,13)
         else:
-            check(reply['index']==0 and 0<=x<=1000 and 0<=y<=1000)
+            require_reply(reply['index']==0 and 0<=x<=1000 and 0<=y<=1000)
             targets=[o for o in req['opties'] if 'rect' in o and
                      o['rect'][0]<=x<o['rect'][2] and o['rect'][1]<=y<o['rect'][3]]
             if len(targets)!=1 or targets[0]['type'] not in ('review','named','nav'):
@@ -560,7 +577,7 @@ class PhoneServer(Server):
 
 class Brain:
     def __init__(self,factory=PhoneServer,accelerate=True):
-        self.reader=None;self.read_gap=None;self.scan_state=''
+        self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.awaiting_image=False
@@ -568,7 +585,7 @@ class Brain:
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
     def close(self):
         if self.reader is not None:self.reader.close()
-        self.reader=None;self.read_gap=None;self.scan_state=''
+        self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.awaiting_image=False
@@ -860,10 +877,29 @@ class Brain:
                         self.server.not_applied(self.tick,'huidig_scherm')
                         if group is not None:group.clear()
                         result=status('wait','Ik controleer de huidige pagina voor die stap.','controle')
-                except InvalidSelection:
+                    self.rejections=0
+                except (InvalidReply,InvalidSelection) as error:
                     if not self.task:raise
-                    self.task.cause=4
-                    result=status('wait','Die stap is hier niet beschikbaar. Ik controleer dit scherm opnieuw.','herstel')
+                    if cancel() or self.expired():raise Interrupted()
+                    # A rejected tool request gets a *new* observation and
+                    # never a success receipt. Do not retry an Android action.
+                    if pending_views and self.scan_state=='combined':
+                        self.read_gap=live_scan.Interruption(self.tick,pending_views)
+                        self.scan_state='changed'
+                    if group is not None:group.clear()
+                    self.rejections+=1
+                    category=error.category if isinstance(error,InvalidReply) else 4
+                    self.task.cause=category
+                    if isinstance(self.server,Server):
+                        self.server.ahead=self.server.listing=None
+                        if isinstance(error,InvalidReply):
+                            self.server.not_applied(self.tick,{11:'index',12:'zoekterm',13:'inhoudsrij',
+                                                   14:'antwoordlengte'}.get(category,'stapvorm'))
+                            if self.server.tools and getattr(self.server.tools,'supervised',False):
+                                self.server.tools.recover=True
+                    if self.rejections>2:
+                        raise InvalidReply(category) from error
+                    result=status('wait','Die stap past niet. Ik controleer dit scherm opnieuw.','herstel')
                 except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
                     if not self.task:raise
                     if pending_views and self.scan_state=='combined':

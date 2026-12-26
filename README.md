@@ -4,6 +4,12 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Schermcontrole in 9.9
+
+AI-knop houdt bij drukke lijsten ruimte vrij voor de letterlijke titel uit je opdracht. Een ongeldige modelstap mag hoogstens twee keer opnieuw worden beoordeeld na een nieuwe waarneming. De [handleiding voor het testlog](ai-knop/README.md#scherm-en-testlog) beschrijft de lokale meetgegevens en de bediening.
+
+De offline proeven controleren 100 afgewezen voorstellen met wisselende knopnummers. Met `--android-jar` komt daar een proef bij met 120 laat gevonden titels in gesimuleerde Android-lijsten en WebViews. Een geslaagde proef zegt alleen iets over de geteste schermen.
+
 ## Snel beginnen
 
 Gebruik een recente Python 3 op Linux of in Termux. De ontwikkeltest gebruikt een tijdelijke map met een eigen HOME en synthetische gegevens. Je hebt hiervoor geen telefoonverbinding, sleutel of modelaccount nodig.

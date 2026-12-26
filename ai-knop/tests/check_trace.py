@@ -15,7 +15,7 @@ raw=dict(action='choose',index=1,x=0,y=0,value='',answer='Ik controleer '+canary
 class Fake(live.Server):
     replies=[]
     def ask(self,r,images,cancel):
-        assert 'trail' not in str(r)
+        assert 'trail' not in str(r) and 'testShape' not in str(r)
         item=Fake.replies.pop(0)
         if isinstance(item,Exception):raise item
         return dict(item)
@@ -158,6 +158,67 @@ def reading_trace():
             assert any(label in t.detail(r) for r in events),label
         clean(h)
     print('Reading diagnostics • old rows, fixed numeric codes, unknown data discarded and correct timing')
+def test_session():
+    with tempfile.TemporaryDirectory() as h,tempfile.TemporaryFile() as temp:
+        s=link.Session(temp.fileno(),'9'*32)
+        s.brain=live.Brain(Fake,accelerate=False)
+        s.trace=t.Trace(h)
+        store=s.trace.store
+        def send(kind,**op):
+            with contextlib.redirect_stdout(io.StringIO()):
+                s.process(dict(v=1,key=s.key,seq=s.last+1,kind=kind,**op))
+                return link.read_frame(temp.fileno(),link.REPLY)
+        def command(number):return send('history',option=number)['answer']
+        def task(shape,exception=None,report='klaar'):
+            Fake.replies=[exception or raw]
+            req=fake(1,[[0,0,1],[50,0,43]],claim='Open '+canary+' en zoek '+canary)
+            req['options'][0].update(role=1)
+            assert send('step',**req,testShape=shape)['kind']==('error' if exception else 'decision')
+            assert send('stop',report=report,count=int(exception is None),trail=[[510,0,40]])['kind']=='ready'
+            clean(h)
+            return store.recent()[1][0]['rows']
+        def profiles(rows):return [r for r in rows if r[2]==t.TEST]
+        shape=[31,29,25,1,1,3,1]
+        assert send('link',client=58,controls=True,capture=False)['kind']=='ready'
+        assert send('history',option=9)['kind']=='error'
+        assert send('link',client=59,controls=True,capture=False)['kind']=='ready'
+        assert not profiles(task(shape))
+        assert send('history',option=9,goal=canary)['kind']=='error'
+        assert 'Testlog aan' in command(9)
+        assert not profiles(task([1]*6+[canary]))
+        assert not profiles(task([1,1,2,1,1,1,1]))
+        assert not profiles(task([1,1,1,1,1,1,True]))
+        rows=task(shape)
+        assert profiles(rows)[0][-2:]==[1,1]
+        summary=command(8)
+        assert len(summary)<=950 and '\n' not in summary and canary not in summary
+        for term in ('openen + zoeken','WebView','29/31 zichtbaar','3 dubbele labels','voorstel #1 knop'):
+            assert term in summary and term in str(t.command(store,['test'])),(summary,term)
+        assert 'uit' in command(10) and not profiles(task(shape))
+        command(9)
+        assert send('link',client=59,controls=True,capture=False)['testlog']==1
+        assert profiles(task(shape))
+        assert t.Trace(h).store.testing(store.enabled_generation())
+        err=task(shape,live.ProtocolError(canary),'pauze')
+        assert 'modelprotocol' in command(8) and any(r[2:]==[t.ERROR,2] for r in err)
+        assert profiles(task(shape,report='gestopt')) and profiles(task(shape))
+        assert 'gewist' in command(11)
+        assert 'Nog geen' in command(8) and store.recent()[1]
+        assert not any(profiles(d['rows']) for d in store.recent()[1])
+        command(4)
+        assert 'staat uit' in command(9)
+        command(5);command(9);store.change('wis')
+        assert not profiles(task(shape))
+        command(9);assert profiles(task(shape))
+        command(6);assert not store.recent()[1]
+        assert not profiles(task(shape))
+        s.trace.take(59,[[0,0,1],[94,0,43]],1,0)
+        s.trace.error(1,320)
+        assert s.trace.d['rows'][-1]==[414,0,t.ERROR,1]
+        assert not t.row_ok([414,0,t.ERROR,True])
+        s.brain.close()
+        clean(h)
+    print('Local test report • deliberate activation, numeric fields only, reconnection, version, STOP, off, generation and erasure')
 def storage():
     with tempfile.TemporaryDirectory() as h:
         a=t.Trace(h);s=a.store
@@ -260,4 +321,4 @@ if __name__=='__main__':
     source=(src/'ai-knop/RunSignals.java').read_text()
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
-    run();reading_trace();storage();contention();cli()
+    run();test_session();reading_trace();storage();contention();cli()

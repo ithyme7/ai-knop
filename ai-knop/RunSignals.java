@@ -107,6 +107,10 @@ final class RunSignals {
             case "taaklog uit":case "ai logs uit":return 4;
             case "taaklog aan":case "ai logs aan":return 5;
             case "taaklog wis":case "ai logs wis":return 6;
+            case "testlog":return 8;
+            case "testlog aan":return 9;
+            case "testlog uit":return 10;
+            case "testlog wis":return 11;
             case "snelheid":case "ai snelheid":case "taaklog snelheid":return 7;
             default:return 0;
         }

@@ -154,6 +154,25 @@ def interrupted():
             assert a.batches==[[1],[2],[3],[6],[6],[5],[4]],a.batches
         finally:b.close()
     print('Interrupted group • two missing views checked again, premature completion, wait, STOP, stale, identical and loading')
+def invalid_group():
+    class Malformed(Agent):
+        def structured(self,data,imgs,cancel,form,effort='low'):
+            answer=super().structured(data,imgs,cancel,form,effort)
+            if len(imgs)>1:return json.dumps(dict(json.loads(answer),action='choose',index=0))
+            return answer
+    b=live.Brain(Malformed)
+    try:
+        for i in range(1,6):step(b,i)
+        old=b.server;goals=old.objectives
+        r=step(b,6,n=6)
+        assert r['action']=='wait' and r['reason']=='herstel',r
+        assert b.server is old and goals is old.objectives and b.diagnostics()[2]==11
+        assert len(old.memory)==2 and not any(any(m) for m in old.memory)
+        assert b.read_gap.remaining==2 and b.scan_diagnostic('')=='changed'
+        assert step(b,7,n=7,last='Wacht op de app',pageLane=1)['action']!='done'
+        assert b.step(visit(8),[frame(6)],lambda:True) is None and not b.active
+    finally:b.close()
+    print('Malformed grouped decision • no action or completion, previous proofs kept, two lost views, STOP')
 def disconnected():
     sessions=[]
     class Disconnected(Agent):
@@ -199,4 +218,4 @@ def diagnostics():
     print('Reading barriers • 5 numeric reasons, no grant, no detail sent to model')
 
 if __name__=='__main__':
-    run();interrupted();disconnected();diagnostics()
+    run();interrupted();disconnected();invalid_group();diagnostics()

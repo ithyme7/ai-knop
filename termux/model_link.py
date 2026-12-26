@@ -354,6 +354,14 @@ class Session:
         self.until=time.monotonic()+ttl
         self.expiry=int((time.time()+ttl)*1000)
         self._closed=False;self.connected=False;self.path=None
+    def test_capability(self):
+        if self.client<59:return {}
+        if self.trace is not None:
+            try:
+                store=self.trace.store
+                return dict(testlog=int(store.testing(store.enabled_generation())))
+            except Exception:pass
+        return dict(testlog=0)
     def record(self,method,*args):
         if self.trace is None or self.client<31:return
         try:getattr(self.trace,method)(*args)
@@ -466,15 +474,17 @@ class Session:
             self.last=op['seq']
             if (not self.connected or self.client<31 or self.brain.active or self.pending or
                     self.writer.pending or set(op)!={'v','key','seq','kind','option'} or
-                    type(op['option']) is not int or not 1<=op['option']<=(7 if self.client>=40 else 6)):
+                    type(op['option']) is not int or not 1<=op['option']<=(11 if self.client>=59 else 7 if self.client>=40 else 6)):
                 self.reply('error',answer='Geen geldige opdracht voor het taaklog.');return
             try:
                 from live_trace import mobile,Store
                 store=self.trace.store if self.trace else Store(Path.home()/'.local/share/ai')
-                text=mobile(store,op['option'])
+                option=op['option']
+                if option==9 and self.trace is None:raise ValueError()
+                text=mobile(store,option)
             except Exception:
                 text='Taakmeting niet beschikbaar. Gebruik ai logs in Termux.'
-            self.reply('answer',answer=text,action='none',index=0);return
+            self.reply('answer',answer=text,action='none',index=0,**self.test_capability());return
         pending,self.pending=self.pending,None
         self.last=op['seq']
         kind=op.get('kind')
@@ -491,6 +501,7 @@ class Session:
             self.client=op.get('client',0) if type(op.get('client')) is int else 0
             self.connected=True;self.previous=None
             caps={'updates':1} if self.client>=27 else {}
+            caps.update(self.test_capability())
             self.reply('ready',live=1,photo=1,advice=1,notes=1,availability=1,startup=self.startup if self.client>=10 else '',**caps)
             self.startup=''
             print('AI-knop gekoppeld. Stel je vraag via Praat of Tekst.',flush=True)
@@ -606,6 +617,8 @@ class Session:
                 self.reply('photo',length=len(image),**record)
                 return
             if kind=='step':
+                shape=op.pop('testShape',None)
+                started=time.monotonic()
                 self.previous=None
                 if self.client<10:raise LinkError('Voor Live is AI-knop 5.0 nodig.')
                 if self.client<13 and ('prior' in op or 'seen' in op):raise LinkError('Voor een vervolg is AI-knop 5.3 nodig.')
@@ -613,8 +626,8 @@ class Session:
                     isinstance(item,dict) and item.get('type') in ('write','compose') for item in op['options']):
                     raise LinkError('Voor tekstinvoer is AI-knop 5.4 nodig.')
                 if len(op.get('images',[]))>1:raise LinkError('Per stap is één venster toegestaan.')
-                started=time.monotonic()
                 self.record('take',self.client,op.pop('trail',[]),op.get('tick'),op.get('current'))
+                if not (self.client>=59 and op.get('task') is True and op.get('mode')=='assist'):shape=None
                 if self.client<29 and 'task' in op:raise LinkError('Werk AI-knop bij voor lange taken.')
                 if 'pageLane' in op and self.client<48:raise LinkError('Werk AI-knop bij voor meerdere schermdelen.')
                 if 'pageRead' in op and self.client<46:raise LinkError('Werk AI-knop bij voor lange pagina’s.')
@@ -632,6 +645,8 @@ class Session:
                             opts=op.get('options',[])
                             idx=choice.get('index',0)
                             opt=opts[idx-1].get('type') if type(idx) is int and 1<=idx<=len(opts) else ''
+                            if shape is not None:
+                                self.record('profile',shape,op.get('goal'),opts,idx,elapsed)
                             flags,status,cause=self.brain.diagnostics()
                             self.record('choice',choice.get('action'),opt,choice.get('reason'),choice.get('local'),
                                         elapsed,choice.get('reached'),choice.get('total'),flags,status,len(opts),
@@ -669,7 +684,16 @@ class Session:
             self.writer.close();self.previous=None
             return
         except (LinkError,phone.Unavailable,live_brain.LiveError,OSError,sp.SubprocessError,ValueError,TypeError,KeyError) as e:
-            if kind=='step':self.record('error')
+            if kind=='step':
+                elapsed=int((time.monotonic()-started)*1000) if 'started' in locals() else 0
+                stage=(1 if isinstance(e,live_brain.InvalidObservation) else
+                       2 if isinstance(e,live_brain.ProtocolError) else
+                       3 if isinstance(e,(live_brain.InvalidReply,live_brain.InvalidSelection)) else
+                       4 if isinstance(e,live_brain.LiveError) else
+                       5 if isinstance(e,(LinkError,OSError)) else 6)
+                if 'shape' in locals() and shape is not None and stage in (2,3,4):
+                    self.record('profile',shape,op.get('goal'),op.get('options'),0,elapsed)
+                self.record('error',stage,elapsed)
             if kind in ('assistant','chat') and self.client>=36 and 'started' in locals():
                 self.inline_stats(started)
             self.brain.close();self.writer.close()

@@ -321,6 +321,40 @@ final class LiveScreen {
         if(hits.size()>=Live.MAX_OPTIONS||!h.option.allowed(watch,vision)||!seen.add(h.option.type+h.option.identity))return;
         hits.add(h);options.add(h.option);
     }
+    // Retain a requested text child of a clickable row even when the
+    // visual review list is full. Preserve the existing review type and
+    // every ownership, approval and duplicate check. Never stop walking.
+    private void offerReview(ArrayList<Hit> rows,String name,AccessibilityNodeInfo button,Rect box,AccessibilityNodeInfo origin){
+        boolean requested=approved&&targets.match(name)!=null;
+        if(rows.size()>=20){
+            if(!requested)return;
+            int replace=rows.size()-1;
+            for(Hit row:rows)if(name.equalsIgnoreCase(row.option.label))return;
+            while(replace>=0&&targets.match(rows.get(replace).option.label)!=null)replace--;
+            if(replace<0)return;
+            rows.remove(replace);
+        }
+        Hit hit=new Hit(watch?"mark":"review",name,button,box,index,ACTION_CLICK,origin,approved);
+        rows.add(hit);
+    }
+    // Closed vocabulary. No arbitrary class names, IDs, field values,
+    // paths or off-screen text are serialized.
+    private static int role(Hit h){
+        if(h.control==null)return 0;
+        if(h.action==ACTION_SET_TEXT)return h.control.isFocused()?6:5;
+        if(h.action!=ACTION_CLICK)return 0;
+        if(h.kind!=0)return 4;
+        if(!h.control.equals(h.origin))return 3;
+        CharSequence cls=h.control.getClassName();
+        if("android.widget.ImageButton".equals(cls))return 2;
+        if("android.widget.Button".equals(cls))return 1;
+        return 0;
+    }
+    private int nodes,visible,clickable;
+    JSONArray profile(){
+        return new JSONArray().put(nodes).put(visible).put(clickable).put(Math.min(8192,surfaces))
+            .put(masks.size()).put(ambiguous.size()).put(web?1:0);
+    }
     private void collect(AccessibilityNodeInfo root){
         ArrayDeque<AccessibilityNodeInfo> q=new ArrayDeque<>();q.add(root);
         // A browser may publish a large article as one flat list. Keep the
@@ -355,6 +389,7 @@ final class LiveScreen {
                 continue;
             }
             Rect box=position(n);
+            if(box!=null){visible++;if(n.isClickable())clickable++;}
             if(box!=null&&"android.webkit.WebView".equals(n.getClassName()))web=true;
             if(page!=null)page.visit(n,box!=null);
             if(secret(n))throw new Sensitive();
@@ -458,10 +493,11 @@ final class LiveScreen {
                 add(new Hit(watch?"mark":"nav",approved,button,box,index,ACTION_CLICK,n,false));
             }else if(named!=null&&hits.size()<24){
                 add(new Hit("named",named,button,box,index,ACTION_CLICK,n,this.approved));
-            }else if(!demo&&vision&&later.size()<20){
-                later.add(new Hit(watch?"mark":"review",name,button,box,index,ACTION_CLICK,n,this.approved));
+            }else if(!demo&&vision){
+                offerReview(later,name,button,box,n);
             }
         }
+        nodes=count;
         if(reading){searchBoxes=focusCount=draftCount=0;if(surfaces!=1)scroll=null;}
         if(searchBoxes==1)add(search);
         if(focusCount==1)add(focused);else if(draftCount==1)add(draft);
@@ -472,6 +508,13 @@ final class LiveScreen {
                 add(new Hit("scroll","Omlaag",scroll,area,index,ACTION_SCROLL_FORWARD));
             if(a.contains(AccessibilityAction.ACTION_SCROLL_BACKWARD))
                 add(new Hit("scroll","Omhoog",scroll,area,index,ACTION_SCROLL_BACKWARD));
+        }
+        // Reserve space without changing the order of the retained rows.
+        // This matters for requests referring to the first or last item.
+        int room=26-hits.size();
+        if(approved&&later.size()>room){
+            for(int i=later.size()-1;i>=0&&later.size()>room;i--)
+                if(targets.match(later.get(i).option.label)==null)later.remove(i);
         }
         for(Hit h:later)if(hits.size()<26)add(h);
     }
@@ -622,6 +665,10 @@ final class LiveScreen {
             Live.Choice choice=hit.option;
             JSONObject item=new JSONObject().put("type",choice.type).put("label",choice.label);
             if(hit.multiline)item.put("multiline",true);
+            if(run.task&&!demo&&!watch){
+                int kind=role(hit);
+                if(kind!=0)item.put("role",kind);
+            }
             if(vision&&!demo&&!watch&&hit.box!=null&&
                 ("named".equals(choice.type)||"review".equals(choice.type)||"nav".equals(choice.type))){
                 Rect b=hit.box;

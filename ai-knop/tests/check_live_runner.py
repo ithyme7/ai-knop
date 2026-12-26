@@ -187,6 +187,8 @@ stubs[p+'ModelLink']='''class ModelLink{
  static Step reply;static String status,params;
  static int calls,count;static boolean connected=true;
  static boolean live(){return connected;}
+ static boolean testing=false;
+ static boolean testActive(){return testing;}
  static int phase;static long[] times;
  static final RunSignals signals=new RunSignals();
  static void signal(long ms,int app,int event){signals.add(ms,app,event);}

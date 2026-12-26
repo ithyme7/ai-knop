@@ -309,6 +309,7 @@ public class Controls extends AccessibilityService {
     View.VISIBLE:View.GONE);
  }
  void liveStatus(String label){
+  if(ModelLink.testActive())label="LOG · "+label;
   if(ribbon!=null){ribbon.setText(label);ribbon.setContentDescription(label+". Houd vast om de balk te verplaatsen.");}
  }
  void recordingChanged(){

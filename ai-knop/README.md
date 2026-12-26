@@ -1,4 +1,4 @@
-# AI-knop 9.8 op deze Samsung
+# AI-knop 9.9 op deze Samsung
 
 ## Typ je doel en druk op Ga
 
@@ -17,6 +17,26 @@ Bij een filmpje houdt de app de afspeelknop apart bij. Een bewegende tijdsteller
 Als een app een actie weigert, controleert de assistent het scherm opnieuw en zoekt hij een andere weg. Bij een keuze kun je kort in de balk antwoorden. Een zoekveld met tekst geldt nog niet als een geopend resultaat. Beschrijf meerdere stappen in één opdracht. Het invoervak en de koppeling verwerken maximaal 100.000 UTF-16-eenheden, inclusief spaties. Nederlandse letters tellen meestal voor één, een emoji kan er meerdere gebruiken. De balk zet regeleinden en opeenvolgende spaties om in één spatie. Het antwoord en een afzonderlijke invoeractie hebben eigen grenzen. Met **STOP** kun je ook tijdens een keuze afbreken.
 
 **Volgens Codex** geeft aan dat het model een resultaat uit de app heeft afgeleid. De korte regel met **Android** eronder beschrijft wat de telefoon zelf kon vaststellen. **Gecontroleerd** is voor een rechtstreeks bevestigde uitkomst, bijvoorbeeld als de ingevoerde tekst exact is teruggelezen. **Niet afgerond** betekent dat de controle ontbreekt of de uitvoering geblokkeerd is.
+
+## Scherm en testlog
+
+Bij een gekoppelde taak gebruikt AI-knop de Android-toegankelijkheidsstructuur van het gekozen venster. Een knop kan een eigen label hebben of het label van een kindelement dragen. Op een druk scherm blijft er ruimte voor een resultaat dat je zelf bij naam hebt gevraagd. De assistent geeft de rol van bruikbare elementen door, zoals een beeldknop of een leeg veld met focus. Een rol geeft geen extra toestemming. De telefoon controleert het doel opnieuw voor de actie.
+
+Als het model een ongeldige optie kiest, krijgt het bij een gewone taak maximaal twee keer een nieuw schermoverzicht om de keuze te herstellen. Een ongeldig voorstel voert geen actie uit. Een verlopen waarneming of een antwoord dat bij een andere taak hoort, blijft geblokkeerd.
+
+| Typ in de balk | Wat er gebeurt |
+| --- | --- |
+| `testlog aan` | Onthoud deze keuze lokaal. Bij de volgende gekoppelde taken verschijnt **LOG** in de balk. |
+| `testlog` | Bekijk de laatste gemeten taak met extra details. In Termux geeft `ai logs test` ook de afzonderlijke stappen. |
+| `testlog uit` | Stop extra metingen. Bestaande meetgegevens blijven beschikbaar. |
+| `testlog wis` | Stop extra metingen en verwijder de extra regels. |
+| `taaklog uit` | Stop alle taakmetingen en wis de lokale geschiedenis. |
+
+**STOP** breekt de huidige taak af. De keuze voor testmetingen blijft gelden voor de volgende opdracht. Je kunt `taaklog aan` en daarna `testlog aan` gebruiken als je beide eerder hebt uitgezet.
+
+Het testlog voegt alleen getallen toe aan het lokale taaklog. Ze beschrijven het soort opdracht, aantallen zichtbare en klikbare elementen, lijsten, invoervelden, dubbele labels, aangeboden acties en de voorgestelde optie. Een voorstel kan worden geweigerd. Bekijk de daaropvolgende Android-signalen voor de uitvoering en de resultaatcontrole. De taaksoort is een schatting op basis van woorden in de opdracht.
+
+De metingen bevatten geen opdrachttekst, appnamen, schermtekst, schermbeelden, klembord of antwoorden. Ze staan privé in Termux. De bestaande grenzen van 12 taken en 150 regels per taak gelden ook hier. Na 24 uur worden oude taken bij gebruik opgeruimd. Een lokale stap zonder verzoek aan Termux heeft geen afzonderlijke schermtelling. Deze logkeuze verandert niets aan de afzonderlijke instellingen voor wat Codex tijdens een taak mag zien.
 
 ## Iets vinden en een pagina lezen
 

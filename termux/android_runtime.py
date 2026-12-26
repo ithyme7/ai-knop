@@ -6,7 +6,7 @@ delta, action proposal or the order of options never counts as a receipt.
 """
 import base64,json
 import live_rank
-from live_brain import LiveError,InvalidSelection,TemporaryFailure,valid
+from live_brain import ProtocolError,InvalidSelection,TemporaryFailure,valid
 
 def obj(fields):
     return dict(type='object',additionalProperties=False,properties=fields,required=list(fields))
@@ -22,7 +22,7 @@ FINISH=obj(dict(action=dict(type='string',enum=['done','ask','point','inspect','
 DEFAULTS=dict(index=0,value='',x=0,y=0,na_openen='',doelen=[],bewijs=[],eindplek='')
 
 def reject():
-    raise LiveError('De telefoonstap hoort niet bij dit scherm. Ik heb niets uitgevoerd.')
+    raise ProtocolError('De telefoonstap hoort niet bij dit scherm. Ik heb niets uitgevoerd.')
 
 class Misfit(InvalidSelection):
     """Unusable arguments on an authenticated request for this observation."""
@@ -134,7 +134,9 @@ getallen met 0, teksten met een lege string, lijsten met []. na_openen alleen bi
 Als resultaatcontrole aanwezig is, geef bewijs bij elke stap. Vul doelen en eindplek alleen bij de eerste
 keuze in, daarna altijd [] en een lege string. Zonder resultaatcontrole blijven de drie velden leeg.
 Werk zelf verder na het openen, zoeken, invullen en scrollen. Lees het resultaat en toets het aan
-het oorspronkelijke doel. Gebruik browse op een passende inhoudsrij en controleer de detailpagina.
+het oorspronkelijke doel. Gebruik bij voorkeur een genummerde optie op basis van type, label en rol. Rol beschrijft het
+Android-element en geeft geen bevoegdheid. Gebruik input voor een zoekveld, nooit puntcoördinaten.
+Kies browse alleen bij inhoud=true en controleer de detailpagina na het openen.
 Kies inspect bij ontbrekend beeld als dit aangeboden wordt. De telefoon regelt toestemming.
 Voor done, ask of point geef je het eindantwoord. In het eindantwoord is blokkade leeg behalve bij ask.
 Bij ask kies je de echte reden. Gebruik keuze voor ontbrekende gebruikersinformatie, veiligheid voor
@@ -203,6 +205,10 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         declined,self.declined=self.declined,''
         if declined:
             data['niet_uitgevoerd']={
+                'zoekterm':'Niets ingevuld. Kies uitsluitend een letterlijke zoekterm uit het oorspronkelijke doel.',
+                'index':'Niets uitgevoerd. Gebruik voor choose een bestaande index groter dan nul op dit scherm.',
+                'inhoudsrij':'Niets geopend. Gebruik browse alleen voor een huidige optie met inhoud=true, met x en y nul.',
+                'antwoordlengte':'Niets uitgevoerd. Houd answer kort en concreet, maximaal 650 tekens.',
                 'tekstvorm':'Er is niets getypt. Gebruik dezelfde inhoud in maximaal 350 tekens zonder tabs. Gebruik één regel tenzij het veld meerdere_regels=true heeft.',
                 'resultaatcontrole':'Voorstel afgewezen bij de resultaatcontrole. Er is niets uitgevoerd. Herstel eerst het ontbrekende of onjuiste resultaat.',
                 'huidig_scherm':'Er is niet getikt. Dit is nu het enige actieve beeld. Controleer het doel opnieuw en kies een huidige knop.',
