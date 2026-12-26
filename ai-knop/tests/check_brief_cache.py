@@ -65,3 +65,14 @@ with tempfile.TemporaryFile() as f:
         samples.append((time.perf_counter()-start)*1000)
     print('Synthetic 100k-character body, %d reads: full %.1f ms; exact reuse %.1f ms'%(count,*samples))
 print('OK | every byte, CRC, sequence and scope checked; unchanged long command exactly reused')
+
+# The exact Android UTF-16 budget still applies to non-BMP text; ASCII and
+# shorter Unicode do not allocate another encoded copy just to count units.
+assert brief.valid('0'*100000)
+assert brief.valid('森'*100000)
+assert brief.valid('🙂'*50000)
+assert not brief.valid('🙂'*50001)
+assert brief.valid('a'*99998+'🙂')
+assert not brief.valid('a'*99999+'🙂')
+assert not brief.valid('a'+'\ud800') and not brief.valid('x\x00')
+print('OK | UTF-16 input limit enforced exactly without encoding ordinary long ASCII commands')

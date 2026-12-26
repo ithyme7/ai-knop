@@ -5,7 +5,10 @@ OFFSET=1280*1024
 MAX=100_000
 LIMIT=12+6*MAX
 def valid(s):
-    if not isinstance(s,str) or len(s)>MAX or not s.strip() or len(s.encode('utf-16-le','surrogatepass'))>2*MAX:return False
+    if not isinstance(s,str) or len(s)>MAX or not s.strip():return False
+    # ASCII uses one UTF-16 code unit per character. At most half the
+    # unit budget can never overflow even if every character is astral.
+    if len(s)>MAX//2 and not s.isascii() and len(s.encode('utf-16-le','surrogatepass'))>2*MAX:return False
     if s.isprintable():return '\ufffd' not in s
     return all(unicodedata.category(c) not in ('Cc','Cs','Cf','Zl','Zp') and c!='\ufffd' for c in s)
 class BodyCache:
