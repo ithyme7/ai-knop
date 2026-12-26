@@ -99,7 +99,7 @@ class Task:
             self.required=list(self.apps)
         click=CLICK.fullmatch(required) or CLICK_EN.fullmatch(required)
         self.target=click[1] if click else ''
-        self.require_detail=bool(DETAIL.search(required))
+        self.require_detail=bool(DETAIL.search(required) or re.match(r'^(?:please )?(?:open|view|show) (?:the )?(?:first|second|third|last|best|top) (?:search )?(?:result|article|item|video|photo)\b',required))
         self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required) or SEARCH_EN.search(required)))
         self.lookup_at=0
         self.asked=required

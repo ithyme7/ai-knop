@@ -174,3 +174,6 @@ assert not Task(screen(goal="Don't tap Menu")).target
 assert Task(screen(goal='Please search for the Moon')).search
 assert Task(screen(goal='Look up the weather')).search
 assert not Task(screen(goal='Find the search field')).search
+
+assert Task(screen(goal='Open the first search result')).require_detail
+assert not Task(screen(goal='Show the search results')).require_detail
