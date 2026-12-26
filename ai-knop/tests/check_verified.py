@@ -63,3 +63,10 @@ class Verified(unittest.TestCase):
         self.assertIsNone(self.b.server.ahead)
         self.fallback(self.step(4,[nav('Thema')],tap('Collecties')))
         self.assertEqual(self.b.server.calls,2)
+    def test_parser_is_atomic_and_bounded(self):
+        self.assertEqual(len(verified.parse(forecast())),2)
+        for malformed in (None,{},[],forecast()*2,[{'label':'Verzenden','marker':'Help'}],
+                          [{'label':'Menu','marker':'Menu'}],forecast()[:1]*2,
+                          [dict(label='Bibliotheek',marker='Help',index=2)],
+                          [forecast()[0],dict(label='Collecties',marker=None)]):
+            self.assertEqual(verified.parse(malformed),())
