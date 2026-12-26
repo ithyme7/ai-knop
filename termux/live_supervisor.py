@@ -99,7 +99,7 @@ class Task:
             # editor in the destination when checking other apps below.
             self.required=list(self.apps)
         click=CLICK.fullmatch(required) or CLICK_EN.fullmatch(required)
-        self.target=click[1] if click else ''
+        self.target=click[1].strip().strip('‘’“”\"\'«»').strip() if click else ''
         self.require_detail=bool(DETAIL.search(required) or re.match(r'^(?:please )?(?:open|view|show) (?:the )?(?:first|second|third|last|best|top) (?:search )?(?:result|article|item|video|photo)\b',required))
         self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required) or SEARCH_EN.search(required)))
         self.search_apps=search_apps(required,self.apps) if self.search and not re.search(r'\b(?:of|or|tenzij|unless|indien|if)\b',goal) else []

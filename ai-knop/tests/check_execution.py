@@ -94,3 +94,6 @@ x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','
 assert not task.lookup_sources and task.search_missing==['Atlas','Noord']
 
 x=screen(paginakoppen=['Maan']);task=Task(x);p=Progress(x);observe(task,p,x);assert task.lookup_sources=={'Atlas':1}
+
+for goal in ('Tik op ‘Maan’.','Tap the button "Maan".','Druk op de knop Maan.'):
+    assert Task(screen(goal=goal)).target=='maan',goal
