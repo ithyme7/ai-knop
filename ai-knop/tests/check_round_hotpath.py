@@ -240,3 +240,7 @@ with tempfile.TemporaryDirectory() as home:
 from android_runtime import unpack, MOVE
 bad={k:None for k in MOVE['required']};bad['beurt']=1;bad['action']=[]
 rejects(unpack,bad,dict(req,beurt=1),form,True)
+
+import brief
+assert brief.valid('x'*100000) and not brief.valid('x'*100001)
+assert brief.valid('🐦'*50000) and not brief.valid('🐦'*50001)
