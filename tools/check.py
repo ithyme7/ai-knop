@@ -65,6 +65,8 @@ def check(args):
             raise SystemExit("Aliases.java is out of sync with termux/phone.py")
         for test in OFFLINE:
             run(sys.executable, "-B", f"tests/check_{test}.py")
+        if args.benchmark:
+            run(sys.executable, '-B', str(ROOT / 'tools' / 'benchmark.py'))
         if args.android_jar:
             shutil.copyfile(args.android_jar, app / "android.jar")
             run("javac", "-encoding", "UTF-8", "--release", "8", "-cp", "android.jar",
@@ -83,6 +85,7 @@ def check(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--benchmark", action="store_true", help="Time 100 offline three-app replays")
     parser.add_argument("--android-jar", type=Path, help="Local SDK android.jar for Java checks")
     parser.add_argument("--apk", type=Path, help="Build a separate test APK with Android build tools")
     args = parser.parse_args()

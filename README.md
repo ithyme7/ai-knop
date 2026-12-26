@@ -12,6 +12,12 @@ Gebruik een recente Python 3 op Linux of in Termux. De ontwikkeltest gebruikt ee
 python3 tools/check.py
 ```
 
+Voor een snelheidsmeting van de lokale beslissingen voeg je `--benchmark` toe. De proef speelt één route honderd keer af door drie gesimuleerde apps. De knoppen wisselen van plek en er verschijnen ook knoppen voor latere stappen. Het script controleert elke stap en elke eindmelding. In het JSON-resultaat staan de mediaan en P95 in milliseconden per beslissing en voor de som van de beslissingen per route. De tijd omvat de lokale overdracht en het meetlog. De proef bevat geen Android-laadtijd of modelaanvragen.
+
+```sh
+python3 tools/check.py --benchmark
+```
+
 De Java-proeven gebruiken ook een JDK en een lokaal Android-platformbestand. De tests compileren de Android-code en simuleren onder meer de bediening, verversende schermen en een taak door drie apps.
 
 ```sh
