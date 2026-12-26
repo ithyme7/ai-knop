@@ -332,6 +332,9 @@ class SlotWatch:
         mask=0
         try:
             ready=select.select([self.fd,self.wake],[],[],max(0.,delay))[0]
+            if self.wake in ready:
+                try:os.eventfd_read(self.wake)
+                except BlockingIOError:pass
             if self.fd not in ready:return 0
             raw=os.read(self.fd,4096);pos=0
             while pos+16<=len(raw):

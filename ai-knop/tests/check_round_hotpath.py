@@ -137,3 +137,12 @@ for method,key in [('item/completed','item'),('turn/completed','turn')]:
 
 for i in (False,0.0,'0'):
     assert link.answer(json.dumps(dict(answer='scroll',action='down',index=i)),dict(knoppen=[]))['action']=='none'
+
+with tempfile.TemporaryFile() as f:
+    watch=link.SlotWatch(f.fileno())
+    try:
+        if watch.wake>=0:
+            import select
+            watch.interrupt();watch.wait(0.1)
+            assert not select.select([watch.wake],[],[],0)[0]
+    finally:watch.close()
