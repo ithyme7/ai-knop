@@ -726,7 +726,8 @@ class Brain:
                 self.itinerary=None
             if self.task:
                 self.task.observe(request,self.progress)
-                if self.progress.confirmed:self.until=time.monotonic()+MAX_TIME
+                if self.progress.confirmed and not self.progress.change:
+                    self.until=time.monotonic()+MAX_TIME
             # Steps resolved on the phone still produce real evidence. The
             # next model turn must see them even if several calls were skipped.
             forecast=None
