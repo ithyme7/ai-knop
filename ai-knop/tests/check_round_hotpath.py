@@ -217,3 +217,6 @@ class BadPage:
     def structured(self,*a):return malformed
 assert page.digest(dict(doel='Read',actief='Atlas'),BadPage(),lambda:False,False) is None
 page.close()
+
+# The raw decoder and the structured page decoder share the same bounded failure semantics.
+rejects(live.decode_reply,malformed,req,form)

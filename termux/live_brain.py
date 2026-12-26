@@ -532,7 +532,7 @@ class Server:
                 self.ahead=stage(request,choice,target,goals)
             goals.corrected=False
             return choice
-        except (ValueError,Incomplete):
+        except (ValueError,Incomplete,RecursionError):
             self.not_applied(request['beurt'],'resultaatcontrole')
             if goals.corrected:
                 if getattr(self,'task',False):
