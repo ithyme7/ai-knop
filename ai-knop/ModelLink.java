@@ -181,6 +181,7 @@ final class ModelLink {
             r.optLong("expires")!=expires || r.optInt("seq",-1)!=seq){
             rejected.remember(frame,size);return null;
         }
+        if("busy".equals(r.optString("kind"))){rejected.remember(frame,size);return null;}
         rejected.clear();return r;
     }
     private void endLink(){
