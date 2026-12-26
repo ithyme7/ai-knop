@@ -18,7 +18,7 @@ class Host:
     thread='t'
     permit=None
     def __init__(self,*packets):
-        self.items=iter(packets);self.writes=[]
+        self.items=iter(packets);self.writes=[];self.until=__import__('time').monotonic()+26
     def read(self,phone=False):assert phone;return next(self.items)
     def rpc(self,m,p):assert m=='turn/start';return dict(turn=dict(id='a'))
     def check_time(self):pass
@@ -356,3 +356,17 @@ for malformed in (dict(missing,beurt=2),dict(missing,command='pwd')):
     rejected(lambda:adapter.step(h,obs,[],schema,'low'))
     assert not h.writes
 print('OK | recover authenticated missing form fields, never repair stale or extra unknown fields')
+
+# No speculative correction after compaction, terminal failure or the
+# protected reserve. It enters the ordinary fresh-observation path instead.
+for mode in ('short','compacted','closed'):
+    adapter=rt.AndroidTurn(True)
+    h=PendingHost(opened(tool),call(tool,bad));h.fast_repair=True
+    if mode=='short':h.until=time.monotonic()+9
+    elif mode=='compacted':h.notices=(compacted,)
+    else:h.notices=(dict(method='turn/completed',params=dict(threadId='t',turn=dict(id='a',status='completed'))),)
+    try:adapter.step(h,obs,[],schema,'low')
+    except live.LiveError:pass
+    else:raise AssertionError('Expected normal recovery/failure')
+    assert not h.writes
+print('OK | both correction paths preserve deadline reserve and preflight the stream')

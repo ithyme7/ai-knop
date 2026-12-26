@@ -4,7 +4,7 @@ Only the existing foreground Android service may act. A fresh, validated
 observation from the same Brain fulfills the pending request; a guess, stream
 delta, action proposal or the order of options never counts as a receipt.
 """
-import base64,copy,json
+import base64,copy,json,time
 import live_rank
 from live_brain import LiveError,InvalidSelection,TemporaryFailure,transient_error,model_failure,valid,wire_object,wire_identity,turn_identity
 
@@ -304,13 +304,17 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
     def can_repair_result(self,server,screen,reserve=10):
         # Same observation, no execution, one shared correction budget.
         # Leave time for the normal model round and the device deadline.
-        import time
         eligible=bool(self.supervised and getattr(server,'fast_repair',False) and
                     not self.repaired and not self.sync_history and not self.recover and
                     self.turn is not None and self.pending and self.pending[1]==screen['beurt'] and
                     server.until-time.monotonic()>=reserve)
         if not eligible:return False
         if reserve:self.check_pending(server)
+        return not self.sync_history
+    def can_repair_form(self,server):
+        if (not self.supervised or not getattr(server,'fast_repair',False) or self.repaired or
+                self.sync_history or self.recover or server.until-time.monotonic()<10):return False
+        self.check_pending(server)
         return not self.sync_history
     def repair_result(self,server,screen,schema,detail):
         if not self.can_repair_result(server,screen,0):raise LiveError('De modelcorrectie is verlopen.')
@@ -347,7 +351,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     announced!=p['callId']):reject()
                 try:proposed=unpack(p.get('arguments'),screen,schema,True)
                 except InvalidSelection as error:
-                    if (self.supervised and getattr(server,'fast_repair',False) and not self.repaired):
+                    if self.can_repair_form(server):
                         # No action took place. Repair one authenticated form
                         # error without a device scan or another image upload.
                         # Android still validates the eventual action against
