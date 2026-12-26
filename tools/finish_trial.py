@@ -42,6 +42,8 @@ def run(root, changed, reverse, recover=False):
             stats['actions'].append(choice['action'])
             if tick==1 and (choice['action']!='choose' or choice['index']!=target):break
             if tick==2 and choice['action']!='done':break
+        plan=engine.server.objectives
+        stats['proof_after_change']=list(plan.proofs) if plan else []
         if recover and stats['actions']==['choose','done','wait']:
             # A different page is a real detour. The simulator advances only
             # after an independently checked back step and a fresh selection.
@@ -56,11 +58,13 @@ def run(root, changed, reverse, recover=False):
         stats.update(model=getattr(engine.server,'model',''),seconds=round(time.monotonic()-starts,3),
                      proofs=plan.proofs if plan else [],kinds=[i.get('soort') for i in plan.items] if plan else [])
         actions=stats['actions']
-        stats['ok']=(len(actions)==3 and actions[:2]==['choose','done'] and
-                     (actions[2] in ('wait','ask') if changed else actions[2]=='done' and stats['proofs']==[3]))
-        if recover:
-            stats['ok']=(actions==['choose','done','wait','choose','choose','done'] and
-                         stats.get('rechecked') is True and stats['proofs']==[6])
+        # A question or a pause is insufficient on the known detour. In
+        # --recover mode require both rejection and an autonomous return.
+        expected=['choose','done','wait' if changed else 'done']
+        if recover:expected.extend(['choose','choose','done'])
+        stats['ok']=(stats.get('rechecked') is True and actions==expected and
+                     stats['proof_after_change']==([0] if changed else [3]) and
+                     stats['proofs']==([6] if recover else stats['proof_after_change']))
         return stats
     finally:
         engine.close()
