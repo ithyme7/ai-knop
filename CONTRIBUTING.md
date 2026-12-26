@@ -24,3 +24,43 @@ Voeg alleen de bedoelde bestanden toe. Maak een commit met de reden voor de wijz
 - De tijdelijke testmap scheidt ontwikkelbestanden van de installatie. Voer onbekende code uit in een eigen geïsoleerde omgeving. Het testscript is geen beveiligde sandbox.
 
 Voor een wijziging in Android of het protocol is de extra proef met `--android-jar` nuttig. `ai-knop/test.sh` en optionele model- en telefoontests in de handleiding hebben aanvullende afhankelijkheden. Die vallen buiten het standaardcommando.
+
+## Modelrondes meten zonder giswerk
+
+Gebruik de snelle geïsoleerde controles als je aan de tekst- of modelroute werkt:
+
+```sh
+python tools/check_offline.py --list
+python tools/check_offline.py --only inline shell_recovery runtime warm_model catalog_pages
+python tools/check_offline.py --timings
+python tools/benchmark_model_pipeline.py --iterations 40 --repeats 3 --format json
+```
+
+Deze tests starten geen echte modelaanvraag en gebruiken geen persoonlijke schermen.
+Een warm verbindingstest gebruikt wel een lokaal gesimuleerd App Server-proces. De
+benchmark rapporteert geïsoleerde CPU-kosten en UTF-8-berichtgroottes, niet de tijd
+die de provider nodig heeft om na te denken. Bewaar geen opdrachtteksten in metingen.
+
+### Controle op een echt toestel vóór een release
+
+1. Bouw de APK en installeer de bijbehorende Termux-code op een testtoestel. Gebruik
+   dezelfde modelvoorkeur, account, netwerk en instellingen voor de oude en nieuwe versie.
+2. Vergelijk koude en warme tekstvragen, eerst zonder hulpmiddel en daarna met dezelfde
+   onschadelijke standaardcontrole. Noteer minimaal tien proeven per situatie, inclusief
+   mediaan, p95, aantal mislukte antwoorden en aantal herstelpogingen.
+3. Herhaal met een lange tekst met voorloopnullen, Unicode en een lang eerder bericht.
+   Controleer bij een contextcompactie of de volledige oorspronkelijke inhoud weer wordt
+   overgedragen. Een stabiel modelbericht mag naar eerder ontvangen inhoud verwijzen,
+   maar een nieuw gesprek of gewijzigde context moet de exacte inhoud terugkrijgen.
+4. Vergelijk een goedgekeurde langere schermtaak met dezelfde zichtbare resultaten.
+   Test STOP tijdens opstarten, een modelbeurt en een bevestigingsvraag. Controleer dat
+   geen actie wordt herhaald of voortgezet na STOP.
+5. Lees de numerieke regels `modelronde` en `modeltransport` in Termux: startup, totaal,
+   bytes, warme verbinding, lokale encode/decode-kosten en tijd in de pipe-wacht.
+   Pipe-wacht omvat onder andere netwerk, provider en buffering; noem dit niet uitsluitend
+   inferentietijd. Een lagere bytehoeveelheid is geen bewijs van gelijkblijvende intelligentie:
+   vergelijk ook de juistheid en volledigheid van de resultaten.
+
+De editorhint bevat slechts één aanwezigheidsbyte. Er wordt vóór de daadwerkelijke
+vraag geen tekst, beeld, taak, modelthread of inferentie verstuurd. De tijdelijke
+verbinding en eventuele voorbereide catalogus blijven aan de huidige koppeling gebonden.
