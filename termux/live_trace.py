@@ -197,8 +197,12 @@ def valid(n, hi=MAX):
 def num(n, hi=MAX):
     return n if valid(n,hi) else 0
 
+_CODEBOOKS={names:{v:i for i,v in enumerate(names)} for names in (ACTION,OPTION,REASONS,SCAN,REPORT)}
+
 def code(val, names):
-    return names.index(val) if type(val) is str and val in names else 0
+    if type(val) is not str:return 0
+    indices=_CODEBOOKS.get(names) if isinstance(names,tuple) else None
+    return indices.get(val,0) if indices is not None else names.index(val) if val in names else 0
 
 def vector(seq, count):
     return type(seq) is list and len(seq)==count and all(valid(i) for i in seq)

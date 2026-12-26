@@ -170,3 +170,8 @@ with tempfile.TemporaryDirectory() as home:
         try:read_trace(path)
         except ValueError:pass
         else:raise AssertionError('short read accepted')
+
+from live_trace import code,ACTION,OPTION,REASONS,SCAN,REPORT
+for names in (ACTION,OPTION,REASONS,SCAN,REPORT):
+    assert all(code(n,names)==i for i,n in enumerate(names))
+    assert code('not a code',names)==code([],names)==0
