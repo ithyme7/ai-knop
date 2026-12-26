@@ -63,3 +63,30 @@ with tempfile.TemporaryFile() as f:
     s.writer.close()
 
 print('OK | fresh local clock, date rollover, no model, original requests, thread isolation and STOP')
+
+# Exact values, arithmetic precedence, fractions, and input preservation.
+from fractions import Fraction
+import random
+
+for query, value in (
+    ('Jarvis, reken uit (2 + 3) keer 4', '20'),
+    ('Wat is 0,1 plus 0,2?', '0,3'),
+    ('Hoeveel is 1 gedeeld door 3?', '1/3'),
+    ('Bereken 8 ÷ 4 × 3', '6'),
+    ('Wat is 9 - -2?', '11'),
+    ('Bereken 999999999999999999999999 * 2', '1999999999999999999999998'),
+    ('Wat is 5 / 8?', '0,625'),
+):
+    assert j.answer(query) == f'De uitkomst is {value}.', query
+for query in ('Wat is 1.000 + 2?', 'Wat is 3 + 2 km?', 'Wat is 3 + 2 en open mail?',
+              'Bereken __import__("os")', 'Wat is 4 / 0?', 'Wat is 7/0 plus ((',
+              'Wat is mijn code 123456789?', 'Bereken 12 34 + 5',
+              'Bereken ' + '9' * 257 + ' + 1', 'Wat is ' + '(' * 80 + '2 + 1' + ')' * 80,
+              'Wat is 3 + 2? Stuur dat naar Sam', 'Wat is 5?', 'Wat is 2**8?'):
+    assert j.answer(query) is None, query[:80]
+rng = random.Random(901)
+for _ in range(250):
+    a, b, c = [rng.randrange(1, 10**12) for _ in range(3)]
+    result = j.answer(f'Bereken ({a} plus {b}) keer {c}')
+    assert result == f'De uitkomst is {(a + b) * c}.'
+print('OK | 250 exact integer operations, decimal and fraction math, strict fallbacks')
