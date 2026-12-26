@@ -118,3 +118,14 @@ with patch('live_route.re.escape',wraps=__import__('re').escape) as escaped:
     for i in range(80):assert not memo.protects('Absent '+str(i))
     assert escaped.call_count==0
 print('OK | irrelevant screen labels do not build conditional regular expressions')
+
+history=live.GoalChecks()
+prior='000123456789012345678901234567890 '*2000
+with patch('live_brain.valid',wraps=live.valid) as validated:
+    for i in range(1,8):live.observation(op(i,prior={'goal':prior,'answer':'result'}),[],history)
+    assert sum(c.args[0]==prior for c in validated.call_args_list)==1
+    reject(op(8,prior={'goal':prior,'answer':'bad\u200b'}),history)
+    reject(op(9,prior={'goal':prior+'\u200b','answer':'ok'}),history)
+    assert not history.validate_prior(prior,1200)
+    history.clear();assert history.prior is None
+print('OK | selected prior goal validation reused only for exact text; answer and length always checked')

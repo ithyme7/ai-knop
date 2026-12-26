@@ -170,7 +170,7 @@ class GoalChecks:
     LIMIT=128
     def __init__(self):self.clear()
     def clear(self):
-        self.key=None;self.labels={};self.draft=None;self.validated=False
+        self.key=None;self.labels={};self.draft=None;self.validated=False;self.prior=None
     def begin(self,run,goal):
         if self.key!=(run,goal):
             self.clear();self.key=(run,goal)
@@ -179,6 +179,11 @@ class GoalChecks:
         self.begin(run,goal)
         if not self.validated:self.validated=valid(goal,maximum)
         return self.validated
+    def validate_prior(self,goal,maximum):
+        if not isinstance(goal,str) or len(goal)>maximum:return False
+        if self.prior==goal:return True
+        if not valid(goal,maximum):return False
+        self.prior=goal;return True
     def literal(self,text):
         if text not in self.labels:
             if len(self.labels)>=self.LIMIT:self.labels.clear()
@@ -237,7 +242,7 @@ def observation(op,images,checks=None):
     if 'prior' in op:
         prior=op['prior']
         check(isinstance(prior,dict) and set(prior)=={'goal','answer'})
-        check(valid(prior['goal'],maximum) and valid(prior['answer'],240,True))
+        check(checks.validate_prior(prior['goal'],maximum) and valid(prior['answer'],240,True))
         req['eerder']=dict(vraag=prior['goal'],antwoord=prior['answer'])
     if 'routeTitles' in op:
         labels=op['routeTitles']
