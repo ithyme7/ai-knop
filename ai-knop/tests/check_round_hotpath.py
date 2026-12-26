@@ -185,3 +185,7 @@ for response in (None,{},dict(turn=[]),dict(turn=dict(id=True)),dict(turn=dict(i
 class BadTurnHost(ToolHost):
     def rpc(self,*a):return dict(turn=dict(id=None))
 rejects(AndroidTurn().step,BadTurnHost(),dict(req,beurt=1),[],form,'low')
+
+from termux_shell import ShellTurn
+host=BadTurnHost();host.permit=None
+rejects(ShellTurn().step,host,dict(vraag='test'),[],{},'low')

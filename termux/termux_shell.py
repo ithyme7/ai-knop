@@ -5,7 +5,7 @@ run under the Termux uid, not in an OS sandbox, after a one-use confirmation.
 """
 from pathlib import Path
 import json,os,re,secrets,select,signal,subprocess as sp,sys,time,unicodedata
-from live_brain import Interrupted,LiveError,Server
+from live_brain import Interrupted,LiveError,Server,turn_id
 import device_tools
 
 BIN=Path(sys.executable).absolute().parent
@@ -159,7 +159,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
             if self.turn is not None:raise LiveError('De vorige opdracht loopt nog.')
             response=host.rpc('turn/start',dict(threadId=host.thread,input=[
                 dict(type='text',text=json.dumps(req,ensure_ascii=False))],effort=effort,outputSchema=schema))
-            self.turn=response['turn']['id']
+            self.turn=turn_id(response)
         final=None
         while True:
             o=host.read(phone=True);m=o.get('method');p=o.get('params',{})
