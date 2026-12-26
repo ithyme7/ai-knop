@@ -318,6 +318,9 @@ class Task:
                 self.pending_target=True
             return choice
         if action=='wait':
+            if self.waits>=8:
+                self.cause=7
+                return status('ask','Ik kon na herhaalde controles geen voortgang bevestigen.','route')
             if self.cause==6:reason='controle'
             self.waits+=1
             if self.waits<4 or reason in ('herstel','controle'):
