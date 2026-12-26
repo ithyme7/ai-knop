@@ -97,6 +97,8 @@ class Guide:
         if not task or not self.current or r.get('bezig_met_laden'):return {}
         rows=self.alternatives(r,progress)
         out={}
+        ambiguous=self.duplicates(r)
+        if ambiguous:out['gelijke_labels']=ambiguous
         if rows and (progress.change or self.screens.get(self.current,0)>1):
             out['routegeheugen']=rows
         if task.finish and task.finish!=r['actief'] and task.finish in r['gekozen_apps']:
@@ -124,3 +126,10 @@ class Guide:
         o=matches[0]
         if o['type'] not in ('nav','named','review') or o['index'] in progress.forbidden:return []
         return [o['index']]
+
+    def duplicates(self,r):
+        groups={}
+        for o in r['opties']:
+            if o['type'] in ('nav','named','review','indicator','mark'):
+                groups.setdefault(norm(o['label']),[]).append(o['index'])
+        return [v for k,v in groups.items() if k and len(v)>1][:8]

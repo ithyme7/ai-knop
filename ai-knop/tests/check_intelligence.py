@@ -85,3 +85,5 @@ g=Guide();target=Task(screen(goal='Tik op Maan'))
 x=screen(goal='Tik op Maan',options=[option(1,'named','Maan',bevestiging=True)])
 g.current=signature(x);assert g.describe(x,SimpleNamespace(forbidden=set(),change=''),target)['letterlijke_doelknop']==1
 assert not g.exact(dict(x,opties=x['opties']+[option(2,'review','Maan')]),SimpleNamespace(forbidden=set()),target)
+
+assert g.duplicates(screen(options=[option(1,'nav','Menu'),option(2,'review','menu'),option(3,'nav','Help')]))==[[1,2]]
