@@ -182,3 +182,5 @@ task=Task(screen(goal='Show me where the search button is'));assert task.point a
 
 assert Task(screen(goal='Compare Atlas and Noord',apps=['Atlas','Noord'])).required==['Atlas','Noord']
 assert not Task(screen(goal='Compare Atlas or Noord',apps=['Atlas','Noord'])).required
+
+assert Task(screen(goal='Compare Atlas and Noord. Finish in Atlas.',apps=['Atlas','Noord'])).finish=='Atlas'
