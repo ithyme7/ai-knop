@@ -1,8 +1,8 @@
 """Partial deterministic opening, full goal and source evidence intact."""
-import sys
+import json,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
-from live_brain import Brain
+from live_brain import Brain,PhoneServer
 from live_route import Opening
 from live_progress import STALE,REJECTED,NO_EFFECT
 def nav(label):return dict(type='nav',label=label)
@@ -89,4 +89,22 @@ for modified in ('Open eerst het menu van Reader. Bekijk eerst de drie titels.',
                  'Open eerst het menu van Reader. Vraag eerst toestemming.',
                  'Open eerst het menu van Reader. Wijzig daarna de titel.'):
     b=Brain(Server);assert not no_image(b,1,goal=modified)['local'],modified;b.close()
+class PhoneModel(PhoneServer):
+    def __init__(self):super().__init__();self.requests=[]
+    def structured(self,data,imgs,cancel,form,effort='low'):
+        self.requests.append(data)
+        result=dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer de resultaten.',bewijs=[0])
+        if 'doelen' in form['properties']:
+            result.update(doelen=[dict(soort='lezen',app='Reader',resultaat='Bekijk de titels')],eindplek='')
+        if 'na_openen' in form['properties']:result['na_openen']=''
+        return json.dumps({k:result[k] for k in form['required']})
+b=Brain(PhoneModel)
+assert no_image(b,1)['local'] and no_image(b,2)['local']
+assert not no_image(b,3,options=[nav('Home')])['local']
+data=b.server.requests[0]
+assert data['doel']==goal and len(b.progress.trail)==2
+assert [entry['actie'] for entry in b.progress.trail]==['nav','nav']
+assert [entry['keuze'] for entry in data['uitgevoerd']]==['Menu','Bibliotheek']
+assert set(data['resultaatcontrole']['waarnemingen'])=={'1','2','3'}
+b.close()
 print('Opening path • verified ordered prefix, intact goal, 2 receipts, 38 invalidations and no local completion')
