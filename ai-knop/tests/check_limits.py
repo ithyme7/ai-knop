@@ -141,3 +141,13 @@ assert len(rules)==1 and rules[0].shown=='5 kg'
 assert not limits.Limits('zonder? bij voorkeur maximaal 4 kg gewicht').rules
 assert limits.Limits('voorwerpniet maximaal 4 kg gewicht').rules
 print('OK | ignored preference phrases scan only their near prefix on very long goals without misclassifying word suffixes')
+
+# Both static and result-side labels are local phrases. Verify a nearby
+# metric still wins after a 100k-character irrelevant prefix and suffix.
+background='x '*24000
+long_goal=background+'gewicht maximaal 5 kg '+background
+assert limits.Limits(long_goal).rules==limits.Limits('gewicht maximaal 5 kg').rules
+assert limits.Limits(long_goal).conflict(background+'gewicht 6 kg '+background)
+assert not limits.Limits(long_goal).conflict(background+'gewicht 4 kg '+background)
+assert not limits.Limits(long_goal).conflict(background+'eis: 6 kg gewicht '+background)
+print('OK | normalized metric and limit parsing uses bounded local context even with maximal irrelevant text')

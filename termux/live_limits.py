@@ -145,9 +145,12 @@ class Limit(NamedTuple):
         for m in MEASURE.finditer(text):
             v=quantity(m)
             if not v or v[0]!=self.dimension:continue
-            prefix=text[:m.start()]
+            # Limits.conflict normalizes whitespace first. All metric and
+            # target patterns are limited to a few adjacent words. Keep a
+            # larger margin than any matching phrase plus its boundary.
+            prefix=text[max(0,m.start()-128):m.start()]
             if TARGET.search(prefix):continue
-            label=metric(prefix,text[m.end():],self.dimension)
+            label=metric(prefix,text[m.end():m.end()+128],self.dimension)
             if label==self.name:
                 if compare(v[1],self.sign,self.threshold):return ''
                 last=v
@@ -168,8 +171,8 @@ class Limits:
             # without copying/scanning the entire goal for skipped limits.
             near=g[max(0,op.start()-48):op.start()]
             if re.search(r'\b(?:liever|bij voorkeur|ongeveer|geen|misschien|voorbeeld|niet)\s*$',near):continue
-            start=g[:op.start()]
-            after=g[op.end():].lstrip()
+            start=g[max(0,op.start()-128):op.start()]
+            after=g[op.end():op.end()+256].lstrip()
             sign=OPS[op[1]]
             requested=CHOSEN.match(after)
             if requested:
