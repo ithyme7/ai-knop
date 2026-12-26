@@ -180,6 +180,7 @@ class Limits:
         for name in named:
             sign=self.unresolved[name]
             value=a
+            if re.search(r'\b(?:stop|annuleer|wacht|nee|misschien)\b',value):continue
             if a in ('de eerste','de tweede','1','2'):
                 pair=answer_pair(q,name)
                 if a.startswith('de '):
