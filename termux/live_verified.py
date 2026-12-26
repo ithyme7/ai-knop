@@ -123,17 +123,36 @@ class Chain:
         return cls(req['beurt']+1,req['actief'],window,receipt('nav',label,'',req['actief']),
                    signature(req),names(req),steps,frozenset((label,)))
 
-    def resolve(self,req,plan,progress,window):
-        """Return at most one current index and a one-use remainder."""
+    def fresh_menu(self,req,plan,progress,window):
         if (window!=self.window or req['beurt']!=self.tick or req['actief']!=self.app
             or not eligible(req,plan,window) or not pending_read(req,plan)
             or req['vorige_stap']!=self.previous or not progress.confirmed
             or progress.change or progress.forbidden or progress.arrived or progress.end
             or progress.missing or relevant(req,plan) or progress.delta.get('zelfde_vensterbeeld') is True
-            or signature(req)==self.source):return None,None
-        if not progress.trail:return None,None
+            or signature(req)==self.source or not progress.trail):return False
         last=progress.trail[-1]
-        if last['app']!=self.app or last['actie']!='nav' or last['effect']!='uitgevoerd':return None,None
+        return last['app']==self.app and last['actie']=='nav' and last['effect']=='uitgevoerd'
+
+    def repair_option(self,req,plan,progress,window):
+        # A miss consumes the entire chain. A new model decision may name
+        # the remaining destination again if both steps shared a landmark.
+        if (len(self.steps)!=2 or req['beeld'] or len(req['gekozen_apps'])!=1
+            or not self.fresh_menu(req,plan,progress,window)):return
+        step,other=self.steps
+        if (step.marker!=other.marker or step.marker not in self.old_names
+            or step.marker in self.visited or other.label in self.old_names
+            or other.label in self.visited):return
+        if any(o['type'] not in ('nav','back') for o in req['opties']):return
+        labels=[o['label'] for o in req['opties'] if o['type']=='nav']
+        if (len(labels)==2 and step.label not in labels and other.label not in labels
+            and step.marker in labels
+            and all(name in PAGES and unique(req,name) for name in labels)
+            and len(set(labels)-self.old_names)==1):
+            return dict(marker=step.marker,label=other.label)
+
+    def resolve(self,req,plan,progress,window):
+        """Return at most one current index and a one-use remainder."""
+        if not self.fresh_menu(req,plan,progress,window):return None,None
         step=self.steps[0]
         if step.label in self.old_names or step.label in self.visited:return None,None
         if any(row['app']==self.app and row['keuze']==step.label for row in progress.trail):return None,None

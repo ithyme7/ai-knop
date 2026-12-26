@@ -660,6 +660,10 @@ class Session:
                                         op.get('vision'),cause,
                                         self.brain.scan_diagnostic(opt) if hasattr(self.brain,'scan_diagnostic') else '')
                         except Exception:self.trace=None
+                    if choice.get('tick')==1 and not choice.get('local'):
+                        age=getattr(self.brain.server,'prepared_ms',0)
+                        if type(age) is int and 0<=age<=61000:
+                            print('Live • voorbereiding %d ms'%age,flush=True)
                     via='lokaal' if choice.get('local') else 'model'
                     print('Live • beurt %d • %d ms • %s'%(choice['tick'],elapsed,via),flush=True)
                     if self.client>=26:
@@ -714,10 +718,11 @@ class Session:
         # A stale nonzero editor byte or phase cannot restart this process.
         if self.client>=61:self.text_hint=int.from_bytes(os.pread(self.fd,1,TEXT_HINT),'big')
         if self.client>=29:self.phase=int.from_bytes(os.pread(self.fd,1,30721),'big')
-    def prepare_idle(self,phase_changed):
+    def prepare_idle(self,phase_changed,hint=None):
         if self.warm is None or not self.connected:return
         self.warm.expire()
-        hint=int.from_bytes(os.pread(self.fd,1,TEXT_HINT),'big') if self.client>=61 else 0
+        if hint is None:
+            hint=int.from_bytes(os.pread(self.fd,1,TEXT_HINT),'big') if self.client>=61 else 0
         changed=hint!=self.text_hint
         self.text_hint=hint
         if self.phase==3 or (phase_changed and self.phase==0) or (changed and not hint and self.phase!=5):
@@ -736,13 +741,18 @@ class Session:
                     self.process(msg);idle=time.monotonic();continue
                 now=time.monotonic()
                 phase_changed=False
+                hint=None
                 if self.connected and self.client>=29:
-                    code=int.from_bytes(os.pread(self.fd,1,30721),'big')
+                    # One snapshot prevents combining the old phase with a
+                    # newly cleared editor byte during a direct handoff.
+                    snapshot=os.pread(self.fd,2 if self.client>=61 else 1,TEXT_HINT-1)
+                    code=snapshot[0] if snapshot else 0
+                    hint=snapshot[1] if len(snapshot)==2 else 0
                     if code!=self.phase and 0<=code<=5:
                         self.phase=code;phase_changed=True
                         self.record('phase',code)
                         print('Live • fase '+str(code),flush=True)
-                self.prepare_idle(phase_changed)
+                self.prepare_idle(phase_changed,hint)
                 if self.connected and self.client>=27:
                     state=int.from_bytes(os.pread(self.fd,1,UPDATE_STATE),'big')
                     if state!=self.update_state and state in (1,2,3):

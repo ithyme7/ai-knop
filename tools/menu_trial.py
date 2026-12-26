@@ -5,11 +5,13 @@ import re
 import subprocess as sp
 from table_trial import on_device, require
 
-MODES = {"control": "O", "stable": "M", "detour": "N"}
+MODES = {"control": "O", "stable": "M", "detour": "N", "handoff": "P", "discard": "Q"}
 
 
 def tag(version, mode):
     require(version >= 66, "Deze proef vereist AI-knop 10.6 of hoger")
+    if mode in ("handoff", "discard"):
+        require(version >= 67, "Voor deze overdrachtsproef is 10.7 nodig")
     return "AICHECK" + MODES[mode] + " "
 
 

@@ -26,7 +26,7 @@ final class MenuTrial {
     private final Live.Run run=new Live.Run(GOAL,false,false,start,true);
     private final RunTiming timing=new RunTiming(start);
     private final String answer=new java.util.Random().nextBoolean()?"Taal":"Thema";
-    private final boolean original;
+    private final boolean original,simulateTyping,hold;
     private Dialog panel;
     private LinearLayout board;
     private Button target;
@@ -38,17 +38,18 @@ final class MenuTrial {
     MenuTrial(Main owner,DeviceCheck host,int mode){
         this.owner=owner;this.host=host;
         if(mode==19)route[1]="Overzicht";
-        original=mode==20;
+        original=mode==20;simulateTyping=mode==21||mode==22;hold=mode==21;
         apps=new Phone.Entry[]{new Phone.Entry("Atlas","Atlas",owner.getPackageName(),".Main")};
     }
     private int dp(int px){return Math.round(px*owner.getResources().getDisplayMetrics().density);}
     private boolean ready(){
         return !closed&&host.sprinting()&&Controls.instance==c&&c.direct()&&c.stopReady()&&
+            (!simulateTyping||c.mode==Controls.IDLE)&&
             !owner.isDestroyed()&&!owner.isFinishing()&&panel.isShowing()&&
             panel.getWindow().getDecorView().hasWindowFocus()&&now()-start<60000;
     }
     void open(){
-        if(!ModelLink.trialReady()||!c.direct()||run.reading){host.close("busy");return;}
+        if(!ModelLink.trialReady()||!c.direct()||run.reading||simulateTyping&&c.mode!=Controls.IDLE){host.close("busy");return;}
         panel=new Dialog(owner);
         panel.requestWindowFeature(Window.FEATURE_NO_TITLE);
         panel.setCanceledOnTouchOutside(false);
@@ -63,7 +64,21 @@ final class MenuTrial {
         panel.getWindow().setTitle("AI-knop · Menuproef");
         panel.getWindow().setLayout(-1,-2);
         timing.enter(RunTiming.APP,now());
-        ui.postDelayed(this::observe,405);
+        if(simulateTyping){
+            // Simulate the editor presence byte, never read or write text.
+            // Both arms have the same 2.2 s lead and 160 ms arm interval.
+            ModelLink.textHint(this,true);
+            ui.postDelayed(()->{
+                if(!ready()||c.mode!=Controls.IDLE){host.close("stop");return;}
+                if(hold)ModelLink.typingToTask(this);
+                else ModelLink.textHint(this,false);
+                ui.postDelayed(()->{
+                    if(!ready()||c.mode!=Controls.IDLE){host.close("stop");return;}
+                    ModelLink.phase(5);
+                    ui.postDelayed(this::observe,405);
+                },160);
+            },2200);
+        }else ui.postDelayed(this::observe,405);
         ui.postDelayed(()->{if(!closed)host.close("timeout");},60000);
     }
     private Button button(String text){
@@ -191,6 +206,7 @@ final class MenuTrial {
     void close(){
         closed=true;armed=false;run.stop();ui.removeCallbacksAndMessages(null);
         if(pending!=null)pending.cancel(true);
+        if(simulateTyping){ModelLink.textHint(this,false);ModelLink.phase(0);}
         if(shared){
             long finish=now();
             if(passed)ModelLink.signal(finish-start,0,RunSignals.ARRIVED);

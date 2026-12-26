@@ -74,6 +74,22 @@ def trial(mode):
                         s.prepare_idle(False)
                     assert s.warm.spare is None
                 elif mode=='dismiss':hint(0)
+                elif mode in ('handoff','abort-handoff','pause-handoff'):
+                    # Android publishes phase 5 before dropping the editor
+                    # hint. An intermediate snapshot may carry both.
+                    s.phase=5;s.prepare_idle(True,1)
+                    s.prepare_idle(False,0)
+                    assert s.warm.spare is spare
+                    if mode=='abort-handoff':stop()
+                    elif mode=='pause-handoff':
+                        s.phase=3;s.prepare_idle(True,0)
+                        assert not s.warm.spare
+                    else:
+                        target.cancel=s.cancelled;target.until=time.monotonic()+4
+                        target.boot()
+                        assert target.warmed and target.p is p and target.prepared_ms>=0
+                        assert methods()==['initialize','initialized','model/list','thread/start']
+                        target.close()
                 elif mode=='legacy':
                     s.phase=3;s.prepare_idle(True)
                 else:
@@ -95,5 +111,5 @@ def trial(mode):
             target.close();s.discard_preparation();s.writer.close();s.brain.close()
         assert all(p.poll() is not None for p in launched)
 
-for mode in ('stop','ready-stop','dismiss','expire','text','live','legacy','dead'):trial(mode)
+for mode in ('stop','ready-stop','dismiss','expire','text','live','legacy','dead','handoff','pause-handoff','abort-handoff'):trial(mode)
 print('OK | split handshake, text and Live adoption, expired and dead processes, old client, STOP and teardown')

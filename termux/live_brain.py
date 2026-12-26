@@ -337,7 +337,7 @@ class Server:
         self.objectives=None
         self.observed=Objectives()
         self.p=None;self.temp=None;self.buf=bytearray();self.counter=0;self.thread=None
-        self.goal_checks=None;self.warm_slot=None;self.warmed=False
+        self.goal_checks=None;self.warm_slot=None;self.warmed=False;self.prepared_ms=0
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
     def close(self):
@@ -362,7 +362,7 @@ class Server:
                     p.wait(timeout=2)
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
-        self.buf.clear();self.thread=None;self.page_wait=None;self.counter=0;self.warmed=False
+        self.buf.clear();self.thread=None;self.page_wait=None;self.counter=0;self.warmed=False;self.prepared_ms=0
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
@@ -533,6 +533,14 @@ class Server:
                and (self.tools is None or getattr(self.tools,'lookahead',False))
                and not (draft or jump or returning or scan)
                and live_verified.eligible(request,goals,self.chain_window))
+        repair=request.get('route_optie') if self.chain_missed and anticipate and not (
+            draft or jump or returning or scan or view or images) else None
+        if repair:
+            if self.chain_stats is not None:self.chain_stats['repair_offered']=self.chain_stats.get('repair_offered',0)+1
+            data['vervolgstap']=('Het vorige plan is vervallen. Kies zelf een knop op dit nieuwe scherm. '
+                'Past de bestemming '+repair['label']+' nog bij het doel na die knop? Geef dan in na_openen '
+                'exact "'+repair['label']+'", anders "". De telefoon vereist ook '+repair['marker']+
+                ' op het volgende scherm. Laat vooruit leeg. Dit is geen bewijs.')
         if chain:
             if self.chain_stats is not None:self.chain_stats['offered']+=1
             form['properties'][live_verified.FIELD]=live_verified.SCHEMA
@@ -571,7 +579,13 @@ class Server:
             goals.accept(request,{**proposed,**choice})
             if self.allow_ahead and goals.typed:
                 self.listing=live_return.Listing.capture(request,choice,goals)
-            if chain and chain_raw:
+            if repair:
+                if (target==repair['label'] and choice['action']=='choose'
+                    and request['opties'][choice['index']-1]['label']!=repair['marker']):
+                    self.ahead=live_verified.Chain.stage(request,goals,choice,[repair],self.chain_window)
+                    if self.ahead and self.chain_stats is not None:
+                        self.chain_stats['repair_armed']=self.chain_stats.get('repair_armed',0)+1
+            elif chain and chain_raw:
                 if self.chain_stats is not None:self.chain_stats['proposed']+=1
                 self.ahead=live_verified.Chain.stage(request,goals,choice,chain_raw,self.chain_window) if not target else None
                 if self.chain_stats is not None:
@@ -711,6 +725,7 @@ class WarmSlot:
         target.p,spare.p=spare.p,None
         target.temp,spare.temp=spare.temp,None
         target.counter=1
+        target.prepared_ms=max(0,round((time.monotonic()-self.born)*1000))
         self.close()
         return True
 
@@ -943,6 +958,7 @@ class Brain:
                 self.route=self.followup=None
             initial=(live_ahead.first_choice(request,self.task) if self.accelerate and op.get('ahead') is True
                 and (immediate or key[3] and op.get('fastView') is True) else None)
+            repair_option=None
             chain_pending=isinstance(forecast,live_verified.Chain)
             if chain_pending:
                 result=None
@@ -990,6 +1006,8 @@ class Brain:
                         and not self.task.choices and not self.task.answer):
                     current=self.task.describe(self.progress.describe(conditions(request,self.conditions)))
                     result,self.server.ahead=forecast.resolve(current,self.server.objectives,self.progress,self.server.chain_window)
+                    if result is None and not self.server.chain_missed:
+                        repair_option=forecast.repair_option(current,self.server.objectives,self.progress,self.server.chain_window)
                 self.verified_counts['issued' if result else 'rejected']+=1
                 if result is None:
                     # Cancel the entire suffix. A changed menu gets a real
@@ -1052,6 +1070,7 @@ class Brain:
             if not local:
                 current=self.progress.describe(conditions(request,self.conditions))
                 if chain_pending:
+                    if repair_option:current['route_optie']=repair_option
                     current['route_onderbroken']=('Geen volgende voorspelde stap uitgevoerd. Controleer het huidige '
                         'resultaat en kies zo nodig een nieuwe route uit de huidige opties. Volg uitgevoerd.')
                 if self.itinerary:

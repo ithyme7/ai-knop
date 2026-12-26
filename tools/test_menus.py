@@ -29,6 +29,10 @@ def test_device():
     other = tag(66, 'control') + 'synthetic\n'
     rejects(parse, report.replace(head, other), other)
     assert tag(66, 'detour') == 'AICHECKN '
+    rejects(tag, 66, 'handoff')
+    rejects(tag, 66, 'discard')
+    assert tag(67, 'handoff') == 'AICHECKP '
+    assert tag(67, 'discard') == 'AICHECKQ '
 
 
 def test_comparison():

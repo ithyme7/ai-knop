@@ -19,6 +19,14 @@ companion=(root/'Companion.java').read_text()
 controls=(root/'Controls.java').read_text()
 assert 'ModelLink.textHint(Companion.this,true)' in companion
 assert 'void editorClosed(){ModelLink.textHint(this,false);}' in companion
-assert 'if(mode==WRITE&&next!=WRITE)helper.editorClosed();' in controls
+assert 'if(mode==WRITE&&next!=WRITE){' in controls
+assert 'if(next==VERIFY&&reply==null&&direct()&&stopReady())ModelLink.typingToTask(helper);' in controls
+assert 'else helper.editorClosed();' in controls
+assert 'if(mode==VERIFY&&next!=VERIFY&&next!=LIVE)helper.editorClosed();' in controls
+bridge=link.split('static void typingToTask(Object owner){')[1].split('static void textHint(')[0]
+assert 'c.textOwner!=owner' in bridge and 'c.handoff=c::clearTextHint' in bridge
+assert 'ui.postDelayed(c.handoff,1500)' in bridge and 'pwrite' not in bridge
+assert 'if(c.handoff!=null)c.clearTextHint();' in link
+assert 'private void clearTextHint(){\n        cancelHandoff();' in link
 assert 'editorClosed();endInline();' in companion
-print('OK | overlay editor presence is cleared on mode exit and reset (source contract only)')
+print('OK | only a direct transition can keep the empty preparation briefly after editor exit (source contract only)')

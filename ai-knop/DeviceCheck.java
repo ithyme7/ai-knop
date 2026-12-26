@@ -59,7 +59,7 @@ final class DeviceCheck {
                    Os.pread(fd.getFileDescriptor(),read,0,read.length,0)!=read.length)return;
                 boolean series=read[7]=='C',profile=read[7]=='H';
                 boolean input=read[7]=='I'||read[7]=='J';
-                boolean menus=read[7]=='M'||read[7]=='N'||read[7]=='O';
+                boolean menus=read[7]>='M'&&read[7]<='Q';
                 int mode=menus?18+read[7]-'M':read[7]=='L'?17:read[7]=='K'?16:input?(read[7]=='I'?14:15):read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
                 if(mode<1||mode>9&&!input&&!menus&&read[7]!='L'&&read[7]!='K'&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
                 if(mode!=1)expected[7]=read[7];
@@ -303,7 +303,7 @@ final class DeviceCheck {
         }
         if(!record("active")){close("io");return;}
         try{
-            if(mode>=18&&mode<=20){menu=new MenuTrial(owner,this,mode);menu.open();return;}
+            if(mode>=18&&mode<=22){menu=new MenuTrial(owner,this,mode);menu.open();return;}
             if(mode==14||mode==15){input=new InputTrial(owner,this,mode==15);input.open();return;}
             if(profile)beforeProfile=profileRow();
             if(mode==11||mode==12||mode==16||mode==17){

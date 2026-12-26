@@ -211,6 +211,59 @@ class Verified(unittest.TestCase):
         self.local(self.first(),2)
         self.fallback(self.step(3,[nav('Bibliotheek'),nav('Help')],tap('Bibliotheek')))
         self.assertEqual(self.b.server.calls,2)
+    def reroute(self,selected='Collecties',labels=('Overzicht','Help'),receipt=tap('Menu'),**changes):
+        class NewChoice(Model):
+            offer=staticmethod(lambda:[dict(label=x,marker='Help') for x in ('Bibliotheek','Collecties')])
+            def structured(self,req,images,cancel,schema,effort='low'):
+                raw=super().structured(req,images,cancel,schema,effort)
+                if req['beurt']!=2 or 'route_optie' not in req:return raw
+                return json.dumps(dict(json.loads(raw),action='choose',index=1,na_openen=selected))
+        self.b=live.Brain(NewChoice)
+        self.addCleanup(self.b.close)
+        self.base=dict(BASE,apps=['Atlas'])
+        self.step(1,[nav('Menu'),nav('Help')])
+        response=self.step(2,list(map(nav,labels)),receipt,**changes)
+        self.assertFalse(response['local'])
+        self.assertEqual(self.b.server.calls,2)
+        return self.b.server.last_request
+    def test_repair_needs_an_independent_decision_then_both_unique_controls(self):
+        for labels in [('Overzicht','Help'),('Verkennen','Help')]:
+            req=self.reroute(labels=labels)
+            self.assertEqual(req['route_optie'],dict(label='Collecties',marker='Help'))
+            self.assertNotIn('vooruit_instructie',req)
+            self.assertEqual(self.b.verified_counts.get('repair_armed'),1)
+            self.local(self.step(3,[nav('Help'),nav('Collecties')],tap(labels[0])),2)
+            self.assertEqual(self.b.server.calls,2)
+            self.assertIsNone(self.b.server.ahead)
+            self.fallback(self.step(4,[nav('Thema')],tap('Collecties')))
+            self.assertNotIn('route_optie',self.b.server.last_request)
+    def test_repair_cannot_replay_declined_missing_or_interrupted_destination(self):
+        for selected in ('','Bibliotheek','Help'):
+            self.reroute(selected)
+            self.assertIsNone(self.b.server.ahead)
+            self.fallback(self.step(3,[nav('Collecties'),nav('Help')],tap('Overzicht')))
+        for labels,changes in [
+                (['Collecties','Info'],{}),(['Collecties','Help','Help'],{}),
+                (['Collecties','Help'],dict(lookaheadWindow=18)),
+                (['Collecties','Help'],dict(ahead=False)),
+                (['Collecties','Help'],dict(loading=True))]:
+            self.reroute()
+            self.fallback(self.step(3,list(map(nav,labels)),tap('Overzicht'),**changes))
+            self.assertNotIn('route_optie',self.b.server.last_request)
+        self.reroute()
+        self.fallback(self.step(3,[nav('Collecties'),nav('Help')],tap('Bibliotheek')))
+        self.reroute()
+        old=self.b.server
+        self.assertIsNone(self.step(3,[nav('Collecties'),nav('Help')],tap('Overzicht'),cancel=lambda:True))
+        self.assertIsNone(old.ahead)
+        self.assertIsNone(self.b.server)
+    def test_repair_never_suggests_on_unrelated_or_ambiguous_screen(self):
+        for labels in [('Collecties','Help'),('Menu','Help'),('Overzicht','Info'),
+                ('Overzicht','Help','Help'),('Help','Help'),('Overzicht','Help','Informatie')]:
+            self.assertNotIn('route_optie',self.reroute(labels=labels))
+        for kwargs in (dict(lookaheadWindow=None),dict(lookaheadWindow=8),dict(ahead=False),
+                       dict(loading=True),dict(receipt=NO_EFFECT),dict(receipt=REJECTED),dict(receipt=STALE)):
+            self.assertNotIn('route_optie',self.reroute(**kwargs))
     def test_runtime_contract_optional_forecast(self):
         transport=AndroidTurn(True,['Atlas'],lookahead=True)
         self.assertIn(verified.FIELD,transport.specs[0]['inputSchema']['properties'])

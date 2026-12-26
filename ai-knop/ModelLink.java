@@ -529,6 +529,21 @@ final class ModelLink {
     private Object textOwner;
     private int hintCounter;
     private long hintedAt;
+    // Keep only an existing empty preparation alive while Android resolves
+    // a typed task. This cannot start a server, turn, control or app.
+    private Runnable handoff;
+    private void cancelHandoff(){
+        if(handoff!=null){ui.removeCallbacks(handoff);handoff=null;}
+    }
+    static void typingToTask(Object owner){
+        ModelLink c=current;
+        if(c==null||owner==null||c.textOwner!=owner)return;
+        if(!c.ready||c.closed||!c.free()||!c.valid()||c.phaseCode!=0||c.handoff!=null){
+            c.clearTextHint();return;
+        }
+        c.handoff=c::clearTextHint;
+        if(!ui.postDelayed(c.handoff,1500))c.clearTextHint();
+    }
     static void textHint(Object owner,boolean present){
         ModelLink c=current;
         if(c==null||!c.ready||c.closed||owner==null)return;
@@ -537,6 +552,7 @@ final class ModelLink {
             return;
         }
         if(!c.free()||!c.valid()||c.phaseCode==5)return;
+        c.cancelHandoff();
         long now=SystemClock.elapsedRealtime();
         if(c.textOwner==owner&&now-c.hintedAt<15000)return;
         int next=c.hintCounter%255+1;
@@ -547,6 +563,7 @@ final class ModelLink {
         }catch(Exception ignored){}
     }
     private void clearTextHint(){
+        cancelHandoff();
         if(textOwner==null)return;
         textOwner=null;
         try{Os.pwrite(file.getFileDescriptor(),new byte[]{0},0,1,TEXT_HINT);}
@@ -559,6 +576,8 @@ final class ModelLink {
         try{
             if(Os.pwrite(c.file.getFileDescriptor(),new byte[]{(byte)code},0,1,30721)==1)c.phaseCode=code;
         }catch(Exception ignored){}
+        // Publish the phase first. Termux can observe both writes together.
+        if(c.handoff!=null)c.clearTextHint();
     }
     static void stop(String report,int count){
         measure(report,count,-1,0,0,null);
