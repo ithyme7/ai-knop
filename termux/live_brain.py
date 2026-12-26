@@ -581,10 +581,13 @@ class Server:
                 if p.get('willRetry') is not True:raise live_pages.Busy()
                 if not waits:defer()
             if o.get('method') in ('item/started','item/completed') and p.get('turnId')==turn:
-                item=p.get('item',{});kind=item.get('type')
+                item=p.get('item',{})
+                if not isinstance(item,dict):raise LiveError('Onleesbaar antwoord.')
+                kind=item.get('type')
                 if kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):
                     raise LiveError('De taak vroeg om een extra hulpmiddel en is gestopt.')
                 if kind=='agentMessage' and o['method']=='item/completed':final=item.get('text')
+            if o.get('method')=='turn/completed' and not isinstance(p.get('turn'),dict):raise LiveError('Onleesbaar antwoord.')
             if o.get('method')=='turn/completed' and p['turn'].get('id')==turn:
                 self.page_wait=None
                 if ticket is not None and p['turn'].get('status')!='completed' and (waits or live_pages.throttle(p['turn'].get('error'))):

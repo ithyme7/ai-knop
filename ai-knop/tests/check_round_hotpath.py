@@ -120,3 +120,8 @@ for response in ({},dict(thread=dict(ephemeral=True,id=''),sandbox=dict(type='re
 
 # TemporaryFailure remains a LiveError for the bounded task recovery path.
 assert issubclass(live.TemporaryFailure,live.LiveError)
+
+server=live.Server();server.thread='test';server.read=lambda:dict(method='item/completed',params=dict(threadId='test',turnId='turn',item=[]))
+rejects(server.read_turn,'turn',None,None,0)
+server.read=lambda:dict(method='turn/completed',params=dict(threadId='test',turn=[]))
+rejects(server.read_turn,'turn',None,None,0)
