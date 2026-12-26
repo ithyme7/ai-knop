@@ -600,55 +600,85 @@ class Server:
         if goals.corrected:
             data['hercontrole']='De vorige uitkomst was nog onvoldoende aangetoond. Controleer open doelen en ga gericht verder. Bij een blokkade kies ask.'
         raw=self.structured(data,images,cancel,form,effort)
-        try:
-            proposed=json.loads(raw)
-            if not isinstance(proposed,dict) or set(proposed)!=set(form['required']):raise Incomplete()
-            if proposed.get('action') not in form['properties']['action']['enum']:raise Incomplete()
-            target=proposed.pop('na_openen','')
-            measures=proposed.pop(live_rank.FIELD,None)
-            # Resolve a visual target before checking the plan. An image tap
-            # or list item must obey the same app boundary as a named choice.
-            fields={key:proposed.pop(key) for key in schema['required']}
-            staged=fields.get('value','') if draft and target==live_draft_route.NEW else ''
-            if staged:fields['value']=''
-            choice=decode_reply(json.dumps(fields),request,schema)
-            if (choice['action']=='ask' and self.tools and self.tools.reason in BLOCKERS):
+        attempted=False
+        while True:
+            snapshot=(goals.items,goals.finish,goals.proofs,goals.reformat)
+            accepted=False
+            try:
+                proposed=json.loads(raw)
+                if not isinstance(proposed,dict) or set(proposed)!=set(form['required']):raise Incomplete()
+                if proposed.get('action') not in form['properties']['action']['enum']:raise Incomplete()
+                target=proposed.pop('na_openen','')
+                measures=proposed.pop(live_rank.FIELD,None)
+                # Resolve a visual target before checking the plan. An image tap
+                # or list item must obey the same app boundary as a named choice.
+                fields={key:proposed.pop(key) for key in schema['required']}
+                staged=fields.get('value','') if draft and target==live_draft_route.NEW else ''
+                if staged:fields['value']=''
+                choice=decode_reply(json.dumps(fields),request,schema)
+                if (choice['action']=='ask' and self.tools and self.tools.reason in BLOCKERS):
+                    return choice
+                # Source receipts and a result check are independent. Rows from
+                # the transient model tool never become phone data or approvals.
+                if self.ranking:
+                    writing=(choice['action']=='choose' and request['opties'][choice['index']-1]['type']=='write')
+                    if staged or writing or choice['action']=='done':
+                        content=staged or (choice['value'] if writing else choice['answer'])
+                        self.math_reason=self.ranking.issue(measures,content,writing or bool(staged))
+                        if self.math_reason:raise Incomplete()
+                goals.accept(request,{**proposed,**choice})
+                accepted=True
+                if self.allow_ahead and goals.typed:
+                    self.listing=live_return.Listing.capture(request,choice,goals)
+                if scan and target==live_scan.LABEL:
+                    self.group.arm(request,choice,goals)
+                    self.scan_gate='requested' if self.group.next else 'plan'
+                elif returning and target in prior_list.options:
+                    self.ahead=prior_list.stage(request,choice,target)
+                elif staged:
+                    self.ahead=live_draft_route.Draft.stage(request,goals,self.draft_app,choice,staged)
+                elif jump:
+                    self.ahead=live_ahead.stage_entry(request,choice,target,goals,self.draft_app)
+                elif anticipate:
+                    stage=live_ahead.stage_view if view else live_ahead.stage
+                    self.ahead=stage(request,choice,target,goals)
+                goals.corrected=False
                 return choice
-            # Source receipts and a result check are independent. Rows from
-            # the transient model tool never become phone data or approvals.
-            if self.ranking:
-                writing=(choice['action']=='choose' and request['opties'][choice['index']-1]['type']=='write')
-                if staged or writing or choice['action']=='done':
-                    content=staged or (choice['value'] if writing else choice['answer'])
-                    self.math_reason=self.ranking.issue(measures,content,writing or bool(staged))
-                    if self.math_reason:raise Incomplete()
-            goals.accept(request,{**proposed,**choice})
-            if self.allow_ahead and goals.typed:
-                self.listing=live_return.Listing.capture(request,choice,goals)
-            if scan and target==live_scan.LABEL:
-                self.group.arm(request,choice,goals)
-                self.scan_gate='requested' if self.group.next else 'plan'
-            elif returning and target in prior_list.options:
-                self.ahead=prior_list.stage(request,choice,target)
-            elif staged:
-                self.ahead=live_draft_route.Draft.stage(request,goals,self.draft_app,choice,staged)
-            elif jump:
-                self.ahead=live_ahead.stage_entry(request,choice,target,goals,self.draft_app)
-            elif anticipate:
-                stage=live_ahead.stage_view if view else live_ahead.stage
-                self.ahead=stage(request,choice,target,goals)
-            goals.corrected=False
-            return choice
-        except (ValueError,Incomplete):
-            self.not_applied(request['beurt'],'resultaatcontrole')
-            if goals.corrected:
-                if getattr(self,'task',False):
-                    return status('ask','Ik controleer de resterende deeldoelen.','controle')
-                return dict(action='ask',index=0,x=0,y=0,value='',answer='Ik kan nog niet alle onderdelen controleren. Laat het ontbrekende resultaat zien of geef een aanwijzing.')
-            # Ask for a fresh observation. Android counts this turn and applies
-            # its existing wait, timeout and STOP rules before another request.
-            goals.corrected=True
-            return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer wat er nog ontbreekt.')
+            except (ValueError,Incomplete):
+                # The normal result verifier is unchanged. Before Android is
+                # asked for a fresh scan, repair one authenticated, unexecuted
+                # proposal on the SAME model turn. Do not retry after an
+                # accepted action/forecast or while a read batch is in flight.
+                if (not accepted and not attempted and not goals.corrected and
+                        len(images)<=1 and not (self.group and self.group.next) and
+                        self.tools and hasattr(self.tools,'can_repair_result') and
+                        self.tools.can_repair_result(self,data)):
+                    goals.items,goals.finish,goals.proofs,goals.reformat=snapshot
+                    attempted=True
+                    raw=self.repair_model_choice(data,form,self.math_reason)
+                    continue
+                self.not_applied(request['beurt'],'resultaatcontrole')
+                if goals.corrected:
+                    if getattr(self,'task',False):
+                        return status('ask','Ik controleer de resterende deeldoelen.','controle')
+                    return dict(action='ask',index=0,x=0,y=0,value='',answer='Ik kan nog niet alle onderdelen controleren. Laat het ontbrekende resultaat zien of geef een aanwijzing.')
+                # Ask for a fresh observation. Android counts this turn and applies
+                # its existing wait, timeout and STOP rules before another request.
+                goals.corrected=True
+                return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer wat er nog ontbreekt.')
+    def repair_model_choice(self,data,form,detail):
+        # Fold the extra inference/wire wait into this observation's numeric
+        # diagnostics. The original turn deadline is not reset.
+        start=time.monotonic()
+        sent,received=self.sent_bytes,self.received_bytes
+        prior=self.last_round
+        try:return self.tools.repair_result(self,data,form,detail)
+        finally:
+            elapsed=max(0,round((time.monotonic()-start)*1000))
+            if prior is not None:
+                total,boot,out,inside,warm=prior
+                self.last_round=(total+elapsed,boot,out+self.sent_bytes-sent,
+                                 inside+self.received_bytes-received,warm)
     def structured(self,request,images,cancel,schema,effort='low'):
         # Numeric, link-local timing only. A round includes startup if any,
         # model service/network wait, wire handling and local parsing. Do not

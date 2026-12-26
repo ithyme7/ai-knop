@@ -219,3 +219,58 @@ for method,other in (('thread/compacted',False),('item/completed',False),('threa
     payload=json.loads(host.writes[0]['result']['contentItems'][0]['text'])
     assert (payload['doel']==long_goal)==(not other)
 print('OK | legacy and current compaction notifications preserve the exact command')
+
+# Exercise the real Server.ask validator and the real AndroidTurn adapter,
+# not a mocked validation result. Wire packets are synthetic and exact.
+import time
+class ResultHost(live.PhoneServer):
+    def __init__(self,*packets,short=False):
+        super().__init__()
+        self.p=object();self.thread='t';self.task=True
+        self.tools=rt.AndroidTurn(True,['Noord','Zuid'])
+        self.objectives=live.Objectives();self.objectives.typed=True
+        self.items=iter(packets);self.writes=[];self.starts=[];self.short=short
+    def check_time(self):
+        if self.cancel():raise live.Interrupted()
+        if time.monotonic()>self.until:raise live.TemporaryFailure()
+    def read(self,phone=False):assert phone;return next(self.items)
+    def write(self,msg):self.writes.append(msg)
+    def rpc(self,method,params):
+        assert method=='turn/start'
+        self.starts.append(params)
+        if self.short:self.until=time.monotonic()+9
+        return dict(turn=dict(id='a'))
+    def close(self):self.p=None;super().close()
+request=live.observation(dict(run='c'*32,tick=1,mode='assist',vision=False,apps=['Noord','Zuid'],
+    goal='Vergelijk de perioden van Noord en Zuid en controleer de beide resultaten.',
+    last='',current=0,images=[],task=True,options=[dict(type='nav',label='Week'),dict(type='app',label='Zuid')]),[])
+bad_plan=dict(args,doelen=[dict(resultaat='Onvolledige voorgestelde taak',app='Noord',soort='lezen')],bewijs=[])
+good_plan=dict(args,doelen=[dict(resultaat='Perioden Noord',app='Noord',soort='lezen'),
+                             dict(resultaat='Perioden Zuid',app='Zuid',soort='lezen')],bewijs=[0,0])
+host=ResultHost(opened(tool),call(tool,bad_plan),completed('k'),
+    opened(tool,'next'),repaired_call('next',20,good_plan))
+answer=host.ask(request,[],lambda:False)
+assert answer['action']=='choose' and answer['index']==1
+assert len(host.starts)==1 and len(host.writes)==1 and host.tools.requests==2
+assert host.tools.pending==(20,1) and host.objectives.items==good_plan['doelen']
+feedback=host.writes[0]['result']
+assert feedback['success'] is False and len(feedback['contentItems'])==1
+payload=json.loads(feedback['contentItems'][0]['text'])
+assert payload['beurt']==1 and payload['geldige_beurten']==[0,1] and 'Onvolledige' not in str(payload)
+assert host.last_round is not None
+host.close()
+host=ResultHost(opened(tool),call(tool,bad_plan),opened(tool,'next'),repaired_call('next',20,bad_plan))
+assert host.ask(request,[],lambda:False)['action']=='wait'
+assert host.objectives.corrected and host.tools.pending==(20,1) and len(host.writes)==1
+host.close()
+host=ResultHost(opened(tool),call(tool,dict(bad_plan,index=999)),opened(tool,'next'),repaired_call('next',20,bad_plan))
+assert host.ask(request,[],lambda:False)['action']=='wait' and len(host.writes)==1
+host.close()
+host=ResultHost(opened(tool),call(tool,bad_plan),short=True)
+assert host.ask(request,[],lambda:False)['action']=='wait' and not host.writes
+host.close()
+host=ResultHost(dict(method='thread/compacted',params=dict(threadId='t',turnId='a')),
+    opened(tool),call(tool,bad_plan))
+assert host.ask(request,[],lambda:False)['action']=='wait' and not host.writes
+host.close()
+print('OK | real objective validation corrected in one model turn, atomic plan rollback, shared retry budget and deadline')

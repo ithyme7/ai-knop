@@ -196,6 +196,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         self.recover=False
         self.declined=''
         self.reason=''
+        self.repaired=False
     def step(self,server,screen,images,schema,effort):
         self.reason=''
         data=dict(screen,toegestaan=schema['properties']['action']['enum'])
@@ -233,8 +234,37 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if not refresh:data=same_turn_brief(data,self.initial_brief)
             server.write(dict(id=ident,result=dict(success=not bool(declined),contentItems=parts(data,images,True))))
             self.pending=None
+        self.repaired=False
+        return self.receive(server,screen,schema)
+    def can_repair_result(self,server,screen,reserve=10):
+        # Same observation, no execution, one shared correction budget.
+        # Leave time for the normal model round and the device deadline.
+        import time
+        return bool(self.supervised and getattr(server,'fast_repair',False) and
+                    not self.repaired and not self.sync_history and not self.recover and
+                    self.turn is not None and self.pending and self.pending[1]==screen['beurt'] and
+                    server.until-time.monotonic()>=reserve)
+    def repair_result(self,server,screen,schema,detail):
+        if not self.can_repair_result(server,screen,0):raise LiveError('De modelcorrectie is verlopen.')
+        server.check_time()
+        ident,_=self.pending
+        # The model already received this exact observation and image. No
+        # second upload; provide only the validator's own correction.
+        evidence=schema['properties']['bewijs']['items']['enum']
+        feedback=dict(beurt=screen['beurt'],niet_uitgevoerd=
+            'Resultaatcontrole heeft deze stap afgewezen. Er is niets uitgevoerd. Corrigeer één keer op dezelfde beurt. '
+            'Behoud het oorspronkelijke doel, gebruik alleen aanwezige bewijzen en kies een huidige optie. '
+            'Als er nog geen checklist staat, geef 1 tot 6 concrete doelen. Een ontbrekend bewijs is 0.',
+            toegestaan=schema['properties']['action']['enum'],
+            indices=schema['properties']['index']['enum'],geldige_beurten=evidence)
+        if detail:feedback['rekencontrole']=detail
+        self.repaired=True
+        server.write(dict(id=ident,result=dict(success=False,contentItems=parts(feedback,[],True))))
+        self.pending=None
+        self.reason=''
+        return self.receive(server,screen,schema)
+    def receive(self,server,screen,schema):
         final=announced=None
-        repaired=False
         while True:
             msg=server.read(phone=True)
             method=msg.get('method');p=msg.get('params',{})
@@ -247,14 +277,14 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     announced!=p['callId']):reject()
                 try:proposed=unpack(p.get('arguments'),screen,schema,True)
                 except InvalidSelection as error:
-                    if (self.supervised and getattr(server,'fast_repair',False) and not repaired):
+                    if (self.supervised and getattr(server,'fast_repair',False) and not self.repaired):
                         # No action took place. Repair one authenticated form
                         # error without a device scan or another image upload.
                         # Android still validates the eventual action against
                         # the current foreground window before execution.
                         server.check_time()
                         self.seen.add(p['callId']);self.requests+=1
-                        repaired=True
+                        self.repaired=True
                         feedback=dict(beurt=screen['beurt'],niet_uitgevoerd=
                             'Ongeldige keuze. Er is niets uitgevoerd. Corrigeer één keer op dezelfde beurt; gebruik alleen bestaande opties en laat ongebruikte velden leeg.',
                             veld=error.code if isinstance(error,Misfit) else 'optie',
