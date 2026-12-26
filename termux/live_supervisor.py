@@ -4,7 +4,8 @@ An Android receipt or observation can establish a fact. Model messages alone
 cannot advance the run, expand access or turn a failed attempt into a result.
 """
 import re
-from live_progress import FIELD,UNKNOWN,PROOF,REJECTED,STALE,NO_EFFECT
+import unicodedata
+from live_progress import FIELD,UNKNOWN,PROOF,REJECTED,STALE,NO_EFFECT,search_proof
 from live_route import norm
 from live_limits import Limits
 
@@ -113,7 +114,10 @@ class Task:
         self.move=bool(FIRST.search(required))
         self.sources={}
         self.visual_sources=set()
-        self.visual_lookup=False
+        self.lookup_by_app={}
+        self.visual_lookups=set()
+        each=bool(re.search(r'\b(?:per app|in (?:alle|beide)|elk van)\b',required))
+        self.search_apps=tuple(self.required or self.apps) if self.search and each else ()
         self.repairs=self.outages=self.waits=0
         self.next_hint=''
         self.actions=0
@@ -122,7 +126,9 @@ class Task:
         self.pending=''
         self.answers=0
     def clarify(self,value):
-        if not (self.pending and self.answers<3) or re.search(r'\d{4,}|@|https?://',value,re.I):return False
+        if (not self.pending or self.answers>=3 or not isinstance(value,str) or not 1<=len(value)<=120
+                or not value.strip() or any(unicodedata.category(c) in ('Cc','Cs','Cf','Zl','Zp') for c in value)
+                or re.search(r'\d{4,}|@|https?://',value,re.I)):return False
         self.question,self.pending=self.pending,''
         self.answer=value;self.answers+=1
         self.limits.clarify(self.question,value)
@@ -130,18 +136,26 @@ class Task:
         return True
     def forget_images(self):
         for app in self.visual_sources:self.sources.pop(app,None)
-        if self.visual_lookup:self.lookup_at=0
+        for app in self.visual_lookups:self.lookup_by_app.pop(app,None)
+        self.visual_lookups.clear()
+        self.lookup_at=max(self.lookup_by_app.values(),default=0)
         self.visual_sources.clear()
-        self.visual_lookup=False
     def observe(self,r,progress):
         last=r['vorige_stap'];tick=r['beurt']
         if last.startswith(STALE):
-            if self.lookup_at==tick-1:self.lookup_at=0
+            for app,seen in list(self.lookup_by_app.items()):
+                if seen==tick-1:
+                    del self.lookup_by_app[app]
+                    self.visual_lookups.discard(app)
+            if self.lookup_at==tick-1:
+                self.lookup_at=max(self.lookup_by_app.values(),default=0)
             if self.require_detail:
                 self.open_detail=self.deferred_detail=None
                 self.original_rows=frozenset()
             for app,seen in list(self.sources.items()):
-                if seen==tick-1:del self.sources[app]
+                if seen==tick-1:
+                    del self.sources[app]
+                    self.visual_sources.discard(app)
         if not r.get('bezig_met_laden') and (r['beeld'] or r.get('zichtbaar') or any(o['type'] in ('nav','named','indicator') for o in r['opties'])):
             self.sources[r['actief']]=tick
             if r['beeld']:self.visual_sources.add(r['actief'])
@@ -197,11 +211,15 @@ class Task:
                    movement and not any(o['type']=='input' for o in r['opties']))
             # A stale heading or the previous set of cards can coexist with
             # freshly entered text. Require a result outside that field.
-            if (last.endswith(PROOF) or self.open_detail==here or visible or
-                    not last.endswith(FIELD) and (results or image or relevant)):
+            proven=search_proof(r,progress)
+            wrong_receipt=last.endswith(PROOF) and not proven
+            if not wrong_receipt and (proven or self.open_detail==here or
+                    not last.endswith(FIELD) and (visible or results or image or relevant)):
                 self.search_pending.pop(here,None)
                 self.lookup_at=tick
-                self.visual_lookup=r['beeld'] and not last.endswith(PROOF)
+                self.lookup_by_app[here]=tick
+                if r['beeld'] and not proven:self.visual_lookups.add(here)
+                else:self.visual_lookups.discard(here)
         self.open=[a for a in self.required if a not in self.sources]
         self.notes=[]
         self.inferred=[]
@@ -223,6 +241,8 @@ class Task:
                  if self.deferred_detail else 'Er is nog geen geopend resultaat bevestigd. Open de juiste inhoudsrij en controleer de detailpagina.',inferred=not self.deferred_detail)
         if self.search_pending:
             need(32,'Controleer de zoekresultaten in '+', '.join(self.search_pending)+'. Een zoekveld of de invoer alleen is onvoldoende.')
+        elif any(app not in self.lookup_by_app for app in self.search_apps):
+            need(32,'Nog zoekresultaten te controleren in '+', '.join(app for app in self.search_apps if app not in self.lookup_by_app)+'.',inferred=True)
         elif self.search and not self.lookup_at:
             need(32,'Een geopende app of zoekknop is onvoldoende. Zoek verder en controleer de inhoud.',inferred=True)
         elif not r['beeld'] and last.endswith((FIELD,UNKNOWN)) and not self.lookup_at:
@@ -246,9 +266,11 @@ class Task:
         if self.notes:current['nog_te_controleren']=self.notes
         if self.limits.rules:
             current['harde_eisen']=self.limits.hints()
+        if self.limits.unresolved:
+            current['nog_te_kiezen']=sorted(self.limits.unresolved)
         if self.next_hint:current['herstelroute']=self.next_hint
         if self.answer:current['antwoord_op_vraag']={'vraag':self.question,'antwoord':self.answer}
-        if len(self.choices)>1:current['eerdere_keuzes']=self.choices[:-1]
+        if len(self.choices)>1:current['eerdere_keuzes']=[dict(c) for c in self.choices[:-1]]
         if self.waits>=2:
             current['laden']='Er is al meerdere keren gewacht. Controleer een andere ingang als de app niet laadt.'
         return current
@@ -288,11 +310,25 @@ class Task:
             action='ask'
             reason='route'
         if action=='ask' and reason in BLOCKERS:
-            if reason=='keuze':self.pending=choice['answer']
+            if reason=='keuze':
+                if self.answers>=3:
+                    return status('ask','Ik heb meerdere keuzes ontvangen maar de resterende route blijft onduidelijk.','route')
+                prior=next((c for c in reversed(self.choices) if norm(c['vraag'])==norm(choice['answer'])),None)
+                if prior:
+                    if self.repairs>=2:
+                        return status('ask','Ik kon de eerdere keuze niet verwerken.','route')
+                    self.repairs+=1
+                    self.next_hint='Deze vraag is al beantwoord. Gebruik eerdere_keuzes of antwoord_op_vraag en controleer de resterende taak.'
+                    return status('wait','Ik ga verder met de keuze die je al hebt gegeven.','controle')
+                self.pending=choice['answer']
             return dict(choice,reason=reason)
         if action=='ask' and not self.cause:self.cause=2
         self.next_hint=''
-        if action=='inspect':return choice
+        if action=='inspect':
+            if not r['beeld'] and r.get('beeld_mogelijk'):return choice
+            self.cause=3
+            action='ask'
+            reason='controle'
         if action=='choose':
             option=r['opties'][choice['index']-1]
             if option['type'] in ('write','compose') and self.destination and self.destination!=r['actief']:
@@ -304,6 +340,7 @@ class Task:
             if option['type'] in ('write','compose'):
                 # Do not even create an empty note before reading its sources.
                 if (any(app!=r['actief'] for app in self.open) or self.search_pending or
+                        not self.planned and any(app not in self.lookup_by_app for app in self.search_apps) or
                         self.search and not self.lookup_at or r.get('bezig_met_laden')):
                     self.cause=3
                     self.next_hint='De tekst is nog niet ingevoerd. Controleer eerst de ontbrekende bronnen of zoekresultaten.'
@@ -329,6 +366,9 @@ class Task:
                 self.pending_target=True
             return choice
         if action=='wait':
+            if self.waits>=8:
+                self.cause=7
+                return status('ask','Ik kon na herhaalde controles geen voortgang bevestigen.','route')
             if self.cause==6:reason='controle'
             self.waits+=1
             if self.waits<4 or reason in ('herstel','controle'):

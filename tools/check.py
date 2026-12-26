@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OFFLINE = (
     "availability", "live", "route", "supervisor", "model_plan", "objectives", "limits",
     "rank", "return", "view_path", "replan", "completion", "pages", "scan", "scan_after", "trace", "opening", "search_read", "jarvis", "visual_itinerary", "phone", "prompt_pipe", "server_stream", "runtime", "valid_text", "long_input",
+    "reliability_recovery", "reliability_cross_app", "reliability_evidence", "reliability_preference",
     "brief_cache", "goal_checks", "text_hint_source", "preparation", "idle", "shell", "shell_recovery",
 )
 
@@ -65,6 +66,7 @@ def check(args):
         if (app / "Aliases.java").read_bytes() != (ROOT / "ai-knop/Aliases.java").read_bytes():
             raise SystemExit("Aliases.java is out of sync with termux/phone.py")
         run(sys.executable, "-B", str(ROOT / "tools" / "test_table_trial.py"))
+        run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_live.py"))
         for test in OFFLINE:
             run(sys.executable, "-B", f"tests/check_{test}.py")
         if args.benchmark:

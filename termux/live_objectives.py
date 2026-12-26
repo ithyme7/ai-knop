@@ -3,7 +3,7 @@ No stored gestures, screen pixels, prior sessions or executable plan text."""
 from __future__ import annotations
 import re,unicodedata
 from live_route import CANON
-from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD,UNKNOWN
+from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD,UNKNOWN,search_proof
 
 INSTRUCTIONS="""
 Bij een opdracht met resultaatcontrole:
@@ -108,15 +108,19 @@ class Objectives:
         if row and not f.get('actie_niet_bevestigd') and (first or progress.confirmed and not progress.change):
             if row['actie']=='app' or row['app']==r['actief']:
                 f['actie']=row['actie']
-        prior=next((x for x in reversed(self.facts.values()) if x is not f and x['app']==r['actief']),{})
+        if f.get('actie_niet_bevestigd'):return
+        if r['vorige_stap'].endswith(PROOF) and not search_proof(r,progress):
+            f['actie_niet_bevestigd']=True
+            return
+        prior=next((x for tick,x in reversed(self.facts.items()) if tick<r['beurt'] and x['app']==r['actief']),{})
         if f.get('actie') in ('input','search'):
             f['zoekactie']=r['beurt']
             if progress.search_term:f['zoekterm']=progress.search_term
             f['resultaat_zichtbaar']=row.get('effect')=='zoekterm op pagina'
-        elif prior.get('zoekactie'):
+        elif prior.get('zoekactie') and f.get('actie') not in ('back','app'):
             f['zoekactie']=prior['zoekactie']
             if prior.get('zoekterm'):f['zoekterm']=prior['zoekterm']
-        if r['vorige_stap'].endswith(PROOF) and not f.get('actie_niet_bevestigd') and f.get('zoekactie'):
+        if r['vorige_stap'].endswith(PROOF) and f.get('zoekactie'):
             f['resultaat_zichtbaar']=True
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
         elif prior.get('navigatie'):f['navigatie']=prior['navigatie']
@@ -130,7 +134,8 @@ class Objectives:
         if kind=='invoeren':return 'tekst_nog_niet_teruggelezen'
         if not (fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar')):
             return 'geen_inhoud'
-        if kind=='lezen':return ''
+        if kind=='lezen':
+            return 'alleen_zoekveld' if fact.get('alleen_zoekveld') and not (fact.get('vensterbeeld') and fact['zichtbaar']) else ''
         if fact.get('actie_niet_bevestigd'):return 'actie_niet_bevestigd'
         if kind=='zoeken':
             if not fact.get('zoekactie'):return 'geen_zoekactie'
@@ -209,7 +214,7 @@ class Objectives:
                     for item in searches):raise Incomplete()
             self.bind_search=bind
             self.reformat=False
-            self.items=items;self.finish=finish
+            self.items=[dict(item) for item in items];self.finish=finish
         proof=obj.pop('bewijs',None)
         if not isinstance(proof,list) or len(proof)!=len(self.items):raise Incomplete()
         checked=[];issues=[]

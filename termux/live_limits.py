@@ -56,7 +56,7 @@ OP=re.compile(r'(?<!\w)('+pattern(OPS)+r')\b')
 MEASURE=re.compile(r'(?<![\w.:,\-])('+NUMBER+r')\s*('+pattern(UNITS)+r')(?!\w)')
 METRIC=pattern(set(' '.join(NAMES.values()).split()))
 BEFORE=re.compile(r'(?<!\w)('+METRIC+r')\s*(?:(?:van|is|bedraagt|wordt|was|=|:)\s*)?$')
-AFTER=re.compile(r'^\s*\.?\s*(?:aan )?('+METRIC+r')\b')
+AFTER=re.compile(r'^\s*(?:aan )?('+METRIC+r')\b')
 # Match ordinary Dutch verbs and adjectives without treating every weight
 # near a product name as its mass (a load rating also uses kg).
 PREFIX={'gewicht':{'weegt':'gewicht'},'tijd':{'duurt':'duur'}}
@@ -175,30 +175,33 @@ class Limits:
         q=norm(question);a=norm(answer).strip(' .!')
         a=re.sub(r'^(?:doe maar|graag|ik kies(?: voor)?|ik wil) ','',a)
         a=re.sub(r',? (?:graag|aub|alsjeblieft)$','',a)
-        for name,sign in list(self.unresolved.items()):
-            if not re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',q):continue
-            value=a
-            if a in ('de eerste','de tweede','1','2'):
-                pair=answer_pair(q,name)
-                if a.startswith('de '):
-                    if not pair:continue
-                    value=pair[int(a=='de tweede')]
-                elif pair:continue  # a quantity and an option number can differ
-            m=MEASURE.match(value)
-            if m and value[m.end():].strip() not in ('',name):continue
-            # A bare number is sufficient only if the question supplied a
-            # single, unambiguous unit for this exact user-specified measure.
-            if not m and number(a) is not None:
-                units={}
-                for z in MEASURE.finditer(q):
-                    if quantity(z):
-                        dimension,factor,_=UNITS[z[2]]
-                        units[(dimension,factor)]=z[2]
-                if len(units)==1:m=MEASURE.fullmatch(a+' '+next(iter(units.values())))
-            v=quantity(m)
-            if not v or not matches(name,v[0]):continue
-            self.rules.append(Limit(name,v[0],sign,v[1],v[2]))
-            del self.unresolved[name]
+        named=[name for name in self.unresolved if re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',q)]
+        if len(named)!=1:return
+        name=named[0]
+        sign=self.unresolved[name]
+        value=a
+        if re.search(r'\b(?:stop|annuleer|wacht|nee|misschien)\b',value):return
+        if a in ('de eerste','de tweede','1','2'):
+            pair=answer_pair(q,name)
+            if a.startswith('de '):
+                if not pair:return
+                value=pair[int(a=='de tweede')]
+            elif pair:return  # a quantity and an option number can differ
+        m=MEASURE.match(value)
+        if m and value[m.end():].strip() not in ('',name):return
+        # A bare number is sufficient only if the question supplied a
+        # single, unambiguous unit for this exact user-specified measure.
+        if not m and number(a) is not None:
+            units={}
+            for z in MEASURE.finditer(q):
+                if quantity(z):
+                    dimension,factor,_=UNITS[z[2]]
+                    units[(dimension,factor)]=z[2]
+            if len(units)==1:m=MEASURE.fullmatch(a+' '+next(iter(units.values())))
+        v=quantity(m)
+        if not v or not matches(name,v[0]):return
+        self.rules.append(Limit(name,v[0],sign,v[1],v[2]))
+        del self.unresolved[name]
     def conflict(self,text):
         if not self.rules:return ''
         text=norm(text)

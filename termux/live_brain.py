@@ -865,7 +865,7 @@ class Brain:
             if self.task:
                 self.task.observe(request,self.progress)
                 if self.details:self.details.observe(request,self.progress,self.task)
-                if self.progress.confirmed:self.until=time.monotonic()+MAX_TIME
+                if self.progress.confirmed and not self.progress.change:self.until=time.monotonic()+MAX_TIME
             # Steps resolved on the phone still produce real evidence. The
             # next model turn must see them even if several calls were skipped.
             forecast=None
@@ -879,8 +879,9 @@ class Brain:
                 if had_group:pending_views=len(self.server.group.captures)
                 self.server.scan_gate=''
                 last=request['vorige_stap']
-                if self.task and last.startswith((STALE,REJECTED)):
-                    self.server.not_applied(self.tick-1,'gewijzigd' if last.startswith(STALE) else 'geweigerd')
+                if self.task and last.startswith((STALE,REJECTED,NO_EFFECT)):
+                    why='gewijzigd' if last.startswith(STALE) else 'geweigerd' if last.startswith(REJECTED) else 'geen_effect'
+                    self.server.not_applied(self.tick-1,why)
                 self.server.observed.observe(request)
                 if self.task and self.server.agent:
                     self.server.observed.typed=True

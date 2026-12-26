@@ -4,6 +4,25 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Taakherstel in de Termux-koppeling van 10.3
+
+De koppeling bewaart per opdracht welke zoekresultaten zijn bevestigd. Een zoekactie in een andere app kan een oudere waarneming niet opnieuw bevestigen. Bij herverbinding vervalt afhankelijkheid van eerder gedeeld beeld. Een dubbel gestelde keuzevraag geeft het model nog een kans om het bestaande antwoord te gebruiken. Eén hoeveelheid in een antwoord op twee verschillende vragen legt geen twee grenzen vast. Als de app geen voortgang kan bevestigen, stopt het herstel na een beperkt aantal pogingen.
+
+Deze aanpassingen en de vier reeksen foutproeven zijn gebaseerd op [de bijdrage voor betrouwbaardere uitvoering](https://github.com/ithyme7/ai-knop/commits/3f373afd2e5ac0cf61632880927a9c794a0f967e). De bestaande planner blijft verantwoordelijk voor open opdrachten.
+
+```sh
+python tools/check_offline.py --only reliability_recovery reliability_cross_app reliability_preference reliability_evidence
+python tools/test_benchmark_live.py
+```
+
+### Vergelijken met een echte modelverbinding
+
+```sh
+python tools/benchmark_live.py --live --compare --runs 1 --ahead
+```
+
+Deze optionele proef gebruikt je Codex-tegoed en fictieve schermen. De ene variant vraagt het model om stappen, de andere gebruikt ook de lokale versnelling. Met `--ahead` krijgt de versnelde variant dezelfde optie voor voorspellen als de telefoon. Laat die vlag weg om het oorspronkelijke meetprotocol te herhalen. Een voorspelling is alleen mogelijk op geschikte schermen. De drie korte routes meten geen algemeen effect van voorspellen. De uitkomst bevat per route de totale tijd, inclusief mislukte pogingen tot het eerste afwijkende antwoord. Android-laadtijd en bediening van echte apps vallen buiten die meting.
+
 ## Wie beslist in 10.3
 
 Bij open opdrachten bepaalt Codex in de eerste modelronde welke resultaten nodig zijn, welke route past en of de inhoud de vraag beantwoordt. Een lokaal vermoeden over een genoemde app of eindplek kan de taak dan niet meer tegenhouden. Na een antwoord van de gebruiker vervallen het oude plan en de voorspelde stappen. De eerder waargenomen feiten, de gekozen apps en de beperkingen van de opdracht blijven beschikbaar.

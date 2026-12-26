@@ -55,6 +55,10 @@ python tests/check_live.py
 python tests/check_long_task.py
 python tests/check_supervisor.py
 python tests/check_model_plan.py
+python tests/check_reliability_recovery.py
+python tests/check_reliability_cross_app.py
+python tests/check_reliability_evidence.py
+python tests/check_reliability_preference.py
 python tests/check_reconnect.py
 javac -cp classes -d tests tests/TestSignals.java
 java -ea -cp classes:tests nl.lokaal.aiknop.TestSignals
