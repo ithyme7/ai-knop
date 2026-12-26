@@ -130,6 +130,15 @@ def labels(path):
     primary=names.get('-nl-NL') or names.get('-nl') or names.get('') or names.get('-en','')
     return {'title':primary,'names':list(dict.fromkeys(names.values())),'activities':activities}
 
+def valid_cached_info(info):
+    if not isinstance(info,dict):return False
+    if not info:return True
+    names=info.get('names')
+    activities=info.get('activities')
+    return (isinstance(info.get('title'),str) and isinstance(names,list) and
+            all(isinstance(name,str) for name in names) and isinstance(activities,dict) and
+            all(isinstance(k,str) and isinstance(v,str) for k,v in activities.items()))
+
 @dataclass(frozen=True)
 class Target:
     name:str
@@ -197,7 +206,9 @@ def catalog():
     installed=components()
     if not installed:raise Unavailable('Android gaf geen apps met een starticoon terug.')
     paths=sources()
-    folder=Path.home()/'.cache/ai-knop';folder.mkdir(mode=0o700,parents=True,exist_ok=True)
+    folder=Path.home()/'.cache/ai-knop'
+    try:folder.mkdir(mode=0o700,parents=True,exist_ok=True);cache_writable=True
+    except OSError:cache_writable=False
     file=folder/'namen.json'
     try:old=json.loads(file.read_text())
     except (OSError,ValueError):old={}
@@ -208,7 +219,7 @@ def catalog():
         try:stamp=str(os.stat(apk).st_mtime_ns)
         except OSError:stamp=''
         entry=old.get(pkg)
-        if isinstance(entry,dict) and entry.get('apk')==apk and entry.get('stamp')==stamp and isinstance(entry.get('info'),dict) and (entry['info'] or entry.get('checked')==3):
+        if isinstance(entry,dict) and entry.get('apk')==apk and entry.get('stamp')==stamp and valid_cached_info(entry.get('info')) and (entry['info'] or entry.get('checked')==3):
             now[pkg]=entry
         else:jobs.append((pkg,apk,stamp))
     def get(job):
@@ -217,10 +228,21 @@ def catalog():
     if jobs:
         with ThreadPoolExecutor(max_workers=3) as pool:
             now.update(pool.map(get,jobs))
-    if jobs or set(now)!=set(old):
-        with tempfile.NamedTemporaryFile('w',dir=folder,delete=False,encoding='utf-8') as stream:
-            json.dump(now,stream,ensure_ascii=False)
-        os.replace(stream.name,file)
+    if cache_writable and (jobs or set(now)!=set(old)):
+        temp=None
+        try:
+            with tempfile.NamedTemporaryFile('w',dir=folder,delete=False,encoding='utf-8') as stream:
+                temp=stream.name
+                json.dump(now,stream,ensure_ascii=False)
+            os.replace(temp,file)
+        except OSError:
+            # The cache is optional; the freshly read launcher list is usable.
+            pass
+        finally:
+            if temp:
+                try:os.unlink(temp)
+                except FileNotFoundError:pass
+                except OSError:pass
     entries=[]
     for pkg,items in installed.items():
         rec=now[pkg]['info']
