@@ -4,6 +4,20 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Wie beslist in 10.3
+
+Bij open opdrachten bepaalt Codex in de eerste modelronde welke resultaten nodig zijn, welke route past en of de inhoud de vraag beantwoordt. Een lokaal vermoeden over een genoemde app of eindplek kan de taak dan niet meer tegenhouden. Na een antwoord van de gebruiker vervallen het oude plan en de voorspelde stappen. De eerder waargenomen feiten, de gekozen apps en de beperkingen van de opdracht blijven beschikbaar.
+
+Voor een zoekplan met meerdere apps of zoekacties koppelt Codex elke letterlijke zoekterm aan een app. Vóór de uitvoering controleert Termux of de stap bij die combinatie past. Daarna controleert het of de aangehaalde waarneming de juiste app en zoekactie betreft. Alleen een ingevuld zoekveld is onvoldoende. Bij een fout krijgt Codex de reden en de open doelen. Deze controles kunnen een fout in de oorspronkelijke interpretatie van het model niet uitsluiten.
+
+Exacte routes, de paginalezer, STOP en de controles op toegestane apps en tekstinvoer blijven lokaal. De volgende opdracht test de taakverdeling met fictieve schermen en een gesimuleerd model.
+
+```sh
+python tools/check_offline.py --only model_plan
+```
+
+Met de bijbehorende installatie in Termux kun je ook `python "$HOME/ai-knop/tests/check_model_plan.py" --model` uitvoeren. Deze extra proef gebruikt een echte Codex-sessie en fictieve appgegevens. Hij bedient geen andere apps.
+
 ## Schermcontrole bij het laden in 10.2
 
 Na een eerdere modelronde kan een goedgekeurde taak een tijdelijk afgeschermd scherm opnieuw controleren. De app houdt hetzelfde venster vast, verwerpt het oude voorstel en wacht op twee volledige controles met dezelfde opties, venstergrenzen en afscherming van invoervelden. Tijdens dit herstel gaan er geen nieuwe beelden of opdrachten naar het model. De app vraagt daarna een nieuwe beslissing. Een wachtwoordveld of door Android gemarkeerd gevoelig onderdeel stopt de taak meteen.

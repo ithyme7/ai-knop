@@ -496,6 +496,9 @@ final class LiveAgent {
         c.liveStatus((run.vision?"BEELD":"LIVE")+"  ·  "+summary);
     }
     private boolean beginSearch(){
+        // For multiple sources the planner binds each term to its app.
+        // Never submit a guessed first query before that decision.
+        if(apps.length!=1)return false;
         Phone.Entry app=apps[index];
         String text=LiveFast.firstSearch(run.goal,app);
         if(text.isEmpty()||!LiveScreen.searchable(c,app.pkg,text))return false;

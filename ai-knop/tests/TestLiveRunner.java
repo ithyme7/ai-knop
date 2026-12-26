@@ -2146,6 +2146,14 @@ public class TestLiveRunner {
   c.live.startApproved(journey,new Phone.Entry[]{reader},false,true);time(550);
   expect(a.clicks==0&&ModelLink.calls==1);
   expect(LiveFast.firstSearch(journey,reader).equals("bergen"));
+  for(String tail:new String[]{" en vergelijk met Other"," en zoek in Other naar de zee"," en lees de titel in Other"}){
+    String multi="Zoek in Reader naar bergen"+tail;
+    expect(LiveFast.firstSearch(multi,reader).equals("bergen"));
+    reset();c.pm.search=true;AccessibilityNodeInfo menu=add("Menu",310);
+    c.live.startTask(multi,new Phone.Entry[]{reader,other},false,false,null);time(950);
+    expect(c.intents==0&&menu.clicks==0&&ModelLink.calls==1&&ModelLink.params.contains(multi));
+    c.cancel("STOP");time(900);expect(c.intents==0&&menu.clicks==0&&ModelLink.calls==1);
+  }
   expect(LiveFast.firstSearch(journey,other).isEmpty());
   expect(LiveFast.firstSearch(journey+" en stuur geld",reader).isEmpty());
   expect(LiveFast.firstSearch("Zoek in Reader naar de maan en open niets zonder akkoord",reader).isEmpty());

@@ -75,6 +75,8 @@ class Task:
     def __init__(self,req):
         goal=norm(req['doel'])
         self.limits=Limits(goal)
+        self.planned=False
+        self.inferred=[]
         self.bad_results=0
         self.apps=req['gekozen_apps']
         self.required=[]
@@ -202,30 +204,43 @@ class Task:
                 self.visual_lookup=r['beeld'] and not last.endswith(PROOF)
         self.open=[a for a in self.required if a not in self.sources]
         self.notes=[]
+        self.inferred=[]
         self.outstanding=0
         self.cause=0
-        def need(mask,text):
+        def need(mask,text,inferred=False):
+            if inferred:
+                if self.planned:return
+                self.inferred.append((mask,text))
             self.outstanding|=mask
             self.notes.append(text)
         if r.get('bezig_met_laden'):need(512,'De gekozen app toont nog een lege laadpagina. Wacht op inhoud of zoek een andere route.')
-        if self.open:need(1,'Nog te controleren apps: '+', '.join(self.open))
-        if self.finish and self.finish!=r['actief']:need(2,'Eindig in '+self.finish+'.')
+        if self.open:need(1,'Nog te controleren apps: '+', '.join(self.open),inferred=True)
+        if self.finish and self.finish!=r['actief']:need(2,'Eindig in '+self.finish+'.',inferred=True)
         if self.target and not self.clicked:need(4,'Het tikken op de gevraagde knop is niet bevestigd.')
         if self.writing:need(8,'De gebruiker vraagt echte tekstinvoer. Kies write zodra de overige resultaten vaststaan.')
         if self.require_detail and self.open_detail!=r['actief']:
             need(16,'De oorspronkelijke lijst is nog zichtbaar. Een andere volgorde bewijst geen geopende detailpagina. Controleer het resultaat.'
-                 if self.deferred_detail else 'Er is nog geen geopend resultaat bevestigd. Open de juiste inhoudsrij en controleer de detailpagina.')
+                 if self.deferred_detail else 'Er is nog geen geopend resultaat bevestigd. Open de juiste inhoudsrij en controleer de detailpagina.',inferred=not self.deferred_detail)
         if self.search_pending:
             need(32,'Controleer de zoekresultaten in '+', '.join(self.search_pending)+'. Een zoekveld of de invoer alleen is onvoldoende.')
         elif self.search and not self.lookup_at:
-            need(32,'Een geopende app of zoekknop is onvoldoende. Zoek verder en controleer de inhoud.')
+            need(32,'Een geopende app of zoekknop is onvoldoende. Zoek verder en controleer de inhoud.',inferred=True)
         elif not r['beeld'] and last.endswith((FIELD,UNKNOWN)) and not self.lookup_at:
             need(32,'Alleen invoer is zichtbaar. Controleer resultaten via de zoekknop of via inspect.')
         if last.startswith((NO_EFFECT,REJECTED,STALE)):
             self.notes.append('De vorige actie is niet bevestigd. Beoordeel dit scherm opnieuw.')
         if (self.move and not self.actions and not self.lookup_at and not r.get('zichtbaar') and not last.endswith(PROOF)
             and not (getattr(progress,'scroll',None) and not progress.missing and not r['beeld'])):
-            need(64,'Er is nog geen uitgevoerde stap met resultaat.')
+            need(64,'Er is nog geen uitgevoerde stap met resultaat.',inferred=True)
+    def delegate(self):
+        # Before the first structured request, remove language guesses from
+        # the prompt AND from the completion gate. Keep loading, actual failed
+        # actions, required choices, exact controls, scroll and write checks.
+        self.planned=True
+        for mask,text in self.inferred:
+            self.outstanding&=~mask
+            self.notes.remove(text)
+        self.inferred.clear()
     def describe(self,r):
         current=dict(r)
         if self.notes:current['nog_te_controleren']=self.notes
@@ -337,7 +352,7 @@ class Task:
         # An unclassified ask could be about a sensitive screen. Require a
         # classification first. Never infer permission from its answer text.
         if (reason in ('beeld','route','controle') and not r['beeld'] and r.get('beeld_mogelijk')
-                and not (self.open or self.finish and self.finish!=r['actief'])):
+                and (self.planned or not (self.open or self.finish and self.finish!=r['actief']))):
             self.next_hint='Controleer de inhoud en ga door tot het gevraagde eindresultaat.'
             return status('inspect','Ik controleer wat er nu echt op de pagina staat.','beeld')
         self.repairs+=1

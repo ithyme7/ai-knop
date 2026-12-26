@@ -54,6 +54,7 @@ class Progress:
         self.visual_hops=[]
         self.delta={}
         self.pending=None
+        self.search_term=self.pending_term=""
         self.confirmed=False
         self.failed=OrderedDict()
         self.visits=[]
@@ -84,6 +85,7 @@ class Progress:
         if (req.get('beurt')==1 and req['modus']=='Bedienen' and first and
             first[2] in (*PROOF,FIELD,UNKNOWN) and
             re.search(r'(?iu)(?<!\w)'+re.escape(first[1])+r'(?!\w)',req['doel'])):
+            self.search_term=first[1]
             self.trail.append({'app':req['actief'],'actie':'search','keuze':'Zoeken in deze app',
                 'effect':'zoekterm op pagina' if first[2] in PROOF else
                          'alleen ingevuld' if first[2]==FIELD else 'zoekresultaat onbevestigd'})
@@ -106,6 +108,8 @@ class Progress:
         self.confirmed=False
         if req['modus']!='Bedienen':return
         before,self.pending=self.pending,None
+        term,self.pending_term=self.pending_term,""
+        if req.get("beurt",0)>1:self.search_term=""
         last=req['vorige_stap']
         here=req['actief']
         # Compare only already shared windows within this one task. Neither
@@ -152,6 +156,7 @@ class Progress:
                 new=[name for name in names if name not in known]
                 if new:row['nieuw']=new[:4]
                 if kind in ('input','search'):
+                    self.search_term=term
                     row['effect']=('zoekterm op pagina' if last.endswith(PROOF) else
                         'alleen ingevuld' if last.endswith(FIELD) else 'zoekresultaat onbevestigd')
                 elif kind=='app':row['effect']='app nu actief'
@@ -265,4 +270,5 @@ class Progress:
         kind,label=choice['type'],choice['label']
         if kind=='mark':return
         line=receipt(kind,label,result['value'],req['actief'])
+        self.pending_term=result['value'] if kind in ('search','input') else ''
         self.pending=(signature(req),kind,label,line,frozenset(nav(req)))

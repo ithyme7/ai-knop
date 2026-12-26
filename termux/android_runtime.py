@@ -174,7 +174,9 @@ als je daarvoor zelf moet navigeren. Kies openen als de gebruiker uitdrukkelijk 
 app geopend wil zien. Gebruik zoeken bij een gevraagde zoekactie met een zoekterm. Alleen bij
 een uitdrukkelijk gevraagde tekstinvoer als eindresultaat kies je invoeren. Geef daarvoor altijd
 bewijs 0 en kies write zodra de rest is bewezen. De telefoon controleert de geschreven tekst zelf.
-Houd het aantal doelen klein. Combineer feiten uit dezelfde bron in één doel.
+Houd het aantal doelen klein. Scheid verschillende bronapps en zoekopdrachten.
+Bij een expliciete gebruikerskeuze kunnen de doelen opnieuw leeg zijn. Stel ze dan opnieuw vast
+op basis van de volledige opdracht en de gegeven antwoorden. Behoud elke eerdere beperking.
 Gebruik voor write maximaal 350 tekens, zonder tabs. Gebruik één regel tenzij meerdere_regels=true.
 Een geopende app is geen geopende detailpagina. Verwijs pas naar bewijs na de uitgevoerde stap.
 Toets alle kandidaten aan harde_eisen voordat je een winnaar kiest. Reken met de concrete waarde

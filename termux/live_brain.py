@@ -464,12 +464,18 @@ class Server:
         if pending and pending[1]==tick and getattr(tools,'supervised',False):
             tools.declined=reason
             self.ahead=self.listing=None
-    def ask(self,request,images,cancel):
-        if (self.objectives is None and self.p is None and useful(request) and not request.get('reeks')
+    def select_plan(self,request):
+        # The first model round owns the interpretation, including short
+        # open-ended requests. Exact routes and the dedicated page reader
+        # have their own verifiers and need no extra planning round.
+        if (self.objectives is None and self.p is None and not request.get('reeks')
+                and (self.agent and getattr(self,'task',False) or useful(request))
                 and Route.parse(request,True) is None and Followup.parse(request) is None):
             self.objectives=self.observed
             self.instructions=RULES+INSTRUCTIONS
-        goals=self.objectives
+        return self.objectives
+    def ask(self,request,images,cancel):
+        goals=self.select_plan(request)
         self.scan_gate='plan' if self.group else ''
         effort='medium' if request.get('bijsturen') or request.get('herstelroute') or goals and goals.corrected else 'low'
         schema=response_schema(request,self.compact)
@@ -522,7 +528,7 @@ class Server:
             data['hercontrole']='De vorige uitkomst was nog onvoldoende aangetoond. Controleer open doelen en ga gericht verder. Bij een blokkade kies ask.'
         raw=self.structured(data,images,cancel,form,effort)
         grouped=len(images)>1 and 'schermdelen' in request
-        if grouped:snapshot=(goals.items,goals.finish,goals.proofs,goals.reformat,goals.review_streak)
+        if grouped:snapshot=(goals.items,goals.finish,goals.proofs,goals.reformat,goals.review_streak,goals.issues,goals.bind_search)
         try:
             proposed=json.loads(raw)
             if not isinstance(proposed,dict) or set(proposed)!=set(form['required']):raise Incomplete()
@@ -566,7 +572,7 @@ class Server:
             if grouped:
                 # A rejected group loses its temporary images. Keep the
                 # previous evidence and send the skipped views to recovery.
-                goals.items,goals.finish,goals.proofs,goals.reformat,goals.review_streak=snapshot
+                goals.items,goals.finish,goals.proofs,goals.reformat,goals.review_streak,goals.issues,goals.bind_search=snapshot
                 raise InvalidReply() from error
             self.not_applied(request['beurt'],'resultaatcontrole')
             if goals.corrected:
@@ -798,6 +804,14 @@ class Brain:
             check(key==self.active and op['tick']==self.tick+1 and not self.expired())
             if 'clarify' in op:
                 check(self.task and valid(op['clarify'],120) and self.task.clarify(op['clarify']))
+                # An explicit user choice can invalidate the whole strategy.
+                # Preserve observed facts and the original permission scope.
+                if isinstance(self.server,Server):
+                    self.server.ahead=self.server.listing=None
+                    if self.server.objectives and self.server.objectives.typed:
+                        self.server.objectives.replan()
+                        if self.server.tools:self.server.tools.sync_history=True
+                self.route=self.followup=self.opening=self.itinerary=None
             elif self.task:
                 check(not self.task.pending or request['vorige_stap'].startswith(STALE))
                 self.task.pending=''
@@ -951,7 +965,7 @@ class Brain:
             if result and (result['index'] in self.progress.forbidden or
                            result['action']=='done' and self.progress.missing):result=None
             plan=getattr(self.server,'objectives',None)
-            if result and result['action']=='done' and plan and (len(plan.items)>1 or plan.corrected
+            if result and result['action']=='done' and plan and (plan.typed or len(plan.items)>1 or plan.corrected
                     or plan.finish and plan.finish!=request['actief']):
                 result=None
             if group is not None and group.next:
@@ -987,7 +1001,11 @@ class Brain:
                 if self.itinerary:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')
-                if self.task:current=self.task.describe(current)
+                if self.task:
+                    if isinstance(self.server,Server) and self.server.agent:
+                        goals=self.server.select_plan(current)
+                        if goals and goals.typed:self.task.delegate()
+                    current=self.task.describe(current)
                 if self.details:
                     current['detailcontrole']=dict(aantal=len(self.details.titles),
                         gelezen_voor_dit_scherm=len(self.details.read),
