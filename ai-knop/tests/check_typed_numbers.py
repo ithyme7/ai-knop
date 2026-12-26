@@ -72,3 +72,6 @@ assert 'String exact=ModelText.exact(value,source,Live.MAX_GOAL);' in companion
 assert 'else preview(request.text.equals(source)?exact:request.text);' in companion
 assert 'if(ModelLink.ready()){preview(exact);return;}' in companion
 print('OK | model fallback preview preserves original printable text; explicit legacy command transformation remains')
+assert 'String goal=ModelText.exact(value,normalized,Live.MAX_GOAL);' in companion
+assert 'goal=goal.replaceFirst("(?iu)^ *(?:live|help +live|kijk +mee)(?:[, ]+|$)","");' in companion
+print('OK | Live mode prefix removal does not collapse spacing within the actual goal')

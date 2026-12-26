@@ -862,12 +862,17 @@ final class Companion {
     }
     void liveGoal(String value){
         if(special(value))return;
-        String goal=value==null?"":value.trim().replaceAll("\\s+"," ");
-        boolean watching=Live.guideOnly(goal);
-        goal=goal.replaceFirst("(?iu)^(?:live|help live|kijk mee)(?:[, ]+|$)","").trim();
-        if(watching&&goal.isEmpty())goal="Leg kort uit wat er op dit scherm verandert.";
+        String normalized=ModelText.command(value);
+        String goal=ModelText.exact(value,normalized,Live.MAX_GOAL);
+        boolean watching=Live.guideOnly(normalized);
+        String stripped=normalized.replaceFirst("(?iu)^(?:live|help live|kijk mee)(?:[, ]+|$)","").trim();
+        if(!stripped.equals(normalized)){
+            // Remove an explicit mode prefix, not spaces inside the goal.
+            goal=goal.replaceFirst("(?iu)^ *(?:live|help +live|kijk +mee)(?:[, ]+|$)","");
+        }
+        if(watching&&goal.trim().isEmpty())goal="Leg kort uit wat er op dit scherm verandert.";
         if(!Assistant.clean(goal,Live.MAX_GOAL)){problem(GoalInput.localReason(goal));return;}
-        if(goal.matches("(?iu)^(?:stop|stoppen|annuleer)[.!]?$")){c.cancel("Gestopt");return;}
+        if(ModelText.command(goal).matches("(?iu)^(?:stop|stoppen|annuleer)[.!]?$")){c.cancel("Gestopt");return;}
         c.draft=goal;c.typed=true;forceQuestion=follow=liveInput=false;drop();hush();
         if(modelUsed){ModelLink.stop();modelUsed=false;}
         Live.Prior context=earlier;earlier=null;
