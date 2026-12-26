@@ -34,3 +34,7 @@ assert (signature(s),('nav','Overzicht')) not in g.edges
 
 g=Guide();p=Progress(r);p.observe(r);g.observe(r,p);p.remember(r,choice(1));g.remember(r,choice(1))
 loading=dict(s,bezig_met_laden=True);p.observe(loading);g.observe(loading,p);assert not g.edges
+
+g=Guide();g.current=signature(r);g.edges[(g.current,('nav','Menu'))]=signature(s);g.remember(r,choice(1))
+g.observe(dict(r,vorige_stap=REJECTED),SimpleNamespace(confirmed=False,change='rejected'))
+assert not g.edges and g.failed

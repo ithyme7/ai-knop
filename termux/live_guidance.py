@@ -40,6 +40,7 @@ class Guide:
             self.edges.move_to_end(previous)
             while len(self.edges)>MAX_EDGES:self.edges.popitem(last=False)
         if previous is not None and r['vorige_stap'].startswith((NO_EFFECT,REJECTED)) and r['actief']==previous[0][0]:
+            self.edges.pop(previous,None)
             self.failed[previous]=self.failed.get(previous,0)+1
             self.failed.move_to_end(previous)
             while len(self.failed)>MAX_EDGES:self.failed.popitem(last=False)
