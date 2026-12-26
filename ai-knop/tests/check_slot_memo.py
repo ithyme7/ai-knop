@@ -23,3 +23,11 @@ public class TestSlotMemo {
 }""")
     subprocess.run([*javac,'-source','8','-target','8','-Xlint:-options','-d',d,str(root/'SlotMemo.java'),str(p)],check=True)
     subprocess.run(['java','-cp',d,'nl.lokaal.aiknop.TestSlotMemo'],check=True)
+
+link=(root/'ModelLink.java').read_text()
+assert 'int size=Os.pread(file.getFileDescriptor(),frame,0,frame.length,LinkFrame.OFFSET);\n        if(rejected.same(frame,size))return null;' in link
+assert 'r.optLong("expires")!=expires || r.optInt("seq",-1)!=seq' in link
+assert 'rejected.remember(frame,size);return null;' in link
+assert 'rejected.clear();\n        payload.put("kind"' in link
+assert 'c.rejected.clear();Arrays.fill(c.frame,(byte)0);' in link
+print('OK | fresh Android slot read before memo, full authentication on changed bytes, clear on new request and STOP (source contract)')

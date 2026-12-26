@@ -58,6 +58,7 @@ final class ModelLink {
     }
     static boolean photos(){return ready()&&current.photos;}
     private final byte[] frame=new byte[LinkFrame.SLOT];
+    private final SlotMemo rejected=new SlotMemo(LinkFrame.SLOT);
     private final Handler poll=new Handler(Looper.getMainLooper());
     private final ReplyWake replyWake=new ReplyWake(poll);
     interface Callback {void done(LinkFrame.Result result, String failure);}
@@ -137,6 +138,9 @@ final class ModelLink {
     }
     private static JSONObject read(ParcelFileDescriptor fd,byte[] buffer,boolean checked)throws Exception{
         int size=Os.pread(fd.getFileDescriptor(),buffer,0,buffer.length,LinkFrame.OFFSET);
+        return decode(buffer,size,checked);
+    }
+    private static JSONObject decode(byte[] buffer,int size,boolean checked)throws Exception{
         if(checked&&!LinkFrame.intact(buffer,size))return null;
         String raw=LinkFrame.decode(buffer,size);
         if(raw==null)return null;
@@ -145,6 +149,7 @@ final class ModelLink {
     private void write(String kind,JSONObject payload)throws Exception{
         if(!valid()||!lease.accept(SystemClock.elapsedRealtime(),kind,payload.optString("run",null),
             payload.optInt("tick",0),payload.optBoolean("task",false)))throw new IOException();
+        rejected.clear();
         payload.put("kind",kind).put("key",key).put("v",1).put("seq",++seq);
         String field="assistant".equals(kind)||"chat".equals(kind)?"question":
             "step".equals(kind)||"advice".equals(kind)||"note".equals(kind)?"goal":null;
@@ -169,10 +174,14 @@ final class ModelLink {
         }finally{Arrays.fill(packet,(byte)0);Arrays.fill(slot,(byte)0);}
     }
     private JSONObject received()throws Exception{
-        JSONObject r=read(file,frame,true);
+        int size=Os.pread(file.getFileDescriptor(),frame,0,frame.length,LinkFrame.OFFSET);
+        if(rejected.same(frame,size))return null;
+        JSONObject r=decode(frame,size,true);
         if(r==null || r.optInt("v")!=1 || !key.equals(r.optString("key"))||
-            r.optLong("expires")!=expires || r.optInt("seq",-1)!=seq)return null;
-        return r;
+            r.optLong("expires")!=expires || r.optInt("seq",-1)!=seq){
+            rejected.remember(frame,size);return null;
+        }
+        rejected.clear();return r;
     }
     private void endLink(){
         if(current!=this||closed)return;
@@ -551,7 +560,7 @@ final class ModelLink {
         c.clearTextHint();
         if(c.free()&&c.lease.redundantStop(report))return;
         c.discardImages();c.listener=null;c.step=null;c.picture=null;c.note=null;c.planning=null;c.advising=false;c.names=Collections.emptyList();c.replyWake.cancel();c.poll.removeCallbacksAndMessages(null);
-        Arrays.fill(c.frame,(byte)0);
+        c.rejected.clear();Arrays.fill(c.frame,(byte)0);
         try{
             JSONObject stop=new JSONObject().put("report",report).put("count",count);
             if(elapsed>=0&&timing!=null){
@@ -573,7 +582,7 @@ final class ModelLink {
         ui.removeCallbacks(change);
         if(current==this){current=null;ConnectionService.release();}
         replyWake.close();poll.removeCallbacksAndMessages(null);
-        Arrays.fill(frame,(byte)0);
+        rejected.clear();Arrays.fill(frame,(byte)0);
         try{file.close();}catch(IOException ignored){}
         Callback cb=listener;listener=null;planning=null;advising=false;names=Collections.emptyList();
         Step callback=step;step=null;
