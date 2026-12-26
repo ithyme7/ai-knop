@@ -395,11 +395,14 @@ class Server:
         # service tier. A different account may have different model access.
         setup={}
         if self.preferred:
-            try:models=self.rpc('model/list',{'limit':80}).get('data',[])
+            try:
+                result=self.rpc('model/list',{'limit':80})
+                models=result.get('data',[]) if isinstance(result,dict) else []
             except TemporaryFailure:raise
             except LiveError:models=[]
-            for item in models:
-                if item.get('id')==self.preferred and 'image' in item.get('inputModalities',[]):
+            for item in models if isinstance(models,list) else []:
+                if (isinstance(item,dict) and item.get('id')==self.preferred and
+                        isinstance(item.get('inputModalities'),list) and 'image' in item['inputModalities']):
                     setup={'model':self.preferred};break
         self.setup=setup
         self.start_thread()

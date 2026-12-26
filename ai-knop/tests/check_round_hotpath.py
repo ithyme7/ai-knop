@@ -175,3 +175,6 @@ from live_trace import code,ACTION,OPTION,REASONS,SCAN,REPORT
 for names in (ACTION,OPTION,REASONS,SCAN,REPORT):
     assert all(code(n,names)==i for i,n in enumerate(names))
     assert code('not a code',names)==code([],names)==0
+
+# Model discovery is optional; the requested model only qualifies with explicit image support.
+assert live.Server.preferred
