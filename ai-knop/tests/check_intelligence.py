@@ -149,3 +149,6 @@ assert 'bekende_route' not in g.describe(r,SimpleNamespace(forbidden=set(),chang
 
 g=Guide();g.current=signature(r);g.remember(r,choice(1))
 g.observe(dict(r,beeld=True),SimpleNamespace(confirmed=True,change='',last_frame=None));assert not g.edges
+
+g=Guide();g.current=signature(r);key=(g.current,('nav','Menu'));g.edges[key]=signature(s);g.remember(r,choice(1))
+g.observe(dict(r,vorige_stap=STALE),SimpleNamespace(confirmed=False,change='stale'));assert key not in g.edges
