@@ -172,3 +172,28 @@ retry(s.boot)
 assert s.history[0]=='launch' and len(s.history)==2
 assert 'capabilities' not in Server().initialize_params()
 print('OK | suppress only unused token notifications, isolated legacy fallback and no retry on ambiguous failure')
+
+# Distinguish cold startup and later model rounds without retaining prompt
+# or image content in the measurement object.
+from unittest.mock import patch
+import io,contextlib,tempfile
+import model_link
+class Timed(Server):
+    def _structured(self,request,images,cancel,schema,effort):
+        self.boot_ms=6;self.warmed=True
+        self.sent_bytes+=42;self.received_bytes+=11
+        return 'private answer'
+s=Timed()
+with patch('live_brain.time.monotonic',side_effect=[1.0,1.020]):
+    assert s.structured({'doel':'private prompt'},[b'private image'],lambda:False,{})=='private answer'
+record=s.last_round
+assert record==(20,6,42,11,1)
+with tempfile.TemporaryFile() as f,contextlib.redirect_stdout(io.StringIO()) as output:
+    session=model_link.Session(f.fileno(),'c'*32)
+    session.model_stats(record,None)
+    session.model_stats(record,record)
+    session.model_stats(('private prompt',6,42,11,1),None)
+    assert output.getvalue().count('modelronde')==1 and 'private' not in output.getvalue()
+    assert 'start 6 ms' in output.getvalue() and 'rest 14 ms' in output.getvalue()
+s.close();assert s.last_round is None
+print('OK | fresh numeric model-round measurements and no stale or text diagnostics')

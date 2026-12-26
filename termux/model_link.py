@@ -461,6 +461,16 @@ class Session:
         ms=round((time.monotonic()-started)*1000)
         if all(type(n) is int and 0<=n<=1000 for n in counts):
             print('AI-knop • gesprek • %d ms • %d aanvragen • %d uitgevoerd • %d afgewezen'%(ms,*counts,repaired),flush=True)
+    def model_stats(self,record,previous):
+        # Keep the new diagnostics numeric and ephemeral, never the payload.
+        # Report only a new structured round, not a local shortcut or stale
+        # previous measurement. Reporting happens after the actual reply.
+        if (record is previous or type(record) is not tuple or len(record)!=5 or
+                any(type(n) is not int or n<0 for n in record)):return
+        total,boot,sent,received,warm=record
+        if boot>total or warm>1:return
+        print('AI-knop • modelronde • %d ms • start %d ms • rest %d ms • uit %d B • in %d B • warm %d'%
+              (total,boot,total-boot,sent,received,warm),flush=True)
     def process(self,op):
         if time.monotonic()>=self.until and op.get('kind') not in ('stop','bye'):
             if not (self.client>=29 and self.brain.task and self.brain.active and not self.brain.expired()
@@ -577,7 +587,9 @@ class Session:
                     self.previous=None
                     if not self.cancelled():self.reply('answer',answer=notice,rows=0,font=16)
                     return
+                prior_round=getattr(self.writer,'last_round',None)
                 result=self.inline(req,self.cancelled,turns,())
+                model_round=getattr(self.writer,'last_round',None)
                 if self.ended() or self.incoming() or result is None:return
                 if self.client>=36:
                     self.inline_stats(started)
@@ -588,6 +600,7 @@ class Session:
                     turns=turns[-2:]+[dict(vraag=req['vraag'],antwoord=result['answer'],regels=result['rows'],letters=result['font'])]
                     self.previous=dict(inline=thread,turns=turns)
                 self.reply('advice' if result.get('apps') else 'answer',**result)
+                self.model_stats(model_round,prior_round)
                 print('AI-knop • '+('bediening' if kind=='assistant' else 'tekst')+
                       ' • '+('appvoorstel' if result.get('apps') else 'antwoord'),flush=True)
                 return
@@ -639,6 +652,7 @@ class Session:
                 if 'pageRead' in op and self.client<46:raise LinkError('Werk AI-knop bij voor lange pagina’s.')
                 if self.client>=29 and type(op.get('tick')) is int and 1<=op['tick']<=live_brain.TASK_STEPS:
                     print('Live • beslissing '+str(op['tick']),flush=True)
+                prior_round=getattr(self.brain.server,'last_round',None)
                 choice=self.brain.step(dict(op,ahead=self.client>=16,longGoal=self.client>=29,fullBrief=self.client>=35),media(self.fd,op),self.cancelled)
                 if choice is not None and not self.cancelled():
                     plan=getattr(self.brain.server,'objectives',None)
@@ -646,6 +660,7 @@ class Session:
                         choice['reached'],choice['total']=plan.counts()
                     self.reply('decision',**choice)
                     elapsed=int((time.monotonic()-started)*1000)
+                    self.model_stats(getattr(self.brain.server,'last_round',None),prior_round)
                     if self.trace is not None:
                         try:
                             opts=op.get('options',[])

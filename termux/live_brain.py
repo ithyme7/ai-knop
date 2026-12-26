@@ -327,6 +327,8 @@ class Server:
         self.cancel=lambda:False;self.until=0
         self.catalog=None
         self.warm_slot=None;self.initializing=False
+        self.sent_bytes=0;self.received_bytes=0;self.last_round=None
+        self.boot_ms=0;self.warmed=False
     def close(self):
         if self.group is not None:self.group.clear()
         self.group=None
@@ -335,7 +337,7 @@ class Server:
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
         self.observed=Objectives()
-        self.close_transport()
+        self.close_transport();self.last_round=None
     def close_transport(self):
         # Also used before any thread exists, e.g. a legacy initialize
         # rejection. Keep the actual task instructions and tools intact.
@@ -369,6 +371,7 @@ class Server:
                 select.select([],[fd],[],.04)
                 continue
             if k<=0:raise TemporaryFailure('Codex is gestopt.')
+            self.sent_bytes+=k
             data=data[k:]
     def read(self,phone=False):
         if self.early:
@@ -397,6 +400,7 @@ class Server:
             if not select.select([self.p.stdout],[],[],.05)[0]:continue
             chunk=os.read(self.p.stdout.fileno(),65536)
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
+            self.received_bytes+=len(chunk)
             self.buf.extend(chunk)
     def begin_rpc(self,method,params):
         if self.early or self.initializing:raise LiveError('De vorige modelbeurt is nog niet verwerkt.')
@@ -468,6 +472,7 @@ class Server:
         self.write({'method':'initialized','params':{}})
     def boot(self):
         prepared=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
+        self.warmed=prepared
         if not prepared:self.launch()
         try:
             if prepared:self.finish_initialize()
@@ -477,6 +482,7 @@ class Server:
             # Older clients may explicitly reject the optional capability.
             # A fresh process with the original handshake is safe: neither
             # process has received a task or started a model thread.
+            self.warmed=False
             self.close_transport()
             self.check_time()
             self.launch()
@@ -485,6 +491,7 @@ class Server:
             if not prepared:raise
             # A spare may have died before use. No model turn was sent, so a
             # single cold handshake is safe within the original time budget.
+            self.warmed=False
             self.close_transport()
             self.check_time()
             self.launch()
@@ -643,6 +650,18 @@ class Server:
             goals.corrected=True
             return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer wat er nog ontbreekt.')
     def structured(self,request,images,cancel,schema,effort='low'):
+        # Numeric, link-local timing only. A round includes startup if any,
+        # model service/network wait, wire handling and local parsing. Do not
+        # describe the remainder as provider inference time.
+        started=time.monotonic()
+        sent,received=self.sent_bytes,self.received_bytes
+        self.boot_ms=0;self.warmed=False
+        try:return self._structured(request,images,cancel,schema,effort)
+        finally:
+            total=max(0,round((time.monotonic()-started)*1000))
+            self.last_round=(total,min(total,self.boot_ms),
+                             self.sent_bytes-sent,self.received_bytes-received,int(self.warmed))
+    def _structured(self,request,images,cancel,schema,effort):
         self.cancel=cancel;self.until=time.monotonic()+self.turn_timeout;self.check_time()
         # A rate-limited, tool-free read can keep its existing server turn
         # through brief UI checks. Never resubmit the batch or continue any
@@ -663,7 +682,10 @@ class Server:
             self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],self.ranking is not None)
             self.instructions=self.instructions.replace('Gebruik geen tools, bestanden, internet of shell.',
                 'Gebruik alleen de aangeboden telefoonfunctie. Geen bestanden, internet of shell.')
-        if self.p is None:self.boot()
+        if self.p is None:
+            start=time.monotonic()
+            try:self.boot()
+            finally:self.boot_ms=max(0,round((time.monotonic()-start)*1000))
         if self.tools:return self.tools.step(self,request,images,schema,effort)
         parts=[dict(type='text',text=text if page else json.dumps(request,ensure_ascii=False,separators=(',',':')))]
         for data in images:
