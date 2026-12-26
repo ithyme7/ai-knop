@@ -54,3 +54,16 @@ try:
     else:raise AssertionError('timeout ignored')
 finally:proc.terminate();proc.wait()
 print('Long prompt, responsive process completion, STOP, timeout and disconnection OK')
+
+from unittest.mock import patch
+import model_link
+read_fd,write_fd=os.pipe()
+proc=Process(os.fdopen(write_fd,'wb',buffering=0))
+try:
+    with patch('live_brain.pipe_ready',wraps=model_link.live_brain.pipe_ready) as ready:
+        try:write_prompt(proc,payload,lambda:False,time.monotonic()+.018)
+        except LinkError as e:assert 'dezelfde vraag' in str(e)
+        else:raise AssertionError('Expected deadline')
+        assert ready.call_count and all(0<=c.args[2]<=.018 for c in ready.call_args_list)
+finally:proc.stdin.close();os.close(read_fd)
+print('OK | legacy text backpressure respects remaining deadline and preserves the exact question')

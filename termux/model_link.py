@@ -216,11 +216,11 @@ def write_prompt(proc,prompt,cancel,until):
     pending=memoryview(prompt)
     while pending:
         if cancel():return False
-        if time.monotonic()>=until:raise LinkError('Geen tijdig antwoord. Probeer een kortere vraag.')
+        if time.monotonic()>=until:raise LinkError('Geen tijdig antwoord. Probeer dezelfde vraag opnieuw.')
         if proc.poll() is not None:raise LinkError('Codex kon de vraag niet ontvangen.')
         try:n=os.write(fd,pending[:65536])
         except BlockingIOError:
-            select.select([],[fd],[],.04)
+            live_brain.pipe_ready([],[fd],min(.04,max(0.,until-time.monotonic())))
             continue
         except (BrokenPipeError,OSError) as exc:raise LinkError('Codex kon de vraag niet ontvangen.') from exc
         if n<=0:raise LinkError('Codex kon de vraag niet ontvangen.')
@@ -232,7 +232,7 @@ def wait_reply(proc,cancel,until):
     while True:
         if cancel():return False
         remaining=until-time.monotonic()
-        if remaining<=0:raise LinkError('Geen tijdig antwoord. Probeer een kortere vraag.')
+        if remaining<=0:raise LinkError('Geen tijdig antwoord. Probeer dezelfde vraag opnieuw.')
         try:
             proc.wait(timeout=min(.04,remaining))
             return not cancel()
