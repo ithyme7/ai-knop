@@ -152,6 +152,14 @@ def same_turn_brief(data,initial):
     if not isinstance(initial,str) or len(initial)<=1200 or data.get('doel')!=initial:return data
     return dict(data,doel='Volg de volledige oorspronkelijke opdracht en alle grenzen bovenaan deze beurt.')
 
+def same_turn_prior(data,initial):
+    prior=data.get('eerder')
+    if not isinstance(prior,dict) or prior!=initial:return data
+    question=prior.get('vraag')
+    if not isinstance(question,str) or len(question)<=1200:return data
+    return dict(data,eerder=dict(prior,vraag='De volledige eerdere vraag staat bovenaan deze beurt.'))
+
+
 class AndroidTurn:
     specs=[dict(type='function',name='android_step',description=(
         'Vraag één toegestane stap op de actieve telefoon aan. Het resultaat is de volgende waarneming. '
@@ -268,7 +276,9 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         else:
             ident,tick=self.pending
             if screen['beurt']<=tick:reject()
-            if not refresh:data=same_turn_brief(data,self.initial_brief)
+            if not refresh:
+                data=same_turn_brief(data,self.initial_brief)
+                data=same_turn_prior(data,self.initial_prior)
             server.write(dict(id=ident,result=dict(success=not bool(declined),contentItems=parts(data,images,True))))
             self.ledger.record(screen,data,reset=bool(refresh))
             # These very notifications caused the full refresh just sent.

@@ -385,3 +385,20 @@ for changed in (False,True):
     assert (sent['doel']==long_goal)==changed
     assert sent['eerder']==second['eerder']
 print('OK | immutable prior history no longer prevents exact same-turn brief reuse')
+
+prior={'vraag':'Bewaar alle cijfers 000123456789012345678901234567890 '+(' 森'*25000),'antwoord':'exact antwoord'}
+for cause in ('stable','modified','compaction','rejection'):
+    machine=rt.AndroidTurn(True);host=Host(opened(tool),call(tool,args))
+    first=dict(obs,doel=long_goal,eerder=prior.copy())
+    machine.step(host,first,[],schema,'low')
+    second=dict(first,beurt=2,eerder=prior.copy())
+    if cause=='modified':second['eerder']['vraag']+='!'
+    if cause=='compaction':machine.sync_history=True
+    if cause=='rejection':machine.declined='gewijzigd'
+    host.items=iter([opened(tool,'next'),repaired_call('next',20,dict(args,beurt=2))])
+    machine.step(host,second,[],schema,'low')
+    sent=json.loads(host.writes[0]['result']['contentItems'][0]['text'])
+    assert (sent['eerder']['vraag']==second['eerder']['vraag'])==(cause!='stable')
+    assert sent['eerder']['antwoord']==prior['antwoord']
+    assert first['eerder']==prior
+print('OK | exact long earlier question sent once per stable turn, restored in full on context changes')
