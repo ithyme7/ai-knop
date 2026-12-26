@@ -61,3 +61,6 @@ assert not task.search_missing and not task.outstanding&32
 x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon. Schrijf in Notes.',apps=['Atlas','Noord','Notes'],app='Notes',options=[option(1,'write','Leeg tekstveld')]);task=Task(x);p=Progress(x)
 observe(task,p,x);task.lookup_at=1;task.open=[]
 assert task.assess(x,choice(1,'test'),p,'',None)['action']=='wait'
+
+x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','Noord'],options=[option(1,'app','Noord')]);task=Task(x);p=Progress(x);observe(task,p,x)
+g=Guide();g.current=signature(x);assert g.describe(x,p,task)['open_bronapps']==[1]
