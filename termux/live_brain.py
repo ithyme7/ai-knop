@@ -4,7 +4,7 @@ There is no network listener, command interface or device execution in this file
 from __future__ import annotations
 import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
 from collections import deque
-from live_route import Route,conditions,Followup,Itinerary,Opening,CANON
+from live_route import Route,conditions,ConditionMemo,Followup,Itinerary,Opening,CANON
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
 import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan
@@ -1132,9 +1132,9 @@ class Brain:
         self.progress=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
-        self.catalog=ModelCatalog();self.warm_slot=None;self.goal_checks=GoalChecks()
+        self.catalog=ModelCatalog();self.warm_slot=None;self.goal_checks=GoalChecks();self.conditions=ConditionMemo()
     def close(self):
-        self.goal_checks.clear()
+        self.goal_checks.clear();self.conditions.clear()
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state=''
         self.task=None
@@ -1410,7 +1410,7 @@ class Brain:
                 fact=self.server.observed.facts.get(self.tick)
                 if fact:fact.pop('vensterbeeld',None)
             if not local:
-                current=self.progress.describe(conditions(request))
+                current=self.progress.describe(conditions(request,self.conditions))
                 if self.itinerary:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')

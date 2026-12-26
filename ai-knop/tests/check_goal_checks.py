@@ -98,3 +98,6 @@ with patch('live_route.terminal',wraps=__import__('live_route').terminal) as ter
     changed=dict(r,doel='Open Menu')
     assert conditions(changed,scope)==changed
 print('OK | condition predicates reused only for exact goal and label without caching any current control')
+brain=live.Brain();brain.conditions.begin(g);assert brain.conditions.raw==g
+brain.close();assert brain.conditions.raw is None and not brain.conditions.labels
+print('OK | exact condition memo is bound to the task and cleared at its boundary')
