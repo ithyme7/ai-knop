@@ -46,3 +46,9 @@ assert route.Conditions(goal).apply(r)['opties'][-1]['type']=='indicator'
 b=live.Brain();b.conditions=guard;b.close();assert b.conditions is None
 
 assert live.MAX_OPTIONS==32
+
+req=dict(r,beeld=False,opties=[dict(index=1,type='nav',label='Menu')])
+form=live.response_schema(req)
+short=dict(action='choose',index=1,answer='Open menu')
+full=dict(short,x=0,y=0,value='')
+assert live.decode_reply(json.dumps(short),req,form)==live.decision_object(full,req)==live.decision(json.dumps(full),req)

@@ -200,8 +200,12 @@ def observation(op,images):
     return req
 
 def decision(raw,req):
+    try:o=json.loads(raw)
+    except (ValueError,TypeError,RecursionError) as exc:raise InvalidReply() from exc
+    return decision_object(o,req)
+
+def decision_object(o,req):
     try:
-        o=json.loads(raw)
         require_reply(isinstance(o,dict) and set(o)==set(REPLY['required']))
         what,idx,x,y,val=(o[k] for k in ('action','index','x','y','value'))
         require_reply(what in ACTIONS and all(type(v) is int for v in (idx,x,y)))
@@ -276,10 +280,10 @@ def decode_reply(raw,req,schema):
                 return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer opnieuw welke knop hier staat.')
             i=targets[0]['index']
         reply.update(action='choose',index=i,x=0,y=0)
-        result=decision(json.dumps({'value':'',**reply},ensure_ascii=False),req)
+        result=decision_object({'value':'',**reply},req)
         if browse:result['browse']=True
         return result
-    return decision(json.dumps({'x':0,'y':0,'value':'',**reply},ensure_ascii=False),req)
+    return decision_object({'x':0,'y':0,'value':'',**reply},req)
 
 class Server:
     """One ephemeral Codex thread, over private pipes. Only one turn in flight."""
