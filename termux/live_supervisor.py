@@ -104,6 +104,8 @@ class Task:
         self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required) or SEARCH_EN.search(required)))
         self.search_apps=search_apps(required,self.apps) if self.search and not re.search(r'\b(?:of|or|tenzij|unless|indien|if)\b',goal) else []
         self.lookup_at=0
+        self.lookup_sources={}
+        self.lookup_visual_sources=set()
         self.asked=required
         self.search_pending={}
         self.choices=[]
@@ -208,6 +210,9 @@ class Task:
                 self.search_pending.pop(here,None)
                 self.lookup_at=tick
                 self.visual_lookup=r['beeld'] and not last.endswith(PROOF)
+                self.lookup_sources[here]=tick
+                if self.visual_lookup:self.lookup_visual_sources.add(here)
+                else:self.lookup_visual_sources.discard(here)
         self.open=[a for a in self.required if a not in self.sources]
         self.notes=[]
         self.outstanding=0
