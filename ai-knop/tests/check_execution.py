@@ -121,3 +121,9 @@ assert 'actie' not in o.facts[1]
 
 o=Objectives();x=screen();x['vorige_stap']=STALE+' '+PROOF[0];o.observe(x);o.receipt(x,SimpleNamespace(confirmed=False,change='',trail=[]))
 assert not o.facts[1].get('resultaat_zichtbaar')
+
+o=Objectives();o.typed=True;x=screen(options=[option(1,'nav','Menu')]);o.observe(x)
+assert o.proof_issue(dict(app='Noord',soort='lezen'),1)=='andere_app'
+assert o.proof_issue(dict(app='Atlas',soort='zoeken'),1)=='geen_zoekactie'
+assert o.proof_issue(dict(app='Atlas',soort='lezen'),99)=='waarneming_ontbreekt'
+assert o.proof_issue(dict(app='Atlas',soort='lezen'),1)==''

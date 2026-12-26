@@ -107,22 +107,30 @@ class Objectives:
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
         elif prior.get('navigatie') and not r['vorige_stap'].startswith((STALE,REJECTED,NO_EFFECT)):
             f['navigatie']=prior['navigatie']
-    def supports(self,item,idx):
+    def proof_issue(self,item,idx):
+        if not idx:return 'open'
         fact=self.facts.get(idx)
-        if not fact or fact.get('laden') or item['app'] and item['app']!=fact['app']:return False
-        if not self.typed:return bool(fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar'))
+        if not fact:return 'waarneming_ontbreekt'
+        if item['app'] and item['app']!=fact['app']:return 'andere_app'
+        if fact.get('laden'):return 'laden'
+        if not self.typed:
+            return '' if fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar') else 'geen_inhoud'
         kind=item.get('soort')
         # Insertion is finalized by the Android editor after re-reading the
         # exact text. It can never be certified by a language-model answer.
-        if kind=='invoeren':return False
-        if not (fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar')):return False
-        if kind=='lezen':return True
-        if fact.get('actie_niet_bevestigd'):return False
+        if kind=='invoeren':return 'tekstinvoer_nog_niet_bevestigd'
+        if not (fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar')):return 'geen_inhoud'
+        if kind=='lezen':return ''
+        if fact.get('actie_niet_bevestigd'):return 'actie_niet_bevestigd'
         if kind=='zoeken':
-            return bool(fact.get('zoekactie')) and not fact.get('alleen_zoekveld') and not fact.get('zoekresultaat_onbevestigd') and (
-                fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
-                any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results')))
-        return kind=='openen' and bool(fact.get('navigatie'))
+            if not fact.get('zoekactie'):return 'geen_zoekactie'
+            if fact.get('alleen_zoekveld'):return 'alleen_zoekveld'
+            if fact.get('zoekresultaat_onbevestigd'):return 'zoekresultaat_onbevestigd'
+            return '' if (fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
+                any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results'))) else 'geen_zoekresultaat'
+        return '' if kind=='openen' and fact.get('navigatie') else 'geen_navigatie'
+    def supports(self,item,idx):
+        return not self.proof_issue(item,idx)
     def prepare(self,r,schema):
         keys=list(self.facts)
         props={}
