@@ -39,6 +39,8 @@ def receive(chunks,expect_error=None):
 
 receive([b'{"x":"']+[b'a'*1000]*150+[b'"}\n{"next":1}\n'])
 receive([b'{invalid}\n'],'Onleesbaar')
+receive([b'{"x":NaN}\n'],'Onleesbaar')
+receive(['{"x":1}'.encode('utf-16')+b'\n'],'Onleesbaar')
 receive([b'{"x":"\xff"}\n'],'Onleesbaar')
 receive([b'a'*3000001+b'\n'],'Te groot')
 print('Partial, multiple, malformed and oversized stream messages OK')
@@ -146,3 +148,12 @@ except LiveError:pass
 else:raise AssertionError('Accumulated preflight bytes exceeded queue cap')
 assert server.read()==first and server.early_bytes==0
 print('OK | actual byte accounting, combined bounded queue and no second JSON serialization')
+
+
+# Recursion limits differ between Python JSON implementations; an internal
+# recursion failure must always become the same handled wire error.
+server=Server();server.buf.extend(b'{}')
+with patch('live_brain.json.loads',side_effect=RecursionError()):
+    try:server.pop_wire(2,False)
+    except LiveError:pass
+    else:raise AssertionError('Uncaught decoder nesting error')

@@ -352,6 +352,7 @@ class ModelCatalog:
 # fragments. Exact notification names from the App Server initialize schema.
 # Do not suppress completion, errors, compaction, approvals or tool events.
 NO_RPC_REPLY=object()
+def invalid_constant(value):raise ValueError('Ongeldig JSON-getal.')
 QUIET_NOTIFICATIONS=(
     'item/agentMessage/delta','item/plan/delta',
     'item/reasoning/summaryTextDelta','item/reasoning/summaryPartAdded',
@@ -437,8 +438,10 @@ class Server:
         return self._read_wire(phone)
     def pop_wire(self,i,phone):
         if i>3_000_000:raise LiveError('Te groot antwoord.')
-        try:row=json.loads(bytes(self.buf[:i]))
-        except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
+        # App Server stdio uses UTF-8 JSON Lines. Decode once, without an
+        # intermediate bytes copy or permissive UTF-16/32 auto-detection.
+        try:row=json.loads(self.buf[:i].decode('utf-8'),parse_constant=invalid_constant)
+        except (ValueError,UnicodeError,RecursionError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
         del self.buf[:i+1]
         self.last_wire_size=i+1
         if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
