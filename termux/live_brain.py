@@ -326,6 +326,7 @@ class Server:
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
         self.catalog=None
+        self.warm_slot=None;self.initializing=False
     def close(self):
         if self.group is not None:self.group.clear()
         self.group=None
@@ -350,7 +351,7 @@ class Server:
                     p.wait(timeout=2)
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
-        self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None;self.counter=0
+        self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None;self.counter=0;self.initializing=False
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
@@ -392,9 +393,13 @@ class Server:
             chunk=os.read(self.p.stdout.fileno(),65536)
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
             self.buf.extend(chunk)
-    def rpc(self,method,params):
-        if self.early:raise LiveError('De vorige modelbeurt is nog niet verwerkt.')
+    def begin_rpc(self,method,params):
+        if self.early or self.initializing:raise LiveError('De vorige modelbeurt is nog niet verwerkt.')
         self.counter+=1;self.write(dict(id=self.counter,method=method,params=params))
+    def rpc(self,method,params):
+        self.begin_rpc(method,params)
+        return self.finish_rpc(method,params)
+    def finish_rpc(self,method,params):
         # Notifications can precede the turn/start JSON-RPC response. Losing
         # item/started or turn/completed here hangs a fast model until timeout.
         # Only preserve events consumed by our turn readers, for this thread.
@@ -445,9 +450,23 @@ class Server:
     def initialize(self,quiet=True):
         self.rpc('initialize',self.initialize_params(quiet))
         self.write({'method':'initialized','params':{}})
-    def boot(self):
+    def prepare(self):
+        # Only the small client handshake is sent. No task, model request,
+        # selected apps, thread or screen exists in this spare process.
         self.launch()
-        try:self.initialize()
+        self.begin_rpc('initialize',self.initialize_params())
+        self.initializing=True
+    def finish_initialize(self):
+        if not self.initializing:raise LiveError('Geen modelverbinding voorbereid.')
+        self.finish_rpc('initialize',{})
+        self.initializing=False
+        self.write({'method':'initialized','params':{}})
+    def boot(self):
+        prepared=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
+        if not prepared:self.launch()
+        try:
+            if prepared:self.finish_initialize()
+            else:self.initialize()
         except RpcRejected:
             if not self.isolated:raise
             # Older clients may explicitly reject the optional capability.
@@ -457,6 +476,14 @@ class Server:
             self.check_time()
             self.launch()
             self.initialize(False)
+        except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
+            if not prepared:raise
+            # A spare may have died before use. No model turn was sent, so a
+            # single cold handshake is safe within the original time budget.
+            self.close_transport()
+            self.check_time()
+            self.launch()
+            self.initialize()
         # Only for Live. Don't modify the user's normal Codex settings or
         # service tier. A different account may have different model access.
         self.start_model_thread()
@@ -681,6 +708,49 @@ class PhoneServer(Server):
     agent=True
     fast_repair=True
 
+class WarmSlot:
+    """One unassigned process, single-use, private to the current link.
+
+    Popen and a small nonblocking initialize write happen during UI idle;
+    reading the acknowledgement is deferred to the actual model request.
+    Never retain an initialized conversation or send a speculative turn.
+    """
+    TTL=20
+    def __init__(self,factory=Server):
+        self.factory=factory;self.spare=None;self.until=0
+    def close(self):
+        spare,self.spare=self.spare,None
+        self.until=0
+        if spare is not None:spare.close()
+    def expire(self):
+        if self.spare is not None and (time.monotonic()>=self.until or self.spare.p.poll() is not None):
+            self.close()
+    def prime(self,cancel):
+        self.expire()
+        if self.spare is not None or cancel():return
+        spare=self.factory()
+        spare.isolated=True
+        spare.cancel=cancel;spare.until=time.monotonic()+.5
+        try:spare.prepare()
+        except (LiveError,Interrupted,OSError,sp.SubprocessError):
+            spare.close();return
+        self.spare=spare;self.until=time.monotonic()+self.TTL
+    def take(self,target):
+        self.expire()
+        spare=self.spare
+        if (spare is None or not target.isolated or target.p is not None or
+                not spare.initializing or spare.counter!=1 or spare.thread is not None or
+                spare.tools is not None or spare.early):return False
+        target.check_time()
+        # Transfer only the transport and outstanding handshake, not model
+        # configuration, instructions, task state or cancellation callback.
+        target.p,spare.p=spare.p,None
+        target.temp,spare.temp=spare.temp,None
+        target.buf,spare.buf=spare.buf,bytearray()
+        target.counter=spare.counter;target.initializing=True
+        self.close()
+        return True
+
 class Brain:
     def __init__(self,factory=PhoneServer,accelerate=True):
         self.reader=None;self.read_gap=None;self.scan_state=''
@@ -689,7 +759,7 @@ class Brain:
         self.progress=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
-        self.catalog=ModelCatalog()
+        self.catalog=ModelCatalog();self.warm_slot=None
     def close(self):
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state=''
@@ -721,7 +791,8 @@ class Brain:
     def expired(self):return self.server is not None and time.monotonic()>=self.until
     def new_server(self):
         server=self.factory()
-        if isinstance(server,Server):server.catalog=self.catalog
+        if isinstance(server,Server):
+            server.catalog=self.catalog;server.warm_slot=self.warm_slot
         return server
     def reconnect(self):
         old=self.server
