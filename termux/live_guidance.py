@@ -94,7 +94,7 @@ class Guide:
         return None
 
     def describe(self,r,progress,task):
-        if not task or not self.current or r.get('bezig_met_laden'):return {}
+        if not task or not self.current or r.get('bezig_met_laden') or r['modus']!='Bedienen':return {}
         rows=self.alternatives(r,progress)
         out={}
         ambiguous=self.duplicates(r)

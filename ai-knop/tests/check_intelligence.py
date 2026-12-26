@@ -102,3 +102,5 @@ assert g.describe(x,SimpleNamespace(forbidden=set(),change=''),task)['open_brona
 
 x=screen(options=[option(1,'nav','Menu')],paginakoppen=['Details']);g.current=signature(x)
 assert g.describe(x,SimpleNamespace(forbidden=set(),change=''),task)['bevestigde_paginatitels']==['Details']
+
+assert g.describe(dict(x,modus='Meekijken'),SimpleNamespace(forbidden=set(),change=''),task)=={}
