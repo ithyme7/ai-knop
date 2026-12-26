@@ -88,6 +88,8 @@ class Task:
         self.finish=next((a for a in self.apps if end and norm(a)==end[1]),'')
         self.point=bool(LOOK.search(goal) or re.match(r'^(?:please )?(?:point (?:to|out)|show me where|where is)\b',goal))
         required=evidence_scope(goal)
+        if re.search(r'\b(?:do not|don[’\']t|never|unless|if)\b',goal):
+            required=re.sub(r'(?m)(?:^|[.!?;] *)[^.!?;]*\b(?:do not|don[’\']t|never|unless|if)\b[^.!?;]*','',required).strip()
         self.writing=bool(WRITE.search(required) and draft_goal(req['doel']) and re.search(r'\b(?:notitie|notities|notes|tekstvak|concept)\b',required))
         destinations=[a for a in self.apps if re.search(
             r'\b(?:maak|schrijf|noteer|typ|type|voer|zet) (?:dit |het resultaat |de uitkomst |de tekst )?'

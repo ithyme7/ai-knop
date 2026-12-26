@@ -100,3 +100,7 @@ for goal in ('Tik op ‘Maan’.','Tap the button "Maan".','Druk op de knop Maan
 
 x=screen(goal='Tik op Menu',options=[option(1,'nav','Menu'),option(2,'review','Menu')]);task=Task(x);p=Progress(x);observe(task,p,x)
 step(task,p,x,1);y=dict(x,beurt=2,vorige_stap='Tik op ‘Menu’');observe(task,p,y);assert not task.clicked
+
+assert not Task(screen(goal='Search for Moon if convenient.')).search
+assert not Task(screen(goal='Tap Menu unless blocked.')).target
+assert Task(screen(goal='Search for Moon. Do not send anything.')).search
