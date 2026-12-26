@@ -74,3 +74,9 @@ assert 'replyWake.schedule(()->readStep(id,run,tick,deadline,probe+1),delay)' in
 assert 'if(step==null||closed||id!=seq)return;' in link
 assert '!run.equals(o.getString("run"))||o.getInt("tick")!=tick' in link
 print('OK | early Live reply wakes retain exact run, tick and current callback validation')
+assert 'replyWake.schedule(()->waitNote(id,end,n),560)' in link
+assert 'replyWake.schedule(()->waitPhoto(id,end),110)' in link
+assert 'if(n>shown)note.progress' in link
+assert 'if(closed||seq!=id||note==null)return;' in link
+assert 'if(closed||seq!=id||picture==null)return;' in link
+print('OK | document progress and image completion retain their callback/sequence checks with event wakeups')

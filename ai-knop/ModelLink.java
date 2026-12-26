@@ -333,7 +333,7 @@ final class ModelLink {
             if("busy".equals(kind)||"writing".equals(kind)){
                 int n="writing".equals(kind)?o.getInt("done"):shown;
                 if(n>shown)note.progress(n,o.getInt("total"),o.getInt("words"),o.getInt("target"));
-                poll.postDelayed(()->waitNote(id,end,n),560);return;
+                replyWake.schedule(()->waitNote(id,end,n),560);return;
             }
             if(!"note".equals(kind)&&!"error".equals(kind))throw new IOException();
             String text=null,answer=o.optString("answer");
@@ -436,7 +436,7 @@ final class ModelLink {
             if(!valid()||SystemClock.elapsedRealtime()>end)throw new IOException();
             JSONObject o=received();
             if(o==null||"busy".equals(o.optString("kind"))){
-                poll.postDelayed(()->waitPhoto(id,end),110);return;
+                replyWake.schedule(()->waitPhoto(id,end),110);return;
             }
             String answer=o.getString("answer");
             if(!Assistant.clean(answer,350))throw new IOException();
