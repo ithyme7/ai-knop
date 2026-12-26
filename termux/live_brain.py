@@ -3,7 +3,7 @@ There is no network listener, command interface or device execution in this file
 """
 from __future__ import annotations
 import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
-from live_route import Route,conditions,Followup,Itinerary,Opening,CANON
+from live_route import Route,conditions,Followup,Itinerary,Opening,CANON,Conditions
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
 import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan
@@ -583,7 +583,7 @@ class Brain:
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
-        self.progress=None;self.awaiting_image=False
+        self.progress=None;self.conditions=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
     def close(self):
@@ -591,7 +591,7 @@ class Brain:
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
-        self.progress=None;self.awaiting_image=False
+        self.progress=None;self.conditions=None;self.awaiting_image=False
         self.route=self.followup=None
         if self.server:self.server.close()
         self.server=None;self.active=None;self.tick=0;self.until=0
@@ -653,6 +653,7 @@ class Brain:
                 check(not self.active or self.active[0]!=op['run'])
                 self.close();self.active=key;self.server=self.factory();self.until=time.monotonic()+MAX_TIME
                 self.progress=Progress(request)
+                self.conditions=Conditions(request['doel'])
                 if key[7]:
                     self.task=Task(request)
                     if isinstance(self.server,Server):self.server.task=True
@@ -856,7 +857,7 @@ class Brain:
                 fact=self.server.observed.facts.get(self.tick)
                 if fact:fact.pop('vensterbeeld',None)
             if not local:
-                current=self.progress.describe(conditions(request))
+                current=self.progress.describe(self.conditions.apply(request))
                 if self.itinerary:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')

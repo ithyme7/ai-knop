@@ -40,3 +40,7 @@ r['opties'].reverse();r['opties'][0]['index']=1;r['opties'][1]['index']=2
 assert guard.apply(r)['opties'][1]['type']=='indicator'
 assert guard.apply(dict(r,modus='Meekijken'))['opties']==r['opties']
 assert not route.Conditions('Zodra Menu zichtbaar is, tik erop.').protected('Menu')
+
+assert route.Conditions('Kies Menu.').apply(r) is r
+assert route.Conditions(goal).apply(r)['opties'][-1]['type']=='indicator'
+b=live.Brain();b.conditions=guard;b.close();assert b.conditions is None
