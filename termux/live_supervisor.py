@@ -4,6 +4,7 @@ An Android receipt or observation can establish a fact. Model messages alone
 cannot advance the run, expand access or turn a failed attempt into a result.
 """
 import re
+import unicodedata
 from live_progress import FIELD,UNKNOWN,PROOF,REJECTED,STALE,NO_EFFECT
 from live_route import norm
 from live_limits import Limits
@@ -123,7 +124,9 @@ class Task:
         self.pending=''
         self.answers=0
     def clarify(self,value):
-        if not (self.pending and self.answers<3) or re.search(r'\d{4,}|@|https?://',value,re.I):return False
+        if (not self.pending or self.answers>=3 or not isinstance(value,str) or not 1<=len(value)<=120
+                or not value.strip() or any(unicodedata.category(c) in ('Cc','Cs','Cf','Zl','Zp') for c in value)
+                or re.search(r'\d{4,}|@|https?://',value,re.I)):return False
         self.question,self.pending=self.pending,''
         self.answer=value;self.answers+=1
         self.limits.clarify(self.question,value)
