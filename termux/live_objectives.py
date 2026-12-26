@@ -116,7 +116,7 @@ class Objectives:
         # exact text. It can never be certified by a language-model answer.
         if kind=='invoeren':return False
         if not (fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar')):return False
-        if kind=='lezen':return True
+        if kind=='lezen':return not fact.get('alleen_zoekveld') or bool(fact.get('vensterbeeld') and fact['zichtbaar'])
         if fact.get('actie_niet_bevestigd'):return False
         if kind=='zoeken':
             return bool(fact.get('zoekactie')) and not fact.get('alleen_zoekveld') and (
