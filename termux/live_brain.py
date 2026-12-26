@@ -649,6 +649,7 @@ class Server:
 class PhoneServer(Server):
     isolated=True
     agent=True
+    fast_repair=True
 
 class Brain:
     def __init__(self,factory=PhoneServer,accelerate=True):

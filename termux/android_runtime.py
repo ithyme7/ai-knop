@@ -34,12 +34,14 @@ def unpack(args,screen,schema,moving):
     # The static protocol covers the union of actions. Reduce it to this
     # specific observation, then let Server.ask validate scope and evidence.
     expected=MOVE if moving else FINISH
+    # Scope is checked before any repairable schema mismatch, including
+    # a missing ranking field. A stale call is never acknowledged as valid.
+    if not isinstance(args,dict) or type(args.get('beurt')) is not int or args['beurt']!=screen['beurt']:reject()
     keys=set(expected['required'])
     if live_rank.FIELD in schema['properties']:
         keys.add(live_rank.FIELD)
         if isinstance(args,dict) and set(args)==set(expected['required']):raise Misfit(live_rank.FIELD)
     if not isinstance(args,dict) or set(args)!=keys:reject()
-    if type(args['beurt']) is not int or args['beurt']!=screen['beurt']:reject()
     if args['action'] not in expected['properties']['action']['enum']:reject()
     if not moving:
         reason=args['blokkade']
@@ -232,6 +234,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             server.write(dict(id=ident,result=dict(success=not bool(declined),contentItems=parts(data,images,True))))
             self.pending=None
         final=announced=None
+        repaired=False
         while True:
             msg=server.read(phone=True)
             method=msg.get('method');p=msg.get('params',{})
@@ -244,6 +247,22 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     announced!=p['callId']):reject()
                 try:proposed=unpack(p.get('arguments'),screen,schema,True)
                 except InvalidSelection as error:
+                    if (self.supervised and getattr(server,'fast_repair',False) and not repaired):
+                        # No action took place. Repair one authenticated form
+                        # error without a device scan or another image upload.
+                        # Android still validates the eventual action against
+                        # the current foreground window before execution.
+                        server.check_time()
+                        self.seen.add(p['callId']);self.requests+=1
+                        repaired=True
+                        feedback=dict(beurt=screen['beurt'],niet_uitgevoerd=
+                            'Ongeldige keuze. Er is niets uitgevoerd. Corrigeer één keer op dezelfde beurt; gebruik alleen bestaande opties en laat ongebruikte velden leeg.',
+                            veld=error.code if isinstance(error,Misfit) else 'optie',
+                            toegestaan=schema['properties']['action']['enum'],
+                            indices=schema['properties']['index']['enum'])
+                        server.write(dict(id=msg['id'],result=dict(success=False,contentItems=parts(feedback,[],True))))
+                        final=announced=None
+                        continue
                     if self.supervised:
                         # The call was authenticated and scoped to this turn.
                         # Acknowledge it with a new observation, no execution.
