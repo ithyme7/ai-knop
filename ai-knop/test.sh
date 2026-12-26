@@ -88,6 +88,7 @@ python tests/check_advice.py
 python tests/check_live_panel.py
 python tests/check_objectives.py
 python tests/check_ahead.py
+python tests/check_verified.py
 python tests/check_view_path.py
 python tests/check_opening.py
 python tests/check_search_read.py
