@@ -4,7 +4,6 @@ This is not a language model benchmark: it measures requests eliminated by
 safe replay under a simple fixed policy, not quality or network time.
 """
 from dataclasses import dataclass
-import json
 from .vocabulary import LABELS, Nav
 
 
@@ -30,7 +29,7 @@ class Planner:
             else:
                 return Decision()
         label=candidates[0]
-        routes=json.loads(payload.get('menupaden','{}'))
+        routes=payload.get('menupaden',{})
         combination=payload.get('menupad_combinatie','')
         if combination and all(routes.get(code, [None,None,None])[0]==label and routes.get(code,[None,None,None])[-1]==view.goal for code in combination.split('+')):
             return Decision(label=label,code=combination)

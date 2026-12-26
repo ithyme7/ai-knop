@@ -4,10 +4,8 @@ import json
 from .vocabulary import LABELS
 
 BUDGET = 384
-INSTRUCTION = ('Eerdere menuroutes [eerste knop, tussenknop, bestemming]. Kies alleen een '
-               'passende padcode EN de eerste zichtbare knop; anders lege code. '
-               'Bij afwijking stopt het pad. Verifieer het resultaat zelf. '
-               'Kies de combinatiecode alleen als beide routes passend zijn.')
+INSTRUCTION = ('Menupaden [eerste,tussen,doel]: kies passende padcode én eerste knop, anders leeg. '
+               'Combinatiecode alleen als beide passen. Afwijking stopt pad; verifieer eindresultaat zelf.')
 
 
 def compact(value):
@@ -30,9 +28,11 @@ class Offer:
                 break
         return cls(tuple(selected))
 
+    def mapping(self):
+        return {code: [LABELS[r.first], LABELS[r.second], LABELS[r.third]] for code, r in self.entries}
+
     def summary(self):
-        return compact({code: [LABELS[r.first], LABELS[r.second], LABELS[r.third]]
-                        for code, r in self.entries})
+        return compact(self.mapping())
 
     def combination(self):
         if len(self.entries) != 2:
@@ -53,7 +53,7 @@ class Offer:
     def payload(self):
         if not self.entries:
             return {}
-        payload = {'menupaden': self.summary().decode('utf-8'), 'menupad_instructie': INSTRUCTION}
+        payload = {'menupaden': self.mapping(), 'menupad_instructie': INSTRUCTION}
         if self.combination():
             payload['menupad_combinatie'] = self.combination()
         return payload
