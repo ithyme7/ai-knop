@@ -49,6 +49,7 @@ class Progress:
     def __init__(self,req):
         self.trail=[]
         self.last_frame=None
+        self.signature_key=None;self.signature_value=None
         self.last_terms=None
         self.same_frame_failures=OrderedDict()
         self.visual_hops=[]
@@ -96,6 +97,14 @@ class Progress:
                         answer='Ik wil de zoekresultaten bekijken om verder te gaan met je opdracht.')
         return None
 
+    def screen_signature(self,req):
+        # Rebuild the exact ordered key from the current options so a mutable
+        # row or changed app can never accidentally reuse a previous signature.
+        key=(req['actief'],tuple((o['type'],o['label']) for o in req['opties']))
+        if key!=self.signature_key:
+            self.signature_key=key
+            self.signature_value=(key[0],tuple(sorted(key[1])))
+        return self.signature_value
     def observe(self,req,images=()):
         """Only Android can acknowledge execution. A prediction or an answer
         that went stale never counts as an executed step."""
@@ -113,7 +122,7 @@ class Progress:
         terms=tuple(sorted(req.get('zichtbaar',[])))
         old_frame=self.last_frame
         screen=None
-        if req['beeld'] and images:screen=signature(req)
+        if req['beeld'] and images:screen=self.screen_signature(req)
         frame=(here,screen,terms,hashlib.sha256(images[0]).digest()) if screen is not None else None
         self.last_frame=frame
         if last.startswith(STALE):
@@ -177,7 +186,7 @@ class Progress:
         if last.startswith(STALE) and not self.change:
             self.change='De vorige reactie is vervallen. Beoordeel dit scherm opnieuw.'
         if self.failed:
-            if screen is None:screen=signature(req)
+            if screen is None:screen=self.screen_signature(req)
             self.forbidden={o['index'] for o in req['opties']
                             if (screen,o['type'],o['label']) in self.failed}
         if frame:
@@ -201,7 +210,7 @@ class Progress:
         for n in range(2,len(visits)//2+1):
             if visits[-n:]!=visits[-2*n:-n]:continue
             start,kind,label=visits[-n]
-            if screen is None:screen=signature(req)
+            if screen is None:screen=self.screen_signature(req)
             if screen!=start or len({o[0] for o in visits[-n:]})<2:continue
             self.forbidden.update(o['index'] for o in req['opties']
                                   if (o['type'],o['label'])==(kind,label))
@@ -268,4 +277,4 @@ class Progress:
         kind,label=choice['type'],choice['label']
         if kind=='mark':return
         line=receipt(kind,label,result['value'],req['actief'])
-        self.pending=(signature(req),kind,label,line,frozenset(nav(req)))
+        self.pending=(self.screen_signature(req),kind,label,line,frozenset(nav(req)))

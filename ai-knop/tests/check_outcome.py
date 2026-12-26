@@ -50,3 +50,17 @@ def run(seed,server):
     finally:b.close()
 if __name__=='__main__' and '--real' in sys.argv:
     run(int(sys.argv[-1]) if sys.argv[-1].isdigit() else 1,live.PhoneServer)
+
+from live_progress import Progress,signature
+request={'actief':'Notes','opties':[{'type':'nav','label':'Menu'},{'type':'named','label':'Noord'}],
+         'doel':'Open Menu','modus':'Bedienen','gekozen_apps':['Notes'],'beeld':False}
+cache=Progress(request)
+first=cache.screen_signature(request)
+assert first==signature(request) and cache.screen_signature(request) is first
+request['opties'].reverse()
+assert cache.screen_signature(request)==first
+request['opties'][0]['label']='Zuid'
+assert cache.screen_signature(request)==signature(request) and cache.screen_signature(request)!=first
+request['actief']='Other'
+assert cache.screen_signature(request)==signature(request)
+print('OK | fresh labels and app are always compared before reusing a sorted signature')
