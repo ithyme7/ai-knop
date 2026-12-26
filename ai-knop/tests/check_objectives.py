@@ -107,3 +107,13 @@ for action,index,x,y in [('tap',0,50,80),('browse',1,0,0),('choose',1,0,0)]:
         assert agent.objectives.corrected
     agent.close()
 print('OK visual and named actions use the same cross-app completion checks')
+
+from live_objectives import description
+import unicodedata
+for text in ('x'*4096,'森'*1000,'tekst grens','a‍','a ','a\x01',' '):
+    reference=0<len(text)<=PLAN_BUDGET and bool(text.strip()) and not any(
+        unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in text)
+    assert description(text)==reference
+with patch('live_objectives.unicodedata.category',side_effect=AssertionError('avoidable character loop')):
+    assert description('Zorgvuldige modelomschrijving 森'*100)
+print('OK | native Unicode checklist validation, exact fallback for nonprintable text')

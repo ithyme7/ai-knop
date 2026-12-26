@@ -47,8 +47,10 @@ def useful(req):
 # This budget concerns model-written metadata, never the user's goal.
 PLAN_BUDGET=4096
 def description(s):
-    return isinstance(s,str) and 0<len(s)<=PLAN_BUDGET and bool(s.strip()) and not any(
-        unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in s)
+    if not isinstance(s,str) or not 0<len(s)<=PLAN_BUDGET or not s.strip():return False
+    # Native printable check covers ordinary Unicode without a Python loop.
+    # Preserve the prior category fallback for permitted non-ASCII spaces.
+    return s.isprintable() or not any(unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in s)
 
 class Objectives:
     def __init__(self):
