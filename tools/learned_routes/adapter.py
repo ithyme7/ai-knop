@@ -8,7 +8,7 @@ from .observation import Screen
 from .vocabulary import BY_LABEL
 
 
-def observation(scope, window, tick, options, *, clean, evidence, permitted, pending_read):
+def observation(scope, window, tick, options, generation, *, clean, evidence, permitted, pending_read):
     controls = []
     # Unknown, ambiguous, gated, editable, scrollable or content options are
     # not safe structural menus. Even a single unknown label fails closed.
@@ -24,5 +24,5 @@ def observation(scope, window, tick, options, *, clean, evidence, permitted, pen
             clean = False
             break
         controls.append(code)
-    return Screen(scope, window, tick, tuple(controls) if clean is True else (),
+    return Screen(scope, window, tick, tuple(controls) if clean is True else (), generation,
                   plain=clean, evidence=evidence, permitted=permitted, pending_read=pending_read)

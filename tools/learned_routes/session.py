@@ -133,6 +133,7 @@ class Session:
             if (not self.valid() or self.route is None or self.stage not in (1, 2)
                     or self.awaiting is not None or type(fresh) is not Screen
                     or self.dispatching or not fresh.shape or fresh.shape != self.current.shape
+                    or fresh.generation is not self.current.generation
                     or (fresh.scope, fresh.window, fresh.tick) != (self.current.scope, self.current.window, self.current.tick)):
                 self._discard()
                 return False
@@ -156,7 +157,7 @@ class Session:
                 self._discard()
                 self.journal.abandon()
                 return False
-            if not self.executed(Executed(fresh.tick, action, True)):
+            if not self.executed(Executed(fresh.tick, action, True, fresh.generation)):
                 return False
             return True
 

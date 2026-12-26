@@ -10,6 +10,7 @@ class Screen:
     window: int
     tick: int
     controls: tuple[Nav, ...]
+    generation: object
     plain: bool = True
     evidence: bool = False
     permitted: bool = True
@@ -17,7 +18,7 @@ class Screen:
 
     @property
     def trusted(self):
-        return (type(self.scope) is Scope and type(self.window) is int
+        return (type(self.generation) is object and type(self.scope) is Scope and type(self.window) is int
                 and 0 <= self.window <= 2147483647 and positive_code(self.tick)
                 and self.permitted is True and self.pending_read is True)
 
@@ -35,4 +36,5 @@ class Screen:
 
     def next_to(self, previous):
         return (self.trusted and previous.trusted and self.scope == previous.scope
+                and self.generation is previous.generation
                 and self.window == previous.window and self.tick == previous.tick + 1)

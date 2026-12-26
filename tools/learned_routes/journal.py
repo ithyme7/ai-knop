@@ -10,6 +10,7 @@ class Executed:
     tick: int
     action: Nav
     accepted: bool
+    generation: object
 
 
 @dataclass(frozen=True, repr=False)
@@ -40,6 +41,7 @@ class Journal:
     def executed(self, receipt):
         if (self.closed or self.pending is not None or len(self.rows) >= 3
                 or type(receipt) is not Executed or receipt.accepted is not True
+                or receipt.generation is not self.current.generation
                 or type(receipt.tick) is not int or receipt.tick != self.current.tick
                 or self.current.index(receipt.action) is None):
             self.abandon()

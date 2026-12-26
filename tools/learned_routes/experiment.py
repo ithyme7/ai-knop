@@ -58,7 +58,7 @@ def play(case,store,*,enabled,learn=False,planner=None,now=NOW):
         # The baseline also requires a unique current-frame label.
         if screen.controls.count(action)!=1:break
         if not world.tap(screen.controls.index(action)+1):break
-        run.executed(Executed(screen.tick,action,True))
+        run.executed(Executed(screen.tick,action,True,screen.generation))
         old_route=run.route;run.observed(world.screen)
         if old_route is not None and run.route is None and not world.screen.evidence:out.fallbacks+=1
     proof=world.judge(run.token,answer)

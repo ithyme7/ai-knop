@@ -26,7 +26,7 @@ class ObservationTests(unittest.TestCase):
 
     def test_unknown_or_non_navigation_not_stored(self):
         kwargs=dict(clean=True,evidence=False,permitted=True,pending_read=True)
-        def make(rows):return observation(SCOPE,3,1,rows,**kwargs)
+        def make(rows):return observation(SCOPE,3,1,rows,object(),**kwargs)
         self.assertTrue(make([('nav','Menu'),('nav','Help')]).shape)
         for row in [('nav','unknown private text'),('write','Help'),('nav',123),('nav','help'),('nav','Menu')]:
             result=make([('nav','Menu'),('nav','Help'),row])
@@ -34,11 +34,10 @@ class ObservationTests(unittest.TestCase):
             self.assertNotIn('private text',repr(result))
 
     def test_flags_and_provenance(self):
-        root=frames()[0]
+        root,mid,*_=frames()
         for change in (dict(window=None),dict(window=True),dict(scope=None),dict(tick=False),
                        dict(plain=False),dict(evidence=True),dict(permitted=False),dict(pending_read=False)):
             self.assertFalse(replace(root,**change).shape)
-        mid=frames()[1]
         self.assertTrue(mid.next_to(root))
         for change in (dict(tick=1),dict(tick=3),dict(window=4),dict(scope=Scope(1,2,1))):
             self.assertFalse(replace(mid,**change).next_to(root))

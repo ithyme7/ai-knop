@@ -24,10 +24,10 @@ class SessionTests(unittest.TestCase):
 
     def test_no_guessing_or_automatic_route(self):
         for code,action in (('',A),('unknown',A),('pad1',B)):
-            run=Session(self.s,frames()[0],NOW+1);self.assertTrue(run.hints().entries)
+            screens=frames();run=Session(self.s,screens[0],NOW+1);self.assertTrue(run.hints().entries)
             self.assertFalse(run.choose(code,action))
-            run.executed(Executed(1,A,True));run.observed(frames()[1])
-            self.assertFalse(run.local(frames()[1],lambda *_:self.fail('unselected tap')))
+            run.executed(Executed(1,A,True,screens[0].generation));run.observed(screens[1])
+            self.assertFalse(run.local(screens[1],lambda *_:self.fail('unselected tap')))
 
     def test_changed_observation_returns_to_planner(self):
         for change in (dict(scope=Scope(2,1,1)),dict(scope=Scope(1,2,1)),dict(scope=Scope(1,1,2)),
@@ -41,7 +41,7 @@ class SessionTests(unittest.TestCase):
     def test_stop_at_each_boundary(self):
         for boundary in range(7):
             screens=frames();run=Session(self.s,screens[0],NOW+1);taps=[]
-            actions=[run.hints,lambda:run.choose('pad1',A),lambda:run.executed(Executed(1,A,True)),
+            actions=[run.hints,lambda:run.choose('pad1',A),lambda:run.executed(Executed(1,A,True,screens[0].generation)),
                      lambda:run.observed(screens[1]),lambda:run.local(screens[1],lambda *_:taps.append(1) or True),
                      lambda:run.observed(screens[2]),lambda:run.local(screens[2],lambda *_:taps.append(1) or True)]
             for i, action in enumerate(actions):
@@ -71,6 +71,6 @@ class SessionTests(unittest.TestCase):
 
     def test_task_expires(self):
         clock=[1];screens=frames();run=Session(self.s,screens[0],NOW+1,clock=lambda:clock[0])
-        run.hints();run.choose('pad1',A);run.executed(Executed(1,A,True));run.observed(screens[1])
+        run.hints();run.choose('pad1',A);run.executed(Executed(1,A,True,screens[0].generation));run.observed(screens[1])
         clock[0]+=TASK_SECONDS
         self.assertFalse(run.local(screens[1],lambda *_:self.fail('stale tap')))

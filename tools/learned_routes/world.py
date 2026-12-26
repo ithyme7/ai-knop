@@ -18,6 +18,7 @@ class PublicView:
 class World:
     def __init__(self, scenario):
         self.case=scenario
+        self.generation=object()
         self.position=0
         self.actions=[]
         self.wrong=0
@@ -43,7 +44,7 @@ class World:
             if c.mode=='window':window=101
             if c.mode=='loading':plain=False
         if c.mode!='train':self.rng.shuffle(controls)
-        return Screen(scope,window,pos+1,tuple(controls),plain=plain,evidence=result,permitted=permission)
+        return Screen(scope,window,pos+1,tuple(controls),self.generation,plain=plain,evidence=result,permitted=permission)
 
     def view(self):
         s=self.screen
