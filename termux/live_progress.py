@@ -137,7 +137,7 @@ class Progress:
             target=label if kind=='app' else old[0]
             if last.startswith(STALE):
                 self.change='De vorige keuze is niet uitgevoerd. Kies op het huidige scherm opnieuw.'
-            elif last.startswith((NO_EFFECT,REJECTED)) and here==old[0]:
+            elif last.startswith((NO_EFFECT,REJECTED)):
                 self.failed[old,kind,label]=None
                 if len(self.failed)>48:self.failed.popitem(last=False)
                 if last.startswith(NO_EFFECT):
