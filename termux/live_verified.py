@@ -74,3 +74,33 @@ def pending_read(req,plan):
     return (len(plan.items)==len(plan.proofs) and bool(pending)
         and all(item.get('soort') in ('lezen','openen') for item in pending)
         and any(item['app'] in ('',req['actief']) for item in pending))
+
+def unique(req,label):
+    matches=[o for o in req['opties'] if o['label'].casefold()==label.casefold()]
+    if len(matches)==1 and matches[0]['type']=='nav' and matches[0]['label']==label:return matches[0]
+
+def names(req):
+    return frozenset(o['label'] for o in req['opties'] if o['type']=='nav')
+
+@dataclass(frozen=True)
+class Chain:
+    tick: int
+    app: str
+    window: int
+    previous: str
+    source: tuple
+    old_names: frozenset
+    steps: tuple
+    visited: frozenset
+
+    @classmethod
+    def stage(cls,req,plan,choice,raw,window):
+        steps=parse(raw)
+        if not steps or not eligible(req,plan,window) or not pending_read(req,plan):return
+        if choice['action']!='choose' or choice.get('value') or choice.get('browse'):return
+        first=req['opties'][choice['index']-1]
+        label=first['label']
+        if label not in PAGES or unique(req,label)!=first:return
+        if steps[0].label in names(req) or label in {s.label for s in steps}:return
+        return cls(req['beurt']+1,req['actief'],window,receipt('nav',label,'',req['actief']),
+                   signature(req),names(req),steps,frozenset((label,)))
