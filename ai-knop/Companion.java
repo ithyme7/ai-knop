@@ -384,7 +384,8 @@ final class Companion {
         boolean command=!follow&&!forceQuestion&&earlier==null&&attachment==null&&
             !c.live.asking()&&!c.task.active()&&!answering;
         String s=command?Live.addressed(normalized):normalized;
-        if(s.matches("(?iu)^(?:stop|stoppen|annuleer|laat maar)[.!]?$")){c.stopNow();return;}
+        // Also stops while the composer treats other input as literal text.
+        if(Live.stopCommand(s)){c.stopNow();return;}
         if(s.length()>Live.MAX_GOAL){problem(Brief.LENGTH);return;}
         if(c.live.asking()){
             if(!c.live.answer(s))problem("Kies kort, zonder codes of privégegevens.");

@@ -179,7 +179,7 @@ final class TextSheet extends Dialog {
         if(!isShowing())return;
         if(typed&&Recording.command(home,field))return;
         String s=field.getText().toString().trim().replaceAll("\\s+"," ");
-        if(s.matches("(?iu)^(?:stop|stoppen|annuleer|laat maar)[.!]?$")){Recording.off();dismiss();return;}
+        if(Live.stopCommand(s)){Recording.off();dismiss();return;}
         if(waiting){field.setError("Wacht even op het antwoord.");return;}
         if(!Assistant.clean(s,Live.MAX_GOAL)){bubble.show(s.isEmpty()?"Typ je opdracht.":GoalInput.localReason(s),0,16);return;}
         if(Controls.busy()){bubble.show("Er loopt al een opdracht.",0,16);return;}
