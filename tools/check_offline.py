@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = '''advice ahead availability completion context device_tools draft_route extreme field
@@ -18,6 +19,7 @@ shell_recovery screen_changes idle text_hint_source nested_output catalog_pages 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--timings',action='store_true',help='Show wall-clock time per suite, including process startup.')
     parser.add_argument('--list',action='store_true',help='List portable suites without starting any process.')
     parser.add_argument('--only',nargs='+',choices=CHECKS,help='Run these exact suites in the usual isolated workspace.')
     args=parser.parse_args()
@@ -35,6 +37,7 @@ def main():
         (root / 'bin').symlink_to(root / 'termux/bin', target_is_directory=True)
         env = dict(os.environ, HOME=str(root), PYTHONDONTWRITEBYTECODE='1')
         for name in selected:
+            started=time.monotonic()
             try:
                 result = subprocess.run(
                     [sys.executable, 'tests/check_' + name + '.py'], cwd=root / 'ai-knop',
@@ -42,11 +45,12 @@ def main():
                 )
             except subprocess.TimeoutExpired:
                 failures.append((name, 'Tijdslimiet van 30 seconden bereikt.'))
-                print('FAIL', name, flush=True)
+                print('FAIL', name, 'timeout', flush=True)
                 continue
             if result.returncode:
                 failures.append((name, result.stderr or result.stdout))
-            print('FAIL' if result.returncode else 'OK', name, flush=True)
+            duration=f' {time.monotonic()-started:.3f}s' if args.timings else ''
+            print('FAIL' if result.returncode else 'OK',name+duration,flush=True)
     for name, message in failures:
         print('\n--- ' + name + ' ---\n' + message, file=sys.stderr)
     print(f'{len(selected)-len(failures)}/{len(selected)} controles geslaagd.')
