@@ -89,6 +89,21 @@ for modified in ('Open eerst het menu van Reader. Bekijk eerst de drie titels.',
                  'Open eerst het menu van Reader. Vraag eerst toestemming.',
                  'Open eerst het menu van Reader. Wijzig daarna de titel.'):
     b=Brain(Server);assert not no_image(b,1,goal=modified)['local'],modified;b.close()
+for tail in ('zoek naar de nieuwste boeken', 'laat zien wat er staat', 'toon de beschikbare titels'):
+    modified='Open het menu van Reader en '+tail+'.'
+    for vision in (False,True):
+        b=Brain(Server)
+        r=step(b,1,goal=modified) if vision else no_image(b,1,goal=modified)
+        assert r['local'] and r['index']==2 and not b.server.requests,(tail,vision,r)
+        if vision:r=step(b,2,goal=modified,options=[nav('Home')])
+        else:r=no_image(b,2,goal=modified,options=[nav('Home')])
+        assert not r['local'] and b.server.requests[0]['doel']==modified
+        b.close()
+for tail in ('zoek eerst naar boeken','zoek naar boeken en verwijder ze',
+             'laat zien wat er staat als de melding weg is'):
+    b=Brain(Server)
+    assert not no_image(b,1,goal='Open het menu van Reader en '+tail+'.')['local'],tail
+    b.close()
 class PhoneModel(PhoneServer):
     def __init__(self):super().__init__();self.requests=[]
     def structured(self,data,imgs,cancel,form,effort='low'):

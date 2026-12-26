@@ -147,7 +147,7 @@ class Opening:
     PAGES=frozenset(('Menu','Meer opties','Overzicht','Bibliotheek','Collecties','Home','Verkennen',
         'Ontdekken','Help','Informatie','Details','Info','Kaart','Library','Explore','Overview',
         'Afbeeldingen','Images','Zoekresultaten','Search results','Startpagina','More options'))
-    BOUNDARY=re.compile(r'(?:[.,] *| +en +)(?:en +)?(?:(?:daarna|vervolgens|dan) +)?(?=(?:bekijk|lees|beschrijf|vergelijk|onderzoek|controleer|geef|vertel|vat|bepaal|wat|welk|welke|hoeveel|wie|waar|hoe|zoek uit)\b)')
+    BOUNDARY=re.compile(r'(?:[.,] *| +en +)(?:en +)?(?:(?:daarna|vervolgens|dan) +)?(?=(?:bekijk|lees|beschrijf|vergelijk|onderzoek|controleer|geef|vertel|vat|bepaal|toon|laat zien|wat|welk|welke|hoeveel|wie|waar|hoe|zoek uit|zoek naar)\b)')
     BLOCK=re.compile(r'\b(?:stop|wacht|mits|voordat|eerder|pas|alleen|of|tot|totdat|indien|zodra|als|wanneer|eerst|na goedkeuring|wellicht|tenzij|toch|bewaar|wijzig|verstuur|stuur|deel|typ|schrijf|bevestig|verwijder|installeer|verzend|bestel|betaal|verander)\b')
     def __init__(self,steps):
         self.steps=steps;self.at=0
