@@ -73,3 +73,25 @@ with patch.object(sh,'execute',return_value=out)as exec_one:
     assert not exec_one.called
 print('OK rejected generated commands repaired in-turn, 8 diagnostics, no repeat, no stale dispatch, STOP and full explicit review')
 
+
+# No shell effect is allowed after a human approval if the model no longer
+# has the outstanding authenticated call. Only fake execution here.
+def approval(notices,uncertain=False):
+    h=Host(list(stream(['printf Test'])))
+    ctl,r=run(h)
+    assert r is None and h.pending.take(h.scope,h.pending.code)
+    h.permit,h.pending=h.pending,None
+    h.pending_events=lambda:(notices,uncertain)
+    return ctl,h
+with patch.object(sh,'execute',return_value=out) as run_it:
+    for notices,uncertain in [(finished(),False),([end('0')],False),([],True),
+        ([dict(method='error',params=dict(threadId='t',turnId='a',willRetry=False,
+            error={'codexErrorInfo':'responseStreamDisconnected'}))],False)]:
+        ctl,h=approval(notices,uncertain)
+        try:ctl.step(h,{},[],{},'low')
+        except live.LiveError:pass
+        else:raise AssertionError('Executed stale approved model request')
+        assert not run_it.called
+    ctl,h=approval([])
+    assert ctl.step(h,{},[],{},'low')=='klaar' and run_it.call_count==1
+print('OK | approval preflight blocks closed or uncertain turns before shell effect')

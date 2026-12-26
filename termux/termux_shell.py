@@ -128,7 +128,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
     def __init__(self):
         self.turn=None;self.calls=0;self.ids=set()
         self.requests=set();self.opened=set();self.repairs=[];self.executions=0
-        self.checks={};self.other=0
+        self.checks={};self.other=0;self.approval_call=None
     def feedback(self,host,ident,reason):
         # Never pass a rejected string to a shell, retry it locally, split
         # it into fragments or include it in diagnostics. The planner gets
@@ -149,10 +149,35 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
     def result(self,host,ident,data,success=True):
         host.write(dict(id=ident,result=dict(success=success,contentItems=[
             dict(type='inputText',text=json.dumps(data,ensure_ascii=False))])))
+    def check_approval(self,host,permit):
+        host.check_time()
+        if (self.turn is None or self.approval_call is None or
+                self.approval_call[0]!=permit.call or permit.thread!=host.scope or
+                not permit.used or not permit.authorized or time.monotonic()>=permit.until):
+            raise LiveError('De shellaanvraag is verlopen. Niets uitgevoerd.')
+        inspect=getattr(host,'pending_events',None)
+        if inspect is None:return
+        events,uncertain=inspect()
+        # A partial notification may be a failed/closed turn. No execution
+        # on an uncertain confirmation; it requires a fresh user request.
+        if uncertain:raise LiveError('De shellaanvraag kon niet worden gecontroleerd. Niets uitgevoerd.')
+        for event in events:
+            p=wire_object(event.get('params',{}))
+            if p.get('threadId')!=host.thread:continue
+            method=event.get('method')
+            if method=='turn/completed' and wire_identity(wire_object(p.get('turn')).get('id'))==self.turn:
+                raise LiveError('De modelbeurt is al afgesloten. Niets uitgevoerd.')
+            if p.get('turnId')!=self.turn:continue
+            if method=='error' and p.get('willRetry') is False:raise model_failure(p.get('error'),retry=False)
+            if method=='item/completed' and wire_object(p.get('item')).get('id')==self.approval_call[1]:
+                raise LiveError('De shellaanvraag is al afgesloten. Niets uitgevoerd.')
+            if 'id' in event and event['id']==permit.call:
+                raise LiveError('Dubbele shellaanvraag. Niets uitgevoerd.')
     def step(self,host,req,images,schema,effort):
         if images:raise LiveError('Shell is alleen beschikbaar via het tekstvak.')
         if host.permit:
             permit,host.permit=host.permit,None
+            self.check_approval(host,permit);self.approval_call=None
             self.executions+=1;self.other+=1
             self.result(host,permit.call,execute(permit.command,host.cancel,permit))
         else:
@@ -184,6 +209,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
                     self.feedback(host,o['id'],reason)
                     continue
                 if cmd not in BASIC:
+                    self.approval_call=(o['id'],p['callId'])
                     host.pending=Proposal(cmd,host.scope,o['id'])
                     return None
                 if diagnostic and cmd in self.checks:
