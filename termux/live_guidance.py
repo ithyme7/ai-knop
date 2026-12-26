@@ -115,6 +115,8 @@ class Guide:
         if search:out['zoekmogelijkheden']=search
         if rows and (progress.change or self.screens.get(self.current,0)>1):
             out['routegeheugen']=rows
+            unexplored=[o['index'] for o in rows if o['route']=='onbekend']
+            if progress.change and unexplored:out['onbekende_ingangen']=unexplored
         needed=[o['index'] for o in r['opties'] if o['type']=='app' and o['label'] in [*getattr(task,'open',[]),*getattr(task,'search_missing',[])] and o['label']!=r['actief'] and o['index'] not in progress.forbidden]
         if needed:out['open_bronapps']=needed
         if r.get('paginakoppen'):out['bevestigde_paginatitels']=list(r['paginakoppen'])

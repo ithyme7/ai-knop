@@ -186,3 +186,7 @@ b.reconnect();assert not b.task.lookup_sources;b.close()
 x=screen(goal='Open het eerste resultaat.',options=[option(1,'named','Maan',inhoud=True)]);task=Task(x);p=Progress(x);observe(task,p,x);step(task,p,x,1)
 y=dict(x,beurt=2,vorige_stap='Tik op ‘Maan’',opties=[option(1,'named','Maan',inhoud=True),option(2,'named','Zon',inhoud=True)])
 observe(task,p,y);assert not task.open_detail and task.outstanding&16
+
+x=screen(options=[option(1,'nav','Menu'),option(2,'nav','Help')]);task=Task(x);p=Progress(x);g=Guide();g.current=signature(x)
+g.failed[(g.current,('nav','Menu'))]=1;p.change='Mislukte route'
+assert g.describe(x,p,task)['onbekende_ingangen']==[2]
