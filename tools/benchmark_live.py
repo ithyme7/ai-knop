@@ -49,6 +49,7 @@ def measure(case, factory=live.PhoneServer, accelerate=False):
     base=dict(run=secrets.token_hex(16),goal=goal,apps=apps,mode='assist',
               vision=False,task=True,instant=accelerate)
     samples=[]
+    models=set()
     class Instrumented(factory):
         attempts=0
         finished=0
@@ -56,6 +57,7 @@ def measure(case, factory=live.PhoneServer, accelerate=False):
             Instrumented.attempts+=1
             result=super().structured(*args,**kwargs)
             Instrumented.finished+=1
+            if getattr(self,'model',''):models.add(self.model)
             return result
     brain.factory=Instrumented
     try:
@@ -66,13 +68,15 @@ def measure(case, factory=live.PhoneServer, accelerate=False):
             good=bool(response and response['run']==base['run'] and response['tick']==tick
                       and (response['action'],response['index'])==expected)
             samples.append(dict(tick=tick,ms=elapsed,correct=good,
-                                local=bool(response and response.get('local'))))
+                                local=bool(response and response.get('local')),
+                                action=response.get('action') if response else None,
+                                reason=response.get('reason') if response else None))
             if not good:break
         return dict(case=name,pass_=len(samples)==len(rows) and all(x['correct'] for x in samples),
-                    samples=samples,attempts=Instrumented.attempts,completed=Instrumented.finished)
+                    samples=samples,attempts=Instrumented.attempts,completed=Instrumented.finished,models=sorted(models))
     except live.LiveError as exc:
         return dict(case=name,pass_=False,error=type(exc).__name__,samples=samples,
-                    attempts=Instrumented.attempts,completed=Instrumented.finished)
+                    attempts=Instrumented.attempts,completed=Instrumented.finished,models=sorted(models))
     finally:
         brain.close()
 
