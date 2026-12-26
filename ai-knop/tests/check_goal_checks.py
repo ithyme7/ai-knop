@@ -101,3 +101,12 @@ print('OK | condition predicates reused only for exact goal and label without ca
 brain=live.Brain();brain.conditions.begin(g);assert brain.conditions.raw==g
 brain.close();assert brain.conditions.raw is None and not brain.conditions.labels
 print('OK | exact condition memo is bound to the task and cleared at its boundary')
+
+validation=live.GoalChecks()
+with patch('live_brain.valid',wraps=live.valid) as validated:
+    for i in range(1,11):live.observation(op(i),[],validation)
+    assert sum(c.args[0]==goal for c in validated.call_args_list)==1
+    reject(op(11,fullBrief=False),validation)
+    reject(op(12,goal=goal+'\u200b'),validation)
+    assert live.observation(op(13),[],validation)['doel']==goal
+print('OK | repeat goal validation reuses only identical validated text and enforces the current length ceiling')

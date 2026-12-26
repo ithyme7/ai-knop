@@ -170,10 +170,15 @@ class GoalChecks:
     LIMIT=128
     def __init__(self):self.clear()
     def clear(self):
-        self.key=None;self.labels={};self.draft=None
+        self.key=None;self.labels={};self.draft=None;self.validated=False
     def begin(self,run,goal):
         if self.key!=(run,goal):
             self.clear();self.key=(run,goal)
+    def validate(self,run,goal,maximum):
+        if not isinstance(goal,str) or len(goal)>maximum:return False
+        self.begin(run,goal)
+        if not self.validated:self.validated=valid(goal,maximum)
+        return self.validated
     def literal(self,text):
         if text not in self.labels:
             if len(self.labels)>=self.LIMIT:self.labels.clear()
@@ -193,9 +198,8 @@ def observation(op,images,checks=None):
     check(len(images)==int(vision))
     goal=op.get('goal');apps=op.get('apps');current=op.get('current')
     maximum=100000 if op.get('fullBrief') is True else 1200 if task or op.get('longGoal') is True else 350
-    check(valid(goal,maximum) and isinstance(apps,list) and 1<=len(apps)<=3 and all(valid(a,96) for a in apps))
     if checks is None:checks=GoalChecks()
-    checks.begin(run,goal)
+    check(checks.validate(run,goal,maximum) and isinstance(apps,list) and 1<=len(apps)<=3 and all(valid(a,96) for a in apps))
     check(type(current) is int and 0<=current<len(apps))
     outcome=op.get('last','')
     check(valid(outcome,150,True))
