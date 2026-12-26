@@ -182,3 +182,7 @@ class Provider:
     def close(self):pass
 b=live.Brain(Provider);b.server=Provider();b.task=Task(x);b.task.lookup_sources={'Atlas':1};b.task.lookup_visual_sources={'Atlas'}
 b.reconnect();assert not b.task.lookup_sources;b.close()
+
+x=screen(goal='Open het eerste resultaat.',options=[option(1,'named','Maan',inhoud=True)]);task=Task(x);p=Progress(x);observe(task,p,x);step(task,p,x,1)
+y=dict(x,beurt=2,vorige_stap='Tik op ‘Maan’',opties=[option(1,'named','Maan',inhoud=True),option(2,'named','Zon',inhoud=True)])
+observe(task,p,y);assert not task.open_detail and task.outstanding&16

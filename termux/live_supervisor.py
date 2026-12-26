@@ -176,7 +176,7 @@ class Task:
         self.pending_rows=frozenset()
         if self.original_rows:
             current=content_rows(r)
-            if r.get('bezig_met_laden') or current==self.original_rows or len(self.original_rows & current)>=2:
+            if r.get('bezig_met_laden') or current==self.original_rows or self.original_rows<=current or len(self.original_rows & current)>=2:
                 if self.open_detail:self.deferred_detail=self.open_detail
                 self.open_detail=None
             elif self.deferred_detail and last=='Wacht op de app' and not current and r['actief']==self.deferred_detail:
