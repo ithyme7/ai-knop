@@ -374,7 +374,7 @@ class Server:
         self.objectives=None
         self.observed=Objectives()
         self.p=None;self.temp=None;self.buf=bytearray();self.counter=0;self.thread=None
-        self.early=deque()
+        self.early=deque();self.early_bytes=0;self.last_wire_size=0
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
         self.catalog=None
@@ -406,7 +406,7 @@ class Server:
                     p.wait(timeout=2)
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
-        self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None;self.counter=0;self.initializing=False;self.initialized=False
+        self.buf.clear();self.clear_early();self.last_wire_size=0;self.thread=None;self.page_wait=None;self.counter=0;self.initializing=False;self.initialized=False
         self.catalog_pending=False;self.catalog_prepared=None
     def check_time(self):
         if self.cancel():raise Interrupted()
@@ -430,7 +430,7 @@ class Server:
     def read(self,phone=False):
         if self.early:
             self.check_time()
-            row=self.early.popleft()
+            row,size=self.early.popleft();self.early_bytes-=size
             if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
                 raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
             return row
@@ -440,6 +440,7 @@ class Server:
         try:row=json.loads(bytes(self.buf[:i]))
         except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
         del self.buf[:i+1]
+        self.last_wire_size=i+1
         if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
         if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
             raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
@@ -457,6 +458,14 @@ class Server:
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
             self.received_bytes+=len(chunk)
             self.buf.extend(chunk)
+    def clear_early(self):
+        self.early.clear();self.early_bytes=0
+    def queue_event(self,row,size):
+        # Bound actual buffered wire bytes across both pre-acknowledgement
+        # and suspended-tool inspection, without re-encoding model output.
+        if len(self.early)>=64 or self.early_bytes+size>3_000_000:
+            raise LiveError('Te groot antwoord vóór de modelbevestiging.')
+        self.early.append((row,size));self.early_bytes+=size
     def pending_events(self):
         """Inspect available notifications before answering a suspended tool.
 
@@ -472,18 +481,18 @@ class Server:
             if i>=0:
                 if i>3_000_000:raise LiveError('Te groot antwoord.')
                 if i+1>budget:break
-                self.early.append(self.pop_wire(i,True))
+                self.queue_event(self.pop_wire(i,True),i+1)
                 budget-=i+1
                 continue
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
             if len(self.buf)>=budget:break
             if not select.select([self.p.stdout],[],[],0)[0]:
-                return tuple(self.early),bool(self.buf)
+                return tuple(row for row,_ in self.early),bool(self.buf)
             chunk=os.read(self.p.stdout.fileno(),min(65536,budget-len(self.buf)))
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
             self.received_bytes+=len(chunk)
             self.buf.extend(chunk)
-        return tuple(self.early),True
+        return tuple(row for row,_ in self.early),True
     def begin_rpc(self,method,params):
         if self.early or self.initializing or self.catalog_pending:raise LiveError('De vorige modelbeurt is nog niet verwerkt.')
         self.counter+=1;self.write(dict(id=self.counter,method=method,params=params))
@@ -495,7 +504,7 @@ class Server:
         if type(o['id']) is not int or o['id']!=self.counter:
             raise LiveError('Onverwacht antwoord van Codex.')
         if 'error' in o:
-            self.early.clear()
+            self.clear_early()
             if transient_error(o['error']) or account_error(o['error']):raise model_failure(o['error'])
             if not isinstance(o['error'],dict):raise LiveError('Onleesbare modelfout.')
             raise RpcRejected('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
@@ -530,8 +539,8 @@ class Server:
         # Only preserve events consumed by our turn readers, for this thread.
         turn_start=method=='turn/start'
         phone=turn_start and self.tools is not None
-        queued=0
         while True:
+            self.last_wire_size=0
             o=self._read_wire(phone)
             result=self.rpc_result(o)
             if result is not NO_RPC_REPLY:return result
@@ -543,10 +552,10 @@ class Server:
                 if p.get('threadId')!=params.get('threadId'):
                     if 'id' in o:raise LiveError('Verlopen telefoonaanvraag.')
                     continue
-                queued+=len(json.dumps(o,ensure_ascii=True,separators=(',',':')))
-                if len(self.early)>=64 or queued>3_000_000:
-                    raise LiveError('Te groot antwoord vóór de modelbevestiging.')
-                self.early.append(o)
+                # Synthetic adapters that supply decoded rows have no wire
+                # size; keep the conservative encoded-size check for them.
+                size=self.last_wire_size or len(json.dumps(o,ensure_ascii=True,separators=(',',':')))+1
+                self.queue_event(o,size)
     def launch(self):
         self.temp=tempfile.TemporaryDirectory(prefix='ai-live-')
         args=['codex','app-server','--stdio','--log-dir',self.temp.name]

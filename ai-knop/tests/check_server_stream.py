@@ -131,3 +131,18 @@ try:
     else:raise AssertionError('Unexpected idle RPC identity accepted')
 finally:server.p.stdout.close();os.close(wr)
 print('OK | nonblocking idle handshake, exact RPC identity and partial response')
+
+# Actual retained bytes remain bounded even across acknowledgement and
+# several suspended-tool inspections. Queue reads release their byte budget.
+server=Server();server.until=time.monotonic()+5;server.counter=1
+first={'method':'item/completed','params':{'threadId':'t','item':{'text':'森'*960000}}}
+raw=json.dumps(first,ensure_ascii=False,separators=(',',':')).encode()+b'\n'
+server.buf.extend(raw+b'{"id":1,"result":{}}\n')
+assert server.finish_rpc('turn/start',{'threadId':'t'})=={}
+assert server.early_bytes==len(raw)
+server.buf.extend(b'{"x":"'+b'a'*125000+b'"}\n')
+try:server.pending_events()
+except LiveError:pass
+else:raise AssertionError('Accumulated preflight bytes exceeded queue cap')
+assert server.read()==first and server.early_bytes==0
+print('OK | actual byte accounting, combined bounded queue and no second JSON serialization')
