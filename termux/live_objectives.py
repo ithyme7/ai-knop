@@ -55,6 +55,7 @@ class Objectives:
         self.items=[];self.finish='';self.facts={};self.proofs=[];self.corrected=False
         self.typed=False;self.reformat=False
         self.review_streak=0
+        self.proof_issues=[]
     def forget_images(self):
         # A replacement model can see the bounded text ledger, but none of
         # the previous thread's pixels. Remove the *reference* as well as the
@@ -182,11 +183,15 @@ class Objectives:
             self.items=items;self.finish=finish
         proof=obj.pop('bewijs',None)
         if not isinstance(proof,list) or len(proof)!=len(self.items):raise Incomplete()
-        checked=[]
-        for item,idx in zip(self.items,proof):
+        checked=[];issues=[]
+        for i,(item,idx) in enumerate(zip(self.items,proof),1):
             if type(idx) is not int:raise Incomplete()
-            if not self.supports(item,idx):idx=0
+            issue=self.proof_issue(item,idx)
+            if issue:
+                if idx:issues.append(dict(deeldoel=i,reden=issue))
+                idx=0
             checked.append(idx)
+        self.proof_issues=issues
         advanced=any(p and (i>=len(self.proofs) or not self.proofs[i]) for i,p in enumerate(checked))
         self.proofs=checked
         if advanced:self.review_streak=0

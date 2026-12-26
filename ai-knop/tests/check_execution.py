@@ -127,3 +127,7 @@ assert o.proof_issue(dict(app='Noord',soort='lezen'),1)=='andere_app'
 assert o.proof_issue(dict(app='Atlas',soort='zoeken'),1)=='geen_zoekactie'
 assert o.proof_issue(dict(app='Atlas',soort='lezen'),99)=='waarneming_ontbreekt'
 assert o.proof_issue(dict(app='Atlas',soort='lezen'),1)==''
+
+o.items=[dict(resultaat='Zoek Maan',app='Atlas',soort='zoeken')]
+expect_incomplete(lambda:o.accept(x,dict(action='done',bewijs=[99])))
+assert o.proof_issues==[dict(deeldoel=1,reden='waarneming_ontbreekt')]
