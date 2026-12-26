@@ -304,16 +304,21 @@ class Server:
                 if k<=0:raise TemporaryFailure('Codex is gestopt.')
                 data=data[k:]
     def read(self,phone=False):
+        scanned=0
         while True:
             self.check_time()
-            i=self.buf.find(b'\n')
+            i=self.buf.find(b'\n',scanned)
             if i>=0:
-                row=json.loads(bytes(self.buf[:i]));del self.buf[:i+1]
+                if i>3_000_000:raise LiveError('Te groot antwoord.')
+                try:row=json.loads(bytes(self.buf[:i]))
+                except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
+                del self.buf[:i+1]
                 if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
                 if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
                     raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
                 return row
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
+            scanned=len(self.buf)
             if not select.select([self.p.stdout],[],[],.05)[0]:continue
             chunk=os.read(self.p.stdout.fileno(),65536)
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
