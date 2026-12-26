@@ -117,3 +117,6 @@ for k in ('antwoord_op_vraag','eerdere_keuzes','herlezing','routecontrole','doel
 server=live.Server();server.setup={};server.isolated=True
 for response in ({},dict(thread=dict(ephemeral=True,id=''),sandbox=dict(type='readOnly')),dict(thread=[],sandbox=[])):
     server.rpc=lambda *a:response;rejects(server.start_thread)
+
+# TemporaryFailure remains a LiveError for the bounded task recovery path.
+assert issubclass(live.TemporaryFailure,live.LiveError)

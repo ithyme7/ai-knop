@@ -396,6 +396,7 @@ class Server:
         setup={}
         if self.preferred:
             try:models=self.rpc('model/list',{'limit':80}).get('data',[])
+            except TemporaryFailure:raise
             except LiveError:models=[]
             for item in models:
                 if item.get('id')==self.preferred and 'image' in item.get('inputModalities',[]):
