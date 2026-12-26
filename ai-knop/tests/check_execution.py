@@ -70,3 +70,7 @@ g=Guide();g.current=signature(x);assert 'eindapp_index' not in g.describe(x,p,ta
 
 x=screen(goal='Zoek in Atlas naar Maan',apps=['Atlas','Noord'],app='Noord',zichtbaar=['Maan']);task=Task(x);p=Progress(x);observe(task,p,x)
 assert not task.lookup_at and not task.lookup_sources and task.search_missing==['Atlas']
+
+from live_evidence import search_terms
+assert search_terms('Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',['Atlas','Noord'])=={'Atlas':'maan','Noord':'zon'}
+assert search_terms('Zoek in Atlas naar Maan. Zoek in Atlas naar Zon.',['Atlas'])=={'Atlas':''}
