@@ -254,3 +254,27 @@ with tempfile.TemporaryFile() as f:
     assert not session.brain.catalog.get(Server.preferred) and session.warm.quiet_supported()
     session.cancel_warm()
 print('OK | fresh Android pairing clears provider capability caches')
+
+# Only an editor-presence counter; no text is sent and no model thread/list
+# is created. Dismissal closes the spare; STOP consumes a stale counter.
+with tempfile.TemporaryDirectory() as folder:
+    logfile=Path(folder)/'wire';launched=[]
+    with tempfile.TemporaryFile() as f:
+        session=link.Session(f.fileno(),'c'*32,prewarm=True)
+        session.warm=session.brain.warm_slot=session.writer.warm_slot=WarmSlot(Pipe)
+        session.connected=True;session.client=58
+        os.pwrite(f.fileno(),b'\x01',link.TEXT_HINT)
+        session.text_preparation();assert session.prime_pending and not session.prime_catalog
+        session.warm_idle();p=session.warm.spare.p
+        assert select.select([session.warm.wait_fd()],[],[],3)[0];session.warm.advance()
+        wait_for(2)
+        assert [x['method'] for x in methods()]==['initialize','initialized']
+        os.pwrite(f.fileno(),b'\0',link.TEXT_HINT);session.text_preparation()
+        assert session.warm.spare is None and p.poll() is not None
+        os.pwrite(f.fileno(),b'\x02',link.TEXT_HINT)
+        session.process(dict(kind='stop',v=1,key=session.key,seq=1))
+        session.text_preparation();assert not session.prime_pending
+        os.pwrite(f.fileno(),b'\x03',link.TEXT_HINT);session.phase=5
+        session.text_preparation();assert not session.prime_pending
+        session.cancel_warm()
+print('OK | text editor hint, no speculative inference or catalog, cancel and Live isolation')

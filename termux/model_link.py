@@ -22,6 +22,7 @@ MEDIA=32768
 IMAGE_LIMIT=256*1024
 PHOTO=MEDIA+3*IMAGE_LIMIT
 UPDATE_STATE=30720
+TEXT_HINT=30722
 UPDATE_SLOT=2*1024*1024
 MAX_UPDATE=2*1024*1024
 # This is never a request kind. Only the local release command publishes
@@ -362,7 +363,7 @@ class Session:
         self.prime_pending=False;self.prime_catalog=False
         self.startup='';self.client=0;self.events=None
         self.offered=0;self.update_state=0;self.next_check=0.;self.lost_peer=False
-        self.phase=0;self.trace=None
+        self.phase=0;self.text_hint=0;self.trace=None
         self.until=time.monotonic()+ttl
         self.expiry=int((time.time()+ttl)*1000)
         self._closed=False;self.connected=False;self.path=None
@@ -513,6 +514,7 @@ class Session:
         kind=op.get('kind')
         if kind in ('stop','bye','link'):
             self.cancel_warm()
+            self.text_hint=int.from_bytes(os.pread(self.fd,1,TEXT_HINT),'big')
         if kind!='step':self.brief_cache.clear();self.brain.close()
         if kind not in ('assistant','chat'):self.writer.close()
         if kind=='bye':
@@ -734,6 +736,18 @@ class Session:
     def cancel_warm(self):
         self.prime_pending=False;self.prime_catalog=False
         if self.warm is not None:self.warm.close()
+    def text_preparation(self):
+        # A nonzero byte is only an editor-presence hint, not a request,
+        # goal, approval, or indication of the characters being typed.
+        code=int.from_bytes(os.pread(self.fd,1,TEXT_HINT),'big')
+        if code==self.text_hint:return
+        self.text_hint=code
+        if self.warm is None:return
+        if not code:
+            if not self.prime_catalog and self.warm.catalog_target is None:self.cancel_warm()
+        elif (not self.brain.active and self.writer.p is None and not self.writer.pending and
+                self.phase!=5 and not self.prime_catalog and self.warm.catalog_target is None):
+            self.prime_pending=True
     def warm_idle(self):
         if self.warm is None:return
         self.warm.expire()
@@ -762,6 +776,7 @@ class Session:
                             self.prime_catalog=self.prime_pending
                         self.record('phase',code)
                         print('Live • fase '+str(code),flush=True)
+                if self.connected and self.client>=58:self.text_preparation()
                 if self.connected and self.client>=27:
                     state=int.from_bytes(os.pread(self.fd,1,UPDATE_STATE),'big')
                     if state!=self.update_state and state in (1,2,3):
