@@ -3,6 +3,7 @@ There is no network listener, command interface or device execution in this file
 """
 from __future__ import annotations
 import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
+from collections import deque
 from live_route import Route,conditions,Followup,Itinerary,Opening,CANON
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
@@ -11,8 +12,26 @@ from live_supervisor import Task,BLOCKERS,status,draft_goal
 
 class LiveError(Exception):pass
 class TemporaryFailure(LiveError):pass
+class RpcRejected(LiveError):pass
 class InvalidSelection(LiveError):pass
 class Interrupted(Exception):pass
+
+# Recognize only the protocol's explicit response-stream connection errors.
+# Authentication, rate limits, invalid requests and arbitrary message text
+# are not evidence of a transient failure.
+STREAM_ERRORS=frozenset(('responseStreamConnectionFailed','responseStreamDisconnected',
+                         'responseStreamTooManyFailedAttempts'))
+def transient_error(error):
+    if not isinstance(error,dict):return False
+    info=error.get('codexErrorInfo')
+    if isinstance(info,str):return info in STREAM_ERRORS
+    if isinstance(info,dict):return bool(STREAM_ERRORS.intersection(info))
+    data=error.get('data')
+    if isinstance(data,dict):
+        info=data.get('codexErrorInfo')
+        return (isinstance(info,str) and info in STREAM_ERRORS or
+                isinstance(info,dict) and bool(STREAM_ERRORS.intersection(info)))
+    return False
 
 MAX_STEPS=18
 TASK_STEPS=800008
@@ -261,6 +280,32 @@ def decode_reply(raw,req,schema):
         return result
     return decision(json.dumps({'x':0,'y':0,'value':'',**reply},ensure_ascii=False),req)
 
+class ModelCatalog:
+    """Short-lived positive capability cache, private to one linked Brain.
+
+    No account data, model output or thread is reused. A new task still starts
+    its own ephemeral server/thread. Only a verified image-capable model ID
+    avoids repeating the catalog RPC, and rejection triggers fresh discovery.
+    """
+    TTL=90
+    def __init__(self):
+        self.model=None;self.until=0
+    def get(self,preferred):
+        return bool(preferred and self.model==preferred and time.monotonic()<self.until)
+    def remember(self,model):
+        self.model=model;self.until=time.monotonic()+self.TTL
+    def invalidate(self):
+        self.model=None;self.until=0
+
+# The UI consumes completed items and tool requests, never streamed token
+# fragments. Exact notification names from the App Server initialize schema.
+# Do not suppress completion, errors, compaction, approvals or tool events.
+QUIET_NOTIFICATIONS=(
+    'item/agentMessage/delta','item/plan/delta',
+    'item/reasoning/summaryTextDelta','item/reasoning/summaryPartAdded',
+    'item/reasoning/textDelta',
+)
+
 class Server:
     """One ephemeral Codex thread, over private pipes. Only one turn in flight."""
     turn_timeout=26
@@ -277,8 +322,13 @@ class Server:
         self.objectives=None
         self.observed=Objectives()
         self.p=None;self.temp=None;self.buf=bytearray();self.counter=0;self.thread=None
+        self.early=deque()
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
+        self.catalog=None
+        self.warm_slot=None;self.initializing=False
+        self.sent_bytes=0;self.received_bytes=0;self.last_round=None
+        self.boot_ms=0;self.warmed=False
     def close(self):
         if self.group is not None:self.group.clear()
         self.group=None
@@ -287,6 +337,10 @@ class Server:
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
         self.observed=Objectives()
+        self.close_transport();self.last_round=None
+    def close_transport(self):
+        # Also used before any thread exists, e.g. a legacy initialize
+        # rejection. Keep the actual task instructions and tools intact.
         p,self.p=self.p,None
         if p is not None:
             if p.poll() is None:
@@ -299,21 +353,35 @@ class Server:
                     p.wait(timeout=2)
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
-        self.buf.clear();self.thread=None;self.page_wait=None
+        self.buf.clear();self.early.clear();self.thread=None;self.page_wait=None;self.counter=0;self.initializing=False
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
         if self.p is not None and self.p.poll() is not None:raise TemporaryFailure('Codex werd afgesloten. Hervat om opnieuw te koppelen.')
     def write(self,msg):
         data=memoryview((json.dumps(msg,ensure_ascii=False,separators=(',',':'))+'\n').encode())
+        fd=self.p.stdin.fileno()
         while data:
             self.check_time()
-            if select.select([],[self.p.stdin],[],.04)[1]:
-                try:k=os.write(self.p.stdin.fileno(),data[:16384])
-                except BlockingIOError:continue
-                if k<=0:raise TemporaryFailure('Codex is gestopt.')
-                data=data[k:]
+            # The pipe is nonblocking. Most small requests fit immediately;
+            # large screenshots and long text use larger partial writes.
+            # Only wait on select after actual backpressure, then recheck STOP.
+            try:k=os.write(fd,data[:65536])
+            except BlockingIOError:
+                select.select([],[fd],[],.04)
+                continue
+            if k<=0:raise TemporaryFailure('Codex is gestopt.')
+            self.sent_bytes+=k
+            data=data[k:]
     def read(self,phone=False):
+        if self.early:
+            self.check_time()
+            row=self.early.popleft()
+            if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
+                raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
+            return row
+        return self._read_wire(phone)
+    def _read_wire(self,phone=False):
         scanned=0
         while True:
             self.check_time()
@@ -332,15 +400,46 @@ class Server:
             if not select.select([self.p.stdout],[],[],.05)[0]:continue
             chunk=os.read(self.p.stdout.fileno(),65536)
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
+            self.received_bytes+=len(chunk)
             self.buf.extend(chunk)
-    def rpc(self,method,params):
+    def begin_rpc(self,method,params):
+        if self.early or self.initializing:raise LiveError('De vorige modelbeurt is nog niet verwerkt.')
         self.counter+=1;self.write(dict(id=self.counter,method=method,params=params))
+    def rpc(self,method,params):
+        self.begin_rpc(method,params)
+        return self.finish_rpc(method,params)
+    def finish_rpc(self,method,params):
+        # Notifications can precede the turn/start JSON-RPC response. Losing
+        # item/started or turn/completed here hangs a fast model until timeout.
+        # Only preserve events consumed by our turn readers, for this thread.
+        turn_start=method=='turn/start'
+        phone=turn_start and self.tools is not None
+        queued=0
         while True:
-            o=self.read()
-            if o.get('id')!=self.counter:continue
-            if 'error' in o or 'result' not in o:raise LiveError('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
-            return o['result']
-    def boot(self):
+            o=self._read_wire(phone)
+            if 'method' not in o and 'id' in o:
+                if type(o['id']) is not int or o['id']!=self.counter:
+                    raise LiveError('Onverwacht antwoord van Codex.')
+                if 'error' in o:
+                    self.early.clear()
+                    if transient_error(o['error']):raise TemporaryFailure('Modelverbinding onderbroken.')
+                    if not isinstance(o['error'],dict):raise LiveError('Onleesbare modelfout.')
+                    raise RpcRejected('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
+                if 'result' not in o:raise LiveError('Onvolledig modelantwoord.')
+                return o['result']
+            if 'id' in o and not (phone and o.get('method')=='item/tool/call'):
+                raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
+            if turn_start and o.get('method') in ('item/started','item/completed','turn/completed','error','item/tool/call'):
+                p=o.get('params')
+                if not isinstance(p,dict):raise LiveError('Onleesbaar antwoord.')
+                if p.get('threadId')!=params.get('threadId'):
+                    if 'id' in o:raise LiveError('Verlopen telefoonaanvraag.')
+                    continue
+                queued+=len(json.dumps(o,ensure_ascii=True,separators=(',',':')))
+                if len(self.early)>=64 or queued>3_000_000:
+                    raise LiveError('Te groot antwoord vóór de modelbevestiging.')
+                self.early.append(o)
+    def launch(self):
         self.temp=tempfile.TemporaryDirectory(prefix='ai-live-')
         args=['codex','app-server','--stdio','--log-dir',self.temp.name]
         for feature in ('shell_tool','unified_exec','apps','plugins','image_generation','code_mode','memories','multi_agent'):
@@ -351,21 +450,77 @@ class Server:
         self.p=sp.Popen(args,stdin=sp.PIPE,stdout=sp.PIPE,stderr=sp.DEVNULL,bufsize=0,
                         cwd=self.temp.name,env=env,start_new_session=True)
         os.set_blocking(self.p.stdin.fileno(),False)
+    def initialize_params(self,quiet=True):
         hello={'clientInfo':{'name':'aiknop','title':'AI-knop','version':'6.1'}}
-        if self.isolated:hello['capabilities']={'experimentalApi':True}
-        self.rpc('initialize',hello)
+        if self.isolated:
+            caps=hello['capabilities']={'experimentalApi':True}
+            if quiet:caps['optOutNotificationMethods']=list(QUIET_NOTIFICATIONS)
+        return hello
+    def initialize(self,quiet=True):
+        self.rpc('initialize',self.initialize_params(quiet))
         self.write({'method':'initialized','params':{}})
+    def prepare(self):
+        # Only the small client handshake is sent. No task, model request,
+        # selected apps, thread or screen exists in this spare process.
+        self.launch()
+        self.begin_rpc('initialize',self.initialize_params())
+        self.initializing=True
+    def finish_initialize(self):
+        if not self.initializing:raise LiveError('Geen modelverbinding voorbereid.')
+        self.finish_rpc('initialize',{})
+        self.initializing=False
+        self.write({'method':'initialized','params':{}})
+    def boot(self):
+        prepared=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
+        self.warmed=prepared
+        if not prepared:self.launch()
+        try:
+            if prepared:self.finish_initialize()
+            else:self.initialize()
+        except RpcRejected:
+            if not self.isolated:raise
+            # Older clients may explicitly reject the optional capability.
+            # A fresh process with the original handshake is safe: neither
+            # process has received a task or started a model thread.
+            self.warmed=False
+            self.close_transport()
+            self.check_time()
+            self.launch()
+            self.initialize(False)
+        except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
+            if not prepared:raise
+            # A spare may have died before use. No model turn was sent, so a
+            # single cold handshake is safe within the original time budget.
+            self.warmed=False
+            self.close_transport()
+            self.check_time()
+            self.launch()
+            self.initialize()
         # Only for Live. Don't modify the user's normal Codex settings or
         # service tier. A different account may have different model access.
-        setup={}
-        if self.preferred:
-            try:models=self.rpc('model/list',{'limit':80}).get('data',[])
-            except LiveError:models=[]
-            for item in models:
-                if item.get('id')==self.preferred and 'image' in item.get('inputModalities',[]):
-                    setup={'model':self.preferred};break
-        self.setup=setup
-        self.start_thread()
+        self.start_model_thread()
+    def start_model_thread(self):
+        cached=self.catalog is not None and self.catalog.get(self.preferred)
+        self.setup={'model':self.preferred} if cached else self.discover_model()
+        try:self.start_thread()
+        except RpcRejected:
+            if not cached:raise
+            # A matching explicit error is safe to retry; a timeout or
+            # missing response could have created a thread and is not.
+            self.catalog.invalidate()
+            self.setup=self.discover_model()
+            self.start_thread()
+    def discover_model(self):
+        if not self.preferred:return {}
+        try:models=self.rpc('model/list',{'limit':80}).get('data',[])
+        except RpcRejected:return {}
+        if not isinstance(models,list):raise LiveError('Onleesbare modellenlijst.')
+        for item in models:
+            if (isinstance(item,dict) and item.get('id')==self.preferred and
+                    isinstance(item.get('inputModalities'),list) and 'image' in item['inputModalities']):
+                if self.catalog is not None:self.catalog.remember(self.preferred)
+                return {'model':self.preferred}
+        return {}
     def start_thread(self):
         params=dict(self.setup,ephemeral=True,baseInstructions=self.instructions)
         if self.isolated:
@@ -495,6 +650,18 @@ class Server:
             goals.corrected=True
             return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer wat er nog ontbreekt.')
     def structured(self,request,images,cancel,schema,effort='low'):
+        # Numeric, link-local timing only. A round includes startup if any,
+        # model service/network wait, wire handling and local parsing. Do not
+        # describe the remainder as provider inference time.
+        started=time.monotonic()
+        sent,received=self.sent_bytes,self.received_bytes
+        self.boot_ms=0;self.warmed=False
+        try:return self._structured(request,images,cancel,schema,effort)
+        finally:
+            total=max(0,round((time.monotonic()-started)*1000))
+            self.last_round=(total,min(total,self.boot_ms),
+                             self.sent_bytes-sent,self.received_bytes-received,int(self.warmed))
+    def _structured(self,request,images,cancel,schema,effort):
         self.cancel=cancel;self.until=time.monotonic()+self.turn_timeout;self.check_time()
         # A rate-limited, tool-free read can keep its existing server turn
         # through brief UI checks. Never resubmit the batch or continue any
@@ -515,7 +682,10 @@ class Server:
             self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],self.ranking is not None)
             self.instructions=self.instructions.replace('Gebruik geen tools, bestanden, internet of shell.',
                 'Gebruik alleen de aangeboden telefoonfunctie. Geen bestanden, internet of shell.')
-        if self.p is None:self.boot()
+        if self.p is None:
+            start=time.monotonic()
+            try:self.boot()
+            finally:self.boot_ms=max(0,round((time.monotonic()-start)*1000))
         if self.tools:return self.tools.step(self,request,images,schema,effort)
         parts=[dict(type='text',text=text if page else json.dumps(request,ensure_ascii=False,separators=(',',':')))]
         for data in images:
@@ -541,6 +711,10 @@ class Server:
                     live_pages.throttle(p.get('error'))):
                 if p.get('willRetry') is not True:raise live_pages.Busy()
                 if not waits:defer()
+            if (o.get('method')=='error' and p.get('turnId')==turn and
+                    p.get('willRetry') is False and transient_error(p.get('error'))):
+                self.page_wait=None
+                raise TemporaryFailure('Modelverbinding onderbroken.')
             if o.get('method') in ('item/started','item/completed') and p.get('turnId')==turn:
                 item=p.get('item',{});kind=item.get('type')
                 if kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):
@@ -550,6 +724,8 @@ class Server:
                 self.page_wait=None
                 if ticket is not None and p['turn'].get('status')!='completed' and (waits or live_pages.throttle(p['turn'].get('error'))):
                     raise live_pages.Busy()
+                if p['turn'].get('status')=='failed' and transient_error(p['turn'].get('error')):
+                    raise TemporaryFailure('Modelverbinding onderbroken.')
                 if p['turn'].get('status')!='completed' or not final:raise LiveError('Geen antwoord. Controleer internet en je Codex-aanmelding.')
                 self.check_time()
                 return final
@@ -557,6 +733,50 @@ class Server:
 class PhoneServer(Server):
     isolated=True
     agent=True
+    fast_repair=True
+
+class WarmSlot:
+    """One unassigned process, single-use, private to the current link.
+
+    Popen and a small nonblocking initialize write happen during UI idle;
+    reading the acknowledgement is deferred to the actual model request.
+    Never retain an initialized conversation or send a speculative turn.
+    """
+    TTL=20
+    def __init__(self,factory=Server):
+        self.factory=factory;self.spare=None;self.until=0
+    def close(self):
+        spare,self.spare=self.spare,None
+        self.until=0
+        if spare is not None:spare.close()
+    def expire(self):
+        if self.spare is not None and (time.monotonic()>=self.until or self.spare.p.poll() is not None):
+            self.close()
+    def prime(self,cancel):
+        self.expire()
+        if self.spare is not None or cancel():return
+        spare=self.factory()
+        spare.isolated=True
+        spare.cancel=cancel;spare.until=time.monotonic()+.5
+        try:spare.prepare()
+        except (LiveError,Interrupted,OSError,sp.SubprocessError):
+            spare.close();return
+        self.spare=spare;self.until=time.monotonic()+self.TTL
+    def take(self,target):
+        self.expire()
+        spare=self.spare
+        if (spare is None or not target.isolated or target.p is not None or
+                not spare.initializing or spare.counter!=1 or spare.thread is not None or
+                spare.tools is not None or spare.early):return False
+        target.check_time()
+        # Transfer only the transport and outstanding handshake, not model
+        # configuration, instructions, task state or cancellation callback.
+        target.p,spare.p=spare.p,None
+        target.temp,spare.temp=spare.temp,None
+        target.buf,spare.buf=spare.buf,bytearray()
+        target.counter=spare.counter;target.initializing=True
+        self.close()
+        return True
 
 class Brain:
     def __init__(self,factory=PhoneServer,accelerate=True):
@@ -566,6 +786,7 @@ class Brain:
         self.progress=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
+        self.catalog=ModelCatalog();self.warm_slot=None
     def close(self):
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state=''
@@ -595,13 +816,18 @@ class Brain:
         if option!='scroll':return ''
         return self.scan_state or getattr(self.server,'scan_gate','')
     def expired(self):return self.server is not None and time.monotonic()>=self.until
+    def new_server(self):
+        server=self.factory()
+        if isinstance(server,Server):
+            server.catalog=self.catalog;server.warm_slot=self.warm_slot
+        return server
     def reconnect(self):
         old=self.server
         plan=getattr(old,'objectives',None)
         facts=getattr(old,'observed',None)
         old.close()
         self.opening=self.route=self.followup=None
-        self.server=self.factory()
+        self.server=self.new_server()
         if isinstance(self.server,Server):
             self.server.task=True
             if self.task:self.task.forget_images()
@@ -631,7 +857,7 @@ class Brain:
                  (prior['vraag'],prior['antwoord']) if prior else None,op.get('task',False))
             if op['tick']==1:
                 check(not self.active or self.active[0]!=op['run'])
-                self.close();self.active=key;self.server=self.factory();self.until=time.monotonic()+MAX_TIME
+                self.close();self.active=key;self.server=self.new_server();self.until=time.monotonic()+MAX_TIME
                 self.progress=Progress(request)
                 if key[7]:
                     self.task=Task(request)

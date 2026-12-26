@@ -1,0 +1,112 @@
+"""One-shot unassigned model transport; real local pipes, no actual Codex."""
+from pathlib import Path
+import json,os,subprocess as sp,sys,tempfile,time
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
+from live_brain import Server,PhoneServer,WarmSlot,Brain,Interrupted,LiveError
+from termux_shell import TextAgent
+import model_link as link
+
+# Strict synthetic App Server records the wire in a private temp file. We
+# deliberately delay startup to make overlap measurable, not model latency.
+PROGRAM='''
+import json,sys,time
+path,delay=sys.argv[1:]
+time.sleep(float(delay))
+with open(path,'a',buffering=1) as log:
+    for line in sys.stdin:
+        x=json.loads(line);method=x.get('method');log.write(json.dumps(x)+'\\n')
+        if method=='initialize':result={}
+        elif method=='initialized':continue
+        elif method=='model/list':result={'data':[{'id':'gpt-6.1-terra','inputModalities':['text','image']}]}
+        elif method=='thread/start':result={'thread':{'id':'new','ephemeral':True},'sandbox':{'type':'readOnly'},'model':x['params'].get('model','default')}
+        else:raise AssertionError(method)
+        print(json.dumps({'id':x['id'],'result':result}),flush=True)
+'''
+with tempfile.TemporaryDirectory() as folder:
+    logfile=Path(folder)/'wire'
+    launched=[]
+    class Pipe(Server):
+        def launch(self):
+            self.temp=tempfile.TemporaryDirectory()
+            self.p=sp.Popen([sys.executable,'-u','-c',PROGRAM,str(logfile),'.2'],
+                stdin=sp.PIPE,stdout=sp.PIPE,stderr=sp.DEVNULL,bufsize=0,start_new_session=True)
+            os.set_blocking(self.p.stdin.fileno(),False)
+            launched.append(self.p)
+    class Phone(Pipe):
+        isolated=True
+    class Text(Pipe):
+        isolated=True
+        preferred=None
+    def methods():
+        return [json.loads(x) for x in logfile.read_text().splitlines()] if logfile.exists() else []
+    def wait_for(n):
+        until=time.monotonic()+3
+        while len(methods())<n and time.monotonic()<until:time.sleep(.005)
+        assert len(methods())==n,methods()
+    slot=WarmSlot(Pipe)
+    slot.prime(lambda:False)
+    p=slot.spare.p
+    assert slot.spare.thread is None
+    slot.prime(lambda:False)
+    assert len(launched)==1
+    wait_for(1)
+    assert methods()[0]['method']=='initialize'
+    assert 'doel' not in str(methods()) and 'thread/start' not in str(methods())
+    target=Phone();target.warm_slot=slot;target.until=time.monotonic()+5
+    target.instructions='Unique actual task instructions'
+    started=time.monotonic();target.boot();warm_ms=(time.monotonic()-started)*1000
+    wait_for(4)
+    assert target.p is p and target.thread=='new' and slot.spare is None
+    assert [x['method'] for x in methods()]==['initialize','initialized','model/list','thread/start']
+    assert methods()[-1]['params']['baseInstructions']==target.instructions
+    assert methods()[-1]['params']['ephemeral'] is True
+    assert target.counter==3 and len(launched)==1
+    target.close();assert p.poll() is not None
+    # Fresh cold startup, same model and validation; no previous conversation.
+    logfile.unlink()
+    target=Phone();target.warm_slot=slot;target.until=time.monotonic()+5
+    started=time.monotonic();target.boot();cold_ms=(time.monotonic()-started)*1000
+    assert len(launched)==2 and target.p is not p
+    target.close()
+    print('Synthetic startup delay 200 ms: cold %.1f ms; prepared %.1f ms (not model inference)'%(cold_ms,warm_ms))
+    # A fresh text agent can claim a spare, but no non-isolated client can.
+    logfile.unlink()
+    slot.prime(lambda:False);p=slot.spare.p
+    legacy=Pipe();legacy.until=time.monotonic()+5
+    assert not slot.take(legacy)
+    text=Text();text.warm_slot=slot;text.until=time.monotonic()+5
+    text.boot()
+    assert text.p is p and text.thread=='new' and 'model/list' not in [x['method'] for x in methods()]
+    text.close()
+    # Expiry, cancellation, process death: no spare crosses a link boundary.
+    slot.prime(lambda:False);p=slot.spare.p
+    with patch('live_brain.time.monotonic',return_value=slot.until+1):slot.expire()
+    assert slot.spare is None and p.poll() is not None
+    slot.prime(lambda:True);assert slot.spare is None
+    slot.prime(lambda:False);p=slot.spare.p;p.kill();p.wait()
+    target=Phone();target.until=time.monotonic()+5;target.warm_slot=slot;target.boot()
+    assert target.p is not p
+    target.close()
+    slot.prime(lambda:False);p=slot.spare.p
+    target=Phone();target.until=time.monotonic()+5;target.cancel=lambda:True
+    try:slot.take(target)
+    except Interrupted:pass
+    else:raise AssertionError('STOP ignored when claiming spare')
+    assert target.p is None
+    slot.close();assert p.poll() is not None
+    # Session only primes after link or active phase, and STOP kills it.
+    with tempfile.TemporaryFile() as f:
+        session=link.Session(f.fileno(),'c'*32,prewarm=True)
+        session.warm=session.brain.warm_slot=session.writer.warm_slot=WarmSlot(Pipe)
+        def request(kind,**extra):
+            op=dict(v=1,key=session.key,seq=session.last+1,kind=kind,**extra)
+            link.write_frame(f.fileno(),0,op);session.process(op)
+        session.warm_idle();assert session.warm.spare is None
+        request('link',client=31,controls=True,capture=True)
+        session.warm_idle();p=session.warm.spare.p
+        assert session.writer.warm_slot is session.brain.new_server().warm_slot
+        request('stop');assert session.warm.spare is None and p.poll() is not None
+        session.warm_idle();assert session.warm.spare is None
+    assert all(p.poll() is not None for p in launched)
+print('OK | unassigned process, single-use, private pipes, text/Live isolation, expiry, STOP and cold fallback')

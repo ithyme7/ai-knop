@@ -143,3 +143,63 @@ for bad in [dict(args,beurt=8),dict(args,extra='illegal'),dict(args,beurt=True)]
     rejected(lambda:adapter.step(test,obs,[],schema,'low'))
     assert not adapter.pending and not test.writes
 print('OK invalid scoped arguments rejected, new observation and call required, stale or unknown protocol closed')
+
+# A long text command is sent completely on compaction, correction and
+# recovery. Only stable same-turn replies may refer to a previous brief.
+long_goal='Behoud 123456789012345678901234567890 en alle tekst: '+('abc ' * 25000)
+for refresh in ('stable','recover','sync_history','declined','bijsturen','hercontrole'):
+    machine=rt.AndroidTurn(True)
+    host=Host(opened(tool),call(tool,args))
+    first=dict(obs,doel=long_goal)
+    machine.step(host,first,[],schema,'low')
+    second=dict(first,beurt=2)
+    if refresh in ('recover','sync_history'):setattr(machine,refresh,True)
+    elif refresh=='declined':machine.declined='gewijzigd'
+    elif refresh!='stable':second[refresh]=True
+    host.items=iter([opened(tool,'next'),call(tool,dict(args,beurt=2),callId='next')])
+    machine.step(host,second,[],schema,'low')
+    payload=json.loads(host.writes[0]['result']['contentItems'][0]['text'])
+    assert (payload['doel']==long_goal)==(refresh!='stable'), refresh
+    assert second['doel']==long_goal
+print('OK | stable brief reuse; complete long text and numbers restored after context changes')
+
+# Real PhoneServer opts in to one in-turn repair for invalid arguments.
+def repaired_call(nonce,ident,arguments):
+    return dict(call(tool,arguments,callId=nonce),id=ident)
+def completed(nonce):
+    return dict(method='item/completed',params=dict(threadId='t',turnId='a',
+        item=dict(type='dynamicToolCall',tool=tool,id=nonce)))
+bad=dict(args,index=999)
+adapter=rt.AndroidTurn(True)
+host=Host(opened(tool),call(tool,bad),completed('k'),opened(tool,'r'),repaired_call('r',20,args))
+host.fast_repair=True
+choice=json.loads(adapter.step(host,obs,[],schema,'low'))
+assert choice['index']==1 and adapter.pending==(20,1)
+assert adapter.requests==2 and adapter.turns==1 and not adapter.recover
+assert len(host.writes)==1 and host.writes[0]['id']==19
+feedback=host.writes[0]['result']
+assert feedback['success'] is False and len(feedback['contentItems'])==1
+payload=json.loads(feedback['contentItems'][0]['text'])
+assert payload['beurt']==1 and payload['veld']=='optie' and 'niet_uitgevoerd' in payload
+adapter=rt.AndroidTurn(True)
+host=Host(opened(tool),call(tool,bad),opened(tool,'r'),repaired_call('r',20,bad))
+host.fast_repair=True
+try:adapter.step(host,obs,[],schema,'low')
+except live.InvalidSelection:pass
+else:raise AssertionError('Second invalid call did not advance to ordinary recovery')
+assert len(host.writes)==1 and adapter.recover and adapter.pending==(20,1)
+for bad_call in (call(tool,dict(bad,beurt=2)),call(tool,bad,threadId='other'),
+                 call(tool,bad,callId='wrong')):
+    adapter=rt.AndroidTurn(True)
+    host=Host(opened(tool),bad_call);host.fast_repair=True
+    rejected(lambda:adapter.step(host,obs,[],schema,'low'))
+    assert not host.writes and not adapter.pending
+adapter=rt.AndroidTurn(True)
+host=Host(opened(tool),call(tool,bad));host.fast_repair=True
+def stopped():raise live.Interrupted()
+host.check_time=stopped
+try:adapter.step(host,obs,[],schema,'low')
+except live.Interrupted:pass
+else:raise AssertionError('STOP ignored during repair')
+assert not host.writes
+print('OK | one authenticated in-turn repair, no new image/scan, repeated error fallback, stale call rejection and STOP')

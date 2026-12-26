@@ -42,3 +42,48 @@ receive([b'{invalid}\n'],'Onleesbaar')
 receive([b'{"x":"\xff"}\n'],'Onleesbaar')
 receive([b'a'*3000001+b'\n'],'Te groot')
 print('Partial, multiple, malformed and oversized stream messages OK')
+
+# Actual nonblocking outbound model pipe: exact UTF-8/JSON, 3 images,
+# long commands, cancellation and timeout under backpressure.
+import json
+from unittest.mock import patch
+from live_brain import Interrupted,TemporaryFailure
+class Writer:
+    def __init__(self,stdin):self.stdin=stdin
+    def poll(self):return None
+def transmit(message):
+    rd,wr=os.pipe()
+    sent=bytearray()
+    server=Server()
+    server.p=Writer(os.fdopen(wr,'wb',buffering=0));os.set_blocking(wr,False)
+    server.until=time.monotonic()+5
+    def drain():
+        while chunk:=os.read(rd,8192):sent.extend(chunk)
+        os.close(rd)
+    worker=threading.Thread(target=drain);worker.start()
+    try:server.write(message)
+    finally:server.p.stdin.close();worker.join(5)
+    assert not worker.is_alive() and json.loads(sent)==message
+    assert sent.endswith(b'\n')
+transmit(dict(method='turn/start',goal='123456789012345678901234567890 '+('🙂' * 99970),
+              images=['A'*(350000), 'B'*(350000), 'C'*(350000)]))
+rd,wr=os.pipe()
+server=Server();server.p=Writer(os.fdopen(wr,'wb',buffering=0));os.set_blocking(wr,False)
+server.until=time.monotonic()+5
+try:
+    with patch('live_brain.select.select',wraps=__import__('select').select) as ready:
+        server.write({'tiny':'request'})
+        assert ready.call_count==0, 'Writable pipe can send without a readiness syscall'
+    assert json.loads(os.read(rd,8192))=={'tiny':'request'}
+    start=time.monotonic()
+    server.cancel=lambda:time.monotonic()-start>.08
+    try:server.write(dict(large='x'*500000))
+    except Interrupted:pass
+    else:raise AssertionError('STOP ignored while writing')
+    assert time.monotonic()-start<1
+    server.cancel=lambda:False;server.until=time.monotonic()+.08
+    try:server.write(dict(large='y'*500000))
+    except TemporaryFailure:pass
+    else:raise AssertionError('Timeout ignored while writing')
+finally:server.p.stdin.close();os.close(rd)
+print('OK | direct nonblocking writes, exact long Unicode and image payload, STOP and timeout on full pipe')

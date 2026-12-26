@@ -51,6 +51,22 @@ Een opdracht vanuit de balk of de geopende spraakbediening kan desgewenst beginn
 
 Met `python3 tools/check_offline.py` draai je de uitgebreidere Python-tests. [Navigatie met eindcontrole](ai-knop/tests/check_jarvis.py) varieert de positie van het eindpunt. [De proef met meerdere apps](ai-knop/tests/check_visual_itinerary.py) controleert wisselingen van app, laden, STOP en het wegvallen van de snelle route. De nieuwe tests werken met fictieve schermen en vragen geen toegang tot je telefoon.
 
+## Modelrondes meten en herstellen
+
+De getypte opdracht blijft de hoofdroute. Een modelbeurt kan meerdere gevalideerde telefoonstappen afhandelen zonder voor elke stap een nieuwe conversatie te starten. Een nieuwe taak krijgt wel altijd een afzonderlijke tijdelijke thread.
+
+- De bevestigde beschikbaarheid van het voorkeursmodel wordt maximaal 90 seconden onthouden per koppeling; bij een expliciete afwijzing wordt de lijst opnieuw opgehaald. Er wordt geen modelcontext tussen taken gedeeld.
+- Vroege antwoord- en toolgebeurtenissen worden bewaard tot de startbevestiging; STOP, de tijdslimieten en de scopecontrole blijven gelden.
+- Een expliciete onderbreking van de modelstream gebruikt het bestaande begrensde herstelpad. Een nog onbevestigde actie wordt niet automatisch herhaald.
+- Eén fout in de voorgestelde telefoonactie kan binnen dezelfde modelbeurt worden gecorrigeerd, zonder een nieuw schermbeeld te versturen. Bij een tweede fout volgt de normale nieuwe waarneming.
+- Na contextcompactie of een herstelronde wordt de volledige opdracht opnieuw meegestuurd, ook een lange tekst met exacte getallen.
+
+Een eenmalige, nog ongebonden Codex-stdioverbinding mag alvast opstarten tijdens de eerste 20 seconden na het koppelen of bij de voorbereiding van een goedgekeurde Live-taak. Alleen `initialize` wordt verstuurd; er bestaat nog geen modelthread en er gaat geen opdracht, appnaam of beeld naar het model. De verbinding wordt eenmalig gebruikt door de volgende geïsoleerde tekst- of Live-taak en anders gesloten bij STOP, ontkoppeling of verlopen tijd. Bij een kapotte voorbereide verbinding valt de runtime terug op de gewone koude start. Niet-gebruikte tokendelta's worden onderdrukt, niet de afgeronde items en hun controles.
+
+Termux toont na een nieuwe modelronde een numerieke regel `modelronde` met totale milliseconden, starttijd, resterende tijd, verzonden/ontvangen bytes en of de voorbereide verbinding is gebruikt. Resttijd omvat ook netwerk, lokale parsing en servicewachttijd: het is niet de pure inferentietijd. De regels bevatten geen opdrachten, antwoorden, schermbeelden, appnamen of identifiers. De proef `check_warm_model.py` gebruikt een fictieve app-server met 200 ms opstarttijd; `check_cancel_poll.py` test het bespaarde parseerwerk op een onveranderde opdracht en een nieuwe STOP.
+
+De tests `check_model_rounds.py` en `check_runtime.py` herhalen de protocolgebeurtenissen zonder modelquotum of telefoontoegang. Een herhaalde start bespaart één catalogusaanvraag, een succesvolle directe correctie één nieuwe schermwaarneming. Dit zijn aantallen op protocolniveau, geen gemeten winst in seconden op een toestel. Vergelijk voor echte end-to-end-tijden dezelfde opdracht, hetzelfde model, dezelfde seed en dezelfde verbinding met de routeproef hieronder.
+
 ## Optionele proef met Codex
 
 Met [de routeproef](tools/route_trial.py) kan een andere ontwikkelaar dezelfde opdracht met een echte modelverbinding herhalen. Hiervoor heb je een aangemelde Codex CLI, `ffmpeg` met `drawtext` en een van de ondersteunde lettertypen nodig. De proef gebruikt je eigen modelquotum. Hij verstuurt alleen de proefopdracht, gegenereerde appbeelden en bedieningsopties naar het model. Er is geen telefoon nodig.

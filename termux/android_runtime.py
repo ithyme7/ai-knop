@@ -6,7 +6,7 @@ delta, action proposal or the order of options never counts as a receipt.
 """
 import base64,json
 import live_rank
-from live_brain import LiveError,InvalidSelection,TemporaryFailure,valid
+from live_brain import LiveError,InvalidSelection,TemporaryFailure,transient_error,valid
 
 def obj(fields):
     return dict(type='object',additionalProperties=False,properties=fields,required=list(fields))
@@ -34,12 +34,14 @@ def unpack(args,screen,schema,moving):
     # The static protocol covers the union of actions. Reduce it to this
     # specific observation, then let Server.ask validate scope and evidence.
     expected=MOVE if moving else FINISH
+    # Scope is checked before any repairable schema mismatch, including
+    # a missing ranking field. A stale call is never acknowledged as valid.
+    if not isinstance(args,dict) or type(args.get('beurt')) is not int or args['beurt']!=screen['beurt']:reject()
     keys=set(expected['required'])
     if live_rank.FIELD in schema['properties']:
         keys.add(live_rank.FIELD)
         if isinstance(args,dict) and set(args)==set(expected['required']):raise Misfit(live_rank.FIELD)
     if not isinstance(args,dict) or set(args)!=keys:reject()
-    if type(args['beurt']) is not int or args['beurt']!=screen['beurt']:reject()
     if args['action'] not in expected['properties']['action']['enum']:reject()
     if not moving:
         reason=args['blokkade']
@@ -197,7 +199,12 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
     def step(self,server,screen,images,schema,effort):
         self.reason=''
         data=dict(screen,toegestaan=schema['properties']['action']['enum'])
-        if self.supervised and self.pending and not (self.recover or self.declined or self.sync_history):
+        # A compaction or correction invalidates assumptions about what the
+        # model remembers. Restore the entire original brief and history.
+        refresh=(self.recover or self.declined or self.sync_history or
+                 any(data.get(k) for k in ('bijsturen','herstelroute','hercontrole',
+                     'niet_uitgevoerd','andere_ingang','reeks','bezig_met_laden','eerder')))
+        if self.supervised and self.pending and not refresh:
             data=incremental(data,self.pending[1])
         self.sync_history=False
         declined,self.declined=self.declined,''
@@ -223,10 +230,11 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         else:
             ident,tick=self.pending
             if screen['beurt']<=tick:reject()
-            data=same_turn_brief(data,self.initial_brief)
+            if not refresh:data=same_turn_brief(data,self.initial_brief)
             server.write(dict(id=ident,result=dict(success=not bool(declined),contentItems=parts(data,images,True))))
             self.pending=None
         final=announced=None
+        repaired=False
         while True:
             msg=server.read(phone=True)
             method=msg.get('method');p=msg.get('params',{})
@@ -239,6 +247,22 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     announced!=p['callId']):reject()
                 try:proposed=unpack(p.get('arguments'),screen,schema,True)
                 except InvalidSelection as error:
+                    if (self.supervised and getattr(server,'fast_repair',False) and not repaired):
+                        # No action took place. Repair one authenticated form
+                        # error without a device scan or another image upload.
+                        # Android still validates the eventual action against
+                        # the current foreground window before execution.
+                        server.check_time()
+                        self.seen.add(p['callId']);self.requests+=1
+                        repaired=True
+                        feedback=dict(beurt=screen['beurt'],niet_uitgevoerd=
+                            'Ongeldige keuze. Er is niets uitgevoerd. Corrigeer één keer op dezelfde beurt; gebruik alleen bestaande opties en laat ongebruikte velden leeg.',
+                            veld=error.code if isinstance(error,Misfit) else 'optie',
+                            toegestaan=schema['properties']['action']['enum'],
+                            indices=schema['properties']['index']['enum'])
+                        server.write(dict(id=msg['id'],result=dict(success=False,contentItems=parts(feedback,[],True))))
+                        final=announced=None
+                        continue
                     if self.supervised:
                         # The call was authenticated and scoped to this turn.
                         # Acknowledge it with a new observation, no execution.
@@ -264,12 +288,12 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     elif item.get('id') not in self.seen:reject()
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):reject()
                 elif kind=='agentMessage' and method=='item/completed':final=item.get('text')
+            if (self.supervised and not announced and method=='error' and p.get('turnId')==self.turn and
+                    p.get('willRetry') is False and transient_error(p.get('error'))):
+                raise TemporaryFailure('Modelverbinding onderbroken.')
             if method=='turn/completed' and p['turn'].get('id')==self.turn:
                 if self.supervised and not announced and p['turn'].get('status')=='failed':
-                    error=p['turn'].get('error') or {}
-                    info=error.get('codexErrorInfo') if isinstance(error,dict) else None
-                    if isinstance(info,dict) and set(info).intersection((
-                            'responseStreamConnectionFailed','responseStreamDisconnected','responseStreamTooManyFailedAttempts')):
+                    if transient_error(p['turn'].get('error')):
                         raise TemporaryFailure('Modelverbinding onderbroken.')
                 if announced or p['turn'].get('status')!='completed' or not final:reject()
                 server.check_time()
