@@ -212,6 +212,15 @@ public final class TestLive {
         test(!Live.thisPage("Open Maps")&&!Live.thisPage("Open Maps en open het artikel ‘Kastanje’."));
         test(Live.multiStep("Zoek een route en laat de opties zien"));
         test(!Live.multiStep("Open Maps"));
+        test(Live.addressed("Jarvis, stop").equals("stop"));
+        test(Live.addressed("JARVIS open Reader").equals("open Reader"));
+        test(Live.addressed("Typ Jarvis, open dit").equals("Typ Jarvis, open dit"));
+        test(Live.addressed("Jarvis").equals("Jarvis"));
+        test(Live.menuSequence("Druk eerst op Menu en druk daarna op Bibliotheek en druk op Help."));
+        test(Live.menuSequence("Open het menu. Lees de eerste drie regels."));
+        test(!Live.menuSequence("Druk op Menu of druk op Help."));
+        test(!Live.menuSequence("Open een app en kies Menu."));
+        test(!Live.menuSequence("Typ druk op Menu en kies Help."));
         test(Live.recommend("Demo",apps)==null&&Live.recommend("Map",apps)==null);
         test(Live.recommend("Google Maps",apps)==maps&&Live.recommend("Instagram",apps)==insta);
         test(Live.recommend("YouTube Music",apps)==music);

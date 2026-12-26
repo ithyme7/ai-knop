@@ -20,7 +20,8 @@ import java.util.regex.*;
  * A short foreground hardware check. Only a fresh, writable Termux test
  * document can request it. Neither intents nor the model supply an action,
  * a web address, a selector, a label, a path to export or a command.
- * Only our dialog can be read or clicked. Afterwards observe the package
+ * Input testing also opens the official AutoInput editor for one synthetic
+ * click. All measured clicks target our own dialog. Separately observe the package
  * of two expected window events for at most 12 s. No text leaves the app.
  */
 final class DeviceCheck {
@@ -57,8 +58,9 @@ final class DeviceCheck {
                 if(fd==null||fd.getStatSize()!=read.length||!OsConstants.S_ISREG(Os.fstat(fd.getFileDescriptor()).st_mode)||
                    Os.pread(fd.getFileDescriptor(),read,0,read.length,0)!=read.length)return;
                 boolean series=read[7]=='C',profile=read[7]=='H';
-                int mode=read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
-                if(mode<1||mode>9&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
+                boolean input=read[7]=='I'||read[7]=='J';
+                int mode=input?(read[7]=='I'?14:15):read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
+                if(mode<1||mode>9&&!input&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
                 if(mode!=1)expected[7]=read[7];
                 if(!Arrays.equals(expected,read))return;
                 DeviceCheck check=new DeviceCheck(owner,fd,read.length,before);
@@ -134,6 +136,27 @@ final class DeviceCheck {
         try{pss=android.os.Debug.getPss();}catch(RuntimeException ignored){}
         return "profile "+(SystemClock.elapsedRealtime()-begin)+" "+android.os.Process.getElapsedCpuTime()+
                " "+pss+" "+charge+" "+charging+" "+thermal+"\n";
+    }
+    private InputTrial input;
+    static void ownerGone(Main owner){
+        if(active!=null&&active.input!=null&&active.owner==owner)active.close("stop");
+    }
+    static void editorResult(Main owner,int result,Intent data){
+        if(active!=null&&active.input!=null&&active.owner==owner)active.input.result(result,data);
+    }
+    boolean measure(String key,long... values){
+        if(active!=this||phase<0||input==null||values.length>8||!key.matches("editor|helper|filled|manual|format|configured|tap|miss"))return false;
+        StringBuilder s=new StringBuilder(key);
+        for(long n:values){
+            if(n<0||n>60000000000L)return false;
+            s.append(' ').append(n);
+        }
+        byte[] line=s.append('\n').toString().getBytes(StandardCharsets.US_ASCII);
+        try{
+            if(pos+line.length>15700||file.getStatSize()!=pos||
+                Os.pwrite(file.getFileDescriptor(),line,0,line.length,pos)!=line.length)return false;
+            pos+=line.length;return true;
+        }catch(Exception e){return false;}
     }
     private PhoneSprint sprint;
     private ScreenTrial blind;
@@ -221,6 +244,7 @@ final class DeviceCheck {
         if(active==this)active=null;
         if(phase<0)return;
         phase=-1;
+        if(input!=null){polls=input.seen();input.close();input=null;}
         if(reader!=null){polls=reader.size();reader.close();reader=null;}
         if(blind!=null){polls=blind.seen();blind.close();blind=null;}
         if(sprint!=null){polls=sprint.seen();sprint.close();sprint=null;}
@@ -262,6 +286,7 @@ final class DeviceCheck {
         }
         if(!record("active")){close("io");return;}
         try{
+            if(mode==14||mode==15){input=new InputTrial(owner,this,mode==15);input.open();return;}
             if(profile)beforeProfile=profileRow();
             if(mode==11||mode==12){reader=new PageTrial(owner,this,mode==12);reader.open();return;}
             if(mode==10||mode==13){blind=new ScreenTrial(owner,this,mode==13);blind.open();return;}

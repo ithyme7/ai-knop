@@ -12,9 +12,9 @@ import java.util.regex.*;
  * rejects the WHOLE request so that the model sees every user constraint.
  */
 final class ReflexPath {
-    private static final Pattern BREAK=Pattern.compile("(?iu)(?:[.,;] *| +)(?:en +)?(?:(?:dan|daarna|vervolgens) +)?(?=(?:open|ga|tik|klik|kies|navigeer|stop)\\b)");
+    private static final Pattern BREAK=Pattern.compile("(?iu)(?:[.,;] *| +)(?:en +)?(?:(?:dan|daarna|vervolgens) +)?(?=(?:open|ga|tik|klik|druk|kies|navigeer|stop)\\b)");
     private static final String DET="(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?";
-    private static final Pattern MOVE=Pattern.compile("(?iu)(open|kies|(?:tik|klik) (?:daarna )?op|(?:ga|navigeer) (?:(?:daar|dan|daarna) )?naar) (?:(?:daarna|vervolgens) )?"+DET+"(.{1,56})");
+    private static final Pattern MOVE=Pattern.compile("(?iu)(open|kies|(?:tik|klik|druk) (?:daarna )?op|(?:ga|navigeer) (?:(?:daar|dan|daarna) )?naar) (?:(?:daarna|vervolgens) )?"+DET+"(.{1,56})");
     private static final Pattern RESULT=Pattern.compile("(?iu)(?:open|ga naar) (?:(?:het |de )?(?:resultaat|artikel|titel|item|detailpagina van) )?(?:‘([^‘’]+)’|“([^“”]+)”|\"([^\"]+)\"|'([^']+)'|«([^«»]+)»)");
     private static final Pattern END=Pattern.compile("(?iu)stop (?:zodra|als|wanneer) (?:je "+DET+"(.{1,56}) ziet|"+DET+"(.{1,56}) (?:zichtbaar|in beeld) is)");
     private static final Pattern SPACES=Pattern.compile("\\s+");
@@ -73,6 +73,7 @@ final class ReflexPath {
     static ReflexPath compile(String goal,Phone.Entry app){
         if(goal==null||app==null||goal.length()>12000||BLOCK.matcher(goal).find()||goal.indexOf('?')>=0)return null;
         String s=SPACES.matcher(goal.trim()).replaceAll(" ").replaceFirst("[.!]$","");
+        s=s.replaceFirst("(?iu)^(open|kies|ga|navigeer|tik|klik|druk) eerst ","$1 ");
         String[] parts=BREAK.split(s,-1);
         if(parts.length<1||parts.length>258)return null;
         ReflexPath path=new ReflexPath();
@@ -100,7 +101,7 @@ final class ReflexPath {
             if(name.isEmpty()||path.steps.size()==256||
                     !path.steps.isEmpty()&&path.steps.get(path.steps.size()-1).equals(name))return null;
             path.openPage=m.group(1).matches("(?iu)open|ga naar|navigeer naar");
-            path.tap=m.group(1).matches("(?iu)(?:tik|klik) (?:daarna )?op");
+            path.tap=m.group(1).matches("(?iu)(?:tik|klik|druk) (?:daarna )?op");
             path.steps.add(name);
         }
         return path.steps.isEmpty()?null:path;
@@ -113,7 +114,8 @@ final class ReflexPath {
             int m=s.navigation(marker);
             if(m<0)return FALLBACK;
             if(m>0){
-                if(at<steps.size()||s.key().equals(previous))return FALLBACK;
+                // The user explicitly said to stop as soon as this is visible.
+                if(s.key().equals(previous))return FALLBACK;
                 return s.fresh(s.hits.get(m-1))?COMPLETE:FALLBACK;
             }
         }

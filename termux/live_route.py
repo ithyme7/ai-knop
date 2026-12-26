@@ -5,19 +5,28 @@ from __future__ import annotations
 import re
 CANON = """Zoeken|Zoek|Menu|Meer opties|Startpagina|Home|Overzicht|Bibliotheek|Collecties|Ontdekken|Verkennen|Help|Informatie|Info|Details|Filters|Weergave|Tabbladen|Vandaag|Week|Maand|Kaart|Search|Overview|Explore|Library|Taal|Instellingen|Thema|Settings|Bekijk alles|Alles|Alle|Meer|Geschiedenis|Proefknop|Afspelen|Pauzeren|Pauze|Hervatten|Volledig scherm|Play|Pause|Vooruit|Terugspoelen|Lijst|Raster|Zoekopdracht|Zoekbalk|Sorteren|Filteren|Zoekresultaten|More options|Afbeeldingen|Video's|Video's bekijken|Meer tonen|Volgende video|Vorige video|Volgende pagina|Vorige pagina|Volledig scherm afsluiten|Fullscreen|Exit fullscreen|Images|Videos|Next video|Previous video|Search results""".split('|')
 LABELS={x.casefold():x for x in CANON}
-SPLIT=re.compile(r'(?:[.,]\s*|\s+)(?:en\s+)?(?:dan |daarna |vervolgens )?(?=(?:open|ga|tik|klik|kies|navigeer|stop)\b)')
-STEP=re.compile(r'(?:(?:open|kies) (?:daarna |vervolgens )?|(?:tik|klik) (?:daarna )?op |(?:ga|navigeer) (?:daar |dan |daarna )?naar )(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?(.+)')
+SPLIT=re.compile(r'(?:[.,]\s*|\s+)(?:en\s+)?(?:dan |daarna |vervolgens )?(?=(?:open|ga|tik|klik|druk|kies|navigeer|stop)\b)')
+STEP=re.compile(r'(?:(?:open|kies) (?:daarna |vervolgens )?|(?:tik|klik|druk) (?:daarna )?op |(?:ga|navigeer) (?:daar |dan |daarna )?naar )(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?(.+)')
 END=re.compile(r'stop (?:zodra|als|wanneer) (?:je (?:(?:de|het) )?(?:(?:knop|tabblad) )?(.+) ziet|(?:(?:de|het) )?(?:knop )?(.+) (?:zichtbaar|in beeld) is)')
 def norm(text):
     text=re.sub(r"(?<=\w)’(?=\w)",chr(39),text)
     return ' '.join(text.replace('‘','').replace('’','').replace('"','').casefold().split())
 class Route:
-    def __init__(self,steps):
+    def __init__(self,steps,tap=False):
         self.steps=steps;self.at=0;self.receipt='';self.diverted=False
+        self.tap=tap
+        self.marker=steps[-1][1] if steps[-1][0]=='visible' else ''
+    def reached(self,req):
+        # A visible stop condition outranks the remaining menu path.
+        if self.marker and len(self.matches(req,self.marker))==1:
+            self.receipt=None
+            return dict(action='done',index=0,x=0,y=0,value='',answer='Ik zie de knop ‘'+self.marker+'’.')
     @staticmethod
-    def parse(req,immediate=False):
-        if req['beeld'] or req['modus']!='Bedienen' or len(req['gekozen_apps'])!=1:return None
+    def parse(req,immediate=False,visual=False):
+        if (req['beeld'] and not visual) or req['modus']!='Bedienen' or len(req['gekozen_apps'])!=1:return None
+        if req.get('eerder') or len(req['doel'])>12000 or AMBIGUOUS.search(req['doel']):return None
         text=norm(req['doel']).rstrip('.! ')
+        text=re.sub(r'^(open|kies|ga|navigeer|tik|klik|druk) eerst ',r'\1 ',text)
         parts=SPLIT.split(text)
         if not 1<=len(parts)<=7 or any(not p for p in parts):return None
         steps=[]
@@ -29,20 +38,25 @@ class Route:
                 steps.append(('visible',name));break
             op=STEP.fullmatch(s)
             if not op:return None
-            if i==0 and op[1]==norm(req['actief']) and op[1] not in LABELS:continue
+            if i==0 and op[1]==norm(req['actief']) and op[1] not in LABELS:
+                if not s.startswith('open '):return None
+                continue
             name=LABELS.get(op[1])
             if not name or ('nav',name) in steps:return None
             steps.append(('nav',name))
         if not steps or steps[0][0]!='nav' or len(steps)<2 and not immediate:return None
-        return Route(steps)
+        if steps[-1][0]=='visible' and ('nav',steps[-1][1]) in steps:return None
+        return Route(steps,parts[-1].startswith(('tik ','klik ','druk ')))
     def first(self,req):
-        if self.at or req['vorige_stap'] not in ('',OPENED):return None
+        if self.at or req.get('bezig_met_laden') or req['vorige_stap'] not in ('',OPENED):return None
+        if self.marker and self.matches(req,self.marker):return self.reached(req)
         name=self.steps[0][1]
         opts=self.matches(req,name)
         if len(opts)!=1:return None
         self.advance(name)
         return dict(action='choose',index=opts[0]['index'],x=0,y=0,value='',answer='Ik open ‘'+name+'’.')
     def accept(self,req,first):
+        if self.marker and self.matches(req,self.marker):return False
         expected=self.steps[0][1]
         opts=self.matches(req,expected)
         if len(opts)!=1 or first['action']!='choose' or first['index']!=opts[0]['index']:return False
@@ -75,17 +89,21 @@ class Route:
         self.diverted=True
         return True
     def next(self,req):
-        if not self.at or req['vorige_stap']!=self.receipt:return None
+        if not self.at or req['vorige_stap']!=self.receipt or req.get('bezig_met_laden'):return None
+        if self.marker and self.matches(req,self.marker):return self.reached(req)
         if self.at>=len(self.steps):
             if self.steps[-1][0]!='nav':return None
+            label=self.steps[-1][1]
+            # A click receipt alone proves a literal tap, never a destination.
+            if not self.tap and label not in req.get('paginakoppen',()):return None
             self.receipt=None
-            return dict(action='done',index=0,x=0,y=0,value='',answer='Ik heb op ‘'+self.steps[-1][1]+'’ getikt. Het scherm is veranderd.')
+            message='Ik heb op ‘'+label+'’ getikt.' if self.tap else 'Ik zie de paginatitel ‘'+label+'’.'
+            return dict(action='done',index=0,x=0,y=0,value='',answer=message)
         kind,label=self.steps[self.at]
         choices=self.matches(req,label)
         if len(choices)!=1:return None
+        if kind=='visible':return None
         self.advance(label)
-        if kind=='visible':
-            return dict(action='done',index=0,x=0,y=0,value='',answer='Ik zie de knop ‘'+label+'’.')
         return dict(action='choose',index=choices[0]['index'],x=0,y=0,value='',answer='Ik open ‘'+label+'’.')
 
 def explicit_tap(goal,clause,label):
@@ -146,7 +164,7 @@ class Opening:
     PAGES=frozenset(('Menu','Meer opties','Overzicht','Bibliotheek','Collecties','Home','Verkennen',
         'Ontdekken','Help','Informatie','Details','Info','Kaart','Library','Explore','Overview',
         'Afbeeldingen','Images','Zoekresultaten','Search results','Startpagina','More options'))
-    BOUNDARY=re.compile(r'(?:[.,] *| +en +)(?:en +)?(?:(?:daarna|vervolgens|dan) +)?(?=(?:bekijk|lees|beschrijf|vergelijk|onderzoek|controleer|geef|vertel|vat|bepaal|wat|welk|welke|hoeveel|wie|waar|hoe|zoek uit)\b)')
+    BOUNDARY=re.compile(r'(?:[.,] *| +en +)(?:en +)?(?:(?:daarna|vervolgens|dan) +)?(?=(?:bekijk|lees|beschrijf|vergelijk|onderzoek|controleer|geef|vertel|vat|bepaal|toon|laat zien|wat|welk|welke|hoeveel|wie|waar|hoe|zoek uit|zoek naar)\b)')
     BLOCK=re.compile(r'\b(?:stop|wacht|mits|voordat|eerder|pas|alleen|of|tot|totdat|indien|zodra|als|wanneer|eerst|na goedkeuring|wellicht|tenzij|toch|bewaar|wijzig|verstuur|stuur|deel|typ|schrijf|bevestig|verwijder|installeer|verzend|bestel|betaal|verander)\b')
     def __init__(self,steps):
         self.steps=steps;self.at=0
@@ -156,6 +174,9 @@ class Opening:
             r.get('bezig_met_laden') or r['vorige_stap'] not in ('',OPENED) or
             len(r['doel'])>4096 or AMBIGUOUS.search(r['doel'])):return
         goal=norm(r['doel'])
+        # A leading "eerst" states the order of this explicit route. Keep
+        # every other occurrence blocked, including conditions in the tail.
+        goal=re.sub(r'^(open|kies|ga|navigeer|tik|klik|druk) eerst ',r'\1 ',goal)
         if cls.BLOCK.search(goal):return
         m=cls.BOUNDARY.search(goal)
         if not m:return
@@ -298,13 +319,14 @@ class Itinerary:
         self.at=0
         self.expected=None
     @classmethod
-    def parse(cls,r):
-        if (r['modus']!='Bedienen' or r['beeld'] or r.get('eerder') or
+    def parse(cls,r,visual=False):
+        if (r['modus']!='Bedienen' or r['beeld'] and not visual or r.get('eerder') or r.get('bezig_met_laden') or
             r['vorige_stap'] not in ('',OPENED)):return
         apps={norm(a):a for a in r['gekozen_apps']}
         if len(apps)!=len(r['gekozen_apps']) or set(apps).intersection(LABELS):return
         text=norm(r['doel']).rstrip('.! ')
         if AMBIGUOUS.search(text):return
+        text=re.sub(r'^(open|kies|ga|navigeer|tik|klik|druk) eerst ',r'\1 ',text)
         chunks=SPLIT.split(text)
         if not 3<=len(chunks)<=96 or len(apps)==1 and len(chunks)<=7:return
         end=END.fullmatch(chunks[-1])
@@ -331,17 +353,24 @@ class Itinerary:
         return cls(steps+[(here,'visible',target)])
     def observe(self,r,progress):
         pending,self.expected=self.expected,None
-        if pending and progress.confirmed and not progress.change and pending==r['actief']:
+        # A confirmed transition counts once even while its data is loading.
+        # The next decision still requires a fully loaded observation.
+        if (pending and progress.confirmed and not progress.change and
+                progress.delta.get('zelfde_vensterbeeld') is not True and pending==r['actief']):
             self.at+=1
     def note(self):
         app,kind,label=self.steps[self.at]
         return dict(app=app,volgende=label,soort=kind,afgerond=self.at,aantal=len(self.steps))
     def choice(self,r,progress):
         app,kind,label=self.steps[self.at]
-        if r['actief']!=app or progress.change:return
-        if kind=='visible':
-            if not any(o['label']==label and o['type']=='nav' for o in r['opties']):return
-            return dict(action='done',index=0,x=0,y=0,value='',answer='Ik zie ‘'+label+'’ in '+app+'.')
+        if (r['actief']!=app or progress.change or r.get('bezig_met_laden') or
+                progress.delta.get('zelfde_vensterbeeld') is True):return
+        destination,_,marker=self.steps[-1]
+        hits=[o for o in r['opties'] if o['type']=='nav' and o['label']==marker]
+        if hits:
+            if len(hits)!=1 or destination!=app:return
+            return dict(action='done',index=0,x=0,y=0,value='',answer='Ik zie ‘'+marker+'’ in '+app+'.')
+        if kind=='visible':return
         options=[o for o in conditions(r)['opties'] if o['label']==label]
         if len(options)!=1 or options[0]['type']!=kind or options[0]['index'] in progress.forbidden:return
         return dict(action='choose',index=options[0]['index'],x=0,y=0,value='',answer='Ik open ‘'+label+'’.')

@@ -17,6 +17,8 @@ java -cp classes:tests nl.lokaal.aiknop.TestLive
 javac -cp classes -d tests tests/TestDock.java tests/TestStopGate.java
 java -cp classes:tests nl.lokaal.aiknop.TestDock
 java -cp classes:tests nl.lokaal.aiknop.TestStopGate
+javac -cp classes -d tests tests/TestInputPair.java
+java -ea -cp classes:tests nl.lokaal.aiknop.TestInputPair
 javac -cp classes -d tests tests/TestDialogSize.java
 java -cp classes:tests nl.lokaal.aiknop.TestDialogSize
 javac -cp classes -d tests tests/TestNotes.java
@@ -84,6 +86,12 @@ python tests/check_live_cancel.py
 python tests/check_context.py
 python tests/check_targets.py
 python tests/check_route.py
+python tests/check_jarvis.py
+python tests/check_visual_itinerary.py
+python tests/check_prompt_pipe.py
+python tests/check_long_input.py
+python tests/check_server_stream.py
+python tests/check_valid_text.py
 python tests/check_speed.py
 python tests/check_followup.py
 python tests/check_replan.py

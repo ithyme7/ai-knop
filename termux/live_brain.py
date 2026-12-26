@@ -3,7 +3,7 @@ There is no network listener, command interface or device execution in this file
 """
 from __future__ import annotations
 import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
-from live_route import Route,conditions,Followup,Itinerary,Opening
+from live_route import Route,conditions,Followup,Itinerary,Opening,CANON
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
 import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan
@@ -105,8 +105,12 @@ Voer geen betaling, aankoop, login, machtiging, verzending, publicatie of verwij
 die handeling met ask en zeg wat er wel af is. Laat geheimen, privégegevens en beveiliging met rust."""
 
 def valid(s,n,empty=False):
-    return isinstance(s,str) and (empty or bool(s.strip())) and len(s)<=n and not any(
-        unicodedata.category(c) in ('Cc','Cs','Cf','Zl','Zp') or c=='\ufffd' for c in s)
+    if not isinstance(s,str) or len(s)>n or not (empty or s.strip()):return False
+    # Most goals and labels contain only printable text. Python checks this
+    # in native code; keep the category fallback for permitted characters
+    # such as non-breaking spaces and unassigned code points.
+    if s.isprintable():return '\ufffd' not in s
+    return not any(unicodedata.category(c) in ('Cc','Cs','Cf','Zl','Zp') or c=='\ufffd' for c in s)
 def check(flag):
     if not flag:raise LiveError('De live waarneming is ongeldig of verlopen.')
 def literal(goal,text):
@@ -161,6 +165,12 @@ def observation(op,images):
         check(isinstance(prior,dict) and set(prior)=={'goal','answer'})
         check(valid(prior['goal'],maximum) and valid(prior['answer'],240,True))
         req['eerder']=dict(vraag=prior['goal'],antwoord=prior['answer'])
+    if 'routeTitles' in op:
+        labels=op['routeTitles']
+        check(task and mode=='assist' and len(apps)==1 and isinstance(labels,list) and 1<=len(labels)<=7)
+        check(all(isinstance(t,str) and t in CANON and literal(goal,t) for t in labels))
+        check(len(set(labels))==len(labels))
+        req['paginakoppen']=labels
     if 'seen' in op:
         seen=op['seen']
         check(isinstance(seen,list) and len(seen)<=6)
@@ -304,16 +314,21 @@ class Server:
                 if k<=0:raise TemporaryFailure('Codex is gestopt.')
                 data=data[k:]
     def read(self,phone=False):
+        scanned=0
         while True:
             self.check_time()
-            i=self.buf.find(b'\n')
+            i=self.buf.find(b'\n',scanned)
             if i>=0:
-                row=json.loads(bytes(self.buf[:i]));del self.buf[:i+1]
+                if i>3_000_000:raise LiveError('Te groot antwoord.')
+                try:row=json.loads(bytes(self.buf[:i]))
+                except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
+                del self.buf[:i+1]
                 if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
                 if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
                     raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
                 return row
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
+            scanned=len(self.buf)
             if not select.select([self.p.stdout],[],[],.05)[0]:continue
             chunk=os.read(self.p.stdout.fileno(),65536)
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
@@ -622,15 +637,17 @@ class Brain:
                     self.task=Task(request)
                     if isinstance(self.server,Server):self.server.task=True
                     if self.accelerate:self.draft_grant=live_draft_route.grant(op,request)
-                    if immediate and self.accelerate:self.itinerary=Itinerary.parse(request)
-                    if not self.itinerary and self.accelerate and op.get('ahead') is True and op.get('fastView') is True and key[3]:
+                    if self.accelerate and (immediate or key[3] and op.get('fastView') is True and op.get('ahead') is True):
+                        self.itinerary=Itinerary.parse(request,visual=key[3])
+                    if (not self.itinerary and self.accelerate and op.get('ahead') is True and
+                            (immediate or op.get('fastView') is True and key[3])):
                         self.opening=Opening.parse(request)
             if self.awaiting_image and self.active and key[3]:
                 # Only image capability and the local fast path may change.
                 # A consent transition must preserve the goal, apps and run.
                 check(self.active[:3]==key[:3] and self.active[4]==key[4] and
                       self.active[6:]==key[6:] and not self.active[3] and not immediate)
-                self.active=key;self.opening=self.route=self.followup=None
+                self.active=key;self.opening=self.route=self.followup=self.itinerary=None
                 self.progress.simple_end=False
                 if isinstance(self.server,Server):self.server.ahead=None
             self.awaiting_image=False
@@ -677,6 +694,16 @@ class Brain:
                 if op['movement']:self.until=time.monotonic()+MAX_TIME
                 return dict(run=op['run'],tick=op['tick'],local=not self.reader.used,**result)
             self.progress.observe(request,images)
+            # Check visual eligibility at every turn, including after switching
+            # apps or returning from a user choice. Never replay a tap if the
+            # preceding observation did not establish its result.
+            if key[3] and self.itinerary and (
+                    op.get('fastView') is not True or op.get('ahead') is not True or not self.task or
+                    self.task.pending or self.task.answers or 'clarify' in op or
+                    self.progress.change or self.progress.forbidden or
+                    self.progress.delta.get('zelfde_vensterbeeld') is True or
+                    self.itinerary.expected and not self.progress.confirmed):
+                self.itinerary=None
             if self.task:
                 self.task.observe(request,self.progress)
                 if self.progress.confirmed:self.until=time.monotonic()+MAX_TIME
@@ -726,7 +753,7 @@ class Brain:
             if initial:
                 result=status('ask',initial,'keuze')
             elif self.opening:
-                can_use=(key[3] and op.get('fastView') is True and op.get('ahead') is True and
+                can_use=((immediate or key[3] and op.get('fastView') is True) and op.get('ahead') is True and
                     not self.task.pending and not self.task.answer and 'clarify' not in op)
                 result=self.opening.advance(request,self.progress) if can_use else None
                 if not result:self.opening=None
@@ -741,7 +768,24 @@ class Brain:
                     self.followup=Followup.parse(request)
                     self.route=Route.parse(request,True)
                     result=self.route.first(request) if self.route else None
-            else:result=self.route.next(request) if self.route else None
+            elif (self.tick==1 and self.accelerate and self.task and key[3] and
+                    op.get('ahead') is True and op.get('fastView') is True and
+                    not request.get('eerder') and not request.get('bezig_met_laden') and
+                    not self.progress.trail):
+                # Only a completely explicit allowlisted route. Every next
+                # choice still requires a new unique target and a receipt.
+                self.route=Route.parse(request,True,visual=True)
+                result=self.route.first(request) if self.route else None
+            else:
+                # The fast visual path is an attribute of the fresh observation.
+                # A new screen, changed scope or user answer invalidates a prediction.
+                if self.route and key[3] and not (
+                        op.get('ahead') is True and op.get('fastView') is True and self.task
+                        and not self.task.pending and not self.task.answers and 'clarify' not in op
+                        and self.progress.delta.get('zelfde_vensterbeeld') is False):
+                    self.route=None
+                result=(self.route.next(request) if self.route and self.progress.confirmed and
+                    not request.get('bezig_met_laden') else None)
             if result is None and self.followup:result=self.followup.next(request,self.progress.trail)
             if (not result and forecast and key[3] and self.server.allow_ahead and self.task
                     and not self.itinerary and not self.task.pending):

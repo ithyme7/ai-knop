@@ -1087,6 +1087,20 @@ public class TestLiveRunner {
  }
  static void pathTests(){
   int n=checks;
+  for(int mode:new int[]{0,1,2,3}){
+   reset();
+   String request=Live.addressed("Jarvis, druk eerst op Menu en druk daarna op Bibliotheek. Stop zodra je de knop Help ziet.");
+   AccessibilityNodeInfo menu=add("Menu",310);
+   if(mode==0)add("Help",490);
+   menu.change=()->{
+    menu.text=menu.clicks==1?"Bibliotheek":"Help";
+    if(mode==1)add("Help",490);
+    if(mode==3)new Handler(android.os.Looper.getMainLooper()).postDelayed(()->c.cancel("STOP"),3);
+   };
+   c.live.startTask(request,new Phone.Entry[]{reader},true,false,null);time(1250);
+   expect(menu.clicks==(mode==3?1:mode)&&c.result==(mode!=3));
+   expect(ModelLink.calls==0&&LiveImage.calls==0&&c.approval==null);
+  }
   for(String reject:new String[]{"Open Menu als je iets ziet","Tik op Zoeken behalve als het donker is","Open Menu en wis dit",
     "Kies Menu of Help","Open de instellingen","Open Reader en ga naar Details zonder te typen",
     "Open Menu en stop zodra je de knop Menu ziet","Open Help. Meld me aan.","Open Menu en open Menu","Kies een knop",
@@ -1141,8 +1155,9 @@ public class TestLiveRunner {
    if(what.equals("replace")){c.root.children.clear();add("Menu",310);}
    time(1300);
    expect(m.clicks==(what.equals("ok")?2:what.matches("stop2|missing|still|heading")?1:0));
-   expect(c.result==what.equals("ok"));
-   if(what.matches("missing|still|ambiguous|atEnd|heading"))expect(ModelLink.calls==1&&c.approval==null);
+   expect(c.result==what.matches("ok|atEnd"));
+   if(what.equals("atEnd"))expect(ModelLink.calls==0&&m.clicks==0);
+   if(what.matches("missing|still|ambiguous|heading"))expect(ModelLink.calls==1&&c.approval==null);
    if(what.matches("missing|still|heading"))expect(ModelLink.params.contains("zonder herhaling"));
   }
   System.out.println("Reflex • "+(checks-n)+" route, STOP, fallback and evidence checks");

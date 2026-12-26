@@ -107,7 +107,7 @@ final class LiveScreen {
     boolean canGoBack(){return !editable&&!watch&&!demo;}
     private final Map<String,AccessibilityNodeInfo> controls=new HashMap<>();
     private final Set<String> ambiguous=new HashSet<>();
-    private final Set<String> headings=new HashSet<>();
+    private final Set<String> headings=new TreeSet<>();
     // Only exact, individually requested titles. Keep the rendered node,
     // never a global map of arbitrary text or a result from another frame.
     private final Map<String,AccessibilityNodeInfo> literalNodes=new HashMap<>();
@@ -426,7 +426,8 @@ final class LiveScreen {
             if(!description.isEmpty()&&!description.equalsIgnoreCase(name))approved=null;
             AccessibilityNodeInfo button=n;
             for(int climb=0;climb<2&&button!=null&&!button.isClickable();climb++)button=button.getParent();
-            if(button==null&&approved!=null&&!n.isClickable()&&n.isHeading())headings.add(approved);
+            if((button==null||!button.isClickable())&&approved!=null&&approved.equalsIgnoreCase(name)&&
+               !n.isClickable()&&!n.isEditable()&&!n.isCheckable()&&n.isHeading())headings.add(approved);
             if(!own(button)||!button.isClickable()||!button.isEnabled()||!button.isVisibleToUser()||
                 button.isEditable()||button.isCheckable()||secret(button))continue;
             Rect b=position(button);
@@ -493,6 +494,7 @@ final class LiveScreen {
         for(Live.Choice item:options)b.append('\n').append(item.type).append(':').append(item.identity);
         if(loader)b.append("/loading/");
         if(reading)b.append("/read/").append(surfaces).append(loadingCaption()).append("/").append(readLayout);
+        if(!headings.isEmpty())b.append("/titles/").append(headings);
         scene=b.append("/proof/").append(evidence.state()).append('/').append(seenTargets).toString();
     }
     String key(){return scene+"#"+movement;}
@@ -628,6 +630,18 @@ final class LiveScreen {
             JSONArray visible=new JSONArray();
             for(String label:seenTargets)visible.put(label);
             data.put("seen",visible);
+            // Only standard, explicitly requested navigation titles. Keep
+            // arbitrary screen content and the user's documents out of this field.
+            if(run.task&&!watch&&apps.length==1&&!headings.isEmpty()&&plainPage()&&run.goal.length()<=12000){
+                JSONArray titles=new JSONArray();int count=0;
+                for(String label:headings){
+                    if(!Live.canShare(label)||label.indexOf('\'')>=0||
+                       !java.util.regex.Pattern.compile("(?iu)(?<![\\p{L}\\p{M}\\p{N}_])"+
+                       java.util.regex.Pattern.quote(label)+"(?![\\p{L}\\p{M}\\p{N}_])").matcher(run.goal).find())continue;
+                    titles.put(label);if(++count==7)break;
+                }
+                if(count>0)data.put("routeTitles",titles);
+            }
         }
         return data;
     }

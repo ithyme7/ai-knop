@@ -67,7 +67,7 @@ final class DirectAccess {
         return true;
     }
     static boolean here(String goal){
-        if(Live.thisPage(goal))return true;
+        if(Live.thisPage(goal)||Live.menuSequence(goal))return true;
         return goal.matches("(?iu)^(?:pauzeer|hervat|speel|bekijk|toon|lees|ga naar|open de knop|tik op|scroll|veeg|zoek hier|zoek naar|zet (?:de |dit |deze )?(?:video|film|filmpje|spraak|ondertiteling))\\b.*");
     }
     void remember(Phone.Entry[] entries){

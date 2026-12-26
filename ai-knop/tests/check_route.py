@@ -40,7 +40,11 @@ for kind in ['review','app','input','mark','back','scroll','search']:
     q['opties'][0]['type']=kind;assert not accepted().next(q)
 for a,b,c in zip(CANON,CANON[1:]+CANON[:1],CANON[2:]+CANON[:2]):
     g=f'Open {a} en kies {b}. Stop zodra je {c} ziet.'
+    # A stop condition already present takes priority over an initial proposal.
     r=req(g,[c,a]);plan=Route.parse(r);assert plan,g
+    assert not plan.accept(r,dict(action='choose',index=2))
+    assert plan.first(r)['action']=='done'
+    r=req(g,[b,a]);plan=Route.parse(r);assert plan,g
     assert plan.accept(r,dict(action='choose',index=2))
     k=plan.next(req(g,[b,a],f'Tik op ‘{a}’'));assert k['index']==1
     k=plan.next(req(g,[b,a,c],f'Tik op ‘{b}’'));assert k['action']=='done'
@@ -96,4 +100,51 @@ assert r['local'] and r['index']==2
 r=brain.step(dict(turn(2,['Menu'],'Tik op ‘Zoeken’'),goal='Tik op Zoeken',instant=True),[],lambda:False)
 assert r['local'] and r['action']=='done' and brain.server.count==0
 brain.close()
+def visual(n,names,last='',**kw):
+    return dict(turn(n,names,last),vision=True,task=True,ahead=True,fastView=True,**kw)
+brain=live.Brain(Fake)
+a=brain.step(visual(1,['Zoeken','Bibliotheek']),[b'beeld1'],lambda:False)
+b=brain.step(visual(2,['Collecties','Help'],'Tik op ‘Bibliotheek’'),[b'beeld2'],lambda:False)
+c=brain.step(visual(3,['Meer opties','Zoeken'],'Tik op ‘Collecties’'),[b'beeld3'],lambda:False)
+assert a['local'] and b['local'] and c['local'] and c['action']=='done' and brain.server.count==0
+brain.close()
+for changed in (dict(ahead=False),dict(fastView=False),dict(loading=True)):
+    brain=live.Brain(Fake)
+    request=visual(1,['Zoeken','Bibliotheek']);request.update(changed)
+    assert not brain.step(request,[b'beeld1'],lambda:False)['local']
+    brain.close()
+for names,last,image in [(['Collecties','Collecties'],'Tik op ‘Bibliotheek’',b'beeld2'),
+                         (['Collecties'],'',b'beeld2'),
+                         (['Collecties'],'Tik op ‘Bibliotheek’',b'beeld1'),
+                         (['Zoeken','Bibliotheek'],'Tik op ‘Bibliotheek’',b'beeld1')]:
+    brain=live.Brain(Fake)
+    assert brain.step(visual(1,['Zoeken','Bibliotheek']),[b'beeld1'],lambda:False)['local']
+    assert not brain.step(visual(2,names,last),[image],lambda:False)['local']
+    brain.close()
+brain=live.Brain(Fake)
+assert brain.step(visual(1,['Zoeken','Bibliotheek']),[b'beeld1'],lambda:False)['local']
+assert not brain.step(visual(2,['Collecties'],'Tik op ‘Bibliotheek’',loading=True),[b'beeld2'],lambda:False)['local']
+brain.close()
+brain=live.Brain(Fake)
+assert brain.step(visual(1,['Zoeken','Bibliotheek']),[b'beeld1'],lambda:False)['local']
+assert brain.step(visual(2,['Collecties'],'Tik op ‘Bibliotheek’'),[b'beeld2'],lambda:True) is None
+brain.close()
+goal='Druk eerst op Menu en druk daarna op Bibliotheek en druk op Help.'
+for vision in (False,True):
+    brain=live.Brain(Fake)
+    for i,(name,last) in enumerate((('Menu',''),('Bibliotheek','Tik op ‘Menu’'),
+                                    ('Help','Tik op ‘Bibliotheek’')),1):
+        task=turn(i,[name],last)
+        task.update(goal=goal,vision=vision,task=True,ahead=True,fastView=vision,instant=not vision)
+        result=brain.step(task,[('beeld'+str(i)).encode()] if vision else [],lambda:False)
+        assert result['local'] and result['action']=='choose' and brain.server.count==0,(vision,i,result)
+    task=turn(4,['Home'],'Tik op ‘Help’')
+    task.update(goal=goal,vision=vision,task=True,ahead=True,fastView=vision,instant=not vision)
+    assert brain.step(task,[b'beeld4'] if vision else [],lambda:False)['action']=='done'
+    assert brain.server.count==0
+    brain.close()
+for goal in ('Druk eerst niet op Menu en druk op Help.', 'Druk op Menu of druk op Help.',
+             'Druk op Menu en druk op Betalen.', 'Druk eerst op Menu en verwijder daarna iets.',
+             'Druk eerst op Menu nadat je om toestemming vraagt.'):
+    assert not Route.parse(req(goal),True),goal
 print('Scoped navigation OK:' ,len(CANON),'label permutations, wrong receipts, ambiguous targets, vision, interruption and model fallback')

@@ -1,6 +1,10 @@
-# AI-knop 9.4 op deze Samsung
+# AI-knop 9.6 op deze Samsung
 
 ## Typ je doel en druk op Ga
+
+Je kunt ook beginnen met ‘Jarvis, ’ als je de balk of de spraakknop al hebt geopend. De naam is optioneel. Er luistert geen extra microfoon mee.
+
+Probeer in een app die deze knoppen heeft ‘Druk eerst op Menu en kies Bibliotheek. Stop zodra je de knop Meer opties ziet.’ Als die knop al zichtbaar is, stopt de route daar. Bij ‘Open Bibliotheek’ vraagt de assistent bewijs dat de pagina zelf open is. Bij ‘Tik op Bibliotheek’ is de tik zelf het doel. Bij twijfel controleert Codex het huidige scherm met de oorspronkelijke opdracht en de uitgevoerde stappen.
 
 Typ direct in de balk boven je toetsenbord. Met **Minder bevestigingen** en **Alle gewone apps** aan kun je bijvoorbeeld **tik op Zoeken**, **veeg omhoog 2x** of **tik op Pauzeren** geven. De balk wacht niet op een tweede druk op Start. Een opdracht vanuit het voorstelmenu van Termux vraagt nog wel om Start.
 
@@ -36,6 +40,8 @@ Meldt Codex bij het lezen van de hele pagina dat het druk is, dan kan de telefoo
 **Lezen na een zoekopdracht.** Zodra het zoeken en openen gecontroleerd zijn, kan Codex meerdere schermdelen tegelijk opvragen. De telefoon scrolt alleen verder als Android de beweging op dezelfde pagina bevestigt. Bij een onderbreking wist de telefoon de tijdelijke beelden en vraagt hij Codex de gemiste delen opnieuw te controleren. Een tussentijdse verversing wist de bevestiging van een al uitgevoerde actie niet. In `ai logs 1` kun je zien waarom de assistent per stap of in groepen las. STOP blijft beschikbaar.
 
 **Snelheid.** Gebruik `ai snelheid` voor de tijden uit je eigen recente taken, `ai logs 1` voor het laatste verloop en `ai snelheid proef` voor de apart gemeten proeven. De proef gebruikt verzonnen namen en gegevens in eigen Android-vensters. Het tijdlog bewaart geen schermtekst of beelden. Een wachtrij bij het lezen van een hele pagina zie je apart bij `ai snelheid`. De tijd telt mee bij de modelkeuze.
+
+**AutoInput-proef.** De optionele snelheidsproef vergelijkt een tik via AI-knop met een tik via AutoInput op dezelfde zelfgemaakte knop. Er is geen vaste koppeling met AutoInput. De officiële editor levert de eenmalige instelling, die alleen in het geheugen blijft. Gebruik uitsluitend de gegenereerde tekstklik. Sluit de editor met Terug om af te breken. Je kunt ook op STOP drukken. Een al doorgegeven klik kan dan nog onderweg zijn. De proefknop verdwijnt zodra de proef sluit.
 
 ## Je scherm laten bedienen
 
@@ -282,6 +288,8 @@ Voor een losse vraag zonder bediening kies je **••• → Vraag AI**. Contro
 Een expliciete opdracht zoals ‘open Insta’ gaat naar de lokale bediening. De Android-spraakdienst kan audio online verwerken. De gekozen app kan je zoekterm verwerken. Gebruik geen wachtwoorden, pincodes, financiële gegevens of privéberichten. Er is geen permanente scherm- of microfoonopname.
 
 ## Technische controle
+
+Voor een snelle controle van de Python-logica zonder telefoon, Android-SDK of modelverbinding kun je vanuit de hoofdmap van de repository `python tools/check_offline.py` uitvoeren. Deze selectie draait in een tijdelijke kopie met fictieve gegevens. Een geslaagde controle vervangt geen Android-build of test op de telefoon.
 
 Termux bewaart de index met namen van starticonen in ~/.cache/ai-knop/namen.json. De launcher controleert vóór de start of het gekozen starticoon nog bestaat. De balk gebruikt lokaal de knoppen die Android toegankelijk maakt. Niet iedere app geeft deze gegevens door. Voor een AI-vraag gebruikt ~/.local/share/ai/model_link.py een tijdelijk privébestand. Bij koppeling verwijdert Termux de bestandsnaam. De beide processen werken met hun geopende bestand. Termux wacht op een schrijfsignaal voor dat ene bestand. Als dat ontbreekt, controleert Termux met korte tussenpozen of er een bericht is. Zie de [testresultaten van de Termux-koppeling](RESULTATEN-TERMUX.md).
 

@@ -71,6 +71,23 @@ final class Live {
         return s.matches("^(?:kijk mee|alleen kijken|alleen meekijken|leg uit|leg me uit|leg mij uit|wijs|waar zit|waar kan ik|waar vind ik|hoe kan ik|wat zie je|help mij begrijpen|help me begrijpen)(?:\\b.*)?$")||
                s.matches(".*\\b(?:niet klikken|niet tikken|niets aantikken|niks aantikken|niks doen|niets doen|niet bedienen|zonder te tikken|zonder te klikken|niet aanraken)\\b.*");
     }
+    // Optional form of address in an already opened composer. Never parse
+    // this in a dictated answer, a document, or text coming from an app.
+    static String addressed(String text){
+        return text.replaceFirst("(?iu)^jarvis(?:[,!:] *| +)(?=\\S)","");
+    }
+    private static final java.util.regex.Pattern MENU_START=java.util.regex.Pattern.compile(
+        "(?iu)^(?:(?:open|kies)(?: eerst)? |(?:tik|klik|druk)(?: eerst)? op |(?:ga|navigeer)(?: eerst)? naar )"+
+        "(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?([^,.;!?]{1,32}?)(?:[.,] *| +en +)(?:en +)?"+
+        "(?:(?:dan|daarna|vervolgens) +)?(?:open|ga|tik|klik|druk|kies|navigeer|stop|bekijk|lees|beschrijf|vergelijk|onderzoek|controleer|geef|vertel|vat|bepaal|toon|laat zien|zoek naar)\\b");
+    static boolean menuSequence(String goal){
+        if(goal==null||goal.length()>12000||goal.indexOf('\n')>=0)return false;
+        java.util.regex.Matcher m=MENU_START.matcher(goal);
+        if(!m.find())return false;
+        String label=standard(m.group(1));
+        return label!=null&&label.equalsIgnoreCase(m.group(1))&&canShare(label)&&!player(label)&&
+            !label.matches("Instellingen|Settings|Thema|Taal|Proefknop|Volgende video|Vorige video");
+    }
     static boolean multiStep(String goal){
         return goal.matches("(?iu).*\\b(?:daarna|vervolgens|vergelijk|controleer of|zoek uit|en dan|en (?:ga|kijk|typ|schrijf|laat|open|zoek|geef|zet|toon|vertel|wissel|selecteer|kies|tik|veeg|controleer|keer|vat))\\b.*");
     }

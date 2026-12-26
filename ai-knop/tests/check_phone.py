@@ -40,6 +40,14 @@ with patch.object(p,'components',return_value={REAL.package:{IG}}),patch.object(
     try:REAL.open()
     except p.Unavailable:pass
     else:raise AssertionError('OS error ignored')
+with patch.object(p.sp,'check_output',side_effect=FileNotFoundError('cmd unavailable')):
+    try:p.components()
+    except p.Unavailable as error:assert 'applijst' in str(error)
+    else:raise AssertionError('missing Android package command leaked')
+with patch.object(p,'components',return_value={REAL.package:{IG}}),patch.object(p.sp,'run',side_effect=PermissionError('am unavailable')):
+    try:REAL.open()
+    except p.Unavailable as error:assert 'startverzoek' in str(error)
+    else:raise AssertionError('missing Android activity command leaked')
 two=[(p.Target('Taken',pkg+'/.Main'),{'taken'}) for pkg in ['first.test','second.test']]
 with patch.object(p,'catalog',return_value=two),patch.object(p.Target,'open',autospec=True) as start,contextlib.redirect_stdout(io.StringIO()):
     assert p.command('open taken')==2
@@ -75,6 +83,17 @@ with tempfile.TemporaryDirectory() as h,patch.dict(os.environ,HOME=h):
         stamp=f.stat().st_mtime_ns+10**9;os.utime(f,ns=(stamp,stamp))
         aapt.return_value=sp.CompletedProcess([],0,fake('Anders'),'')
         assert p.catalog()[0][0].name=='Anders' and aapt.call_count==2
+        cache=Path(h)/'.cache/ai-knop/namen.json'
+        broken=json.loads(cache.read_text())
+        broken['pkg.test']['info']['names']=None
+        cache.write_text(json.dumps(broken))
+        aapt.return_value=sp.CompletedProcess([],0,fake('Hersteld'),'')
+        assert p.catalog()[0][0].name=='Hersteld' and aapt.call_count==3
+        cache.unlink()
+        with patch.object(p.tempfile,'NamedTemporaryFile',side_effect=OSError('disk unavailable')):
+            assert p.catalog()[0][0].name=='Hersteld'
+        with patch.object(p.Path,'mkdir',side_effect=PermissionError('cache unavailable')):
+            assert p.catalog()[0][0].name=='Hersteld'
 print('Telefoon • lokale namen, afkortingen, panelen, annulering, twee dezelfde namen, cache en Android-fouten OK')
 YOUTUBE=p.Target('YouTube','com.google.android.youtube/.Main')
 with patch.object(p,'select',return_value=[YOUTUBE]),patch.object(p,'components',return_value={YOUTUBE.package:{YOUTUBE.component}}),patch.object(p,'cmd',return_value=YOUTUBE.package+'/.Results\n'),patch.object(p.sp,'run',return_value=sp.CompletedProcess([],0,'','')) as am,contextlib.redirect_stdout(io.StringIO()):

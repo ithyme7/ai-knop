@@ -225,7 +225,7 @@ final class Companion {
         speech=0;
         if(speechText==null){c.cancel(null);return;}
         if("stop".equalsIgnoreCase(speechText.trim())){c.cancel("Gestopt");return;}
-        if(!c.live.active()&&!c.task.active()&&!follow&&TextCommand.parse(speechText)!=null){
+        if(!c.live.active()&&!c.task.active()&&!follow&&!Live.menuSequence(speechText)&&TextCommand.parse(speechText)!=null){
             openTools(TextCommand.parse(speechText),false);return;
         }
         verify(node->{
@@ -380,7 +380,10 @@ final class Companion {
     // This entry point is used only by the actual IME, arrow and microphone.
     // A Termux handoff, model result or a programmatic shortcut never calls it.
     void submit(String value){
-        String s=value==null?"":value.trim().replaceAll("\\s+"," ");
+        String normalized=value==null?"":value.trim().replaceAll("\\s+"," ");
+        boolean command=!follow&&!forceQuestion&&earlier==null&&attachment==null&&
+            !c.live.asking()&&!c.task.active()&&!answering;
+        String s=command?Live.addressed(normalized):normalized;
         if(s.matches("(?iu)^(?:stop|stoppen|annuleer|laat maar)[.!]?$")){c.stopNow();return;}
         if(s.length()>Live.MAX_GOAL){problem(Brief.LENGTH);return;}
         if(c.live.asking()){
@@ -421,6 +424,8 @@ final class Companion {
             if(!c.direct()){liveGoal(s);return;}
             takeover=s;
         }
+        if(takeover==null&&command&&c.direct()&&ModelLink.live()&&Live.menuSequence(s)&&
+           !Live.guideOnly(s)&&!Live.restricted(s)&&!TextCommand.wantsDraft(s))takeover=s;
         if(takeover==null&&!forceQuestion&&!follow&&Live.thisPage(s)){
             if(!c.direct()&&ModelLink.live()&&attachment==null&&earlier==null){liveGoal(s);return;}
             takeover=s;
@@ -455,7 +460,7 @@ final class Companion {
         }
         if(thread!=null&&!s.isEmpty())endInline();
         submitted=c.direct()&&!forceQuestion&&!follow&&earlier==null;
-        try{route(value,false);}finally{submitted=false;}
+        try{route(s.equals(normalized)?value:s,false);}finally{submitted=false;}
     }
     private void chat(String s,String topic,ArrayList<String> skip){
         chat(s,topic,skip,0);

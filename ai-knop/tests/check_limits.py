@@ -85,6 +85,15 @@ r.clarify('Wil je liever wandelen of fietsen?','500 m')
 assert not r.rules
 r.clarify('Welke afstand wil je?','500 m')
 assert r.conflict('De afstand is 0,7 km.')
+for question,answer,expected in [
+    ('Wil je 5 min of 14 minuten marge?', '14', ['marge >= 14 minuten']),
+    ('Wil je 5 seconden of 1 minuut marge?', '5', []),
+    ('Wil je 5 min marge of 14 km afstand?', '14', []),
+]:
+    r=Limits('Kies minstens de gekozen marge.')
+    r.clarify(question,answer)
+    assert r.hints()==expected,(question,answer,r.hints())
+    checks+=1
 for s in ('Vraag of ik 5 of 14 minuten wil.', 'Vertrek na 18.30 en kies een half uur later.',
           'Kies bij voorkeur maximaal 25 minuten wachttijd.', 'Het begint om 19.13 uur.',
           'Leg uit hoe ik minstens vijf minuten kan inplannen.', 'De afstand tot de grens is onbekend.',

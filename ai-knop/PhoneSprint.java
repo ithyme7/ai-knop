@@ -51,10 +51,10 @@ final class PhoneSprint {
         count=cards?CARDS:COUNT;rows=new long[count][profile?13:9];
         String pkg=owner.getPackageName();
         apps=new Phone.Entry[]{new Phone.Entry("Proef","Proef",pkg,".Main")};
-        StringBuilder goal=new StringBuilder("Open ").append(expected(0));
+        StringBuilder goal=new StringBuilder("Jarvis, druk eerst op ").append(expected(0));
         if(!cards)for(int i=1;i<COUNT;i++)goal.append(", kies ").append(expected(i));
         goal.append(", stop zodra je de knop Help ziet.");
-        run=new Live.Run(cards?"Bekijk het resultaat van de proef.":goal.toString(),false,cards,SystemClock.elapsedRealtime(),true);
+        run=new Live.Run(cards?"Bekijk het resultaat van de proef.":Live.addressed(goal.toString()),false,cards,SystemClock.elapsedRealtime(),true);
         path=cards?null:ReflexPath.compile(run.goal,apps[0]);
     }
     private String expected(int page){return cards?"Boslandschap "+(page+1):page>=COUNT?"Help":ROUTE[page%ROUTE.length];}

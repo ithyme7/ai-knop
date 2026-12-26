@@ -60,7 +60,9 @@ alias('googleagenda googlecalendar','com.google.android.calendar','Google Agenda
 
 class Unavailable(Exception):pass
 def clean(s,limit=90):
-    return isinstance(s,str) and 0<len(s)<=limit and not any(unicodedata.category(c) in ('Cc','Cf','Cs','Zl','Zp') for c in s)
+    if not isinstance(s,str) or not 0<len(s)<=limit:return False
+    if s.isprintable():return True
+    return not any(unicodedata.category(c) in ('Cc','Cf','Cs','Zl','Zp') for c in s)
 def norm(s):
     return ''.join(c for c in unicodedata.normalize('NFKD',s.casefold()) if c.isalnum())
 def spoken(s):
@@ -90,6 +92,8 @@ def cmd(*args):
         raise Unavailable('Android kon de applijst niet lezen (code '+str(e.returncode)+').') from e
     except sp.TimeoutExpired as e:
         raise Unavailable('Ophalen van de applijst duurde te lang.') from e
+    except OSError as e:
+        raise Unavailable('Android kon de applijst niet openen.') from e
 def components(package=None):
     args=['query-activities','--user','0','--components','-a',MAIN,'-c',LAUNCHER]
     if package:args+=['-p',package]
@@ -128,6 +132,15 @@ def labels(path):
     primary=names.get('-nl-NL') or names.get('-nl') or names.get('') or names.get('-en','')
     return {'title':primary,'names':list(dict.fromkeys(names.values())),'activities':activities}
 
+def valid_cached_info(info):
+    if not isinstance(info,dict):return False
+    if not info:return True
+    names=info.get('names')
+    activities=info.get('activities')
+    return (isinstance(info.get('title'),str) and isinstance(names,list) and
+            all(isinstance(name,str) for name in names) and isinstance(activities,dict) and
+            all(isinstance(k,str) and isinstance(v,str) for k,v in activities.items()))
+
 @dataclass(frozen=True)
 class Target:
     name:str
@@ -160,6 +173,8 @@ class Target:
             r=sp.run(argv,stdin=sp.DEVNULL,capture_output=True,timeout=10,text=True,errors='replace')
         except sp.TimeoutExpired as e:
             raise Unavailable('Android bevestigde het startverzoek niet op tijd.') from e
+        except OSError as e:
+            raise Unavailable('Android kon het startverzoek niet uitvoeren.') from e
         if r.returncode or re.search(r'(?im)^\s*(error|exception|denied|securityexception)|permission denial|unable to resolve|not allowed to start|background activity start denied',r.stdout+r.stderr):
             raise Unavailable('Android kon deze app niet openen. Probeer het in Termux op de voorgrond.')
         return True
@@ -193,7 +208,9 @@ def catalog():
     installed=components()
     if not installed:raise Unavailable('Android gaf geen apps met een starticoon terug.')
     paths=sources()
-    folder=Path.home()/'.cache/ai-knop';folder.mkdir(mode=0o700,parents=True,exist_ok=True)
+    folder=Path.home()/'.cache/ai-knop'
+    try:folder.mkdir(mode=0o700,parents=True,exist_ok=True);cache_writable=True
+    except OSError:cache_writable=False
     file=folder/'namen.json'
     try:old=json.loads(file.read_text())
     except (OSError,ValueError):old={}
@@ -204,7 +221,7 @@ def catalog():
         try:stamp=str(os.stat(apk).st_mtime_ns)
         except OSError:stamp=''
         entry=old.get(pkg)
-        if isinstance(entry,dict) and entry.get('apk')==apk and entry.get('stamp')==stamp and isinstance(entry.get('info'),dict) and (entry['info'] or entry.get('checked')==3):
+        if isinstance(entry,dict) and entry.get('apk')==apk and entry.get('stamp')==stamp and valid_cached_info(entry.get('info')) and (entry['info'] or entry.get('checked')==3):
             now[pkg]=entry
         else:jobs.append((pkg,apk,stamp))
     def get(job):
@@ -213,10 +230,21 @@ def catalog():
     if jobs:
         with ThreadPoolExecutor(max_workers=3) as pool:
             now.update(pool.map(get,jobs))
-    if jobs or set(now)!=set(old):
-        with tempfile.NamedTemporaryFile('w',dir=folder,delete=False,encoding='utf-8') as stream:
-            json.dump(now,stream,ensure_ascii=False)
-        os.replace(stream.name,file)
+    if cache_writable and (jobs or set(now)!=set(old)):
+        temp=None
+        try:
+            with tempfile.NamedTemporaryFile('w',dir=folder,delete=False,encoding='utf-8') as stream:
+                temp=stream.name
+                json.dump(now,stream,ensure_ascii=False)
+            os.replace(temp,file)
+        except OSError:
+            # The cache is optional; the freshly read launcher list is usable.
+            pass
+        finally:
+            if temp:
+                try:os.unlink(temp)
+                except FileNotFoundError:pass
+                except OSError:pass
     entries=[]
     for pkg,items in installed.items():
         rec=now[pkg]['info']
