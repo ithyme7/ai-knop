@@ -38,6 +38,7 @@ class Store:
     def __init__(self, path=':memory:'):
         self.lock = threading.RLock()
         self.db = None
+        self.faulted = False
         try:
             self.db = sqlite3.connect(path if path == ':memory:' else private_file(path),
                                       isolation_level=None, check_same_thread=False)
@@ -89,6 +90,8 @@ class Store:
         return row
 
     def lease(self):
+        if self.faulted:
+            return None
         try:
             with self.lock:
                 enabled, epoch = self._control()
@@ -98,7 +101,7 @@ class Store:
 
     def _valid(self, epoch):
         enabled, current = self._control()
-        return enabled == 1 and type(epoch) is int and epoch == current
+        return not self.faulted and enabled == 1 and type(epoch) is int and epoch == current
 
     def invalidate(self, enabled=None):
         """Clear data and revoke all in-flight leases, even if already empty."""
@@ -114,6 +117,9 @@ class Store:
                 self.db.execute('DELETE FROM routes')
             return True
         except (sqlite3.Error, StorageUnavailable):
+            # A failed erase/disable must not leave the live process using
+            # the previous lease. Recovery requires operator intervention.
+            self.faulted = True
             return False
 
     def _purge(self, now):
