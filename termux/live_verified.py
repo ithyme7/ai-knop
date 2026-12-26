@@ -54,7 +54,7 @@ def plain(req):
         kind=option['type']
         if option.get('inhoud') or option.get('bevestiging') or option.get('rol') in ('inhoudsrij','rij met tekst'):return False
         if kind=='nav' and option['label'] in (*PAGES,*CHROME):continue
-        if kind in ('back','app'):continue
+        if kind in ('back','app') or kind=='search' and option['label']=='Zoeken in deze app':continue
         return False
     return True
 
