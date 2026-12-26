@@ -291,3 +291,10 @@ try:server.pending_events()
 except LiveError:pass
 else:raise AssertionError('RPC request disguised as delta was dropped')
 print('OK | irrelevant legacy deltas never consume the suspended-tool event queue or hide requests')
+
+server=Server();server.until=time.monotonic()+5
+server.buf.extend(b''.join(json.dumps(row).encode()+b'\n' for row in [delta]*100+[after]))
+assert server.read()==after and not server.buf
+server.buf.extend(json.dumps(dict(delta,params=None)).encode()+b'\n')
+assert server.read()==dict(delta,params=None)
+print('OK | normal turn reader skips only intact display delta notifications and retains terminal events')

@@ -395,6 +395,10 @@ QUIET_NOTIFICATIONS=(
     'item/reasoning/textDelta',
 )
 
+def display_delta(row):
+    return ('id' not in row and row.get('method') in QUIET_NOTIFICATIONS
+            and isinstance(row.get('params'),dict))
+
 class Server:
     """One ephemeral Codex thread, over private pipes. Only one turn in flight."""
     turn_timeout=26
@@ -492,7 +496,11 @@ class Server:
             if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
                 raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
             return row
-        return self._read_wire(phone)
+        # Legacy adapters may stream display-only deltas despite negotiation.
+        # Turn consumers use completed items, never partial display text.
+        while True:
+            row=self._read_wire(phone)
+            if not display_delta(row):return row
     def pop_wire(self,i,phone):
         if i>3_000_000:raise LiveError('Te groot antwoord.')
         # App Server stdio uses UTF-8 JSON Lines. Decode once, without an
@@ -565,8 +573,7 @@ class Server:
                 if i>3_000_000:raise LiveError('Te groot antwoord.')
                 if i+1>budget:break
                 row=self.pop_wire(i,True)
-                if not ('id' not in row and row.get('method') in QUIET_NOTIFICATIONS
-                        and isinstance(row.get('params'),dict)):
+                if not display_delta(row):
                     self.queue_event(row,i+1)
                 scanned=0;budget-=i+1
                 continue
