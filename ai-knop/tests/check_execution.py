@@ -145,3 +145,8 @@ assert o.proofs==[0] and o.proof_issues==[dict(deeldoel=1,reden='scherm_verouder
 o=Objectives();x=screen(apps=['Atlas','Noord'],options=[option(1,'app','Noord')]);o.observe(x)
 o.items=[dict(app='Atlas',resultaat='a'),dict(app='Noord',resultaat='b')];o.proofs=[0,0]
 assert o.prepare(x,live.response_schema(x))[0]['werkvoorraad']==dict(huidige_deeldoelen=[1],bronapp_indices=[1])
+
+o=Objectives();x=screen(options=[option(1,'nav','Menu')]);o.observe(x)
+expect_incomplete(lambda:o.accept(x,dict(action='wait',doelen=[dict(app='Atlas',resultaat='Lees menu')],eindplek='',bewijs=[True])))
+assert not o.items and o.reformat
+o.accept(x,dict(action='wait',doelen=[dict(app='Atlas',resultaat='Lees menu')],eindplek='',bewijs=[1]));assert o.counts()==(1,1)
