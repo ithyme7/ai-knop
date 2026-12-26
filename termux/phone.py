@@ -90,6 +90,8 @@ def cmd(*args):
         raise Unavailable('Android kon de applijst niet lezen (code '+str(e.returncode)+').') from e
     except sp.TimeoutExpired as e:
         raise Unavailable('Ophalen van de applijst duurde te lang.') from e
+    except OSError as e:
+        raise Unavailable('Android kon de applijst niet openen.') from e
 def components(package=None):
     args=['query-activities','--user','0','--components','-a',MAIN,'-c',LAUNCHER]
     if package:args+=['-p',package]
@@ -160,6 +162,8 @@ class Target:
             r=sp.run(argv,stdin=sp.DEVNULL,capture_output=True,timeout=10,text=True,errors='replace')
         except sp.TimeoutExpired as e:
             raise Unavailable('Android bevestigde het startverzoek niet op tijd.') from e
+        except OSError as e:
+            raise Unavailable('Android kon het startverzoek niet uitvoeren.') from e
         if r.returncode or re.search(r'(?im)^\s*(error|exception|denied|securityexception)|permission denial|unable to resolve|not allowed to start|background activity start denied',r.stdout+r.stderr):
             raise Unavailable('Android kon deze app niet openen. Probeer het in Termux op de voorgrond.')
         return True

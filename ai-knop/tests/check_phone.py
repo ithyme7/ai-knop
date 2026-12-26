@@ -40,6 +40,14 @@ with patch.object(p,'components',return_value={REAL.package:{IG}}),patch.object(
     try:REAL.open()
     except p.Unavailable:pass
     else:raise AssertionError('OS error ignored')
+with patch.object(p.sp,'check_output',side_effect=FileNotFoundError('cmd unavailable')):
+    try:p.components()
+    except p.Unavailable as error:assert 'applijst' in str(error)
+    else:raise AssertionError('missing Android package command leaked')
+with patch.object(p,'components',return_value={REAL.package:{IG}}),patch.object(p.sp,'run',side_effect=PermissionError('am unavailable')):
+    try:REAL.open()
+    except p.Unavailable as error:assert 'startverzoek' in str(error)
+    else:raise AssertionError('missing Android activity command leaked')
 two=[(p.Target('Taken',pkg+'/.Main'),{'taken'}) for pkg in ['first.test','second.test']]
 with patch.object(p,'catalog',return_value=two),patch.object(p.Target,'open',autospec=True) as start,contextlib.redirect_stdout(io.StringIO()):
     assert p.command('open taken')==2
