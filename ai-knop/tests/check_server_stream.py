@@ -214,3 +214,9 @@ assert server.p is None and server.thread is None and not server.buf and not ser
 assert server.early_bytes==0 and not server.catalog_pending and server.temp is None
 p.stdout.close.assert_called_once();tmp.cleanup.assert_called_once()
 print('OK | closing after a broken stream releases the other pipe and all queued task state')
+
+# Both wire paths are byte-equivalent at the large-line split, including
+# non-ASCII text and no inserted newline between JSON chunks.
+for text in ('x'*65520,'x'*65536,'🙂'*65536):
+    transmit({'text':text})
+print('OK | large UTF-8 lines avoid an extra whole-line copy and preserve one JSON delimiter')

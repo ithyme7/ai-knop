@@ -451,7 +451,14 @@ class Server:
         if time.monotonic()>=self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
         if self.p is not None and self.p.poll() is not None:raise TemporaryFailure('Codex werd afgesloten. Hervat om opnieuw te koppelen.')
     def write(self,msg):
-        data=memoryview((json.dumps(msg,ensure_ascii=False,separators=(',',':'))+'\n').encode())
+        payload=json.dumps(msg,ensure_ascii=False,separators=(',',':')).encode()
+        # Avoid copying an entire multi-image JSON line just to append LF.
+        # Small requests retain the one-write fast path.
+        if len(payload)<65536:self.write_bytes(memoryview(payload+b'\n'))
+        else:
+            self.write_bytes(memoryview(payload))
+            self.write_bytes(memoryview(b'\n'))
+    def write_bytes(self,data):
         fd=self.p.stdin.fileno()
         while data:
             self.check_time()
