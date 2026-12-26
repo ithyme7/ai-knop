@@ -1573,6 +1573,12 @@ public class TestLiveRunner {
   time(500);expect(!ModelLink.params.contains("prior")&&!ModelLink.params.contains("Bij Zoeken."));
   c.live.primary();time(500);expect(c.live.paused()&&c.live.spoken("En nu die andere"));
   expect(c.nextContext!=null&&"Open Menu".equals(c.nextContext.goal)&&"En nu die andere".equals(c.nextText));
+  reset();add("Menu",300);c.live.start("Open Menu",new Phone.Entry[]{reader},false,false,false,false);
+  time(500);c.live.primary();time(500);
+  expect(c.live.paused()&&c.live.spoken("Jarvis, wacht")&&c.live.paused()&&c.nextText==null);
+  expect(c.live.spoken("Jarvis, ga verder")&&c.live.active()&&!c.live.paused()&&c.nextText==null);
+  time(500);c.live.pause("Spreek je wijziging in.");expect(c.live.paused()&&c.live.spoken("Jarvis, en nu die andere"));
+  expect("en nu die andere".equals(c.nextText));
   String namedGoal="Open de knop Favorieten. Stop zodra je ‘Mijn lijst’ ziet.";
   reset();a=add("FAVORIETEN",300);add("Mijn lijst vol geheimen",550);
   c.live.start(namedGoal,new Phone.Entry[]{reader},false,false,false,false);time(500);

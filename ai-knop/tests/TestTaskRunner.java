@@ -45,6 +45,10 @@ public final class TestTaskRunner {
   Controls c=start();time(500);c.task.pause();time(2000);
   AccessibilityNodeInfo first=c.root.children.get(0);expect(first.clicks==0&&c.mode==Controls.PAUSED);
   expect(c.task.spoken("ga verder"));time(2000);expect(first.clicks==1);c.cancel("STOP");
+  c=start();time(500);c.task.pause();
+  expect(c.task.spoken("Jarvis, wacht")&&c.task.active()&&c.mode==Controls.PAUSED);
+  expect(c.task.spoken("Jarvis, ga verder"));time(2000);
+  expect(c.root.children.get(0).clicks==1);c.cancel("STOP");
   c=start();time(490);c.task.pause();time(46000);c.task.resume(false);
   expect(!c.task.active()&&c.root.children.get(0).clicks==0);
   c=start();first=c.root.children.get(0);

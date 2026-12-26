@@ -1553,6 +1553,8 @@ final class LiveAgent {
             return true;
         }
         if(!paused())return false;
+        // Not a dictated answer at this point, so the name is only an address.
+        text=Live.addressed(text.trim());
         String key=Phone.key(text);
         if(key.matches("ja|doorgaan|gaverder|verder|hervat")){resume();return true;}
         if(key.matches("wacht|pauze|nee")){c.layout(LIVE_PAUSE);c.liveStatus("PAUZE");return true;}

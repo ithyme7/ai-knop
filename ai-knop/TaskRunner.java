@@ -97,7 +97,7 @@ final class TaskRunner {
     }
     boolean spoken(String text){
         if(run==null||!run.paused())return false;
-        String key=Phone.key(text);
+        String key=Phone.key(Live.addressed(text.trim()));
         if(key.matches("(?:nee)?(?:de|die|een)?(?:andere|volgende)")){resume(true);return true;}
         if(key.matches("ja|doorgaan|gaverder|verder|die|deze|kiesdeze")){resume(false);return true;}
         if(key.matches("pauze|wacht|nee")){c.layout(PAUSED);return true;}
