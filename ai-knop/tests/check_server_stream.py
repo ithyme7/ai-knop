@@ -274,3 +274,20 @@ server.read_available=lambda limit:next(pieces)
 assert server.poll_rpc()=={'large':'x'*10000}
 assert max(server.buf.offsets)>9900 and not server.buf
 print('OK | partial preparation RPCs scan only new bytes without blocking or losing valid catalog contents')
+
+# A legacy server can ignore quiet-notification negotiation. Its display-only
+# deltas must not crowd actual compaction or tool/terminal packets out of FIFO.
+server=Server();server.until=time.monotonic()+5
+delta={'method':'item/reasoning/textDelta','params':{'threadId':'t','delta':'test'}}
+compacted={'method':'thread/compacted','params':{'threadId':'t','turnId':'a'}}
+after={'method':'item/completed','params':{'threadId':'t','turnId':'a'}}
+server.buf.extend(b''.join(json.dumps(row).encode()+b'\n' for row in [delta]*100+[compacted]+[delta]*100+[after]))
+server.read_available=lambda limit:None
+events,uncertain=server.pending_events()
+assert events==(compacted,after) and not uncertain
+assert server.read(phone=True)==compacted and server.read(phone=True)==after
+server.buf.extend(json.dumps(dict(delta,id=19)).encode()+b'\n')
+try:server.pending_events()
+except LiveError:pass
+else:raise AssertionError('RPC request disguised as delta was dropped')
+print('OK | irrelevant legacy deltas never consume the suspended-tool event queue or hide requests')

@@ -547,7 +547,8 @@ class Server:
         """Inspect available notifications before answering a suspended tool.
 
         Never wait for more bytes or consume a partial packet. Every decoded
-        event stays in FIFO order for the normal turn reader. When inspection
+        relevant event stays in FIFO order for the normal turn reader. Only
+        negotiated, non-authorizing deltas can be discarded. When inspection
         reaches its bounded budget, the caller must restore complete context
         rather than assume the model remembers the previous observation.
         """
@@ -558,7 +559,10 @@ class Server:
             if i>=0:
                 if i>3_000_000:raise LiveError('Te groot antwoord.')
                 if i+1>budget:break
-                self.queue_event(self.pop_wire(i,True),i+1)
+                row=self.pop_wire(i,True)
+                if not ('id' not in row and row.get('method') in QUIET_NOTIFICATIONS
+                        and isinstance(row.get('params'),dict)):
+                    self.queue_event(row,i+1)
                 scanned=0;budget-=i+1
                 continue
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
