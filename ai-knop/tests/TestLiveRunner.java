@@ -138,6 +138,96 @@ public class TestLiveRunner {
     pageEvent(2,reader.pkg,0);time(100);expect(ModelLink.calls==2&&signal(RunSignals.AWAKE));
     time(1000);expect(ModelLink.calls==2);
  }
+ static void privacyRecovery(){
+  int n=checks;
+  for(String mode:new String[]{"wait","stale","pending","hint","text","mask","foreign","password","sensitive","inputType",
+      "persist","stop","pause","lost","disabled","app","window","bounds","partial","again","during","neverImage","changed","lateStop","pair"}){
+    reset();
+    AccessibilityNodeInfo old=add("Menu",310);
+    boolean vision=!mode.equals("neverImage");
+    c.live.startTask("Bekijk de pagina",new Phone.Entry[]{reader},vision,false,null);
+    time(900);
+    expect(ModelLink.calls==1&&old.clicks==0);
+    int images=LiveImage.calls;
+    boolean stale=mode.equals("stale"),pending=mode.equals("pending");
+    if(stale||pending){
+        if(stale)old.text="Details";
+        choose(1);
+        if(stale){time(85);expect(signal(RunSignals.STALE));}
+    }else{
+        Live.Decision wait=new Live.Decision("wait",0,0,0,"","Even wachten");
+        wait.reason="laden";ModelLink.reply.done(wait,null);
+        time(20);pageEvent(2,reader.pkg,0);expect(signal(RunSignals.AWAKE));
+    }
+    AccessibilityNodeInfo guard=add("Inloggen",480);
+    int category=RunSignals.VIEW_TEXT;
+    if(mode.equals("mask")){guard.editable=true;guard.clipped=true;category=RunSignals.VIEW_MASK;}
+    if(mode.equals("hint")){guard.hint="Pincode";category=RunSignals.VIEW_HINT;}
+    if(mode.equals("foreign")){guard.pkg=other.pkg;category=RunSignals.VIEW_FOREIGN;}
+    if(mode.equals("password"))guard.password=true;
+    if(mode.equals("sensitive"))guard.sensitive=true;
+    if(mode.equals("inputType")){guard.editable=true;guard.type=129;}
+    if(mode.equals("pair")){
+        guard.text="Help";
+        LiveImage.onTake=()->{LiveImage.onTake=null;guard.text="Inloggen";};
+        images++;
+    }
+    boolean hard=mode.matches("password|sensitive|inputType");
+    if(hard)category=RunSignals.VIEW_SECRET;
+    for(int k=0;k<80&&!signal(RunSignals.PRIVATE_VIEW);k++)time(8);
+    expect(signal(RunSignals.PRIVATE_VIEW)&&signal(category));
+    expect(ModelLink.calls==1&&LiveImage.calls==images&&old.clicks==0&&guard.clicks==0);
+    if(hard){
+        expect(!c.live.active()&&!signal(RunSignals.VIEW_RECHECK));
+        continue;
+    }
+    expect(signal(RunSignals.VIEW_RECHECK)&&c.live.active());
+    if(mode.equals("pair"))expect(LiveImage.frame.cleared);
+    if(mode.equals("persist")){
+        time(4100);
+        expect(!c.live.active()&&ModelLink.calls==1&&LiveImage.calls==images&&c.drops==4&&!signal(RunSignals.VIEW_SAFE));
+        continue;
+    }
+    if(mode.equals("stop"))c.cancel("STOP");
+    if(mode.equals("pause"))c.live.primary();
+    if(mode.equals("lost"))ModelLink.connected=false;
+    if(mode.equals("disabled"))c.enabled=false;
+    if(mode.equals("app"))c.root.pkg=other.pkg;
+    if(mode.equals("window"))c.root.id++;
+    if(mode.equals("bounds"))c.targetBounds.top++;
+    c.root.children.clear();
+    AccessibilityNodeInfo fresh=add("Bibliotheek",520);
+    if(mode.equals("partial"))c.root.children.add(null);
+    time(150);
+    expect(ModelLink.calls==1&&LiveImage.calls==images&&fresh.clicks==0);
+    if(mode.equals("lateStop"))c.cancel("STOP");
+    if(mode.equals("during"))fresh.password=true;
+    if(mode.equals("partial"))c.root.children.remove(null);
+    if(mode.equals("changed"))fresh.text="Collecties";
+    if(mode.equals("again"))c.root.children.add(guard);
+    if(mode.matches("again|changed")){
+        time(80);expect(ModelLink.calls==1&&LiveImage.calls==images);
+        c.root.children.remove(guard);
+    }
+    time(1500);
+    expect(old.clicks==0&&guard.clicks==0&&fresh.clicks==0);
+    if(mode.matches("stop|lateStop|pause|lost|disabled|app|window|bounds|during")){
+        expect(ModelLink.calls==1&&LiveImage.calls==images&&!signal(RunSignals.VIEW_SAFE));
+        expect(!c.live.active()||c.live.paused());
+        continue;
+    }
+    expect(ModelLink.calls==2&&signal(RunSignals.VIEW_SAFE)&&c.drops>=2);
+    expect(LiveImage.calls==images+(vision?1:0)&&!ModelLink.params.contains("Inloggen"));
+    expect(ModelLink.params.contains(fresh.text)&&!ModelLink.params.contains("Menu"));
+    if(stale||pending)expect(ModelLink.params.contains("voordat ik de stap kon uitvoeren"));
+    if(stale||mode.equals("wait")){
+        fresh.change=()->{c.root.children.clear();add("Collecties",610);};
+        choose(1);time(950);expect(fresh.clicks==1&&old.clicks==0&&ModelLink.calls==3);
+        reply("done",0,"");time(250);expect(c.result&&c.steps==1&&!c.live.active());
+    }
+  }
+  System.out.println("Privacy recovery • "+(checks-n)+" checks, wait, stale, pending, clean pair, bounded retries, no stale dispatch, STOP");
+ }
  static void recoveryTests(){
   for(int mode=0;mode<3;mode++){
     reset();add("Bibliotheek",300);start(false,false);
@@ -1592,6 +1682,7 @@ public class TestLiveRunner {
  public static void main(String[] args){
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();
+  privacyRecovery();
   loadTests();
   recoveryTests();
   reset();

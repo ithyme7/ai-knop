@@ -238,17 +238,56 @@ final class LiveScreen {
         titleRequested=drafting&&task.goal.matches("(?iu).*\\b(?:titel|title)\\b.*");
         index=idx;pkg=packageName;window=windowId;bounds=b;vision=task.vision;watch=task.watch;demo=lab;
     }
-    static final String PROTECTED_VIEW="Dit scherm bevat mogelijk privégegevens. Live is gestopt.";
+    static final String PROTECTED_VIEW="Android markeert een gevoelig veld of onderdeel. Live is gestopt.";
+    private static final String FOREIGN="Een onderdeel hoort bij een andere app of een ander venster. Live is gestopt.";
+    private static final String MASK="Ik kan een invoerveld niet afschermen. Live is gestopt.";
+    private static final String HINT="Een beschrijving of invulhint wijst op privégegevens. Live is gestopt.";
+    private static final String TEXT="Zichtbare tekst wijst op privégegevens. Live is gestopt.";
+    static int privacyIssue(String message){
+        if(PROTECTED_VIEW.equals(message))return RunSignals.VIEW_SECRET;
+        if(FOREIGN.equals(message))return RunSignals.VIEW_FOREIGN;
+        if(MASK.equals(message))return RunSignals.VIEW_MASK;
+        if(HINT.equals(message))return RunSignals.VIEW_HINT;
+        return TEXT.equals(message)?RunSignals.VIEW_TEXT:0;
+    }
+    // Only a previously approved task can request this bounded recheck.
+    // The trial and Live share the same gate. A positive result is a delay
+    // in ms, zero means two clean scans, a negative result ends recovery.
+    static final class Recheck {
+        private static final int[] DELAYS={120,280,560,920};
+        private final long end=SystemClock.elapsedRealtime()+2600;
+        private int round;
+        private String key;
+        private ArrayList<Rect> masks;
+        boolean expired(){return SystemClock.elapsedRealtime()>=end;}
+        int rejected(String error){
+            int reason=privacyIssue(error);
+            boolean transientView=reason==RunSignals.VIEW_FOREIGN||reason==RunSignals.VIEW_MASK||
+                reason==RunSignals.VIEW_HINT||reason==RunSignals.VIEW_TEXT;
+            if(expired()||round>=DELAYS.length||!transientView&&(round==0||issue(error)==0))return -1;
+            key=null;masks=null;
+            return DELAYS[round++];
+        }
+        int clean(LiveScreen s){
+            if(expired()||s==null||round==0)return -1;
+            if(s.key().equals(key)&&s.masks.equals(masks))return 0;
+            if(key!=null&&++round>DELAYS.length)return -1;
+            key=s.key();masks=new ArrayList<>(s.masks);return 75;
+        }
+    }
     static final String PARTIAL="Deze pagina is nog niet volledig geladen. Live is gestopt.";
     static final String UNAVAILABLE="Dit venster is niet beschikbaar. Live is gestopt.";
     static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,Callback cb){
-        AccessibilityNodeInfo root=c.window(true,apps[index].pkg,true);
+        return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,false,cb);
+    }
+    static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,Callback cb){
+        AccessibilityNodeInfo root=c.window(!pinned,apps[index].pkg,true);
         if(root==null){ui.post(()->cb.done(null,null));return null;}
         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
         scan.approved=granted&&run.vision&&!demo&&!run.watch;
         return worker.submit(()->{
             try{
-                if(misses>0){
+                if(misses>0||pinned){
                     if(Build.VERSION.SDK_INT>=33)try{c.clearCachedSubtree(root);}catch(RuntimeException ignored){}
                     if(!root.refresh())throw new Incomplete(MISSING);
                 }
@@ -257,7 +296,7 @@ final class LiveScreen {
                 scan.addGeneral(c,apps);
                 if(Thread.currentThread().isInterrupted())return;
                 ui.post(()->cb.done(scan,null));
-            }catch(Sensitive e){ui.post(()->cb.done(null,PROTECTED_VIEW));}
+            }catch(Sensitive e){String reason=e.reason;ui.post(()->cb.done(null,reason));}
             catch(Incomplete e){ui.post(()->cb.done(null,e.reason));}
             catch(IllegalStateException e){ui.post(()->cb.done(null,PARTIAL));}
             catch(RuntimeException e){ui.post(()->cb.done(null,UNAVAILABLE));}
@@ -277,7 +316,10 @@ final class LiveScreen {
         final String reason;
         Incomplete(String reason){this.reason=reason;}
     }
-    private static final class Sensitive extends RuntimeException{}
+    private static final class Sensitive extends RuntimeException {
+        final String reason;
+        Sensitive(String reason){this.reason=reason;}
+    }
     private boolean web;
     // Some web accessibility trees appear as soon as the document is
     // created. On a new, directly requested result, allow the renderer
@@ -373,7 +415,7 @@ final class LiveScreen {
             if(SystemClock.uptimeMillis()>end)throw new Incomplete(TIMEOUT);
             AccessibilityNodeInfo n=q.removeFirst();
             if(!own(n)){
-                if(vision&&n.isVisibleToUser())throw new Sensitive();
+                if(vision&&n.isVisibleToUser())throw new Sensitive(FOREIGN);
                 continue;
             }
             int children=n.getChildCount();
@@ -393,8 +435,8 @@ final class LiveScreen {
             if(box!=null){visible++;if(n.isClickable())clickable++;}
             if(box!=null&&"android.webkit.WebView".equals(n.getClassName()))web=true;
             if(page!=null)page.visit(n,box!=null);
-            if(secret(n))throw new Sensitive();
-            if(Live.privateText(n.getContentDescription())||Live.privateText(n.getHintText()))throw new Sensitive();
+            if(secret(n))throw new Sensitive(PROTECTED_VIEW);
+            if(Live.privateText(n.getContentDescription())||Live.privateText(n.getHintText()))throw new Sensitive(HINT);
             if(n.isEditable()){
                 editable=true;
                 if(!watch&&!demo&&box!=null&&n.isFocused()){
@@ -403,7 +445,7 @@ final class LiveScreen {
                 }
                 if(box!=null&&!n.isShowingHintText())evidence.see(n.getText(),true);
                 Rect mask=new Rect();n.getBoundsInScreen(mask);
-                if(mask.isEmpty()&&vision)throw new Sensitive();
+                if(mask.isEmpty()&&vision)throw new Sensitive(MASK);
                 masks.add(mask);
                 if(!watch&&!demo&&box!=null&&emptySearch(n)){
                     searchBoxes++;
@@ -417,7 +459,7 @@ final class LiveScreen {
                 }
                 continue;
             }
-            if(Live.privateText(n.getText()))throw new Sensitive();
+            if(Live.privateText(n.getText()))throw new Sensitive(TEXT);
             if(box!=null){
                 // Local comparison only. A text replacement without a
                 // scroll event must not reuse a completed observation.

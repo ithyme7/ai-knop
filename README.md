@@ -4,6 +4,20 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Schermcontrole bij het laden in 10.2
+
+Na een eerdere modelronde kan een goedgekeurde taak een tijdelijk afgeschermd scherm opnieuw controleren. De app houdt hetzelfde venster vast, verwerpt het oude voorstel en wacht op twee volledige controles met dezelfde opties, venstergrenzen en afscherming van invoervelden. Tijdens dit herstel gaan er geen nieuwe beelden of opdrachten naar het model. De app vraagt daarna een nieuwe beslissing. Een wachtwoordveld of door Android gemarkeerd gevoelig onderdeel stopt de taak meteen.
+
+Bij aanhoudende afscherming zijn er maximaal vier nieuwe pogingen met een tijdgrens van 2,6 seconden. Per modelronde kan dit één keer en per taak maximaal drie keer. STOP, pauze en verlies van de koppeling onderbreken de controle. In `ai logs 1` herken je de aanleiding aan een vaste categorie. Het log bewaart hiervoor alleen getallen.
+
+### Herstel lokaal vergelijken
+
+```sh
+python tools/replay_guards.py --android-jar /pad/naar/android.jar --compare /pad/naar/vertrouwde/10.1
+```
+
+Laat `--compare` en het bijbehorende pad weg voor alleen de huidige versie. Beide versies krijgen dezelfde gesimuleerde klok, schermwijzigingen en modelkeuzes. In 100 gevallen verdwijnt een afgeschermd label na 20 tot 1.735 ms. De oude tik mag nooit plaatsvinden en de taak moet met een nieuwe keuze en eindcontrole slagen. In 112 andere gevallen moet de uitvoering stil blijven liggen, onder meer bij STOP, een wissel van venster en blijvende afscherming. Deze proef meet geen model- of toestelsnelheid.
+
 ## Sneller starten en antwoorden in 10.1
 
 Bij het openen van het tekstvak geeft de app via de bestaande privékoppeling één byte door. Termux kan dan één lokaal Codex-proces voorbereiden. Tot het verzoek zelf stuurt de voorbereiding alleen het bericht `initialize`. Bij het sluiten van het veld, STOP of het verlopen van de voorbereiding wordt het ongebruikte proces opgeruimd. De voorbereiding geldt twintig seconden. Bij verder typen kan ze tot maximaal één minuut worden verlengd.
@@ -131,6 +145,8 @@ Vanaf 9.8 kan dezelfde proef ook een horizontale rij boven de tabel zetten. Andr
 ```sh
 python tools/table_trial.py --device --model --mixed
 ```
+
+Voeg op 10.2 of hoger `--recovery` toe om eerst een tijdelijke afscherming in het eigen proefvenster te testen. Het testvenster toont kort een fictief inloglabel buiten de tabel. De controle moet dit tegenhouden en daarna twee nieuwe, overeenkomende waarnemingen goedkeuren. Pas dan begint de leesopdracht. `guard_ms` meet van de eerste controle tot en met het herstel en valt binnen `total_ms`. De proef gebruikt de echte Android-schermlezer en dezelfde herstelcontrole. De tests in `TestLiveRunner` bootsen afzonderlijk de modelkeuzes en het verwerpen van een oude tik na.
 
 ## Uitvoeren op een toestel
 

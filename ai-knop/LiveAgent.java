@@ -252,6 +252,7 @@ final class LiveAgent {
         signal(demo?RunSignals.LAB:watch?RunSignals.WATCHING:local!=null?RunSignals.DIRECT:RunSignals.BEGIN);
         previous=last=summary="";attempt=settle=movement=unchanged=idleChecks=incomplete=0;lastChange=ownClick=0;
         confirm=quiet=arriving=changing=hasShared=false;
+        privacy=null;sharedBounds=null;privacyTick=-1;privacyEpisodes=0;
         c.liveBottom=false;c.layout(LIVE);
         if(!active()||c.closing)return;
         cursor=new TaskCursor(c);
@@ -340,6 +341,57 @@ final class LiveAgent {
     private void delay(int state,long milliseconds,Runnable work){
         phase(state);later(milliseconds,()->{phase(CORE);work.run();});
     }
+    // Only recheck the last submitted window. A retry leads to observe(),
+    // never to an old callback holding an action, index or model answer.
+    private int sharedIndex,sharedWindow,privacyTick,privacyEpisodes;
+    private Rect sharedBounds;
+    private LiveScreen.Recheck privacy;
+    private boolean pinned(){
+        return hasShared&&routeScope()&&run.task&&c.mode==LIVE&&index==sharedIndex&&
+            sharedWindow==c.targetId&&sharedBounds!=null&&sharedBounds.equals(c.targetBounds)&&
+            c.window(false,apps[index].pkg,true)!=null;
+    }
+    private void discardDecision(){
+        previous="";pixels=null;unchanged=0;scrollPath.clear();
+        last="Het scherm veranderde voordat ik de stap kon uitvoeren. Beoordeel dit scherm opnieuw.";
+    }
+    private boolean privacyRetry(String error,boolean pendingDecision){
+        boolean first=privacy==null;
+        if(!pinned()||first&&(privacyEpisodes>=3||privacyTick==run.tick))return false;
+        LiveScreen.Recheck check=first?new LiveScreen.Recheck():privacy;
+        int ms=check.rejected(error);
+        if(ms<0)return false;
+        if(first){
+            privacy=check;privacyEpisodes++;privacyTick=run.tick;
+            dropPath();
+            if(pendingDecision)discardDecision();
+            if(cursor!=null)cursor.hide();
+            loadChecks=0;
+            signal(RunSignals.VIEW_RECHECK);
+            info("Controle","Ik wacht even en controleer hetzelfde venster opnieuw.");
+        }
+        delay(RECOVERY,ms,this::observe);return true;
+    }
+    private boolean privacyReady(LiveScreen s){
+        if(!sameWindow(s)){
+            report="venster";c.cancel("Het venster is veranderd. Live is gestopt.");return false;
+        }
+        int ms=privacy.clean(s);
+        if(ms<0){
+            report="controle";c.cancel("Ik kan dit scherm nog niet betrouwbaar controleren.");return false;
+        }
+        if(ms>0){delay(RECOVERY,ms,this::observe);return false;}
+        privacy=null;signal(RunSignals.VIEW_SAFE);return true;
+    }
+    private boolean privacyWindow(){
+        if(!pinned()){
+            report="venster";c.cancel("Het venster is veranderd. Live is gestopt.");return false;
+        }
+        if(privacy.expired()){
+            report="controle";c.cancel("Ik kan dit scherm nog niet betrouwbaar controleren.");return false;
+        }
+        return true;
+    }
     private static final int[] RECHECK={85,185,390,680,1060,1550};
     private void inspect(LiveScreen.Callback cb){inspect(false,cb);}
     private void inspect(boolean pendingDecision,LiveScreen.Callback cb){inspect(pendingDecision,null,cb);}
@@ -347,24 +399,31 @@ final class LiveAgent {
         if(!active()||run.paused())return;
         Live.Run r=run;int tag=r.tag();
         if(scanning!=null)scanning.cancel(true);
+        final boolean checking=privacy!=null;
+        if(checking&&!privacyWindow())return;
         final int position=movement;phase(SCAN);
         scrollPath.beforeScan(LiveScreen.worker);
         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
-        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,(s,err)->{
+        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,(s,err)->{
             if(!valid(r,tag))return;
             scanning=null;phase(CORE);scans++;
+            if(checking&&!privacyWindow())return;
             if(err!=null){
-                int cause=LiveScreen.issue(err);
+                int cause=LiveScreen.issue(err),reason=LiveScreen.privacyIssue(err);
                 boolean transientPage=cause!=0;
                 // Discard the whole observation. Never send a partial tree,
                 // reuse a stale image, or repeat an action to reload the page.
                 discardPair();
                 signal(transientPage?RunSignals.PARTIAL:RunSignals.GUARD);
                 if(transientPage)signal(cause);
-                else if(LiveScreen.PROTECTED_VIEW.equals(err))signal(RunSignals.PRIVATE_VIEW);
+                else if(reason!=0){
+                    signal(RunSignals.PRIVATE_VIEW);signal(reason);
+                    if(reason!=RunSignals.VIEW_SECRET&&privacyRetry(err,pendingDecision))return;
+                }
                 else if(LiveScreen.UNAVAILABLE.equals(err))signal(RunSignals.LOST_VIEW);
                 int max=cause==RunSignals.PART_SIZE?2:cause==RunSignals.PART_TIME?2:RECHECK.length;
-                if(transientPage&&incomplete<max&&!lab){
+                if(transientPage&&checking&&privacyRetry(err,false))return;
+                if(transientPage&&!checking&&incomplete<max&&!lab){
                     if(pendingDecision&&validateAgain!=null&&incomplete<2&&pathStep&&path!=null&&
                        routeScope()&&!hintStep&&(cause==RunSignals.PART_NULL||cause==RunSignals.PART_CHANGED)){
                         // No action has been reserved. Recheck the *same*
@@ -374,9 +433,8 @@ final class LiveAgent {
                         delay(RECOVERY,ms,validateAgain);return;
                     }
                     if(pendingDecision){
-                        dropPath();previous="";pixels=null;unchanged=0;scrollPath.clear();
+                        dropPath();discardDecision();
                         if(cursor!=null)cursor.hide();
-                        last="Het scherm veranderde voordat ik de stap kon uitvoeren. Beoordeel dit scherm opnieuw.";
                     }
                     int delay=RECHECK[incomplete++];
                     info("Laden","Ik wacht tot de pagina klaar is.");
@@ -388,6 +446,7 @@ final class LiveAgent {
                 s.movement=position;
                 if(incomplete>0)signal(RunSignals.PART_OK);
             }
+            if(checking&&!privacyReady(s))return;
             try{cb.done(s,null);}catch(RuntimeException e){c.cancel("De app reageerde anders dan verwacht.");}
         });
     }
@@ -829,10 +888,7 @@ final class LiveAgent {
         if(!active())return;
         dropPath();
         signal(pending?RunSignals.STALE:RunSignals.REOBSERVE);
-        if(pending){
-            previous="";pixels=null;unchanged=0;scrollPath.clear();
-            last="Het scherm veranderde voordat ik de stap kon uitvoeren. Beoordeel dit scherm opnieuw.";
-        }
+        if(pending)discardDecision();
         if(!arriving&&!changing&&c.window(true,apps[index].pkg,true)==null){
             if(now()-started<3500&&run.count()<=1&&c.window(true,null,true)==null){
                 if(cursor!=null)cursor.hide();
@@ -942,6 +998,7 @@ final class LiveAgent {
                 !readTop?"Ik zoek het begin.":!screen.canScroll("Omlaag")?"Ik controleer het einde.":"Ik lees de pagina.");
             else info("Stap "+r.turns(),instant?"Ik controleer "+apps[index].label+".":"Codex kijkt mee in "+apps[index].label+".");
             signal(RunSignals.READ);
+            sharedIndex=index;sharedWindow=screen.window;sharedBounds=new Rect(screen.bounds);
             hasShared=true;decisionSent=now();phase(DECISION);
             ModelLink.decide(payload,image,r.id,tick,(decision,error)->{
                 if(!valid(r,tag)||r.tick!=tick)return;
@@ -1585,6 +1642,7 @@ final class LiveAgent {
         c.helper.liveContinue(text,earlier);return true;
     }
     private void clearWork(){
+        privacy=null;sharedBounds=null;
         scrollPath.clear();readOrigin=null;
         receiptClock.cancel();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
         ui.removeCallbacksAndMessages(null);if(scanning!=null)scanning.cancel(true);scanning=null;

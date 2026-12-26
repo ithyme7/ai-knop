@@ -16,6 +16,24 @@ def test_receipt():
     assert tag == "AICHECKK "
     mixed = tag + "synthetic\n"
     assert parse(report.replace(head, mixed), mixed) == parse(report, head)
+    assert trial_tag(62, True, True) == "AICHECKL "
+    gated = "AICHECKL synthetic\n"
+    recovery = report.replace(head, gated).replace("grade 0", "guard 235\ngrade 0")
+    assert parse(recovery, gated) == dict(parse(report, head), guard_ms=235)
+    for bad in (report.replace(head, gated), recovery.replace("guard 235", "guard 0"),
+                recovery.replace("guard 235", "guard 955"), recovery.replace("235", "2601"),
+                recovery.replace("guard 235", "guard private"), recovery.replace("guard 235", "guard 1\nguard 2")):
+        try:
+            parse(bad, gated)
+        except ValueError:
+            continue
+        raise AssertionError("Invalid recovery proof")
+    for version, mode in [(61, True), (62, False)]:
+        try:
+            trial_tag(version, mode, True)
+        except ValueError:
+            continue
+        raise AssertionError("Missing recovery precondition")
     for version, mode in [(55, False), (56, True), (57, True)]:
         try:
             trial_tag(version, mode)
