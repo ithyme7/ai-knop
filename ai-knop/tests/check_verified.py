@@ -70,3 +70,11 @@ class Verified(unittest.TestCase):
                           [dict(label='Bibliotheek',marker='Help',index=2)],
                           [forecast()[0],dict(label='Collecties',marker=None)]):
             self.assertEqual(verified.parse(malformed),())
+    def test_scope_and_window_are_not_model_data(self):
+        self.begin()
+        self.assertNotIn('lookaheadWindow',self.b.server.last_request)
+        self.assertNotIn('run',self.b.server.last_request)
+        self.fallback(self.first(lookaheadWindow=18))
+    def test_window_token_strict_type(self):
+        for token in (None,False,True,'17',-1,2**40):
+            self.assertIsNone(verified.window_token({'lookaheadWindow':token}))
