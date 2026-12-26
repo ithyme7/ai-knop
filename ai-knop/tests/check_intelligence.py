@@ -125,3 +125,6 @@ observe(task,p,z);assert not task.lookup_at
 o=Objectives();o.typed=True;x=screen(options=[],paginakoppen=['Details']);o.observe(x)
 assert o.facts[1]['zichtbaar']==['Details']
 assert o.supports(dict(app='Atlas',soort='lezen'),1)
+
+x=screen(options=[option(1,'named','Maan'),option(2,'review','Private synthetic content')]);o.observe(x)
+assert o.facts[1]['zichtbaar']==['Maan']

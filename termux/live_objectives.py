@@ -67,7 +67,7 @@ class Objectives:
         if r['vorige_stap'].startswith(STALE):
             self.facts.pop(n-1,None)
             self.proofs=[i if i in self.facts else 0 for i in self.proofs]
-        names=[v['label'] for v in r['opties'] if v['type'] in ('nav','named','indicator') and v['label'] in CANON]
+        names=[v['label'] for v in r['opties'] if (v['type'] in ('nav','indicator') and v['label'] in CANON) or v['type']=='named']
         names+=r.get('zichtbaar',[])
         names+=r.get('paginakoppen',[])
         record={'app':r['actief'],'zichtbaar':list(dict.fromkeys(names))[:24]}
