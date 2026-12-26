@@ -104,3 +104,23 @@ class Chain:
         if steps[0].label in names(req) or label in {s.label for s in steps}:return
         return cls(req['beurt']+1,req['actief'],window,receipt('nav',label,'',req['actief']),
                    signature(req),names(req),steps,frozenset((label,)))
+
+    def resolve(self,req,plan,progress,window):
+        """Return at most one current index and a one-use remainder."""
+        if (window!=self.window or req['beurt']!=self.tick or req['actief']!=self.app
+            or not eligible(req,plan,window) or not pending_read(req,plan)
+            or not confirmed(req['vorige_stap'],self.previous) or not progress.confirmed
+            or progress.change or progress.forbidden or progress.arrived or progress.end
+            or progress.missing or progress.delta.get('zelfde_vensterbeeld') is True
+            or signature(req)==self.source):return None,None
+        step=self.steps[0]
+        if step.label in self.old_names or step.label in self.visited:return None,None
+        if any(row['app']==self.app and row['keuze']==step.label for row in progress.trail):return None,None
+        target,marker=unique(req,step.label),unique(req,step.marker)
+        if not target or not marker:return None,None
+        result=dict(action='choose',index=target['index'],x=0,y=0,value='',answer='Ik open ‘'+step.label+'’.')
+        remainder=None
+        if len(self.steps)==2:
+            remainder=Chain(self.tick+1,self.app,self.window,receipt('nav',step.label,'',self.app),
+                            signature(req),names(req),self.steps[1:],self.visited|{step.label})
+        return result,remainder
