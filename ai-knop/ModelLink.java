@@ -287,7 +287,7 @@ final class ModelLink {
         try{
             c.write("history",new JSONObject().put("option",option));
             int id=c.seq;long deadline=SystemClock.elapsedRealtime()+8000;
-            c.poll.postDelayed(()->c.waitForAnswer(id,deadline),35);
+            c.replyWake.schedule(()->c.waitForAnswer(id,deadline),35);
         }catch(Exception e){c.close(false);}
     }
     static void chat(String question,String thread,Callback reply){
@@ -413,7 +413,7 @@ final class ModelLink {
                 planning=null;advising=false;
                 discardImages();Callback notify=listener;listener=null;names=Collections.emptyList();
                 notify.done(result,result==null?answer:null);
-            }else poll.postDelayed(()->waitForAnswer(id,deadline,routing),190);
+            }else replyWake.schedule(()->waitForAnswer(id,deadline,routing),190);
         }catch(Exception e){close(true);}
     }
     static void photo(String topic,List<String> skip,Photo listener){

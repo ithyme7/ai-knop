@@ -65,3 +65,8 @@ assert 'replyWake.schedule(()->await(ctx,deadline),140)' in link
 assert 'c.replyWake.cancel();c.poll.removeCallbacksAndMessages(null);' in link
 assert 'replyWake.close();poll.removeCallbacksAndMessages(null);' in link
 print('OK | watcher bound to one link, cancel on STOP, close before descriptor release (source contract)')
+assert 'replyWake.schedule(()->waitForAnswer(id,deadline,routing),190)' in link
+assert 'c.replyWake.schedule(()->c.waitForAnswer(id,deadline),35)' in link
+assert 'if(listener==null || closed || seq!=id)return;' in link
+assert 'JSONObject obj=received();' in link
+print('OK | primary text route and history can consume final replies immediately, with exact sequence checks')
