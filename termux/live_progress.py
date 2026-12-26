@@ -21,6 +21,16 @@ def receipt(kind,label,value,app):
     if kind=='back':return 'Eén scherm terug'
     return 'Tik op ‘'+label+'’'
 
+def search_proof(req):
+    """Check an Android result receipt and reject explicit cross-app reuse."""
+    last=req['vorige_stap']
+    if last.startswith((NO_EFFECT,REJECTED,STALE)) or not last.endswith(PROOF):return False
+    if last.startswith('Zoek ‘'):
+        match=re.fullmatch(r'Zoek ‘([^‘’]{1,72})’ in (.+) ('+'|'.join(map(re.escape,PROOF))+r')',last)
+        return bool(match and match[2]==req['actief'] and
+                    re.search(r'(?iu)(?<!\w)'+re.escape(match[1])+r'(?!\w)',req['doel']))
+    return True
+
 def nav(req):
     return [o['label'] for o in req['opties'] if o['type']=='nav' and o['label'] in CANON]
 

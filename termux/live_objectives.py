@@ -3,7 +3,7 @@ No stored gestures, screen pixels, prior sessions or executable plan text."""
 from __future__ import annotations
 import re,unicodedata
 from live_route import CANON
-from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD
+from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD,search_proof
 
 INSTRUCTIONS="""
 Bij een opdracht met resultaatcontrole:
@@ -96,7 +96,7 @@ class Objectives:
         if r['beurt']==1 and progress.trail and progress.trail[0]['actie']=='search':
             f['actie']='search'
             f['resultaat_zichtbaar']=progress.trail[0].get('effect')=='zoekterm op pagina'
-        if r['vorige_stap'].endswith(PROOF) and not f.get('actie_niet_bevestigd'):
+        if search_proof(r) and not f.get('actie_niet_bevestigd'):
             f['resultaat_zichtbaar']=True
         # Snapshot the previous verified action for each type. Older
         # observations can then age out without erasing a pinned proof.
