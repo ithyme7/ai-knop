@@ -168,5 +168,5 @@ def answer(request, cancel=lambda: False, *, folder=None):
             return HELP
     except BlockingIOError:
         return 'Lokaal geheugen is even bezig. Probeer opnieuw.'
-    except (OSError, ValueError, UnicodeError):
+    except (OSError, ValueError, UnicodeError, RecursionError):
         return 'Lokaal geheugen is niet beschikbaar. Er is niets overschreven.'

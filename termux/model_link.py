@@ -690,17 +690,18 @@ class Session:
             if self.client<10 and self.local(req,op,pending):return
             prior=self.previous if op.get('follow') is True and not (self.previous or {}).get('inline') else None
             if op.get('follow') is True and not prior:raise LinkError('De vorige beurt is verlopen. Stel je vraag opnieuw.')
-            # The older explicit question card also has a fast path only
-            # when no attachment, label or earlier exchange was shared.
-            if (self.client>=40 and not req['knoppen'] and not prior
-                    and op.get('images',[])==[] and op.get('follow',False) is False):
-                memory=jarvis_memory.parse(req['vraag'])
-                if memory is not None:
-                    self.previous=None
-                    local=jarvis_memory.answer(memory,self.cancelled)
-                    if local is not None and not self.cancelled():
-                        self.reply('answer',answer=local,action='none',index=0)
-                    return
+            # The explicit question card also supports memory, but it
+            # never sends a memory command with attached data to the model.
+            plain=not req['knoppen'] and not prior and op.get('images',[])==[] and op.get('follow',False) is False
+            memory=jarvis_memory.parse(req['vraag']) if self.client>=40 else None
+            if memory is not None:
+                self.previous=None
+                local=jarvis_memory.answer(memory,self.cancelled) if plain else 'Open een nieuwe tekstvraag zonder bijlagen voor je lokale geheugen.'
+                if local is not None and not self.cancelled():
+                    self.reply('answer',answer=local,action='none',index=0)
+                return
+            # Local facts cannot answer a question about an attachment.
+            if self.client>=40 and plain:
                 local=jarvis_local.answer(req['vraag'])
                 if local is not None:
                     if not self.cancelled():

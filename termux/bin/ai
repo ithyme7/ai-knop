@@ -2,6 +2,7 @@
 export EDITOR=nano VISUAL=nano
 if (( $# )); then
   case "$1" in
+    jarvis) shift; exec python "$HOME/.local/share/ai/jarvis_local.py" "$@" ;;
     snelheid)
       if [[ "${2-}" == proef ]]; then
         file=

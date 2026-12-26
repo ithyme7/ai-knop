@@ -51,3 +51,29 @@ def answer(question, *, clock=None):
     else:
         prefix = 'Vandaag is'
     return f'{prefix} {DAYS[now.weekday()]} {now.day} {MONTHS[now.month - 1]} {now.year}.'
+
+
+def main(argv=None):
+    import sys
+    import jarvis_memory
+
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv or argv == ['--help']:
+        print('Jarvis lokaal: tijd, datum, rekenen, toestelstatus en expliciet geheugen.')
+        print('Voorbeeld: ai jarvis hoe laat is het?')
+        print('Voorbeeld: ai jarvis bereken "(2 + 3) * 4"')
+        print('Voorbeeld: ai jarvis onthoud project: nieuwe app')
+        print('Andere doelen: gebruik ai v of de AI-knop.')
+        return 0
+    question = ' '.join(argv)
+    memory = jarvis_memory.parse(question)
+    result = jarvis_memory.answer(memory) if memory is not None else answer(question)
+    if result is None:
+        print('Geen lokale actie of feit herkend. Gebruik ai v voor andere opdrachten.', file=sys.stderr)
+        return 2
+    print(result)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

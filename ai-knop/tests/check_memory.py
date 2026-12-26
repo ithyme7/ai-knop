@@ -78,8 +78,35 @@ with tempfile.TemporaryDirectory() as root, tempfile.TemporaryFile() as f:
         assert 'DIT-BLIJFT-LOKAAL' in result['answer'] and s.previous is None
         assert 'Lokaal geheugen' in chat('Onthoud iets fout')['answer']
         assert s.previous is None
+        with patch.object(m,'ask',side_effect=AssertionError('memory cannot be sent with an attachment')):
+            result=call('ask',question='Geheugen lees privé',images=[123],labels=[],follow=False)
+            assert result['kind']=='answer' and 'zonder bijlagen' in result['answer']
+            result=call('ask',question='Geheugen lees privé',images=[],labels=['Menu'],follow=False)
+            assert result['kind']=='answer' and 'zonder bijlagen' in result['answer']
     with patch.object(s, 'inline', return_value=dict(answer='Model', rows=0, font=17)) as model:
         chat('Wat bedoel je?')
         assert model.call_args.args[2] == []
     s.writer.close()
 print('OK | explicit persistent memory, 64 facts, atomic STOP, permissions, lock and no model history')
+# The same local assistant is usable in Termux without an Android connection
+# or installed model. A failed parse must not start a shell/model session.
+import subprocess
+with tempfile.TemporaryDirectory() as h:
+    cli = Path(__file__).resolve().parents[2] / '.local/bin/ai'
+    env = dict(os.environ, HOME=h)
+    # Use staging's actual Python modules, but an empty private memory directory.
+    lib = Path(h) / '.local/share'
+    lib.mkdir(parents=True)
+    # Copy only source modules; never use shared memory from the staged home.
+    import shutil
+    (lib/'ai').mkdir()
+    for module in ('jarvis_local.py','jarvis_math.py','jarvis_device.py','jarvis_memory.py'):
+        shutil.copyfile(Path(__file__).resolve().parents[2]/'.local/share/ai'/module, lib/'ai'/module)
+    def cli_call(*args):
+        return subprocess.run(['bash', str(cli), 'jarvis', *args], env=env, text=True, capture_output=True, timeout=5)
+    assert 'De uitkomst is 42.' in cli_call('bereken','6 * 7').stdout
+    assert 'bewaard' in cli_call('onthoud','test:','CLI gegevens').stdout
+    assert 'CLI gegevens' in cli_call('geheugen','lees','test').stdout
+    unsupported=cli_call('open', 'mail')
+    assert unsupported.returncode == 2 and 'Geen lokale' in unsupported.stderr
+print('OK | standalone CLI, no model fallback and private memory in the selected home')
