@@ -53,3 +53,18 @@ class Guide:
         if result['action']!='choose' or not 1<=result['index']<=len(r['opties']):return
         key=action_key(r['opties'][result['index']-1])
         if key is not None:self.pending=(self.current,key)
+
+    def alternatives(self,r,progress):
+        if r.get('bezig_met_laden') or self.current is None:return []
+        counts=Counter(norm(o['label']) for o in r['opties'])
+        rows=[]
+        for o in r['opties']:
+            key=action_key(o)
+            if key is None or counts[norm(o['label'])]!=1 or o['index'] in progress.forbidden:continue
+            if o.get('bevestiging') or key[0]=='app' and key[1] not in r['gekozen_apps']:continue
+            edge=(self.current,key)
+            if edge in self.failed:state='mislukt'
+            elif edge in self.edges:state='bezocht'
+            else:state='onbekend'
+            rows.append(dict(index=o['index'],route=state))
+        return rows
