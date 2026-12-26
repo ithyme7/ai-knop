@@ -11,6 +11,14 @@ class Executed:
     action: Nav
     accepted: bool
     generation: object
+    scope: object
+    window: int
+    source: int
+
+    @classmethod
+    def on(cls, screen, action, accepted):
+        return cls(screen.tick, action, accepted, screen.generation, screen.scope,
+                   screen.window, screen.shape)
 
 
 @dataclass(frozen=True, repr=False)
@@ -42,6 +50,9 @@ class Journal:
         if (self.closed or self.pending is not None or len(self.rows) >= 3
                 or type(receipt) is not Executed or receipt.accepted is not True
                 or receipt.generation is not self.current.generation
+                or receipt.scope != self.current.scope
+                or type(receipt.window) is not int or receipt.window != self.current.window
+                or type(receipt.source) is not int or receipt.source != self.current.shape
                 or type(receipt.tick) is not int or receipt.tick != self.current.tick
                 or self.current.index(receipt.action) is None):
             self.abandon()

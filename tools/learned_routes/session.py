@@ -178,7 +178,7 @@ class Session:
                 self._discard()
                 self.journal.abandon()
                 return False
-            if not self.executed(Executed(fresh.tick, action, True, fresh.generation)):
+            if not self.executed(Executed.on(fresh, action, True)):
                 return False
             return True
 

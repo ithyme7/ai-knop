@@ -11,7 +11,7 @@ class JournalTests(unittest.TestCase):
 
     def run_path(self):
         for i,action in enumerate((A,B,C)):
-            self.assertTrue(self.j.executed(Executed(i+1,action,True,self.screens[0].generation)))
+            self.assertTrue(self.j.executed(Executed.on(self.screens[i],action,True)))
             self.assertTrue(self.j.observe(self.screens[i+1]))
 
     def test_independent_outcome_releases_and_consumes_route(self):
@@ -27,7 +27,7 @@ class JournalTests(unittest.TestCase):
             self.assertIsNone(self.j.finish(proof))
 
     def test_receipt_must_be_executed_and_fresh(self):
-        for receipt in (Executed(1,A,False,self.screens[0].generation),Executed(2,A,True,self.screens[0].generation),Executed(1,C,True,self.screens[0].generation),Executed(True,A,True,self.screens[0].generation)):
+        for receipt in (Executed.on(self.screens[0],A,False),replace(Executed.on(self.screens[0],A,True),tick=2),Executed.on(self.screens[0],C,True),replace(Executed.on(self.screens[0],A,True),tick=True)):
             self.j=Journal(self.screens[0],self.token)
             self.assertFalse(self.j.executed(receipt))
             self.assertFalse(self.j.observe(self.screens[1]))
@@ -35,20 +35,20 @@ class JournalTests(unittest.TestCase):
         self.assertFalse(self.j.observe(self.screens[1]))
 
     def test_duplicate_receipt_abandons(self):
-        event=Executed(1,A,True,self.screens[0].generation)
+        event=Executed.on(self.screens[0],A,True)
         self.assertTrue(self.j.executed(event))
         self.assertFalse(self.j.executed(event))
         self.assertFalse(self.j.observe(self.screens[1]))
 
     def test_unchanged_or_backtracked_screens_abandon(self):
-        self.j.executed(Executed(1,A,True,self.screens[0].generation))
+        self.j.executed(Executed.on(self.screens[0],A,True))
         self.assertFalse(self.j.observe(replace(self.screens[0],tick=2)))
         self.j=Journal(self.screens[0],self.token)
-        self.j.executed(Executed(1,A,True,self.screens[0].generation));self.j.observe(self.screens[1])
-        self.j.executed(Executed(2,B,True,self.screens[0].generation))
+        self.j.executed(Executed.on(self.screens[0],A,True));self.j.observe(self.screens[1])
+        self.j.executed(Executed.on(self.screens[1],B,True))
         self.assertFalse(self.j.observe(replace(self.screens[0],tick=3)))
 
     def test_early_result_not_a_full_route(self):
-        self.j.executed(Executed(1,A,True,self.screens[0].generation))
+        self.j.executed(Executed.on(self.screens[0],A,True))
         self.assertFalse(self.j.observe(replace(self.screens[3],tick=2)))
         self.assertIsNone(self.j.finish(Outcome(self.token,2,True,(1,))))

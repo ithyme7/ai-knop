@@ -28,7 +28,7 @@ class TransactionTests(unittest.TestCase):
     def test_completed_task_replay_cannot_refresh_confirmation_time(self):
         s=Store();self.addCleanup(s.close);screens=frames();run=Session(s,screens[0],NOW)
         for i,current in enumerate(screens[:-1]):
-            run.executed(Executed(current.tick,current.controls[0],True,current.generation));run.observed(screens[i+1])
+            run.executed(Executed.on(current,current.controls[0],True));run.observed(screens[i+1])
         proof=Outcome(run.token,4,True,(1,2,3))
         self.assertTrue(run.finish(proof,NOW))
         self.assertFalse(run.finish(proof,NOW+10))

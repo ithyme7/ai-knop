@@ -15,7 +15,7 @@ class ReplayTests(unittest.TestCase):
         one,two=frames(),frames()
         run=Session(self.store,two[0],NOW+1)
         run.hints();run.choose('pad1',A)
-        self.assertFalse(run.executed(Executed(1,A,True,one[0].generation)))
+        self.assertFalse(run.executed(Executed.on(one[0],A,True)))
         self.assertFalse(run.observed(two[1]))
         self.assertFalse(run.local(two[1],lambda *_:self.fail('replayed old task')))
 
@@ -56,7 +56,7 @@ class ReplayTests(unittest.TestCase):
             screens=frames(branch=branch);run=Session(self.store,screens[0],NOW+1)
             self.assertEqual(run.hints().combination(),'pad1+pad2')
             self.assertTrue(run.choose('pad1+pad2',A))
-            self.assertTrue(run.executed(Executed(1,A,True,screens[0].generation)))
+            self.assertTrue(run.executed(Executed.on(screens[0],A,True)))
             self.assertTrue(run.observed(screens[1]));self.assertEqual(run.alternatives,())
             self.assertIs(run.route.second,branch)
             self.assertTrue(run.local(screens[1],lambda *_:True))

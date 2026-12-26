@@ -26,7 +26,7 @@ def train(store, screens=None, now=NOW, success=True):
     screens = screens or frames()
     run = Session(store, screens[0], now)
     for i, current in enumerate(screens[:-1]):
-        run.executed(Executed(current.tick, current.controls[0], True,current.generation))
+        run.executed(Executed.on(current,current.controls[0],True))
         run.observed(screens[i+1])
     return run.finish(Outcome(run.token, screens[-1].tick, success, (1, 2, 3)), now)
 
@@ -36,6 +36,6 @@ def armed(store):
     run=Session(store,screens[0],NOW+1)
     assert run.hints().entries
     assert run.choose('pad1',A)
-    assert run.executed(Executed(1,A,True,screens[0].generation))
+    assert run.executed(Executed.on(screens[0],A,True))
     assert run.observed(screens[1])
     return run,screens

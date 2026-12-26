@@ -10,7 +10,7 @@ class LiveExpiryTests(unittest.TestCase):
         screens=frames();clock=[100]
         run=Session(s,screens[0],NOW+WEEK-1,clock=lambda:clock[0])
         self.assertTrue(run.hints().entries);self.assertTrue(run.choose('pad1',A))
-        run.executed(Executed(1,A,True,screens[0].generation));run.observed(screens[1])
+        run.executed(Executed.on(screens[0],A,True));run.observed(screens[1])
         clock[0]+=1
         self.assertFalse(run.local(screens[1],lambda *_:self.fail('expired local tap')))
 
