@@ -154,6 +154,14 @@ class Objectives:
     def accept(self,r,obj):
         """Check evidence references before forwarding the one proposed step."""
         if not isinstance(obj,dict):raise Incomplete()
+        # Do not freeze a model's initial checklist until the accompanying
+        # evidence vector is structurally valid.
+        raw_proof=obj.get('bewijs')
+        candidate=self.items or obj.get('doelen')
+        if (not isinstance(candidate,list) or not isinstance(raw_proof,list) or
+                len(raw_proof)!=len(candidate) or any(type(i) is not int for i in raw_proof)):
+            if not self.items:self.reformat=True
+            raise Incomplete()
         if not self.items:
             self.reformat=True
             items=obj.pop('doelen',None);finish=obj.pop('eindplek',None)
