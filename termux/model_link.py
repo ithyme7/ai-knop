@@ -177,7 +177,7 @@ def answer(raw,req):
     labels=req['knoppen']
     if action=='point' and type(num) is int and 1<=num<=len(labels):
         return {'answer':text,'action':'point','index':num}
-    if action not in ('down','up') or num!=0:action='none'
+    if action not in ('down','up') or type(num) is not int or num!=0:action='none'
     return {'answer':text,'action':action,'index':0}
 
 def args(work):

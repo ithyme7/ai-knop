@@ -134,3 +134,6 @@ class ToolHost:
 host=ToolHost()
 for method,key in [('item/completed','item'),('turn/completed','turn')]:
     host.event=dict(method=method,params=dict(threadId='thread',turnId='turn',**{key:[]}));rejects(AndroidTurn().step,host,dict(req,beurt=1),[],form,'low')
+
+for i in (False,0.0,'0'):
+    assert link.answer(json.dumps(dict(answer='scroll',action='down',index=i)),dict(knoppen=[]))['action']=='none'
