@@ -28,6 +28,7 @@ class Session:
         self.stopped = False
         self.cancelled = threading.Event()
         self.closed = False
+        self.replanning = False
         self.offer = Offer(())
         self.route = None
         self.alternatives = ()
@@ -41,7 +42,7 @@ class Session:
         self.dispatching = False
 
     def valid(self):
-        return (not self.cancelled.is_set() and not self.stopped and not self.closed and self.epoch is not None
+        return (not self.cancelled.is_set() and not self.stopped and not self.closed and not self.replanning and self.epoch is not None
                 and positive_code(self.now) and 0 <= self.clock()-self.started < TASK_SECONDS
                 and self.store.lease() == self.epoch)
 
@@ -55,6 +56,13 @@ class Session:
             self.stopped = True
             self._discard()
             self.journal.abandon()
+
+    @serialized
+    def replan(self):
+        """Cancel learning and local replay when the trusted planner enters recovery or receives a correction."""
+        self.replanning = True
+        self._discard()
+        self.journal.abandon()
 
     def _discard(self):
         self.route = None
