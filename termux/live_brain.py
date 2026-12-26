@@ -851,7 +851,7 @@ class Server:
                     self.ahead=stage(request,choice,target,goals)
                 goals.corrected=False
                 return choice
-            except (ValueError,Incomplete):
+            except (ValueError,RecursionError,Incomplete):
                 # The normal result verifier is unchanged. Before Android is
                 # asked for a fresh scan, repair one authenticated, unexecuted
                 # proposal on the SAME model turn. Do not retry after an

@@ -406,7 +406,10 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 server.check_time()
                 self.turn=None
                 self.restored_compactions.clear()
-                return self.finish(json.loads(final),screen,schema)
+                try:result=json.loads(final)
+                except (ValueError,RecursionError) as exc:
+                    raise InvalidSelection('Geen leesbaar eindantwoord.') from exc
+                return self.finish(result,screen,schema)
     def finish(self,args,screen,schema):
         try:original=unpack(args,screen,schema,False)
         except InvalidSelection as error:
