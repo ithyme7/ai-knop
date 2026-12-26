@@ -542,14 +542,15 @@ final class Companion {
     }
     void route(String value,boolean askAI){
         if(!askAI&&!forceQuestion&&!follow&&earlier==null&&special(value))return;
-        String source=value==null?"":value.trim().replaceAll("\\s+"," ");
-        if(!Assistant.clean(source,Live.MAX_GOAL)){problem(GoalInput.localReason(source));return;}
+        String source=ModelText.command(value);
+        String exact=ModelText.exact(value,source,Live.MAX_GOAL);
+        if(!Assistant.clean(exact,Live.MAX_GOAL)){problem(GoalInput.localReason(exact));return;}
         if(source.matches("(?iu)^(?:stop|annuleer|stoppen|laat maar)[.!]?$")){c.cancel("Gestopt");return;}
-        c.draft=source;c.typed=true;c.command="";c.plan.clear();c.nextApp=null;
-        if(askAI||forceQuestion||follow){liveInput=false;preview(source);return;}
+        c.draft=exact;c.typed=true;c.command="";c.plan.clear();c.nextApp=null;
+        if(askAI||forceQuestion||follow){liveInput=false;preview(exact);return;}
         try{
             if(liveInput||source.matches("(?iu)^(?:live|kijk mee|help live)(?:[, ]+.*)?$")){
-                liveGoal(source);return;
+                liveGoal(exact);return;
             }
             boolean flexible=!askAI&&!follow&&!forceQuestion&&ModelLink.live()&&source.length()<=Live.MAX_GOAL&&
                 !source.matches("(?iu)^(?:vraag (?:aan )?(?:ai|codex)|vraagje|leg uit|taak)\\b.*");
@@ -557,13 +558,13 @@ final class Companion {
                 !source.matches("(?iu)^(?:tik|klik|druk|tap|veeg|swipe|scroll)\\s+.+")){
                 if(submitted&&source.length()<=350&&Live.multiStep(source)&&!Live.guideOnly(source)&&!TextCommand.wantsDraft(source)&&
                    !Live.restricted(source)){
-                    c.livePanel.named(source,()->chat(source,null,null));return;
+                    c.livePanel.named(exact,()->chat(exact,null,null));return;
                 }
-                liveGoal(source);return;
+                liveGoal(exact);return;
             }
             Goal simple=!askAI&&!follow&&!forceQuestion?Goal.local(source):null;
             if(source.matches("(?iu)^taak .+")||simple!=null){
-                if(simple!=null&&(flexible||submitted&&!simple.app.isEmpty()&&"search".equals(simple.action)))liveGoal(source);
+                if(simple!=null&&(flexible||submitted&&!simple.app.isEmpty()&&"search".equals(simple.action)))liveGoal(exact);
                 else goal(source);
                 return;
             }
@@ -596,13 +597,13 @@ final class Companion {
                 case GUIDE:verify(this::guide);return;
                 case POINT:verify(node->point(node,request.text));return;
                 case QUESTION:
-                    if(submitted&&ModelLink.live()&&GoalInput.allowed(source))chat(source,null,null);
-                    else if(flexible)liveGoal(source);else preview(request.text);
+                    if(submitted&&ModelLink.live()&&GoalInput.allowed(exact))chat(exact,null,null);
+                    else if(flexible)liveGoal(exact);else preview(request.text.equals(source)?exact:request.text);
                     return;
             }
         }catch(IllegalArgumentException ex){
             // Preserve a free-form question even if its first word looks like a gesture.
-            if(ModelLink.ready()){preview(source);return;}
+            if(ModelLink.ready()){preview(exact);return;}
             problem(ex.getMessage());
         }
     }

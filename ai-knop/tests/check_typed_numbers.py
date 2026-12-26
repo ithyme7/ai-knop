@@ -68,3 +68,7 @@ assert 'String exact=s.equals(normalized)?ModelText.exact(value,normalized,Live.
 assert 'if(takeover.equals(s))takeover=exact;' in companion
 assert 'try{route(exact,false);}' in companion
 print('OK | overlay submit uses the original printable goal in routing and direct text responses')
+assert 'String exact=ModelText.exact(value,source,Live.MAX_GOAL);' in companion
+assert 'else preview(request.text.equals(source)?exact:request.text);' in companion
+assert 'if(ModelLink.ready()){preview(exact);return;}' in companion
+print('OK | model fallback preview preserves original printable text; explicit legacy command transformation remains')
