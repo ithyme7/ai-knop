@@ -73,7 +73,9 @@ class Journal:
         if (not self.closed and len(self.rows) == 3 and self.pending is None
                 and type(outcome) is Outcome and outcome.task is self.token
                 and type(outcome.tick) is int and outcome.tick == self.current.tick
-                and outcome.success is True and outcome.contributing_ticks == tuple(self.ticks)
+                and outcome.success is True and type(outcome.contributing_ticks) is tuple
+                and all(type(t) is int for t in outcome.contributing_ticks)
+                and outcome.contributing_ticks == tuple(self.ticks)
                 and self.current.evidence is True):
             route = Route.from_rows(self.rows)
         self.abandon()
