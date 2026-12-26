@@ -254,7 +254,7 @@ class Task:
             current['harde_eisen']=self.limits.hints()
         if self.next_hint:current['herstelroute']=self.next_hint
         if self.answer:current['antwoord_op_vraag']={'vraag':self.question,'antwoord':self.answer}
-        if len(self.choices)>1:current['eerdere_keuzes']=self.choices[:-1]
+        if len(self.choices)>1:current['eerdere_keuzes']=[dict(c) for c in self.choices[:-1]]
         if self.waits>=2:
             current['laden']='Er is al meerdere keren gewacht. Controleer een andere ingang als de app niet laadt.'
         return current
