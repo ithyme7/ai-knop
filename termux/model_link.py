@@ -751,7 +751,9 @@ class Session:
         if (self.warm is not None and self.brain.active and reader is not None and
                 choice.get('action')=='choose' and reader.pending=='Omlaag' and
                 reader.deferred is None and isinstance(server,live_brain.Server) and
-                server.p is None and len(reader.frames)>=live_brain.live_pages.MAX_PART-2):
+                ((server.p is None and len(reader.frames)>=live_brain.live_pages.MAX_PART-2) or
+                 (server.p is not None and len(reader.notes)>=2 and not reader.rotated and
+                  (not reader.frames or len(reader.frames)>=live_brain.live_pages.MAX_PART-2)))):
             self.prime_pending=True;self.prime_catalog=True
     def cancel_warm(self):
         self.prime_pending=False;self.prime_catalog=False

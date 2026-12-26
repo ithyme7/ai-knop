@@ -341,3 +341,16 @@ with tempfile.TemporaryFile() as f:
     assert s.prime_pending and s.prime_catalog and s.warm.spare is None
     s.cancel_warm();s.brain.close()
 print('OK | approved multi-screen read prepares the first model connection near its batch boundary')
+
+with tempfile.TemporaryFile() as f:
+    s=link.Session(f.fileno(),'c'*32,prewarm=True)
+    s.brain.active=('approved',);s.brain.server=s.brain.new_server();s.brain.server.p=object()
+    reader=s.brain.reader=link.live_brain.live_pages.Reader();reader.pending='Omlaag'
+    reader.notes=[{'feiten':'a'}]
+    s.prepare_page_connection({'action':'choose'});assert not s.prime_pending
+    reader.notes.append({'feiten':'b'})
+    s.prepare_page_connection({'action':'choose'});assert s.prime_pending and s.prime_catalog
+    s.cancel_warm();reader.rotated=True
+    s.prepare_page_connection({'action':'choose'});assert not s.prime_pending
+    s.brain.server.p=None;s.brain.close()
+print('OK | final page summary can use an already prepared context reset without sending pages early')
