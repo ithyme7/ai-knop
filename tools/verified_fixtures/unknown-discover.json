@@ -1,0 +1,95 @@
+{
+  "id": "unknown-discover",
+  "goal": "Geef de categorie voor reizen in Atlas.",
+  "apps": [
+    "Atlas"
+  ],
+  "control": false,
+  "rows": [
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Overzicht"
+        },
+        {
+          "type": "nav",
+          "label": "Zoeken"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "",
+      "offer": [
+        {
+          "label": "Ontdekken",
+          "marker": "Help"
+        },
+        {
+          "label": "Kaart",
+          "marker": "Info"
+        }
+      ]
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Help"
+        },
+        {
+          "type": "nav",
+          "label": "Ontdekken"
+        }
+      ],
+      "expected": [
+        "choose",
+        2
+      ],
+      "last": "Tik op ‘Overzicht’",
+      "offer": [
+        {
+          "label": "Kaart",
+          "marker": "Info"
+        }
+      ]
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Kaart"
+        },
+        {
+          "type": "nav",
+          "label": "Info"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "Tik op ‘Ontdekken’"
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Regio"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "done",
+        0,
+        "Regio"
+      ],
+      "last": "Tik op ‘Kaart’"
+    }
+  ]
+}
