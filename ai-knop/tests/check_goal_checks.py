@@ -81,3 +81,20 @@ for bad_proof in ([],[True],[None],['1'],[1,2]):
     else:raise AssertionError
     assert not obj.items and not obj.proofs and obj.finish=='' and obj.reformat
 print('OK | malformed first proof vector leaves an explicitly repairable plan, not unverified state')
+
+# The condition/terminal parser sees only stable user goal text and label.
+# Changing the actual screen, option type/index, or task still revalidates.
+from live_route import conditions,ConditionMemo
+scope=ConditionMemo()
+g='Lees '+('tekst '*17000)+'en stop zodra de knop Menu zichtbaar is.'
+r={'doel':g,'modus':'Bedienen','opties':[{'type':'nav','label':'Menu','index':1}]}
+with patch('live_route.terminal',wraps=__import__('live_route').terminal) as terminal:
+    for i in range(10):
+        current=dict(r,opties=[dict(r['opties'][0],index=i+1)])
+        result=conditions(current,scope)
+        assert result['opties']==[{'type':'indicator','label':'Menu','index':i+1}]
+    assert terminal.call_count==1
+    assert conditions(dict(r,modus='Meekijken'),scope)==dict(r,modus='Meekijken')
+    changed=dict(r,doel='Open Menu')
+    assert conditions(changed,scope)==changed
+print('OK | condition predicates reused only for exact goal and label without caching any current control')
