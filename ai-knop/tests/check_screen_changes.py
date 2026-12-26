@@ -67,7 +67,13 @@ r=dict(doel='Onderzoek de opties',modus='Bedienen',gekozen_apps=['A'],actief='A'
        beurt=1,vorige_stap='',opties=[dict(index=i+1,type='nav',label='Kop '+str(i)) for i in range(32)])
 p=progress_module.Progress(r)
 key=progress_module.signature(r);p.failed[key,'nav','Kop 1']=None
-with patch('live_progress.signature',wraps=progress_module.signature) as calls:
+with patch.object(p,'screen_signature',wraps=p.screen_signature) as calls:
     p.observe(r,[b'image'])
-    assert calls.call_count==1 and p.forbidden=={2}
+    assert calls.call_count==1 and p.forbidden=={2} and p.signature_value==key
+    sorted_key=p.signature_value
+    p.observe(r,[b'image'])
+    assert calls.call_count==2 and p.signature_value is sorted_key and p.forbidden=={2}
+    r['opties'][1]['label']='Nieuw'
+    p.observe(r,[b'image'])
+    assert p.signature_value!=sorted_key and p.signature_value==progress_module.signature(r) and not p.forbidden
 print('OK | one fresh option signature for same-frame and failed-route checks')

@@ -33,6 +33,9 @@ Gebruik de snelle geïsoleerde controles als je aan de tekst- of modelroute werk
 python tools/check_offline.py --list
 python tools/check_offline.py --only inline shell_recovery runtime warm_model catalog_pages
 python tools/check_offline.py --timings
+python tools/check_offline.py --java --jobs 3 --timings
+python ai-knop/tests/check_typed_numbers.py --benchmark
+python ai-knop/tests/check_link_codec.py --benchmark
 python tools/benchmark_model_pipeline.py --iterations 40 --repeats 3 --format json
 ```
 
@@ -64,3 +67,26 @@ die de provider nodig heeft om na te denken. Bewaar geen opdrachtteksten in meti
 De editorhint bevat slechts één aanwezigheidsbyte. Er wordt vóór de daadwerkelijke
 vraag geen tekst, beeld, taak, modelthread of inferentie verstuurd. De tijdelijke
 verbinding en eventuele voorbereide catalogus blijven aan de huidige koppeling gebonden.
+
+
+### Transport en lange opdrachten
+
+- De optionele Android-watcher luistert alleen op de al geopende, private linkdescriptor.
+  Een wake-up vervangt geen enkele slotcontrole: lengte, CRC, linkkey, volgnummer,
+  deadline, taak-ID en actuele schermkeuze blijven gelden. De bestaande polltimer
+  blijft altijd als terugvalroute beschikbaar. Test de echte FileObserver op het
+  toestel: de JVM-fixture gebruikt gecontroleerde Android-stubs, geen vendor-kernel.
+- Gewone lange getallen met voorloopnullen en andere geldige afdrukbare Unicode
+  worden als tekst bewaard, zonder numerieke conversie. De limiet is 100.000
+  UTF-16-eenheden; bestaande normalisatie van tabs en regelafbrekingen blijft.
+  Expliciete codes, sleutels en contextuele persoonlijke identificatienummers
+  blijven lokaal. Geen wijziging aan modelvoorkeur, redeneerinstelling of actierechten.
+- Een grote ongewijzigde Live-brief kan binnen dezelfde taak zijn UTF-8-body
+  hergebruiken. Elk verzoek krijgt een nieuw volgnummer en CRC; STOP, een nieuwe
+  taak of het sluiten van de koppeling verwijdert het hergebruikte materiaal.
+  Nieuwe schermopties, appbereik, actiebewijs en gewijzigde invoer worden opnieuw
+  gecontroleerd. De Java- en Python-benchmarks meten alleen lokale bewerkingen;
+  een APK-build, echte modelroundtrips en apparaatproeven blijven vóór release vereist.
+- `--jobs` gebruikt aparte tijdelijke projectbomen en HOME-mappen per suite.
+  Houd het aantal gelijktijdige proeven bescheiden op een telefoon; meet
+  benchmarks afzonderlijk en gebruik standaard geen timingdrempel voor correctness.
