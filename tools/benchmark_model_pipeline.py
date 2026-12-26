@@ -35,23 +35,24 @@ def benchmark(label,baseline,optimized,repeats):
             (baseline,optimized)[j]()
             samples[j].append((time.perf_counter_ns()-start)/1e6)
     old,new=map(statistics.median,samples)
-    print(f'{label:<35} {old:10.2f} {new:10.2f} {old/max(new,.000001):8.2f}x')
+    return dict(operation=label,full_ms=old,reuse_ms=new,ratio=old/max(new,.000001))
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--iterations',type=int,default=80)
     parser.add_argument('--repeats',type=int,default=5)
+    parser.add_argument('--format',choices=('text','json'),default='text')
     args=parser.parse_args()
     if not 2<=args.iterations<=1000 or not 1<=args.repeats<=20:parser.error('Use 2–1000 iterations and 1–20 repeats.')
     n=args.iterations
-    print(f'Synthetic local benchmark: {n} iterations, median of {args.repeats} samples; no network, inference or device.')
-    print(f'{"Operation":<35} {"Full (ms)":>10} {"Reuse (ms)":>10} {"Ratio":>9}')
+    results=[]
+    def measure(label,baseline,optimized):results.append(benchmark(label,baseline,optimized,args.repeats))
     def goals(reuse):
         memo=live.GoalChecks() if reuse else None
         for i in range(n):
             req=live.observation(dict(OP,tick=i+1),[],memo)
             assert req['doel']==GOAL and req['beurt']==i+1
-    benchmark('Exact long-goal predicates',lambda:goals(False),lambda:goals(True),args.repeats)
+    measure('Exact long-goal predicates',lambda:goals(False),lambda:goals(True))
 
     with tempfile.TemporaryFile() as f:
         payload=GOAL.encode('utf-8')
@@ -64,7 +65,7 @@ def main():
                         body=[len(raw),zlib.crc32(raw)])
                 brief.read(f.fileno(),op,35,cache)
                 assert op['goal']==GOAL
-        benchmark('Long body (read + CRC + decode)',lambda:body(False),lambda:body(True),args.repeats)
+        measure('Long body (read + CRC + decode)',lambda:body(False),lambda:body(True))
 
     def ledger(reuse):
         state=runtime.EvidenceLedger()
@@ -74,7 +75,7 @@ def main():
                 state.rows=copy.deepcopy(FACTS)
                 state.steps=copy.deepcopy(DATA['uitgevoerd'])
         assert state.rows==FACTS and state.steps==DATA['uitgevoerd']
-    benchmark('Exact evidence snapshots',lambda:ledger(False),lambda:ledger(True),args.repeats)
+    measure('Exact evidence snapshots',lambda:ledger(False),lambda:ledger(True))
 
     req=live.observation(OP,[])
     decision=dict(action='choose',index=1,answer='Ik open Noord.',x=0,y=0,value='')
@@ -83,7 +84,14 @@ def main():
         for i in range(n*10):
             result=(live.decision_object(decision,req) if reuse else live.decision(json.dumps(decision),req))
             assert result['index']==1
-    benchmark('Decoded decision validation',lambda:validate(False),lambda:validate(True),args.repeats)
-    print('Ratios measure only these isolated local operations; they are not end-to-end speedups.')
+    measure('Decoded decision validation',lambda:validate(False),lambda:validate(True))
+    if args.format=='json':
+        print(json.dumps(dict(kind='synthetic local CPU/transport',iterations=n,repeats=args.repeats,results=results),indent=2))
+    else:
+        print(f'Synthetic local benchmark: {n} iterations, median of {args.repeats} samples; no network, inference or device.')
+        print(f'{"Operation":<35} {"Full (ms)":>10} {"Reuse (ms)":>10} {"Ratio":>9}')
+        for row in results:
+            print(f"{row['operation']:<35} {row['full_ms']:10.2f} {row['reuse_ms']:10.2f} {row['ratio']:8.2f}x")
+        print('Ratios measure only these isolated local operations; they are not end-to-end speedups.')
 
 if __name__=='__main__':main()
