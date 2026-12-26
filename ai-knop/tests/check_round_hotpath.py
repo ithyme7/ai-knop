@@ -210,3 +210,10 @@ for fn,args in [(link.chat_answer,()),(link.plan_answer,({'vraag':'Hello'},)),(l
     try:fn(malformed,*args)
     except link.LinkError:pass
     else:raise AssertionError('nested JSON escaped link error handling')
+
+import live_pages
+page=live_pages.Reader();page.samples=1;page.frames=[bytearray(b'1234')]
+class BadPage:
+    def structured(self,*a):return malformed
+assert page.digest(dict(doel='Read',actief='Atlas'),BadPage(),lambda:False,False) is None
+page.close()
