@@ -102,8 +102,10 @@ class Guide:
         if task.finish and task.finish!=r['actief'] and task.finish in r['gekozen_apps']:
             matches=[o['index'] for o in r['opties'] if o['type']=='app' and o['label']==task.finish and o['index'] not in progress.forbidden]
             if len(matches)==1:out['eindapp_index']=matches[0]
+        exact=self.exact(r,progress,task)
+        if exact:out['letterlijke_doelknop']=exact[0]
         target=task.target
-        if target and not task.clicked and not r.get('eerder'):
+        if target and not task.clicked and not exact and not r.get('eerder'):
             path=self.path(r,progress,lambda page:page[0]==r['actief'] and any(norm(label)==target for kind,label in page[1]))
             if path:out['bekende_route']=path
         return out
@@ -113,3 +115,12 @@ class Guide:
         self.screens=OrderedDict((k,v) for k,v in self.screens.items() if len(k)==4)
         self.edges=OrderedDict((k,v) for k,v in self.edges.items() if len(k[0])==len(v)==4)
         self.failed=OrderedDict((k,v) for k,v in self.failed.items() if len(k[0])==4)
+
+    def exact(self,r,progress,task):
+        target=task.target
+        if not target or task.clicked:return []
+        matches=[o for o in r['opties'] if norm(o['label'])==target]
+        if len(matches)!=1:return []
+        o=matches[0]
+        if o['type'] not in ('nav','named','review') or o['index'] in progress.forbidden:return []
+        return [o['index']]

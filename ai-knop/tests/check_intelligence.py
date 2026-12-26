@@ -80,3 +80,8 @@ assert 'geen toestemming' in live.RULES and 'routegeheugen' in live.RULES
 
 g=Guide();g.observe(r,SimpleNamespace(confirmed=False,change=''));g.observe(v,a);g.forget_images()
 assert list(g.screens)==[signature(r)] and g.current is None and not g.pending
+
+g=Guide();target=Task(screen(goal='Tik op Maan'))
+x=screen(goal='Tik op Maan',options=[option(1,'named','Maan',bevestiging=True)])
+g.current=signature(x);assert g.describe(x,SimpleNamespace(forbidden=set(),change=''),target)['letterlijke_doelknop']==1
+assert not g.exact(dict(x,opties=x['opties']+[option(2,'review','Maan')]),SimpleNamespace(forbidden=set()),target)
