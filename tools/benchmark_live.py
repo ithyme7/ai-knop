@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Opt-in real Codex model benchmark using only synthetic Android observations."""
+import argparse
+import json
+from pathlib import Path
+import secrets
+import sys
+import time
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'termux'))
+import live_brain as live
+from live_progress import receipt
+from live_route import OPENED
+
+
+def nav(label):
+    return dict(type='nav',label=label)
+
+
+def frame(current, options, previous, expected):
+    return dict(current=current,options=options,last=previous),expected
+
+
+def fixtures():
+    return [('route','Open Atlas, kies Bibliotheek en Collecties, stop zodra je de knop Thema ziet.',
+             ['Atlas'],[
+        frame(0,[nav('Help'),nav('Bibliotheek')],OPENED,('choose',2)),
+        frame(0,[nav('Collecties'),nav('Help')],receipt('nav','Bibliotheek','','Atlas'),('choose',1)),
+        frame(0,[nav('Thema'),nav('Help')],receipt('nav','Collecties','','Atlas'),('done',0)),
+    ])]
+
+
+def measure(case, factory=live.PhoneServer, accelerate=False):
+    name,goal,apps,rows=case
+    brain=live.Brain(factory,accelerate=accelerate)
+    base=dict(run=secrets.token_hex(16),goal=goal,apps=apps,mode='assist',
+              vision=False,task=True,instant=accelerate)
+    samples=[]
+    try:
+        for tick,(view,expected) in enumerate(rows,1):
+            start=time.perf_counter_ns()
+            response=brain.step(dict(base,tick=tick,**view),[],lambda:False)
+            elapsed=(time.perf_counter_ns()-start)/1e6
+            good=bool(response and response['run']==base['run'] and response['tick']==tick
+                      and (response['action'],response['index'])==expected)
+            samples.append(dict(tick=tick,ms=elapsed,correct=good,
+                                local=bool(response and response.get('local'))))
+            if not good:break
+        return dict(case=name,pass_=len(samples)==len(rows) and all(x['correct'] for x in samples),
+                    samples=samples)
+    except live.LiveError as exc:
+        return dict(case=name,pass_=False,error=type(exc).__name__,samples=samples)
+    finally:
+        brain.close()
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--live',action='store_true',help='Use your existing Codex login; model rounds consume allowance.')
+    args=parser.parse_args()
+    if not args.live:parser.error('Pass --live explicitly to run paid model rounds.')
+    result=[measure(case) for case in fixtures()]
+    print(json.dumps(result,sort_keys=True))
+    return not all(row['pass_'] for row in result)
+
+
+if __name__=='__main__':
+    sys.exit(main())
