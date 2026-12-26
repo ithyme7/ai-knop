@@ -59,7 +59,8 @@ class Guide:
                 result['action']!='choose' or type(result['index']) is not int or
                 not 1<=result['index']<=len(r['opties'])):return
         key=action_key(r['opties'][result['index']-1])
-        if key is not None:self.pending=(self.current,key)
+        if key is not None and not r['opties'][result['index']-1].get('bevestiging'):
+            self.pending=(self.current,key)
 
     def alternatives(self,r,progress):
         if (r.get('bezig_met_laden') or self.current is None or r['modus']!='Bedienen' or
