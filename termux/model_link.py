@@ -666,6 +666,7 @@ class Session:
                     if self.client>=15 and plan and plan.items:
                         choice['reached'],choice['total']=plan.counts()
                     self.reply('decision',**choice)
+                    self.prepare_recovery(choice)
                     elapsed=int((time.monotonic()-started)*1000)
                     self.model_stats(getattr(self.brain.server,'last_round',None),prior_round)
                     if self.trace is not None:
@@ -718,6 +719,14 @@ class Session:
             if not self.cancelled():
                 print('AI-knop • '+kind+' • '+type(e).__name__,flush=True)
                 self.reply('error',answer=str(e) if isinstance(e,(LinkError,phone.Unavailable,live_brain.LiveError)) else 'Geen verbinding. Probeer opnieuw in Termux.')
+    def prepare_recovery(self,choice):
+        # The wait reply has already reached Android. Overlap the *new*
+        # connection with re-observing the screen, not with repeated actions.
+        server=self.brain.server
+        if (self.warm is not None and choice.get('action')=='wait' and
+                choice.get('reason')=='verbinding' and self.brain.active and
+                isinstance(server,live_brain.Server) and server.p is None):
+            self.prime_pending=True;self.prime_catalog=True
     def cancel_warm(self):
         self.prime_pending=False;self.prime_catalog=False
         if self.warm is not None:self.warm.close()

@@ -218,3 +218,31 @@ with tempfile.TemporaryDirectory() as folder:
     target.close()
     assert all(p.poll() is not None for p in launched)
 print('OK | prefetched catalog, in-flight adoption, positive cache, no negative cache, text isolation')
+
+# Recovery preparation is scheduled only after a bounded Live wait, and
+# never for terminal errors, another active model, or a cancelled link.
+with tempfile.TemporaryDirectory() as folder:
+    logfile=Path(folder)/'wire';launched=[]
+    with tempfile.TemporaryFile() as f:
+        session=link.Session(f.fileno(),'c'*32,prewarm=True)
+        session.warm=session.brain.warm_slot=session.writer.warm_slot=WarmSlot(Pipe)
+        session.connected=True
+        session.brain.active=('run',)
+        session.brain.server=session.brain.new_server()
+        session.prepare_recovery({'action':'ask','reason':'verbinding'})
+        session.prepare_recovery({'action':'wait','reason':'controle'})
+        assert not session.prime_pending
+        session.prepare_recovery({'action':'wait','reason':'verbinding'})
+        assert session.prime_pending and session.prime_catalog and not launched
+        session.warm_idle()
+        assert session.warm.spare is not None and session.warm.catalog_target is session.brain.catalog
+        assert select.select([session.warm.wait_fd()],[],[],3)[0]
+        session.warm.advance()
+        target=claim(session.warm,session.brain.catalog);wait_for(4)
+        assert [x['method'] for x in methods()]==['initialize','initialized','model/list','thread/start']
+        target.close()
+        session.prepare_recovery({'action':'wait','reason':'verbinding'})
+        session.cancel_warm();session.warm_idle()
+        assert session.warm.spare is None and len(launched)==1
+        session.brain.close()
+print('OK | recover connection during fresh observation, without starting another turn or delaying wait reply')
