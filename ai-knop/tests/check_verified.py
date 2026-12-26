@@ -85,3 +85,15 @@ class Verified(unittest.TestCase):
     def test_missing_screen_witness(self):
         self.begin()
         self.fallback(self.step(2,[nav('Info'),nav('Bibliotheek')],tap('Menu')))
+    def test_stop_before_and_between(self):
+        self.begin()
+        server=self.b.server
+        self.assertIsNone(self.first(cancel=lambda:True))
+        self.assertIsNone(server.ahead)
+        self.assertIsNone(self.b.server)
+        self.begin()
+        self.local(self.first(),2)
+        server=self.b.server
+        self.assertIsNone(self.second(cancel=lambda:True))
+        self.assertIsNone(server.ahead)
+        self.assertIsNone(self.b.server)
