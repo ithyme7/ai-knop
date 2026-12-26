@@ -59,7 +59,7 @@ class Guide:
                 result['action']!='choose' or type(result['index']) is not int or
                 not 1<=result['index']<=len(r['opties'])):return
         key=action_key(r['opties'][result['index']-1])
-        if key is not None and not r['opties'][result['index']-1].get('bevestiging'):
+        if key is not None and key[0] not in ('input','search') and not r['opties'][result['index']-1].get('bevestiging'):
             self.pending=(self.current,key)
 
     def alternatives(self,r,progress):

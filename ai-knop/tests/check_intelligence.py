@@ -134,3 +134,6 @@ g.current=signature(x);g.remember(dict(x,bezig_met_laden=True),choice(1));assert
 g.remember(x,choice(True));assert g.pending is None
 
 x=screen(options=[option(1,'nav','Menu',bevestiging=True)]);g=Guide();g.current=signature(x);g.remember(x,choice(1));assert not g.pending
+
+for typ in ('search','input'):
+    x=screen(options=[option(1,typ,'Zoeken')]);g.current=signature(x);g.remember(x,choice(1));assert not g.pending
