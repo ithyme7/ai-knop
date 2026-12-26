@@ -139,6 +139,12 @@ def summarize(rows):
                 median_ms=statistics.median(elapsed) if elapsed else None,
                 p95_ms=elapsed[math.ceil(.95*len(elapsed))-1] if elapsed else None)
 
+def valid_comparison(rows,live_mode,model=None):
+    if not rows or not all(r['success'] and r['completed']>0 for r in rows):return False
+    if not live_mode:return True
+    models={tuple(r['models']) for r in rows}
+    return len(models)==1 and len(next(iter(models)))==1 and (not model or models=={(model,)})
+
 def compare(baseline,variant,runs,live_mode,model,only=None):
     tree=baseline_check(baseline)
     groups={'baseline':[],'verified':[]}
@@ -151,20 +157,18 @@ def compare(baseline,variant,runs,live_mode,model,only=None):
                 cmd=[sys.executable,str(Path(__file__).resolve()),'--root',str(roots[arm].resolve()),'--case',case['id']]
                 if live_mode:cmd.append('--live')
                 if model:cmd.extend(('--model',model))
+                started=time.perf_counter_ns()
                 try:
                     row=json.loads(subprocess.check_output(cmd,text=True,timeout=600))
                 except (subprocess.SubprocessError,ValueError):
                     row=dict(case=case['id'],control=case['control'],success=False,error='worker_failed',
-                             attempts=0,completed=0,models=[],local_actions=0,duration_ms=0,model_wait_ms=0)
+                             attempts=0,completed=0,models=[],local_actions=0,
+                             duration_ms=(time.perf_counter_ns()-started)/1e6,model_wait_ms=0)
                 groups[arm].append(dict(row,repeat=repeat))
     summary={arm:summarize([r for r in rows if not r['control']]) for arm,rows in groups.items()}
     controls={arm:summarize([r for r in rows if r['control']]) for arm,rows in groups.items()}
     all_rows=[r for rows in groups.values() for r in rows]
-    comparable=all(r['success'] and r['completed']>0 for r in all_rows)
-    if live_mode:
-        model_ids={tuple(r['models']) for r in all_rows}
-        comparable=comparable and len(model_ids)==1 and len(next(iter(model_ids),()))==1
-        if model:comparable=comparable and model_ids=={(model,)}
+    comparable=valid_comparison(all_rows,live_mode,model)
     b,v=summary['baseline']['completed'],summary['verified']['completed']
     reduction=100*(b-v)/b if comparable and b else None
     return dict(measurement='actual_codex' if live_mode else 'scripted_oracle',baseline_tree=tree,
