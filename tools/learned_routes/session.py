@@ -1,9 +1,12 @@
 """Task-local coordinator: no terminal proof or automatic writes, ever."""
 from functools import wraps
+import time
 from .journal import Journal, Executed
 from .offer import Offer
 from .observation import Screen
-from .vocabulary import Nav
+from .scope import positive_code
+
+TASK_SECONDS = 120
 
 
 def serialized(method):
@@ -15,7 +18,7 @@ def serialized(method):
 
 
 class Session:
-    def __init__(self, store, first, now, enabled=True):
+    def __init__(self, store, first, now, enabled=True, clock=time.monotonic):
         self.store = store
         self.epoch = store.lease() if enabled is True else None
         self.first = self.current = first
@@ -28,12 +31,16 @@ class Session:
         self.stage = 0
         self.awaiting = None
         self.now = now
+        self.clock = clock
+        self.started = clock()
         self.offered = False
         self.decided = False
         self.dispatching = False
 
     def valid(self):
-        return not self.stopped and not self.closed and self.epoch is not None and self.store.lease() == self.epoch
+        return (not self.stopped and not self.closed and self.epoch is not None
+                and positive_code(self.now) and 0 <= self.clock()-self.started < TASK_SECONDS
+                and self.store.lease() == self.epoch)
 
     def stop(self):
         with self.store.lock:
@@ -143,7 +150,8 @@ class Session:
 
     def finish(self, outcome, now):
         with self.store.lock:
-            active = self.valid() and not self.dispatching
+            active = (self.valid() and not self.dispatching and positive_code(now)
+                      and 0 <= now-self.now < TASK_SECONDS)
             self.closed = True
             self._discard()
             route = self.journal.finish(outcome)
