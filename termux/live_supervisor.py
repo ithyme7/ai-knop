@@ -134,7 +134,9 @@ class Task:
     def observe(self,r,progress):
         last=r['vorige_stap'];tick=r['beurt']
         if last.startswith(STALE):
-            if self.lookup_at==tick-1:self.lookup_at=0
+            if self.lookup_at==tick-1:
+                self.lookup_at=0
+                self.visual_lookup=False
             if self.require_detail:
                 self.open_detail=self.deferred_detail=None
                 self.original_rows=frozenset()
