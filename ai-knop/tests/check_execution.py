@@ -78,3 +78,6 @@ assert search_terms('Zoek in Atlas naar Maan. Zoek in Atlas naar Zon.',['Atlas']
 x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','Noord'],app='Noord',zichtbaar=['Maan'])
 task=Task(x);p=Progress(x);observe(task,p,x);assert not task.lookup_sources
 y=dict(x,beurt=2,zichtbaar=['Zon']);observe(task,p,y);assert task.lookup_sources=={'Noord':2}
+
+x=screen(goal='Vergelijk Atlas en Noord',apps=['Atlas','Noord'],paginakoppen=['Details']);task=Task(x);p=Progress(x);observe(task,p,x)
+assert task.sources=={'Atlas':1} and task.open==['Noord']
