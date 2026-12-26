@@ -327,3 +327,18 @@ for factory,method in ((lambda:rt.AndroidTurn(True),'android_step'),(sh.ShellTur
     else:raise AssertionError('Terminal error ignored')
     assert not h.writes
 print('OK | terminal rate-limit rejection never replays phone or shell actions')
+
+# A compaction already observed by preflight needs one full refresh, not
+# two. The exact same FIFO notification is consumed after the new reply.
+machine=rt.AndroidTurn(True);host=PendingHost(opened(tool),call(tool,args))
+first=dict(obs,doel=long_goal);machine.step(host,first,[],schema,'low')
+host.notices=(compacted,)
+host.items=iter([compacted,opened(tool,'next'),repaired_call('next',20,dict(args,beurt=2))])
+machine.step(host,dict(first,beurt=2),[],schema,'low')
+assert json.loads(host.writes[0]['result']['contentItems'][0]['text'])['doel']==long_goal
+assert not machine.sync_history and not machine.restored_compactions
+host.notices=()
+host.items=iter([opened(tool,'third'),repaired_call('third',21,dict(args,beurt=3))])
+machine.step(host,dict(first,beurt=3),[],schema,'low')
+assert json.loads(host.writes[1]['result']['contentItems'][0]['text'])['doel']!=long_goal
+print('OK | one full brief refresh per already-inspected compaction, then normal compact context')

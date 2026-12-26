@@ -447,6 +447,7 @@ class Server:
             self.check_time()
             i=self.buf.find(b'\n')
             if i>=0:
+                if i>3_000_000:raise LiveError('Te groot antwoord.')
                 if i+1>budget:break
                 self.early.append(self.pop_wire(i,True))
                 budget-=i+1

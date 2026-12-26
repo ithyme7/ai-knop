@@ -222,9 +222,11 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         self.reason=''
         self.repaired=False
         self.ledger=EvidenceLedger()
+        self.preflight_compactions=set();self.restored_compactions=set()
     def step(self,server,screen,images,schema,effort):
         self.reason=''
         data=dict(screen,toegestaan=schema['properties']['action']['enum'])
+        self.preflight_compactions.clear()
         if self.pending:self.check_pending(server)
         # A compaction or correction invalidates assumptions about what the
         # model remembers. Restore the entire original brief and history.
@@ -262,6 +264,10 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if not refresh:data=same_turn_brief(data,self.initial_brief)
             server.write(dict(id=ident,result=dict(success=not bool(declined),contentItems=parts(data,images,True))))
             self.ledger.record(screen,data,reset=bool(refresh))
+            # These very notifications caused the full refresh just sent.
+            # When the FIFO reader reaches them, avoid retransmitting the
+            # same long brief yet again. Any NEW event still resets context.
+            if refresh:self.restored_compactions.update(self.preflight_compactions)
             self.pending=None
         self.repaired=False
         return self.receive(server,screen,schema)
@@ -279,11 +285,12 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if not isinstance(p,dict):reject()
             if p.get('threadId')!=server.thread:continue
             method=message.get('method')
-            if method=='thread/compacted' and p.get('turnId')==self.turn:
-                self.sync_history=True
+            if method=='thread/compacted' and p.get('turnId')==self.turn and id(message) not in self.restored_compactions:
+                self.sync_history=True;self.preflight_compactions.add(id(message))
             if method in ('item/started','item/completed') and p.get('turnId')==self.turn:
                 item=wire_object(p.get('item'))
-                if item.get('type')=='contextCompaction':self.sync_history=True
+                if item.get('type')=='contextCompaction' and id(message) not in self.restored_compactions:
+                    self.sync_history=True;self.preflight_compactions.add(id(message))
                 if method=='item/started' and item.get('type')=='dynamicToolCall':reject()
             if method=='error' and p.get('turnId')==self.turn and p.get('willRetry') is False:
                 raise model_failure(p.get('error'))
@@ -324,6 +331,8 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         final=announced=None
         while True:
             msg=server.read(phone=True)
+            restored=id(msg) in self.restored_compactions
+            self.restored_compactions.discard(id(msg))
             method=msg.get('method');p=msg.get('params',{})
             if not isinstance(p,dict):reject()
             if 'id' in msg:
@@ -365,12 +374,12 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if p.get('threadId')!=server.thread:continue
             # Older App Servers report the same context reset with this
             # deprecated notification instead of a ContextCompaction item.
-            if method=='thread/compacted' and p.get('turnId')==self.turn:
+            if method=='thread/compacted' and p.get('turnId')==self.turn and not restored:
                 self.sync_history=True
             if method in ('item/started','item/completed'):
                 if p.get('turnId')!=self.turn:reject()
                 item=wire_object(p.get('item'));kind=item.get('type')
-                if kind=='contextCompaction':self.sync_history=True
+                if kind=='contextCompaction' and not restored:self.sync_history=True
                 if kind=='dynamicToolCall':
                     if item.get('namespace') or item.get('tool')!='android_step':reject()
                     if method=='item/started':
@@ -388,6 +397,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 if announced or p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:reject()
                 server.check_time()
                 self.turn=None
+                self.restored_compactions.clear()
                 return self.finish(json.loads(final),screen,schema)
     def finish(self,args,screen,schema):
         try:original=unpack(args,screen,schema,False)
