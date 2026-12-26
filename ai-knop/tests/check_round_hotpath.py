@@ -107,3 +107,9 @@ checks=iter([False,True]);server.cancel=lambda:next(checks)
 try:server.read()
 except live.Interrupted:pass
 else:raise AssertionError('STOP during parsing should prevent delivery')
+
+from android_runtime import incremental
+payload=dict(beurt=20,uitgevoerd=list(range(15)))
+assert len(incremental(payload,19)['uitgevoerd'])==5
+for k in ('antwoord_op_vraag','eerdere_keuzes','herlezing','routecontrole','doelen_herstellen'):
+    special=dict(payload,**{k:'recovery'});assert incremental(special,19) is special
