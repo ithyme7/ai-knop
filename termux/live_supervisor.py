@@ -220,6 +220,7 @@ class Task:
                 self.lookup_sources[here]=tick
                 if self.visual_lookup:self.lookup_visual_sources.add(here)
                 else:self.lookup_visual_sources.discard(here)
+        self.search_missing=[a for a in self.search_apps if a not in self.lookup_sources]
         self.open=[a for a in self.required if a not in self.sources]
         self.notes=[]
         self.outstanding=0
@@ -235,6 +236,7 @@ class Task:
         if self.require_detail and self.open_detail!=r['actief']:
             need(16,'De oorspronkelijke lijst is nog zichtbaar. Een andere volgorde bewijst geen geopende detailpagina. Controleer het resultaat.'
                  if self.deferred_detail else 'Er is nog geen geopend resultaat bevestigd. Open de juiste inhoudsrij en controleer de detailpagina.')
+        if self.search_missing:need(32,'Nog geen zoekresultaat bevestigd in '+', '.join(self.search_missing)+'.')
         if self.search_pending:
             need(32,'Controleer de zoekresultaten in '+', '.join(self.search_pending)+'. Een zoekveld of de invoer alleen is onvoldoende.')
         elif self.search and not self.lookup_at:

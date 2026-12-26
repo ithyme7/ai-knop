@@ -52,3 +52,8 @@ x=screen(apps=['Atlas','Noord'],options=[option(1,'input','Leeg zoekveld')]);p=P
 task.lookup_sources={'Atlas':1,'Noord':1};task.lookup_at=1
 step(task,p,x,1,'Maan');y=dict(x,beurt=2,vorige_stap='Vul ‘Maan’ in het lege zoekveld in '+FIELD)
 observe(task,p,y);assert task.lookup_sources=={'Noord':1}
+
+x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','Noord'],zichtbaar=['Maan']);task=Task(x);p=Progress(x);observe(task,p,x)
+assert task.search_missing==['Noord'] and task.outstanding&32
+y=dict(x,beurt=2,actief='Noord',zichtbaar=['Zon']);observe(task,p,y)
+assert not task.search_missing and not task.outstanding&32
