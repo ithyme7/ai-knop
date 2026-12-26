@@ -4,8 +4,12 @@ package nl.lokaal.aiknop;
  *  requests keep every printable character exactly as entered. Existing
  *  line-break/tab normalization remains for input outside the wire alphabet. */
 final class ModelText {
+    private static final java.util.regex.Pattern COMPACT=java.util.regex.Pattern.compile("\\s+");
+    private static final java.util.regex.Pattern CHANGED=java.util.regex.Pattern.compile("[\\t\\n\\r\\f\\x0B]| {2}");
     static String command(String input){
-        return input==null?"":input.trim().replaceAll("\\s+"," ");
+        if(input==null)return "";
+        String trimmed=input.trim();
+        return CHANGED.matcher(trimmed).find()?COMPACT.matcher(trimmed).replaceAll(" "):trimmed;
     }
     static String exact(String raw,String normalized,int maximum){
         if(raw==null)return normalized;

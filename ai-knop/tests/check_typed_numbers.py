@@ -63,6 +63,13 @@ public class TestTypedNumbers {
   check(other!=second&&java.util.Arrays.equals(second,new byte[second.length]),"prior run body retained");
   memo.clear();check(java.util.Arrays.equals(other,new byte[other.length]),"retired body not erased");
   try{Brief.encode(1,"a"+(char)0xd800,"");throw new AssertionError("lone surrogate accepted");}catch(IllegalArgumentException expected){}
+  java.util.Random random=new java.util.Random(13);
+  for(int i=0;i<2000;i++){
+   StringBuilder b=new StringBuilder();for(int j=0;j<20;j++)b.append((char)random.nextInt(160));
+   String value=b.toString();check(ModelText.command(value).equals(value.trim().replaceAll("\\\\s+"," ")),"command normalization changed");
+  }
+  String already="Bereken "+number+" plus 5";
+  check(ModelText.command(already)==already,"ordinary command unnecessarily reconstructed");
   String padded="  Bereken  "+number+"  plus 5  ";
   check(ModelText.exact(padded,ModelText.command(padded),100000).equals(padded),"printable spacing changed");
   check(ModelText.exact("a\\tb",ModelText.command("a\\tb"),100000).equals("a b"),"legacy whitespace behavior");
