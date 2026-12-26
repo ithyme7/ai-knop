@@ -1,8 +1,17 @@
 """Task-local coordinator: no terminal proof or automatic writes, ever."""
+from functools import wraps
 from .journal import Journal, Executed
 from .offer import Offer
 from .observation import Screen
 from .vocabulary import Nav
+
+
+def serialized(method):
+    @wraps(method)
+    def run(self, *args, **kwargs):
+        with self.store.lock:
+            return method(self, *args, **kwargs)
+    return run
 
 
 class Session:
@@ -19,6 +28,9 @@ class Session:
         self.stage = 0
         self.awaiting = None
         self.now = now
+        self.offered = False
+        self.decided = False
+        self.dispatching = False
 
     def valid(self):
         return not self.stopped and not self.closed and self.epoch is not None and self.store.lease() == self.epoch
@@ -34,22 +46,27 @@ class Session:
         self.offer = Offer(())
         self.awaiting = None
 
+    @serialized
     def hints(self):
-        if self.valid() and self.current is self.first and self.awaiting is None:
+        if self.valid() and not self.offered and not self.decided and not self.dispatching and self.current is self.first and self.awaiting is None:
+            self.offered = True
             self.offer = Offer.build(self.store.lookup(self.first.scope, self.first.shape, self.now, self.epoch))
         return self.offer if self.valid() else Offer(())
 
+    @serialized
     def choose(self, code, action):
         """Called for the planner's first decision, not a local execution."""
-        if self.valid() and self.current is self.first and self.awaiting is None:
+        if self.valid() and not self.decided and not self.dispatching and self.current is self.first and self.awaiting is None:
+            self.decided = True
             self.route = self.offer.select(code, action)
         self.offer = Offer(())
         self.stage = 0
         return self.route is not None
 
+    @serialized
     def executed(self, receipt):
         """Receipt only after the trusted actuator accepted the current action."""
-        if not self.valid():
+        if not self.valid() or self.dispatching or type(receipt) is not Executed:
             self._discard()
             self.journal.abandon()
             return False
@@ -62,12 +79,13 @@ class Session:
         self.awaiting = receipt
         return True
 
+    @serialized
     def observed(self, screen):
         old = self.current
         self.current = screen
         receipt = self.awaiting
         self.awaiting = None
-        if not self.valid() or receipt is None or not screen.next_to(old):
+        if not self.valid() or self.dispatching or type(screen) is not Screen or receipt is None or not screen.next_to(old):
             self._discard()
             self.journal.abandon()
             return False
@@ -95,7 +113,8 @@ class Session:
         with self.store.lock:
             if (not self.valid() or self.route is None or self.stage not in (1, 2)
                     or self.awaiting is not None or type(fresh) is not Screen
-                    or fresh != self.current):
+                    or self.dispatching or not fresh.shape or fresh.shape != self.current.shape
+                    or (fresh.scope, fresh.window, fresh.tick) != (self.current.scope, self.current.window, self.current.tick)):
                 self._discard()
                 return False
             action = (self.route.second, self.route.third)[self.stage-1]
@@ -103,26 +122,28 @@ class Session:
             if index is None or marker is None or index == marker:
                 self._discard()
                 return False
-            # Consume before calling the actuator. A failed/reentrant dispatch
-            # cannot replay this opportunity.
-            receipt = Executed(fresh.tick, action, True)
-            if not self.executed(receipt):
-                return False
+            # Reserve the one-use opportunity; actual execution is recorded
+            # only after the trusted actuator returns an accepted receipt.
+            self.dispatching = True
+            self.current = self.journal.current = fresh
+            route = self.route
             try:
                 accepted = actuator(index, marker) is True
             except Exception:
+                accepted = False
+            finally:
+                self.dispatching = False
+            if not accepted or not self.valid() or self.route is not route:
                 self._discard()
                 self.journal.abandon()
                 return False
-            if not accepted or not self.valid():
-                self._discard()
-                self.journal.abandon()
+            if not self.executed(Executed(fresh.tick, action, True)):
                 return False
             return True
 
     def finish(self, outcome, now):
         with self.store.lock:
-            active = self.valid()
+            active = self.valid() and not self.dispatching
             self.closed = True
             self._discard()
             route = self.journal.finish(outcome)
