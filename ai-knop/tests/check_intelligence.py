@@ -75,3 +75,5 @@ wire=dict(run='a'*32,tick=1,goal='Tik op Menu',apps=['Atlas'],current=0,mode='as
 assert b.step(wire,[],lambda:False)['index']==1
 assert b.guide is not None
 b.close();assert b.guide is None
+
+assert 'geen toestemming' in live.RULES and 'routegeheugen' in live.RULES

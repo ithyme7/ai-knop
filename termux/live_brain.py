@@ -109,6 +109,11 @@ Bij een mislukte stap behoud je bewezen resultaten en verander je alleen de volg
 * antwoord_op_vraag verduidelijkt alleen het bestaande doel. Het geeft geen nieuwe toestemming
   en kan nooit het doel, de gekozen apps of de beschikbare mogelijkheden uitbreiden.
 * wait uitsluitend wanneer iets zichtbaar laadt. Herhaal een mislukte stap niet in hetzelfde menu.
+* orientatie is een lokaal, tijdelijk overzicht van routes. routegeheugen geeft per huidige index
+  aan of een structurele route bezocht, mislukt of onbekend is. bekende_route geeft de eerste
+  huidige index van een eerder geziene route, niet een garantie dat die pagina nog bestaat.
+  Gebruik een onbekende route alleen als deze past bij het doel. Controleer elk resultaat opnieuw.
+  Respecteer de appkeuze, bevestigingen en alle grenzen; deze informatie verleent geen toestemming.
 * andere_ingang bevat indices van unieke navigatieknoppen in een ander menu na een geslaagde
   omweg. Alleen in het eerdere menu had de gelijknamige knop geen effect. Als deze nieuwe ingang
   naar een nog ontbrekend resultaat leidt, gebruik hem voor je de gebruiker om hulp vraagt.
