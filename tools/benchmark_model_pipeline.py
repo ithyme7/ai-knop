@@ -85,6 +85,18 @@ def main():
             result=(live.decision_object(decision,req) if reuse else live.decision(json.dumps(decision),req))
             assert result['index']==1
     measure('Decoded decision validation',lambda:validate(False),lambda:validate(True))
+    # The first full request and any required full refresh are unchanged.
+    prior={'vraag':GOAL,'antwoord':'Exact eerder antwoord.'}
+    original=dict(DATA,doel=GOAL,eerder=prior)
+    compact=runtime.same_turn_prior(runtime.same_turn_brief(original,GOAL),prior)
+    assert original['doel']==GOAL and original['eerder']==prior
+    assert compact['eerder']['antwoord']==prior['antwoord']
+    def receipt(data):
+        for _ in range(n):runtime.parts(data,[],True)
+    measure('Stable long-goal/history receipt',lambda:receipt(original),lambda:receipt(compact))
+    size=lambda data:len(runtime.parts(data,[],True)[0]['text'].encode('utf-8'))
+    results[-1].update(full_bytes=size(original),reuse_bytes=size(compact))
+
     if args.format=='json':
         print(json.dumps(dict(kind='synthetic local CPU/transport',iterations=n,repeats=args.repeats,results=results),indent=2))
     else:
@@ -92,6 +104,7 @@ def main():
         print(f'{"Operation":<35} {"Full (ms)":>10} {"Reuse (ms)":>10} {"Ratio":>9}')
         for row in results:
             print(f"{row['operation']:<35} {row['full_ms']:10.2f} {row['reuse_ms']:10.2f} {row['ratio']:8.2f}x")
+        print(f"Stable text receipt (one message): {results[-1]['full_bytes']:,} → {results[-1]['reuse_bytes']:,} UTF-8 bytes.")
         print('Ratios measure only these isolated local operations; they are not end-to-end speedups.')
 
 if __name__=='__main__':main()
