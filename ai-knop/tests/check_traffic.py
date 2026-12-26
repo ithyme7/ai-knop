@@ -13,6 +13,7 @@ def check():
     cert.finish=apps[-1];cert.proofs=[0,0,0]
     before=after=0
     received=set()
+    ledger=rt.EvidenceLedger()
     steps=[]
     calls=0
     overhead=0
@@ -33,7 +34,7 @@ def check():
         calls+=1
         previous=tick-1 if tick!=130 else 124
         start=time.perf_counter_ns()
-        new=rt.incremental(data,previous)
+        new=rt.incremental(data,previous,ledger)
         overhead+=time.perf_counter_ns()-start
         assert data==original
         for key in ('doel','actief','gekozen_apps','modus','beurt','beeld','opties','vorige_stap','antwoord_op_vraag'):
@@ -48,13 +49,43 @@ def check():
         assert all(s in shown for s in {v['app']:k for k,v in full['waarnemingen'].items()}.values())
         assert len(new['uitgevoerd'])>=min(tick-1,tick-previous)
         assert new['uitgevoerd']==steps[-len(new['uitgevoerd']):] or not steps
+        # Every omitted row must be the identical, previously sent value.
+        assert all(ledger.rows[k]==row for k,row in full['waarnemingen'].items() if k not in shown)
+        ledger.record(data,new)
         received.update(shown)
         before+=size(data);after+=size(new)
         if tick>45:
             for field in ('hercontrole','bijsturen','reeks','eerder','herstelroute','niet_uitgevoerd','bezig_met_laden'):
                 trigger=dict(data,**{field:True})
-                assert rt.incremental(trigger,tick-1) is trigger
-            assert rt.incremental(data,0) is data and rt.incremental(data,tick-10) is data
+                assert rt.incremental(trigger,tick-1,ledger) is trigger
+            assert rt.incremental(data,0,ledger) is data and rt.incremental(data,tick-10,ledger) is data
     assert after<before*.7 and len(received)==150
     print('OK • 150 screens, 5 local, 3 pinned sources, full context on recovery • %d to %d bytes (%.1f%% less JSON), %.1f µs mean packing'%(before,after,100*(1-after/before),overhead/(calls*1000)))
 if __name__=='__main__':check()
+
+# Changed and previously unseen old observations cannot be compacted just
+# because their numeric IDs are older than the last model tool call.
+ledger=rt.EvidenceLedger()
+facts={str(i):dict(app='Noord',zichtbaar=[str(i)]) for i in range(1,13)}
+data=dict(beurt=12,resultaatcontrole=dict(bewijs=[],waarnemingen=facts),uitgevoerd=[])
+first=copy.deepcopy(data)
+del first['resultaatcontrole']['waarnemingen']['3']
+ledger.record(first,first,reset=True)
+facts['2']['zichtbaar'].append('Nieuwe exacte waarneming')
+delta=rt.incremental(data,11,ledger)
+visible=delta['resultaatcontrole']['waarnemingen']
+assert '2' in visible and '3' in visible
+assert ledger.rows['2']['zichtbaar']==['2']
+# Exact overlap of execution history, with an old modified receipt carried
+# forward rather than dropped. Reset does not carry evidence across turns.
+steps=[dict(actie='nav',keuze=str(i)) for i in range(12)]
+data=dict(beurt=12,uitgevoerd=steps,resultaatcontrole=dict(bewijs=[],waarnemingen=facts))
+ledger.record(data,data,reset=True)
+new=copy.deepcopy(data);new['beurt']=13
+new['uitgevoerd']=[*new['uitgevoerd'][1:],dict(actie='nav',keuze='12')]
+assert len(rt.incremental(new,12,ledger)['uitgevoerd'])==5
+new['uitgevoerd'][0]['keuze']='Aangepaste ontvangst'
+assert rt.incremental(new,12,ledger)['uitgevoerd']==new['uitgevoerd']
+fresh=rt.EvidenceLedger()
+assert rt.incremental(data,11,fresh)['resultaatcontrole']['waarnemingen']==facts
+print('OK | never prune unseen/changed evidence, exact history overlap, per-turn reset')

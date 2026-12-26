@@ -4,7 +4,7 @@ Only the existing foreground Android service may act. A fresh, validated
 observation from the same Brain fulfills the pending request; a guess, stream
 delta, action proposal or the order of options never counts as a receipt.
 """
-import base64,json
+import base64,copy,json
 import live_rank
 from live_brain import LiveError,InvalidSelection,TemporaryFailure,transient_error,valid
 
@@ -83,15 +83,35 @@ def parts(observation,images,reply):
         result.append(dict(type='inputImage',imageUrl=url) if reply else dict(type='image',url=url))
     return result
 
-def incremental(data,previous):
-    """Prune repeated history only on the same live tool turn.
+class EvidenceLedger:
+    """Exact snapshots of the evidence already sent in this model turn.
 
-    The verifier still checks the full, private evidence table. Preserve every
-    new local step, every current proof, current and previous screens and the
-    last observation per app. In recovery, ask/answer or a new turn send all.
+    Bounded by the verifier's current evidence table. Never retain a screen
+    image or model answer; the numbers and rows are already locally approved
+    observations. Reset on a new turn, context compaction or correction.
+    """
+    def __init__(self):
+        self.rows={}
+        self.steps=[]
+    def record(self,full,transmitted,reset=False):
+        facts=full.get('resultaatcontrole',{}).get('waarnemingen',{})
+        shown=transmitted.get('resultaatcontrole',{}).get('waarnemingen',{})
+        if reset:self.rows.clear();self.steps=[]
+        self.rows={i:r for i,r in self.rows.items() if i in facts}
+        self.rows.update({i:copy.deepcopy(r) for i,r in shown.items()})
+        # The omitted prefix, if any, was checked against the exact
+        # previous sequence. The whole sequence is now known to this turn.
+        self.steps=copy.deepcopy(full.get('uitgevoerd',[]))
+
+def incremental(data,previous,ledger=None):
+    """Compact only immutable evidence that was actually transmitted.
+
+    The verifier still checks the full, private evidence table. Preserve all
+    new/changed rows, current proofs, recent observations, and the last
+    observation per app. After a context reset send all.
     """
     tick=data['beurt']
-    if (not previous or tick<=previous or
+    if (ledger is None or not previous or tick<=previous or
             any(data.get(key) for key in ('bijsturen','herstelroute','hercontrole','niet_uitgevoerd',
                                           'andere_ingang','reeks','bezig_met_laden','eerder'))):
         return data
@@ -100,22 +120,26 @@ def incremental(data,previous):
     updated=dict(data)
     cert=data.get('resultaatcontrole',{})
     facts=cert.get('waarnemingen',{})
-    if len(facts)>10:
+    if len(facts)>6:
         keep={str(i) for i in cert.get('bewijs',()) if i}
         latest={}
         for i,row in facts.items():
             latest[row['app']]=i
-            if int(i)>=min(previous-1,tick-3):keep.add(i)
+            if int(i)>=min(previous-1,tick-3) or ledger.rows.get(i)!=row:keep.add(i)
         keep.update(latest.values())
         if len(keep)+2<len(facts):
-            # Records are turn-local and immutable. The full set of valid
-            # IDs lets the model reference older evidence it has already read.
             updated['resultaatcontrole']=dict(cert,
                 geldige_beurten=list(map(int,facts)),
                 waarnemingen={i:r for i,r in facts.items() if i in keep})
     steps=data.get('uitgevoerd',[])
     count=max(5,gap+2)
-    if len(steps)>count+1:updated['uitgevoerd']=steps[-count:]
+    if len(steps)>count+1:
+        # Exact overlap, not just an assumed number of old rows. A local
+        # step or updated receipt is never silently discarded.
+        overlap=next((n for n in range(min(len(steps),len(ledger.steps)),0,-1)
+                     if steps[:n]==ledger.steps[-n:]),0)
+        drop=min(overlap,len(steps)-count)
+        if drop:updated['uitgevoerd']=steps[drop:]
     return updated
 
 def same_turn_brief(data,initial):
@@ -197,6 +221,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         self.declined=''
         self.reason=''
         self.repaired=False
+        self.ledger=EvidenceLedger()
     def step(self,server,screen,images,schema,effort):
         self.reason=''
         data=dict(screen,toegestaan=schema['properties']['action']['enum'])
@@ -207,7 +232,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                  any(data.get(k) for k in ('bijsturen','herstelroute','hercontrole',
                      'niet_uitgevoerd','andere_ingang','reeks','bezig_met_laden','eerder')))
         if self.supervised and self.pending and not refresh:
-            data=incremental(data,self.pending[1])
+            data=incremental(data,self.pending[1],self.ledger)
         self.sync_history=False
         declined,self.declined=self.declined,''
         if declined:
@@ -228,12 +253,14 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                                  effort=effort,outputSchema=self.final))
             self.turn=response['turn']['id']
             self.initial_brief=data.get('doel')
+            self.ledger.record(screen,data,reset=True)
             self.turns+=1
         else:
             ident,tick=self.pending
             if screen['beurt']<=tick:reject()
             if not refresh:data=same_turn_brief(data,self.initial_brief)
             server.write(dict(id=ident,result=dict(success=not bool(declined),contentItems=parts(data,images,True))))
+            self.ledger.record(screen,data,reset=bool(refresh))
             self.pending=None
         self.repaired=False
         return self.receive(server,screen,schema)
