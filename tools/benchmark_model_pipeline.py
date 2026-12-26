@@ -16,6 +16,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'termux'))
 import android_runtime as runtime
 import brief
 import live_brain as live
+import live_route
 
 GOAL='012345678901234567890123456789 '*3100+' Schrijf in Noord exact 000000000000000000001.'
 OP=dict(run='c'*32,tick=1,task=True,fullBrief=True,goal=GOAL,apps=['Notities'],current=0,
@@ -53,6 +54,13 @@ def main():
             req=live.observation(dict(OP,tick=i+1),[],memo)
             assert req['doel']==GOAL and req['beurt']==i+1
     measure('Exact long-goal predicates',lambda:goals(False),lambda:goals(True))
+
+    conditional=dict(live.observation(OP,[]),doel=GOAL+' Stop zodra Noord zichtbaar is.')
+    def conditions(reuse):
+        memo=live_route.ConditionMemo() if reuse else None
+        expected=live_route.conditions(conditional)
+        for _ in range(n):assert live_route.conditions(conditional,memo)==expected
+    measure('Exact conditional labels',lambda:conditions(False),lambda:conditions(True))
 
     with tempfile.TemporaryFile() as f:
         payload=GOAL.encode('utf-8')
