@@ -92,3 +92,18 @@ class Guide:
                 if page==source and dest not in seen and (source,key) not in self.failed:
                     frontier.append((dest,index,length+1))
         return None
+
+    def describe(self,r,progress,task):
+        if not task or not self.current or r.get('bezig_met_laden'):return {}
+        rows=self.alternatives(r,progress)
+        out={}
+        if rows and (progress.change or self.screens.get(self.current,0)>1):
+            out['routegeheugen']=rows
+        if task.finish and task.finish!=r['actief'] and task.finish in r['gekozen_apps']:
+            matches=[o['index'] for o in r['opties'] if o['type']=='app' and o['label']==task.finish and o['index'] not in progress.forbidden]
+            if len(matches)==1:out['eindapp_index']=matches[0]
+        target=task.target
+        if target and not task.clicked and not r.get('eerder'):
+            path=self.path(r,progress,lambda page:page[0]==r['actief'] and any(norm(label)==target for kind,label in page[1]))
+            if path:out['bekende_route']=path
+        return out

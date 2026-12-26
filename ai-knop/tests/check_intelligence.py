@@ -61,3 +61,7 @@ g=Guide();g.current=signature(r);dest=signature(s);end=signature(dict(s,opties=[
 g.edges[(g.current,('nav','Menu'))]=dest;g.edges[(dest,('nav','Overzicht'))]=end
 assert g.path(r,SimpleNamespace(forbidden=set()),lambda x:x==end)==dict(index=1,stappen=2)
 assert g.path(r,SimpleNamespace(forbidden={1}),lambda x:x==end) is None
+
+task=Task(screen(goal='Tik op Details'));g.current=signature(r);g.screens[g.current]=2
+hint=g.describe(r,SimpleNamespace(forbidden=set(),change=''),task)
+assert hint['bekende_route']==dict(index=1,stappen=2) and 'routegeheugen' in hint
