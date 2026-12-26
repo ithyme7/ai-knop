@@ -117,7 +117,7 @@ class Reader:
         raw=server.structured(data,self.frames,cancel,FORM,'low')
         if cancel():return None
         try:d=json.loads(raw)
-        except (ValueError,TypeError):return None
+        except (ValueError,TypeError,RecursionError):return None
         if not isinstance(d,dict) or set(d)!=set(FORM['required']):return None
         text=d['resultaat']
         if (d['leesbaar'] is not True or d['bekeken']!=ordered or

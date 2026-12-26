@@ -5,11 +5,12 @@ from __future__ import annotations
 import re
 CANON = """Zoeken|Zoek|Menu|Meer opties|Startpagina|Home|Overzicht|Bibliotheek|Collecties|Ontdekken|Verkennen|Help|Informatie|Info|Details|Filters|Weergave|Tabbladen|Vandaag|Week|Maand|Kaart|Search|Overview|Explore|Library|Taal|Instellingen|Thema|Settings|Bekijk alles|Alles|Alle|Meer|Geschiedenis|Proefknop|Afspelen|Pauzeren|Pauze|Hervatten|Volledig scherm|Play|Pause|Vooruit|Terugspoelen|Lijst|Raster|Zoekopdracht|Zoekbalk|Sorteren|Filteren|Zoekresultaten|More options|Afbeeldingen|Video's|Video's bekijken|Meer tonen|Volgende video|Vorige video|Volgende pagina|Vorige pagina|Volledig scherm afsluiten|Fullscreen|Exit fullscreen|Images|Videos|Next video|Previous video|Search results""".split('|')
 LABELS={x.casefold():x for x in CANON}
+CANON_SET=frozenset(CANON)
 SPLIT=re.compile(r'(?:[.,]\s*|\s+)(?:en\s+)?(?:dan |daarna |vervolgens )?(?=(?:open|ga|tik|klik|druk|kies|navigeer|stop)\b)')
 STEP=re.compile(r'(?:(?:open|kies) (?:daarna |vervolgens )?|(?:tik|klik|druk) (?:daarna )?op |(?:ga|navigeer) (?:daar |dan |daarna )?naar )(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?(.+)')
 END=re.compile(r'stop (?:zodra|als|wanneer) (?:je (?:(?:de|het) )?(?:(?:knop|tabblad) )?(.+) ziet|(?:(?:de|het) )?(?:knop )?(.+) (?:zichtbaar|in beeld) is)')
 def norm(text):
-    text=re.sub(r"(?<=\w)’(?=\w)",chr(39),text)
+    if "’" in text:text=re.sub(r"(?<=\w)’(?=\w)",chr(39),text)
     return ' '.join(text.replace('‘','').replace('’','').replace('"','').casefold().split())
 class Route:
     def __init__(self,steps,tap=False):
@@ -83,7 +84,7 @@ class Route:
         if sum(o['type']==kind and o['label']==name for o in req['opties'])!=1:return False
         if kind=='scroll' and name in ('Omlaag','Omhoog'):
             self.receipt='Scroll '+name.lower()
-        elif kind=='nav' and name in CANON and name not in {label for _,label in self.steps}:
+        elif kind=='nav' and name in CANON_SET and name not in {label for _,label in self.steps}:
             self.receipt='Tik op ‘'+name+'’'
         else:return False
         self.diverted=True
@@ -118,25 +119,33 @@ def explicit_tap(goal,clause,label):
     direct=r'(?:(?:tik|klik|druk) (?:dan )?(?:erop|daarop|op die knop)|(?:open|kies) (?:dan )?(?:die|deze|dat tabblad|die knop))'
     return bool(re.match(r'(?:dan )?(?:'+action+'|'+direct+r')(?=[.,!]| en |$)',right))
 
+class Conditions:
+    """Per-run interpretation of the immutable goal, never cached indexes."""
+    def __init__(self,goal):
+        self.goal=norm(goal)
+        self.enabled=bool(re.search(r'\b(?:zodra|als|wanneer|totdat|tot)\b',self.goal))
+        self.final=set(terminal(self.goal)) if self.enabled else set()
+        self.labels={}
+    def protected(self,label):
+        label=norm(label)
+        if not label or label not in self.goal:return False
+        if label not in self.labels:
+            pat=(r'\b(?:zodra|als|wanneer|totdat|tot) (?:je )?(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?'
+                 + re.escape(label)+r' (?:zichtbaar (?:is|wordt)|in beeld (?:is|komt)|ziet)\b')
+            value=LABELS.get(label) in self.final or any(not explicit_tap(self.goal,m,label) for m in re.finditer(pat,self.goal))
+            # Bound memory even for a long task with constantly changing labels.
+            if len(self.labels)>=128:self.labels.clear()
+            self.labels[label]=value
+        return self.labels[label]
+    def apply(self,request):
+        if not self.enabled or request['modus']!='Bedienen':return request
+        protected={o['index'] for o in request['opties'] if o['type'] in ('nav','review','named') and self.protected(o['label'])}
+        if not protected:return request
+        return dict(request,opties=[dict(o,type='indicator') if o['index'] in protected else o for o in request['opties']])
+
 def conditions(request):
-    """Turn a visible navigation label used as a condition into evidence.
-    An index stays stable and the model cannot click that label by mistake."""
     if request['modus']!='Bedienen':return request
-    goal=norm(request['doel'])
-    if not re.search(r'\b(?:zodra|als|wanneer|totdat|tot)\b',goal):return request
-    protected=[]
-    final=set(terminal(goal))
-    for option in request['opties']:
-        if option['type'] not in ('nav','review','named'):continue
-        label=norm(option['label'])
-        if not label or label not in goal:continue
-        pat=(r'\b(?:zodra|als|wanneer|totdat|tot) (?:je )?(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?'
-             + re.escape(label)+r' (?:zichtbaar (?:is|wordt)|in beeld (?:is|komt)|ziet)\b')
-        if LABELS.get(label) in final or any(not explicit_tap(goal,m,label) for m in re.finditer(pat,goal)):
-            protected.append(option['index'])
-    if not protected:return request
-    choices=[dict(o,type='indicator') if o['index'] in protected else o for o in request['opties']]
-    return dict(request,opties=choices)
+    return Conditions(request['doel']).apply(request)
 
 # These are receipts from LiveAgent, never directions read from an image.
 OPENED='App geopend via het gekozen starticoon.'
@@ -350,7 +359,9 @@ class Itinerary:
                 visited.add((here,label))
                 steps.append((here,'nav',label))
         if not steps or used!=set(apps.values()):return
-        return cls(steps+[(here,'visible',target)])
+        result=cls(steps+[(here,'visible',target)])
+        result.guard=Conditions(r['doel'])
+        return result
     def observe(self,r,progress):
         pending,self.expected=self.expected,None
         # A confirmed transition counts once even while its data is loading.
@@ -371,7 +382,7 @@ class Itinerary:
             if len(hits)!=1 or destination!=app:return
             return dict(action='done',index=0,x=0,y=0,value='',answer='Ik zie ‘'+marker+'’ in '+app+'.')
         if kind=='visible':return
-        options=[o for o in conditions(r)['opties'] if o['label']==label]
+        options=[o for o in self.guard.apply(r)['opties'] if o['label']==label]
         if len(options)!=1 or options[0]['type']!=kind or options[0]['index'] in progress.forbidden:return
         return dict(action='choose',index=options[0]['index'],x=0,y=0,value='',answer='Ik open ‘'+label+'’.')
     def remember(self,r,choice):

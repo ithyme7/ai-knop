@@ -112,7 +112,7 @@ def chat_answer(raw,routing=False):
             from goal_advice import checked
             out.update(checked(json.dumps(dict(apps=result['apps'],beeld=result.get('vision'),voorstel=msg))))
         return out
-    except (ValueError,TypeError) as e:
+    except (ValueError,TypeError,RecursionError) as e:
         raise LinkError('Geen leesbaar antwoord.') from e
 PLAN_SCHEMA={
     'type':'object','additionalProperties':False,'required':['answer','action','app','value'],
@@ -146,7 +146,7 @@ def plan_answer(raw,req):
         if action=='search' and not exact(value):raise ValueError()
         if action!='search' and not re.fullmatch('[A-Za-zÀ-ž ]{1,36}',value):raise ValueError()
         return dict(answer=msg,action=action,app=app,value=value)
-    except (ValueError,TypeError) as e:
+    except (ValueError,TypeError,RecursionError) as e:
         raise LinkError('Geen passend plan. Noem de app en je zoekterm of een knop.') from e
 class LinkError(Exception): pass
 def valid(s,n):
@@ -170,14 +170,14 @@ def answer(raw,req):
         obj=json.loads(raw)
         if not isinstance(obj,dict):raise ValueError()
         text=clean_answer(obj.get('answer'))
-    except (ValueError,TypeError) as e:
+    except (ValueError,TypeError,RecursionError) as e:
         raise LinkError('Geen geldig antwoord ontvangen. Probeer opnieuw.') from e
     action=obj.get('action')
     num=obj.get('index')
     labels=req['knoppen']
     if action=='point' and type(num) is int and 1<=num<=len(labels):
         return {'answer':text,'action':'point','index':num}
-    if action not in ('down','up') or num!=0:action='none'
+    if action not in ('down','up') or type(num) is not int or num!=0:action='none'
     return {'answer':text,'action':action,'index':0}
 
 def args(work):
@@ -296,7 +296,7 @@ def decode_frame(raw,checked=False):
         if (isinstance(obj,dict) and obj.get('kind')=='link' and
                 type(obj.get('client')) is int and obj['client']>=31 and not stamp):return {}
         return obj if isinstance(obj,dict) else {}
-    except (ValueError,UnicodeError):return {}
+    except (ValueError,UnicodeError,RecursionError):return {}
 def read_frame(fd,offset,checked=False):
     return decode_frame(os.pread(fd,SLOT,offset),checked)
 def wipe(fd,offset):
@@ -332,6 +332,9 @@ class SlotWatch:
         mask=0
         try:
             ready=select.select([self.fd,self.wake],[],[],max(0.,delay))[0]
+            if self.wake in ready:
+                try:os.eventfd_read(self.wake)
+                except BlockingIOError:pass
             if self.fd not in ready:return 0
             raw=os.read(self.fd,4096);pos=0
             while pos+16<=len(raw):
@@ -345,6 +348,7 @@ class SlotWatch:
 class Session:
     def __init__(self,fd,key,ttl=LIFETIME):
         self.fd=fd;self.key=key;self.last=0;self.previous=None
+        self._incoming_raw=None;self._incoming_seq=0
         self.pending=None
         self.brain=live_brain.Brain()
         self.writer=termux_shell.TextAgent()
@@ -379,8 +383,11 @@ class Session:
     def reply(self,kind,**values):
         write_frame(self.fd,REPLY,dict(v=1,key=self.key,expires=self.expiry,seq=self.last,kind=kind,**values),self.client>=31)
     def incoming(self):
-        obj=read_frame(self.fd,0,self.client>=31)
-        if obj.get('key')!=self.key or obj.get('v')!=1 or type(obj.get('seq')) is not int or not self.last<obj['seq']<1_000_000:return {}
+        raw=os.pread(self.fd,SLOT,0)
+        if self._incoming_seq<=self.last and raw==self._incoming_raw:return {}
+        obj=decode_frame(raw,self.client>=31)
+        if obj.get('key')!=self.key or type(obj.get('v')) is not int or obj['v']!=1 or type(obj.get('seq')) is not int or not self.last<obj['seq']<1_000_000:return {}
+        self._incoming_raw=raw;self._incoming_seq=obj['seq']
         return obj
     def deadline(self):
         if self.client>=29 and self.brain.task and self.brain.active:
@@ -493,12 +500,15 @@ class Session:
         if kind=='bye':
             self.closed=True;self.previous=None;return
         if kind=='link':
+            version=op.get('client',0)
+            if type(version) is not int or not 0<=version<=2147483647:
+                self.reply('error',answer='Ongeldige versie van AI-knop.');return
             if self.path is not None:
                 # The two open descriptors now suffice. No question is written to a
                 # named document, even if Android kills a process mid-session.
                 self.path.unlink(missing_ok=True)
                 self.path=None
-            self.client=op.get('client',0) if type(op.get('client')) is int else 0
+            self.client=version
             self.connected=True;self.previous=None
             caps={'updates':1} if self.client>=27 else {}
             caps.update(self.test_capability())
@@ -633,7 +643,10 @@ class Session:
                 if 'pageRead' in op and self.client<46:raise LinkError('Werk AI-knop bij voor lange pagina’s.')
                 if self.client>=29 and type(op.get('tick')) is int and 1<=op['tick']<=live_brain.TASK_STEPS:
                     print('Live • beslissing '+str(op['tick']),flush=True)
-                choice=self.brain.step(dict(op,ahead=self.client>=16,longGoal=self.client>=29,fullBrief=self.client>=35),media(self.fd,op),self.cancelled)
+                if self.cancelled():return
+                frames=media(self.fd,op)
+                if self.cancelled():return
+                choice=self.brain.step(dict(op,ahead=self.client>=16,longGoal=self.client>=29,fullBrief=self.client>=35),frames,self.cancelled)
                 if choice is not None and not self.cancelled():
                     plan=getattr(self.brain.server,'objectives',None)
                     if self.client>=15 and plan and plan.items:
@@ -741,6 +754,7 @@ class Session:
         finally:
             self.writer.close();self.brain.close()
             self.events.close();self.events=None
+            self._incoming_raw=None;self._incoming_seq=0
             self.record('end',21)
             if self.trace is not None and self.trace.pending:self.record('retry')
 def installed():

@@ -3,7 +3,7 @@ There is no network listener, command interface or device execution in this file
 """
 from __future__ import annotations
 import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
-from live_route import Route,conditions,Followup,Itinerary,Opening,CANON
+from live_route import Route,conditions,Followup,Itinerary,Opening,CANON_SET as CANON,Conditions
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
 import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan
@@ -22,6 +22,12 @@ class InvalidReply(LiveError):
 
 def require_reply(flag,category=10):
     if not flag:raise InvalidReply(category)
+
+def turn_id(response):
+    turn=response.get("turn") if isinstance(response,dict) else None
+    ident=turn.get("id") if isinstance(turn,dict) else None
+    if not isinstance(ident,str) or not ident:raise ProtocolError("Geen geldige modelbeurt gestart.")
+    return ident
 
 ROLES=('','knop','beeldknop','rij met tekst','inhoudsrij','leeg veld','leeg veld met focus')
 class Interrupted(Exception):pass
@@ -143,15 +149,21 @@ def observation(op,images):
     check(valid(outcome,150,True))
     options=op.get('options')
     check(isinstance(options,list) and len(options)<=MAX_OPTIONS)
+    literal_labels={}
+    def named(label):
+        if label not in literal_labels:literal_labels[label]=literal(goal,label)
+        return literal_labels[label]
     rows=[]
+    writing=None
     for i,entry in enumerate(options):
         check(isinstance(entry,dict))
         kind=entry.get('type');name=entry.get('label')
         check(kind in TYPES and valid(name,96))
         if mode=='watch':check(kind in ('mark','named'))
-        if kind=='write':check(name=='Leeg tekstveld' and draft_goal(goal))
-        if kind=='compose':check(draft_goal(goal))
-        if kind=='named':check(3<=len(name)<=56 and literal(goal,name))
+        if kind in ('write','compose'):
+            if writing is None:writing=draft_goal(goal)
+            check(writing and (kind!='write' or name=='Leeg tekstveld'))
+        if kind=='named':check(3<=len(name)<=56 and named(name))
         if not vision:check(kind not in ('review',))
         row={'index':i+1,'type':kind,'label':name}
         if entry.get('confirm') is True:
@@ -188,20 +200,24 @@ def observation(op,images):
     if 'routeTitles' in op:
         labels=op['routeTitles']
         check(task and mode=='assist' and len(apps)==1 and isinstance(labels,list) and 1<=len(labels)<=7)
-        check(all(isinstance(t,str) and t in CANON and literal(goal,t) for t in labels))
+        check(all(isinstance(t,str) and t in CANON and named(t) for t in labels))
         check(len(set(labels))==len(labels))
         req['paginakoppen']=labels
     if 'seen' in op:
         seen=op['seen']
         check(isinstance(seen,list) and len(seen)<=6)
-        check(all(valid(t,56) and len(t)>=3 and literal(goal,t) for t in seen))
+        check(all(valid(t,56) and len(t)>=3 and named(t) for t in seen))
         check(len(set(t.casefold() for t in seen))==len(seen))
         req['zichtbaar']=list(seen)
     return req
 
 def decision(raw,req):
+    try:o=json.loads(raw)
+    except (ValueError,TypeError,RecursionError) as exc:raise InvalidReply() from exc
+    return decision_object(o,req)
+
+def decision_object(o,req):
     try:
-        o=json.loads(raw)
         require_reply(isinstance(o,dict) and set(o)==set(REPLY['required']))
         what,idx,x,y,val=(o[k] for k in ('action','index','x','y','value'))
         require_reply(what in ACTIONS and all(type(v) is int for v in (idx,x,y)))
@@ -233,13 +249,14 @@ def decision(raw,req):
 
 def response_schema(req,compact=True):
     """Constrain the model before decoding, as well as validating its answer."""
-    indexes=[o['index'] for o in req['opties'] if o['type'] not in ('indicator','zonder_effect')]
+    available=[o for o in req['opties'] if o['type'] not in ('indicator','zonder_effect')]
+    indexes=[o['index'] for o in available]
     actions=['ask','wait']
     if req.get('beeld_mogelijk') and not req['beeld'] and req['modus']=='Bedienen':actions.append('inspect')
     if indexes:actions.append('choose')
     if req['beeld'] and req['modus']=='Bedienen':
-        if any('rect' in o and o['index'] in indexes for o in req['opties']):actions.append('tap')
-        if any(o.get('inhoud') and o['index'] in indexes for o in req['opties']):actions.append('browse')
+        if any('rect' in o for o in available):actions.append('tap')
+        if any(o.get('inhoud') for o in available):actions.append('browse')
     if req['beeld']:actions.append('point')
     if req['modus']=='Meekijken':actions.append('watch')
     if not req.get('nog_niet_zichtbaar'):actions.append('done')
@@ -253,13 +270,17 @@ def response_schema(req,compact=True):
     return dict(REPLY,properties=properties,required=list(properties))
 
 def decode_reply(raw,req,schema):
+    try:reply=json.loads(raw)
+    except (TypeError,ValueError,RecursionError) as error:raise InvalidReply() from error
+    return decode_reply_object(reply,req,schema)
+
+def decode_reply_object(reply,req,schema):
     """Only materialize harmless defaults for fields deliberately omitted
     by the client. Never repair a missing field or index from a model."""
-    try:reply=json.loads(raw)
-    except (TypeError,ValueError) as error:raise InvalidReply() from error
     require_reply(isinstance(reply,dict) and set(reply)==set(schema['required']))
     fields=schema['properties']
-    require_reply(reply['action'] in fields['action']['enum'] and reply['index'] in fields['index']['enum'])
+    require_reply(type(reply['action']) is str and type(reply['index']) is int and
+                  reply['action'] in fields['action']['enum'] and reply['index'] in fields['index']['enum'])
     if reply['action'] in ('tap','browse'):
         require_reply(req['beeld'] and req['modus']=='Bedienen' and not reply.get('value') and
             all(type(reply.get(k)) is int for k in ('index','x','y')))
@@ -275,11 +296,11 @@ def decode_reply(raw,req,schema):
             if len(targets)!=1 or targets[0]['type'] not in ('review','named','nav'):
                 return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer opnieuw welke knop hier staat.')
             i=targets[0]['index']
-        reply.update(action='choose',index=i,x=0,y=0)
-        result=decision(json.dumps({'value':'',**reply},ensure_ascii=False),req)
+        reply=dict(reply,action='choose',index=i,x=0,y=0)
+        result=decision_object({'value':'',**reply},req)
         if browse:result['browse']=True
         return result
-    return decision(json.dumps({'x':0,'y':0,'value':'',**reply},ensure_ascii=False),req)
+    return decision_object({'x':0,'y':0,'value':'',**reply},req)
 
 class Server:
     """One ephemeral Codex thread, over private pipes. Only one turn in flight."""
@@ -340,10 +361,11 @@ class Server:
             i=self.buf.find(b'\n',scanned)
             if i>=0:
                 if i>3_000_000:raise LiveError('Te groot antwoord.')
-                try:row=json.loads(bytes(self.buf[:i]))
-                except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
+                try:row=json.loads(self.buf[:i])
+                except (ValueError,UnicodeError,RecursionError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
                 del self.buf[:i+1]
                 if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
+                self.check_time()
                 if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
                     raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
                 return row
@@ -357,7 +379,7 @@ class Server:
         self.counter+=1;self.write(dict(id=self.counter,method=method,params=params))
         while True:
             o=self.read()
-            if o.get('id')!=self.counter:continue
+            if type(o.get('id')) is not int or o['id']!=self.counter:continue
             if 'error' in o or 'result' not in o:raise LiveError('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
             return o['result']
     def boot(self):
@@ -379,10 +401,14 @@ class Server:
         # service tier. A different account may have different model access.
         setup={}
         if self.preferred:
-            try:models=self.rpc('model/list',{'limit':80}).get('data',[])
+            try:
+                result=self.rpc('model/list',{'limit':80})
+                models=result.get('data',[]) if isinstance(result,dict) else []
+            except TemporaryFailure:raise
             except LiveError:models=[]
-            for item in models:
-                if item.get('id')==self.preferred and 'image' in item.get('inputModalities',[]):
+            for item in models if isinstance(models,list) else []:
+                if (isinstance(item,dict) and item.get('id')==self.preferred and
+                        isinstance(item.get('inputModalities'),list) and 'image' in item['inputModalities']):
                     setup={'model':self.preferred};break
         self.setup=setup
         self.start_thread()
@@ -397,7 +423,9 @@ class Server:
             params.update(cwd=self.temp.name,approvalPolicy='never',sandbox='read-only',
                     config={'web_search':'disabled','project_doc_max_bytes':0})
         r=self.rpc('thread/start',params)
-        if r['thread'].get('ephemeral') is not True or r['sandbox'].get('type')!='readOnly':
+        if (not isinstance(r,dict) or not isinstance(r.get('thread'),dict) or not isinstance(r.get('sandbox'),dict)
+                or not isinstance(r['thread'].get('id'),str) or not r['thread']['id']
+                or r['thread'].get('ephemeral') is not True or r['sandbox'].get('type')!='readOnly'):
             raise LiveError('Een tijdelijke modelsessie is niet beschikbaar.')
         self.thread=r['thread']['id'];self.model=r.get('model','')
     def not_applied(self,tick,reason):
@@ -476,7 +504,7 @@ class Server:
             fields={key:proposed.pop(key) for key in schema['required']}
             staged=fields.get('value','') if draft and target==live_draft_route.NEW else ''
             if staged:fields['value']=''
-            choice=decode_reply(json.dumps(fields),request,schema)
+            choice=decode_reply_object(fields,request,schema)
             if (choice['action']=='ask' and self.tools and self.tools.reason in BLOCKERS):
                 return choice
             # Source receipts and a result check are independent. Rows from
@@ -504,7 +532,7 @@ class Server:
                 self.ahead=stage(request,choice,target,goals)
             goals.corrected=False
             return choice
-        except (ValueError,Incomplete):
+        except (ValueError,Incomplete,RecursionError):
             self.not_applied(request['beurt'],'resultaatcontrole')
             if goals.corrected:
                 if getattr(self,'task',False):
@@ -541,7 +569,7 @@ class Server:
         for data in images:
             parts.append(dict(type='image',url='data:image/jpeg;base64,'+base64.b64encode(data).decode('ascii')))
         r=self.rpc('turn/start',dict(threadId=self.thread,input=parts,effort=effort,outputSchema=schema))
-        return self.read_turn(r['turn']['id'],None,ticket,0)
+        return self.read_turn(turn_id(r),None,ticket,0)
     def read_turn(self,turn,final,ticket,waits):
         def defer():
             if self.cancel():raise Interrupted()
@@ -562,15 +590,18 @@ class Server:
                 if p.get('willRetry') is not True:raise live_pages.Busy()
                 if not waits:defer()
             if o.get('method') in ('item/started','item/completed') and p.get('turnId')==turn:
-                item=p.get('item',{});kind=item.get('type')
+                item=p.get('item',{})
+                if not isinstance(item,dict):raise LiveError('Onleesbaar antwoord.')
+                kind=item.get('type')
                 if kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):
                     raise LiveError('De taak vroeg om een extra hulpmiddel en is gestopt.')
                 if kind=='agentMessage' and o['method']=='item/completed':final=item.get('text')
+            if o.get('method')=='turn/completed' and not isinstance(p.get('turn'),dict):raise LiveError('Onleesbaar antwoord.')
             if o.get('method')=='turn/completed' and p['turn'].get('id')==turn:
                 self.page_wait=None
                 if ticket is not None and p['turn'].get('status')!='completed' and (waits or live_pages.throttle(p['turn'].get('error'))):
                     raise live_pages.Busy()
-                if p['turn'].get('status')!='completed' or not final:raise LiveError('Geen antwoord. Controleer internet en je Codex-aanmelding.')
+                if p['turn'].get('status')!='completed' or not isinstance(final,str) or not final:raise LiveError('Geen antwoord. Controleer internet en je Codex-aanmelding.')
                 self.check_time()
                 return final
 
@@ -583,7 +614,7 @@ class Brain:
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
-        self.progress=None;self.awaiting_image=False
+        self.progress=None;self.conditions=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
     def close(self):
@@ -591,7 +622,7 @@ class Brain:
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
-        self.progress=None;self.awaiting_image=False
+        self.progress=None;self.conditions=None;self.awaiting_image=False
         self.route=self.followup=None
         if self.server:self.server.close()
         self.server=None;self.active=None;self.tick=0;self.until=0
@@ -634,6 +665,7 @@ class Brain:
                 self.server.instructions=RULES+INSTRUCTIONS
     def step(self,op,images,cancel):
         try:
+            if cancel():raise Interrupted()
             request=observation(op,images)
             immediate=op.get('instant',False)
             check(type(immediate) is bool)
@@ -653,6 +685,7 @@ class Brain:
                 check(not self.active or self.active[0]!=op['run'])
                 self.close();self.active=key;self.server=self.factory();self.until=time.monotonic()+MAX_TIME
                 self.progress=Progress(request)
+                self.conditions=Conditions(request['doel'])
                 if key[7]:
                     self.task=Task(request)
                     if isinstance(self.server,Server):self.server.task=True
@@ -856,7 +889,7 @@ class Brain:
                 fact=self.server.observed.facts.get(self.tick)
                 if fact:fact.pop('vensterbeeld',None)
             if not local:
-                current=self.progress.describe(conditions(request))
+                current=self.progress.describe(self.conditions.apply(request))
                 if self.itinerary:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')

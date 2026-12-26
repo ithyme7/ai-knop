@@ -6,7 +6,7 @@ delta, action proposal or the order of options never counts as a receipt.
 """
 import base64,json
 import live_rank
-from live_brain import ProtocolError,InvalidSelection,TemporaryFailure,valid
+from live_brain import ProtocolError,InvalidSelection,TemporaryFailure,valid,turn_id,InvalidReply
 
 def obj(fields):
     return dict(type='object',additionalProperties=False,properties=fields,required=list(fields))
@@ -40,10 +40,10 @@ def unpack(args,screen,schema,moving):
         if isinstance(args,dict) and set(args)==set(expected['required']):raise Misfit(live_rank.FIELD)
     if not isinstance(args,dict) or set(args)!=keys:reject()
     if type(args['beurt']) is not int or args['beurt']!=screen['beurt']:reject()
-    if args['action'] not in expected['properties']['action']['enum']:reject()
+    if type(args['action']) is not str or args['action'] not in expected['properties']['action']['enum']:reject()
     if not moving:
         reason=args['blokkade']
-        if reason not in FINISH['properties']['blokkade']['enum']:reject()
+        if type(reason) is not str or reason not in FINISH['properties']['blokkade']['enum']:reject()
         if reason and args['action']!='ask':reject()
     fields=schema['properties']
     if args['action'] not in fields['action']['enum']:
@@ -91,7 +91,8 @@ def incremental(data,previous):
     tick=data['beurt']
     if (not previous or tick<=previous or
             any(data.get(key) for key in ('bijsturen','herstelroute','hercontrole','niet_uitgevoerd',
-                                          'andere_ingang','reeks','bezig_met_laden','eerder'))):
+                                          'andere_ingang','reeks','bezig_met_laden','eerder',
+                                          'herlezing','routecontrole','doelen_herstellen'))):
         return data
     gap=tick-previous
     if gap>8:return data
@@ -226,7 +227,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if self.turn is not None:reject()
             response=server.rpc('turn/start',dict(threadId=server.thread,input=parts(data,images,False),
                                  effort=effort,outputSchema=self.final))
-            self.turn=response['turn']['id']
+            self.turn=turn_id(response)
             self.initial_brief=data.get('doel')
             self.turns+=1
         else:
@@ -263,16 +264,19 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if p.get('threadId')!=server.thread:continue
             if method in ('item/started','item/completed'):
                 if p.get('turnId')!=self.turn:reject()
-                item=p.get('item',{});kind=item.get('type')
+                item=p.get('item',{})
+                if not isinstance(item,dict):reject()
+                kind=item.get('type')
                 if kind=='contextCompaction':self.sync_history=True
                 if kind=='dynamicToolCall':
                     if item.get('namespace') or item.get('tool')!='android_step':reject()
                     if method=='item/started':
-                        if announced is not None:reject()
-                        announced=item.get('id')
-                    elif item.get('id') not in self.seen:reject()
+                        if announced is not None or not isinstance(item.get('id'),str) or not item['id']:reject()
+                        announced=item['id']
+                    elif not isinstance(item.get('id'),str) or item['id'] not in self.seen:reject()
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):reject()
                 elif kind=='agentMessage' and method=='item/completed':final=item.get('text')
+            if method=='turn/completed' and not isinstance(p.get('turn'),dict):reject()
             if method=='turn/completed' and p['turn'].get('id')==self.turn:
                 if self.supervised and not announced and p['turn'].get('status')=='failed':
                     error=p['turn'].get('error') or {}
@@ -283,7 +287,9 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 if announced or p['turn'].get('status')!='completed' or not final:reject()
                 server.check_time()
                 self.turn=None
-                return self.finish(json.loads(final),screen,schema)
+                try:args=json.loads(final)
+                except (TypeError,ValueError,RecursionError) as error:raise InvalidReply() from error
+                return self.finish(args,screen,schema)
     def finish(self,args,screen,schema):
         try:original=unpack(args,screen,schema,False)
         except InvalidSelection as error:

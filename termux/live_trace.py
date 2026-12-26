@@ -197,8 +197,12 @@ def valid(n, hi=MAX):
 def num(n, hi=MAX):
     return n if valid(n,hi) else 0
 
+_CODEBOOKS={names:{v:i for i,v in enumerate(names)} for names in (ACTION,OPTION,REASONS,SCAN,REPORT)}
+
 def code(val, names):
-    return names.index(val) if type(val) is str and val in names else 0
+    if type(val) is not str:return 0
+    indices=_CODEBOOKS.get(names) if isinstance(names,tuple) else None
+    return indices.get(val,0) if indices is not None else names.index(val) if val in names else 0
 
 def vector(seq, count):
     return type(seq) is list and len(seq)==count and all(valid(i) for i in seq)
@@ -227,7 +231,9 @@ def read(path):
         if not (stat.S_ISREG(meta.st_mode) and meta.st_uid==os.getuid() and
                 meta.st_mode&0o077==0 and 0<meta.st_size<=LIMIT):
             raise ValueError()
-        return json.loads(os.read(fd,LIMIT+1))
+        raw=os.read(fd,LIMIT+1)
+        if len(raw)!=meta.st_size:raise ValueError()
+        return json.loads(raw)
     finally:os.close(fd)
 
 def save(path,data):
@@ -308,8 +314,11 @@ class Store:
             save(self.base/'state',[on,(old+1)%10**18])
             (self.base/'test').unlink(missing_ok=True)
             for path in self.files(clean=not on):
-                d=read(path)
-                if not checked(d):continue
+                try:
+                    d=read(path)
+                    if not checked(d):raise ValueError()
+                except (OSError,ValueError,RecursionError):
+                    path.unlink(missing_ok=True);continue
                 rows=[r for r in d['rows'] if r[2]!=TEST]
                 if len(rows)<len(d['rows']):
                     d['events']-=len(d['rows'])-len(rows)
@@ -466,12 +475,13 @@ class Trace:
         # Derive categories, redact all arguments. The trace owns no
         # references to orders, controls or Android payloads after return.
         mask=sum(1<<i for i,p in enumerate(AIM_PATTERNS) if p.search(goal[:1200]))
-        kinds=[o.get('type') for o in options]
+        inputs=scrolls=contents=0
+        for option in options:
+            kind=option.get('type')
+            inputs+=kind in ('input','write');scrolls+=kind=='scroll';contents+=option.get('content') is True
         index=num(index,len(options))
         role=num(options[index-1].get('role'),6) if index else 0
-        self.event([min(MAX,self.point+num(elapsed)),self.slot,TEST,self.d['tick'],mask,*shape,len(kinds),
-                    kinds.count('input')+kinds.count('write'),kinds.count('scroll'),
-                    sum(o.get('content') is True for o in options),index,role])
+        self.event([min(MAX,self.point+num(elapsed)),self.slot,TEST,self.d['tick'],mask,*shape,len(options),inputs,scrolls,contents,index,role])
     def error(self,stage=0,elapsed=0):
         if self.d is None or self.generation is None:return
         self.event([min(MAX,self.point+num(elapsed)),self.slot,ERROR,num(stage,len(ERROR_NAMES)-1)])
