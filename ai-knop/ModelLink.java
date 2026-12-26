@@ -167,11 +167,10 @@ final class ModelLink {
             }
         }
         String raw=payload.toString();
-        byte[] packet="step".equals(kind)||"stop".equals(kind)?trail.frame(raw):LinkFrame.encode(raw);
-        byte[] slot=LinkFrame.slot(packet);
+        byte[] slot="step".equals(kind)||"stop".equals(kind)?trail.slot(raw):LinkFrame.pack(raw);
         try{
             if(Os.pwrite(file.getFileDescriptor(),slot,0,slot.length,0)!=slot.length)throw new IOException();
-        }finally{Arrays.fill(packet,(byte)0);Arrays.fill(slot,(byte)0);}
+        }finally{Arrays.fill(slot,(byte)0);}
     }
     private JSONObject received()throws Exception{
         int size=Os.pread(file.getFileDescriptor(),frame,0,frame.length,LinkFrame.OFFSET);

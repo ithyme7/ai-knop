@@ -129,7 +129,9 @@ final class RunSignals {
     void clear(){used=0;}
     // "raw" is always the nonempty JSONObject encoded by the local link.
     // Append only bounded integers. Preserve the byte limit including UTF-8.
-    byte[] frame(String raw){
+    byte[] frame(String raw){return frame(raw,false);}
+    byte[] slot(String raw){return frame(raw,true);}
+    private byte[] frame(String raw,boolean packed){
         try{
             if(used>0&&raw.length()>2&&raw.endsWith("}")){
                 StringBuilder out=new StringBuilder(raw.length()+used*22+12);
@@ -141,11 +143,11 @@ final class RunSignals {
                 }
                 out.append("]}");
                 if(out.length()<=LinkFrame.LIMIT){
-                    try{return LinkFrame.encode(out.toString());}
+                    try{return packed?LinkFrame.pack(out.toString()):LinkFrame.encode(out.toString());}
                     catch(IllegalArgumentException tooManyBytes){/* use original */}
                 }
             }
-            return LinkFrame.encode(raw);
+            return packed?LinkFrame.pack(raw):LinkFrame.encode(raw);
         }finally{clear();}
     }
 }

@@ -20,6 +20,11 @@ public class TestLinkCodec {
   for(String body:new String[]{"", "x",new String(new char[12289]).replace('\0','x')}){
    try{LinkFrame.pack(body);throw new AssertionError();}catch(IllegalArgumentException expected){}
   }
+  for(String raw:bodies){
+   RunSignals a=new RunSignals(),b=new RunSignals();
+   for(int i=0;i<32;i++){a.add(i,1,RunSignals.BUSY);b.add(i,1,RunSignals.BUSY);}
+   check(Arrays.equals(LinkFrame.slot(a.frame(raw)),b.slot(raw))&&a.size()==0&&b.size()==0);
+  }
   System.out.println("OK | packed slots are byte-identical including length, padding, checksum and Unicode");
  }
 }'''
