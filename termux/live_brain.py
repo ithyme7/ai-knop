@@ -514,6 +514,7 @@ class Server:
         if type(o['id']) is not int or o['id']!=self.counter:
             raise LiveError('Onverwacht antwoord van Codex.')
         if 'error' in o:
+            if 'result' in o:raise LiveError('Dubbelzinnig modelantwoord.')
             self.clear_early()
             if transient_error(o['error']) or account_error(o['error']):raise model_failure(o['error'])
             if not isinstance(o['error'],dict):raise LiveError('Onleesbare modelfout.')

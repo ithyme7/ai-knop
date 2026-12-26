@@ -259,3 +259,10 @@ assert redirected.history==['thread/start'] and not catalog.get(Server.preferred
 next_start=Startup(catalog);next_start.start_model_thread()
 assert next_start.history==['model/list','thread/start']
 print('OK | changed resolved model invalidates old capability cache without starting a second thread')
+
+ambiguous=Wire([dict(id=1,result={},error={'codexErrorInfo':'responseStreamDisconnected'})])
+try:ambiguous.rpc('turn/start',dict(threadId='t'))
+except TemporaryFailure:raise AssertionError('Ambiguous response must not trigger reconnect')
+except LiveError:pass
+else:raise AssertionError('Ambiguous result and error was accepted')
+print('OK | ambiguous RPC response fails closed, no automatic model retry')
