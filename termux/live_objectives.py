@@ -164,6 +164,12 @@ class Objectives:
                         or self.typed and item['soort'] not in KINDS
                         or item['app'] not in ['',*r['gekozen_apps']]):raise Incomplete()
             if sum(len(item['resultaat']) for item in items)>PLAN_BUDGET:raise Incomplete()
+            # Do not freeze a proposed checklist whose evidence vector
+            # cannot belong to it. A fresh request must still be able to
+            # supply a corrected plan, including a different destination.
+            initial=obj.get('bewijs')
+            if (not isinstance(initial,list) or len(initial)!=len(items)
+                    or any(type(i) is not int for i in initial)):raise Incomplete()
             self.reformat=False
             self.items=items;self.finish=finish
         proof=obj.pop('bewijs',None)

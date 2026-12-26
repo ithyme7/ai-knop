@@ -3,7 +3,7 @@ There is no network listener, command interface or device execution in this file
 """
 from __future__ import annotations
 import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
-from live_route import Route,conditions,Followup,Itinerary,Opening,CANON
+from live_route import Route,conditions,Followup,Itinerary,Opening,SearchOpening,CANON
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
 import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan
@@ -581,6 +581,7 @@ class PhoneServer(Server):
 class Brain:
     def __init__(self,factory=PhoneServer,accelerate=True):
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
+        self.details=None
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.awaiting_image=False
@@ -589,6 +590,7 @@ class Brain:
     def close(self):
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
+        self.details=None
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.awaiting_image=False
@@ -616,6 +618,7 @@ class Brain:
         return self.scan_state or getattr(self.server,'scan_gate','')
     def expired(self):return self.server is not None and time.monotonic()>=self.until
     def reconnect(self):
+        if self.details:self.details.reset()
         old=self.server
         plan=getattr(old,'objectives',None)
         facts=getattr(old,'observed',None)
@@ -655,6 +658,8 @@ class Brain:
                 self.progress=Progress(request)
                 if key[7]:
                     self.task=Task(request)
+                    if key[3] and 'pageRead' not in op:
+                        self.details=live_return.DetailCoverage.begin(request)
                     if isinstance(self.server,Server):self.server.task=True
                     if self.accelerate:self.draft_grant=live_draft_route.grant(op,request)
                     if self.accelerate and (immediate or key[3] and op.get('fastView') is True and op.get('ahead') is True):
@@ -662,6 +667,9 @@ class Brain:
                     if (not self.itinerary and self.accelerate and op.get('ahead') is True and
                             (immediate or op.get('fastView') is True and key[3])):
                         self.opening=Opening.parse(request)
+                        if (not self.opening and key[3] and op.get('fastView') is True and not self.task.writing
+                                and not self.task.limits.unresolved and 'pageRead' not in op):
+                            self.opening=SearchOpening.parse(request)
             if self.awaiting_image and self.active and key[3]:
                 # Only image capability and the local fast path may change.
                 # A consent transition must preserve the goal, apps and run.
@@ -726,6 +734,7 @@ class Brain:
                 self.itinerary=None
             if self.task:
                 self.task.observe(request,self.progress)
+                if self.details:self.details.observe(request,self.progress,self.task)
                 if self.progress.confirmed:self.until=time.monotonic()+MAX_TIME
             # Steps resolved on the phone still produce real evidence. The
             # next model turn must see them even if several calls were skipped.
@@ -811,6 +820,8 @@ class Brain:
                     and not self.itinerary and not self.task.pending):
                 if isinstance(forecast,live_return.AfterBack):
                     result=forecast.resolve(request,self.progress,self.task)
+                    if result:
+                        self.server.listing=forecast.next_list(request,result,self.server.objectives)
                 elif isinstance(forecast,live_draft_route.Draft):
                     result,self.server.ahead=forecast.advance(request,self.progress,self.task,
                         self.server.objectives,self.draft_grant)
@@ -861,6 +872,10 @@ class Brain:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')
                 if self.task:current=self.task.describe(current)
+                if self.details:
+                    current['detailcontrole']=dict(aantal=len(self.details.titles),
+                        gelezen_voor_dit_scherm=len(self.details.read),
+                        instructie='Lees elk gevraagd detail. Controleer ontbrekende resultaten vóór je antwoord.')
                 if revisited and group is not None:
                     current['herlezing']=('Controleer of de nieuwe waarnemingen de ontbrekende gegevens bevatten. '
                         'Als verder lezen nodig is en je niets hoeft te activeren, kies dan opnieuw '
@@ -869,6 +884,7 @@ class Brain:
                     if grouped:live_scan.attach(current,grouped)
                     try:
                         result=self.server.ask(current,[*grouped,*images] if grouped else images,lambda:cancel() or self.expired())
+                        if self.details and not grouped:self.details.shown(request)
                     finally:
                         if grouped:live_scan.wipe(grouped)
                     # Only the fresh screen has executable targets. A group
@@ -927,6 +943,11 @@ class Brain:
                     self.task.cause=6
                 reason=getattr(getattr(self.server,'tools',None),'reason','') if not local else ''
                 proposal=result
+                if self.details and self.details.remaining():
+                    self.task.outstanding|=16
+                    if result['action']=='done':
+                        self.task.notes.append('Nog '+str(self.details.remaining())+
+                            ' verschillende detailpagina’s te controleren. Een geopende lijst is onvoldoende.')
                 result=self.task.assess(request,result,self.progress,reason,getattr(self.server,'objectives',None))
                 if proposal['action']=='choose' and result['action']!='choose' and isinstance(self.server,Server):
                     if group is not None:group.clear()
@@ -936,6 +957,7 @@ class Brain:
             if result['action']=='done' and op['mode']=='watch':result['action']='watch'
             self.awaiting_image=result['action']=='inspect'
             if self.itinerary:self.itinerary.remember(request,result)
+            if self.details:self.details.remember(request,result)
             self.progress.remember(request,result)
             # Even a terminal suggestion can go stale before Android verifies
             # the current screen. Stop only upon the actual stop/bye or TTL.

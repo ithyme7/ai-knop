@@ -107,7 +107,7 @@ def details(lines,size=None):
         changed=[str(adjusted)+'× bijgestuurd'] if adjusted else []
         if changed and len(changed[0])>width:changed=['Herstel '+str(adjusted)+'×']
         if current:return [stage or 'Bezig']+progress+changed+(['Stap '+short_ms(times[-1][0])] if times else [])
-        if unavailable:return ['Bij koppelen was','bediening uit.','Geen balk? AI → b']
+        if unavailable:return ['Bediening uit','Balk via AI → b']
         if not result:return ['Klaar om te typen','AI → k']
         if len(state)>width:state={'Andere app of venster':'Ander venster','Scherm afgeschermd':'Afgeschermd',
                                    'Geen verbinding':'Geen verbinding'}.get(state,state[:width])
@@ -124,7 +124,7 @@ def details(lines,size=None):
         return [state,total]+progress+[model]+changed+['Keuzes '+short_ms(answers),'Scherm '+short_ms(scan+pictures)]
     if current:return [(stage or 'Bezig')+('  ·  laatste stap '+human_ms(times[-1][0]) if times else '')]+progress+(['Bijgestuurd  '+str(adjusted)+'×'] if adjusted else [])
     if unavailable:
-        return ['Bediening was uit bij het koppelen.','Geen balk? Kies AI → b om die in te stellen.']
+        return ['Bediening staat uit.','Kies AI → b om de balk in te stellen.']
     if not result:return ['Klaar om te typen. Kies AI → k.']
     if not timing:return [result]
     elapsed,calls,scans,scan,pictures,answers=timing

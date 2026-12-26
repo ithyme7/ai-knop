@@ -102,3 +102,90 @@ b=prepare();assert send(b,3,entries(names),'Eén scherm terug',stop=True) is Non
 assert b.server is None
 print('Return •',reject,'scope and stale rejections, STOP, no blind index and no automatic completion')
 
+# Android adds a fixed search action even to a passive list. It must not
+# act as a row, block a verified return or authorize editing.
+search=dict(type='search',label='Zoeken in deze app')
+group_goal='Open de detailpagina van elk van de vier titels in Gids. Vergelijk de jaartallen en geef het oudste werk.'
+class Compare(live.PhoneServer):
+    early=False
+    def __init__(self):
+        super().__init__()
+        self.calls=[]
+    def structured(self,r,images,cancel,schema,effort='low'):
+        tick=r['beurt']
+        self.calls.append(tick)
+        complete=tick==8 or self.early and tick==2
+        data=dict(action='done' if complete else 'wait',answer='Ik controleer de werken.',index=0,x=0,y=0,
+                  value='',na_openen='',bewijs=[tick if complete else 0])
+        if 'doelen' in schema['properties']:
+            data.update(doelen=[dict(resultaat='Vergelijk alle vier titels',app='Gids',soort='lezen')],eindplek='')
+        if tick==1:
+            data.update(action='browse',index=next(o['index'] for o in r['opties'] if o['label']==names[0]))
+        if not complete and tick in (2,4,6) and r.get('teruglijst'):
+            left=r['teruglijst']
+            assert set(left.values())==set(names[tick//2:])
+            code=next(k for k,v in left.items() if v==names[tick//2])
+            data.update(action='choose',index=next(o['index'] for o in r['opties'] if o['type']=='back'),
+                        na_openen=code)
+        return json.dumps({k:data[k] for k in schema['required']})
+
+def compare_step(b,tick,order,**kw):
+    detail=tick%2==0
+    opts=([search,back] if detail else [search,*entries(order),back])
+    last=receipt('review',names[tick//2-1],'','Gids') if detail else '' if tick==1 else 'Eén scherm terug'
+    data=dict(items=opts,last=last,g=group_goal,apps=['Gids'])
+    data.update(kw)
+    return send(b,tick,**data)
+
+def compare_lists():
+    import random
+    rng=random.Random(831)
+    order=names.copy()
+    for _ in range(100):
+        b=live.Brain(Compare)
+        for t in range(1,9):
+            rng.shuffle(order)
+            res=compare_step(b,t,order)
+            assert b.details.remaining()==4-t//2
+            assert res['local']==(t in (3,5,7))
+            if t%2:
+                assert res['action']=='choose' and order[res['index']-2]==names[t//2]
+            elif t<8:
+                assert res['action']=='choose' and res['index']==2
+            else:
+                assert res['action']=='done' and b.server.calls==[1,2,4,6,8]
+        b.close()
+        assert b.details is None
+    b=live.Brain(Compare)
+    compare_step(b,1,names)
+    b.server.early=True
+    assert compare_step(b,2,names)['action']=='wait' and b.details.remaining()==3
+    assert b.task.outstanding & 16
+    b.close()
+    for kw in [dict(last=STALE),dict(last=NO_EFFECT),dict(last=REJECTED),dict(items=[search,*entries(names),back])]:
+        b=live.Brain(Compare)
+        compare_step(b,1,names)
+        compare_step(b,2,names,**kw)
+        assert b.details.remaining()==4
+        b.close()
+    b=live.Brain(Compare)
+    compare_step(b,1,names)
+    assert compare_step(b,2,names,loading=True)['action']=='wait' and b.details.remaining()==4
+    compare_step(b,3,names,items=[search,back],last='Wacht op de app')
+    assert b.details.remaining()==3
+    b.reconnect()
+    assert b.details.remaining()==4
+    b.close()
+    for kw in [dict(items=entries(names)+[search,search]),dict(fastView=False),dict(last=STALE),
+               dict(items=[*entries(names),dict(type='input',label='Leeg zoekveld')]),
+               dict(items=entries(names[1:]+['Vervangen'])),dict(items=entries(names+[names[0]]))]:
+        b=live.Brain(Compare)
+        for t in range(1,5):compare_step(b,t,names)
+        assert not compare_step(b,5,names,**kw)['local']
+        b.close()
+    b=live.Brain(Compare)
+    for t in range(1,7):compare_step(b,t,names)
+    assert compare_step(b,7,names,stop=True) is None and b.details is None and not b.active
+    print('100 four-detail tasks in five model decisions each, early done, loading, wrong list, reconnect and STOP')
+compare_lists()
+

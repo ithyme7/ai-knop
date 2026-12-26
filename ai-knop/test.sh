@@ -80,6 +80,7 @@ python tests/check_objectives.py
 python tests/check_ahead.py
 python tests/check_view_path.py
 python tests/check_opening.py
+python tests/check_search_read.py
 python tests/check_draft_route.py
 python tests/check_photo.py
 python tests/check_live_cancel.py
