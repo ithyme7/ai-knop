@@ -41,3 +41,5 @@ assert not Task(screen(goal='Search in Atlas for Moon if convenient',apps=['Atla
 x=screen(apps=['Atlas','Noord'],zichtbaar=['Maan']);task=Task(x);p=Progress(x);observe(task,p,x)
 assert task.lookup_sources=={'Atlas':1}
 y=dict(x,beurt=2,actief='Noord');observe(task,p,y);assert task.lookup_sources=={'Atlas':1,'Noord':2}
+
+task.lookup_visual_sources={'Noord'};task.forget_images();assert task.lookup_sources=={'Atlas':1}

@@ -135,6 +135,8 @@ class Task:
     def forget_images(self):
         for app in self.visual_sources:self.sources.pop(app,None)
         if self.visual_lookup:self.lookup_at=0
+        for app in self.lookup_visual_sources:self.lookup_sources.pop(app,None)
+        self.lookup_visual_sources.clear()
         self.visual_sources.clear()
         self.visual_lookup=False
     def observe(self,r,progress):
