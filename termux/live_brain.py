@@ -144,13 +144,15 @@ def observation(op,images):
     options=op.get('options')
     check(isinstance(options,list) and len(options)<=MAX_OPTIONS)
     rows=[]
+    writing=None
     for i,entry in enumerate(options):
         check(isinstance(entry,dict))
         kind=entry.get('type');name=entry.get('label')
         check(kind in TYPES and valid(name,96))
         if mode=='watch':check(kind in ('mark','named'))
-        if kind=='write':check(name=='Leeg tekstveld' and draft_goal(goal))
-        if kind=='compose':check(draft_goal(goal))
+        if kind in ('write','compose'):
+            if writing is None:writing=draft_goal(goal)
+            check(writing and (kind!='write' or name=='Leeg tekstveld'))
         if kind=='named':check(3<=len(name)<=56 and literal(goal,name))
         if not vision:check(kind not in ('review',))
         row={'index':i+1,'type':kind,'label':name}

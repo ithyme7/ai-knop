@@ -76,3 +76,7 @@ p.observe(dict(req,vorige_stap='',beurt=1))
 assert p.forbidden=={1}
 
 p=Progress(dict(req,vorige_stap='',beurt=1));p.observe(dict(req,vorige_stap='',beurt=1));assert not p.forbidden
+
+wire=dict(run='a'*32,tick=1,goal='Maak een notitie',apps=['Notities'],current=0,mode='assist',vision=False,last='',options=[dict(type='write',label='Leeg tekstveld')]*2)
+assert len(live.observation(wire,[])['opties'])==2
+rejects(live.observation,dict(wire,goal='Lees de notitie'),[])
