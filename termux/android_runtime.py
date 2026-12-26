@@ -51,6 +51,7 @@ def unpack(args,screen,schema,moving,lookahead=False):
     if not isinstance(forecast,list):raise Misfit(live_verified.FIELD)
     if forecast and (live_verified.FIELD not in fields or not live_verified.parse(forecast) or args.get('na_openen')):
         # Drop only the optional prediction; the current action still needs normal validation.
+        args=dict(args,na_openen='')
         forecast=[]
     if args['action'] not in fields['action']['enum']:
         raise InvalidSelection('Deze actie is op dit scherm niet mogelijk.')
