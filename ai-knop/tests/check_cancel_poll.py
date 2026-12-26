@@ -1,0 +1,39 @@
+"""Model wait cancellation polling on real local descriptors; no Android or model."""
+from pathlib import Path
+import os,sys,tempfile
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
+import model_link as m
+
+# Cancellation polls must still read the exact slot, yet repeated decoding
+# of the same stale request is wasted work on every model stream packet.
+from unittest.mock import patch
+import time
+with tempfile.TemporaryFile() as f:
+    s=m.Session(f.fileno(),'c'*32);s.client=31;s.connected=True;s.last=2
+    stale=dict(v=1,key=s.key,seq=2,kind='step',goal='exact 123456789012345678901234567890 '+('x'*11000))
+    m.write_frame(s.fd,0,stale)
+    with patch('model_link.decode_frame',wraps=m.decode_frame) as spy:
+        started=time.perf_counter()
+        for _ in range(3000):assert s.incoming()=={}
+        fast=(time.perf_counter()-started)*1000
+        assert spy.call_count==1
+    started=time.perf_counter()
+    for _ in range(3000):
+        obj=m.read_frame(s.fd,0,True);assert obj['seq']==s.last
+    baseline=(time.perf_counter()-started)*1000
+    # The next write may damage the old frame before it commits. The cache
+    # must not hide a new complete STOP with the same length or magic.
+    stop=dict(v=1,key=s.key,seq=3,kind='stop')
+    m.write_frame(s.fd,0,stop)
+    raw=os.pread(s.fd,m.SLOT,0)
+    os.pwrite(s.fd,bytes(4),m.SLOT-4)
+    assert not s.incoming() and not s.incoming()
+    os.pwrite(s.fd,raw[-4:],m.SLOT-4)
+    assert s.incoming()==stop and s.incoming()==stop
+    assert s.cancelled()
+    s.last=3;assert not s.incoming()
+    m.write_frame(s.fd,0,dict(stop,seq=4,key='d'*32))
+    assert not s.incoming()
+    m.write_frame(s.fd,0,dict(stop,seq=4))
+    assert s.incoming()==dict(stop,seq=4)
+    print('OK | 3000 identical stale slots: 1 decode; %.1f ms cached vs %.1f ms repeated decoding (local synthetic timing)'%(fast,baseline))

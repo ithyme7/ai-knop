@@ -346,6 +346,7 @@ class Session:
     def __init__(self,fd,key,ttl=LIFETIME,prewarm=False):
         self.fd=fd;self.key=key;self.last=0;self.previous=None
         self.pending=None
+        self.ignored_frame=None
         self.brain=live_brain.Brain()
         self.writer=termux_shell.TextAgent()
         self.warm=live_brain.WarmSlot() if prewarm else None
@@ -374,8 +375,19 @@ class Session:
     def reply(self,kind,**values):
         write_frame(self.fd,REPLY,dict(v=1,key=self.key,expires=self.expiry,seq=self.last,kind=kind,**values),self.client>=31)
     def incoming(self):
-        obj=read_frame(self.fd,0,self.client>=31)
-        if obj.get('key')!=self.key or obj.get('v')!=1 or type(obj.get('seq')) is not int or not self.last<obj['seq']<1_000_000:return {}
+        # Every model pipe deadline checks for STOP. Read the actual slot
+        # every time, but do not parse/CRC the same already-rejected frame
+        # again (large goals and options can make that surprisingly costly).
+        # Exact byte equality, not just sequence, CRC, mtime or header: a
+        # concurrent partial rewrite must trigger a full validation again.
+        raw=os.pread(self.fd,SLOT,0)
+        checked=self.client>=31
+        if self.ignored_frame==(self.last,checked,raw):return {}
+        obj=decode_frame(raw,checked)
+        if obj.get('key')!=self.key or obj.get('v')!=1 or type(obj.get('seq')) is not int or not self.last<obj['seq']<1_000_000:
+            self.ignored_frame=(self.last,checked,raw)
+            return {}
+        self.ignored_frame=None
         return obj
     def deadline(self):
         if self.client>=29 and self.brain.task and self.brain.active:

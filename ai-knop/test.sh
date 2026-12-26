@@ -93,6 +93,7 @@ python tests/check_long_input.py
 python tests/check_server_stream.py
 python tests/check_model_rounds.py
 python tests/check_warm_model.py
+python tests/check_cancel_poll.py
 python tests/check_valid_text.py
 python tests/check_speed.py
 python tests/check_followup.py
