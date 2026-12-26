@@ -36,6 +36,16 @@ for n in (1,2,3):
 result=step(b,4)
 assert result['local'] and result['action']=='done' and not b.server.calls
 b.close()
+class Baseline(Model):
+    def ask(self,request,images,cancel):
+        self.calls.append(request)
+        done=request['beurt']==4
+        return dict(action='done' if done else 'choose',index=0 if done else 1,
+                    x=0,y=0,value='',answer='Ik zie Help.' if done else 'Volgende stap.')
+b=live.Brain(Baseline,accelerate=False)
+for n in (1,2,3):assert step(b,n)['action']=='choose'
+assert step(b,4)['action']=='done' and len(b.server.calls)==4
+b.close()
 
 for changes in (dict(loading=True),dict(last=''),
                 dict(options=[dict(type='app',label='Atlas')]*2)):
