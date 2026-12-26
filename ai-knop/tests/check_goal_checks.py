@@ -110,3 +110,11 @@ with patch('live_brain.valid',wraps=live.valid) as validated:
     reject(op(12,goal=goal+'\u200b'),validation)
     assert live.observation(op(13),[],validation)['doel']==goal
 print('OK | repeat goal validation reuses only identical validated text and enforces the current length ceiling')
+
+with patch('live_route.re.escape',wraps=__import__('re').escape) as escaped:
+    memo=__import__('live_route').ConditionMemo()
+    memo.begin('Open Menu tot Done zichtbaar is')
+    escaped.reset_mock()
+    for i in range(80):assert not memo.protects('Absent '+str(i))
+    assert escaped.call_count==0
+print('OK | irrelevant screen labels do not build conditional regular expressions')

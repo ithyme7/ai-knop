@@ -134,10 +134,12 @@ class ConditionMemo:
         if label not in self.labels:
             if len(self.labels)>=self.LIMIT:self.labels.clear()
             goal=self.goal
-            pat=(r'\b(?:zodra|als|wanneer|totdat|tot) (?:je )?(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?'
-                 +re.escape(label)+r' (?:zichtbaar (?:is|wordt)|in beeld (?:is|komt)|ziet)\b')
-            self.labels[label]=bool(label and label in goal and (
-                LABELS.get(label) in self.final or any(not explicit_tap(goal,m,label) for m in re.finditer(pat,goal))))
+            if not label or label not in goal:self.labels[label]=False
+            elif LABELS.get(label) in self.final:self.labels[label]=True
+            else:
+                pat=(r'\b(?:zodra|als|wanneer|totdat|tot) (?:je )?(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?'
+                     +re.escape(label)+r' (?:zichtbaar (?:is|wordt)|in beeld (?:is|komt)|ziet)\b')
+                self.labels[label]=any(not explicit_tap(goal,m,label) for m in re.finditer(pat,goal))
         return self.labels[label]
 
 def conditions(request,memo=None):
