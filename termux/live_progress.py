@@ -228,10 +228,10 @@ class Progress:
         previous=self.missing
         self.missing=[] if req['beeld'] else [item for item in self.end if item.casefold() not in visible]
         self.arrived=bool(moved and previous and not self.missing and not self.change and
-                          not self.forbidden and self.simple_end)
+                          not self.forbidden and self.simple_end and not req.get('bezig_met_laden'))
 
     def finish(self):
-        if not self.arrived:return None
+        if not self.arrived or self.change or self.forbidden:return None
         names=' en '.join('‘'+s+'’' for s in self.end)
         return dict(action='done',index=0,x=0,y=0,value='',answer='Ik zie '+names+'.')
 
