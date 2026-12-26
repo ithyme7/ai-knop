@@ -99,6 +99,8 @@ class Guide:
         out={}
         ambiguous=self.duplicates(r)
         if ambiguous:out['gelijke_labels']=ambiguous
+        icons=self.icons(r)
+        if icons:out['naamloze_pictogrammen']=icons
         if rows and (progress.change or self.screens.get(self.current,0)>1):
             out['routegeheugen']=rows
         if task.finish and task.finish!=r['actief'] and task.finish in r['gekozen_apps']:
@@ -133,3 +135,6 @@ class Guide:
             if o['type'] in ('nav','named','review','indicator','mark'):
                 groups.setdefault(norm(o['label']),[]).append(o['index'])
         return [v for k,v in groups.items() if k and len(v)>1][:8]
+
+    def icons(self,r):
+        return [o['index'] for o in r['opties'] if o['type']=='review' and norm(o['label'])=='pictogram'][:12]

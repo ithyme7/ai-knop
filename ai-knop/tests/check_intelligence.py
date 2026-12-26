@@ -87,3 +87,5 @@ g.current=signature(x);assert g.describe(x,SimpleNamespace(forbidden=set(),chang
 assert not g.exact(dict(x,opties=x['opties']+[option(2,'review','Maan')]),SimpleNamespace(forbidden=set()),target)
 
 assert g.duplicates(screen(options=[option(1,'nav','Menu'),option(2,'review','menu'),option(3,'nav','Help')]))==[[1,2]]
+
+assert g.icons(screen(options=[option(1,'review','Pictogram'),option(2,'nav','Menu')]))==[1]
