@@ -959,7 +959,9 @@ class Brain:
                 result=(self.route.next(request) if self.route and self.progress.confirmed and
                     not request.get('bezig_met_laden') else None)
             if result is None and self.followup:result=self.followup.next(request,self.progress.trail)
-            if isinstance(forecast,live_verified.Chain):
+            chain_pending=isinstance(forecast,live_verified.Chain)
+            if chain_pending:
+                result=None
                 if (not result and self.server.allow_ahead and self.task and not self.itinerary and
                         not self.task.pending and not self.task.answers and not self.task.writing
                         and 'clarify' not in op and not self.read_gap):
@@ -979,7 +981,7 @@ class Brain:
                 elif len(forecast)==6:
                     if not self.task.answer:result=live_ahead.resolve_view(forecast,request,self.progress)
                 else:result=live_ahead.resolve_entry(forecast,request,self.progress,self.task.answer,self.draft_grant)
-            if result is None and not self.itinerary and immediate and self.accelerate and self.route is None:
+            if result is None and not chain_pending and not self.itinerary and immediate and self.accelerate and self.route is None:
                 result=self.progress.finish()
                 if result is None and forecast and not self.followup and self.server.allow_ahead:
                     result=live_ahead.resolve(forecast,request,self.progress)
@@ -989,6 +991,7 @@ class Brain:
             if result and result['action']=='done' and plan and (plan.typed or len(plan.items)>1 or plan.corrected
                     or plan.finish and plan.finish!=request['actief']):
                 result=None
+            if chain_pending and group is not None:group.clear()
             if group is not None and group.next:
                 if result:group.clear()
                 else:result,grouped=group.advance(request,images[0],plan,self.progress,lane==2)
