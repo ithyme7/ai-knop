@@ -43,9 +43,15 @@ public class TestReplyWake {
   f.onEvent(2,null);w.cancel();h.run();check(calls[0]==2);
   w.schedule(r,190);f.onEvent(2,null);w.close();check(!f.started&&h.jobs.isEmpty());
   f.onEvent(2,null);check(h.jobs.isEmpty());
+  // An old queued wake can race the timer and the next schedule. It may
+  // accelerate the next normal read, but cannot run its callback twice.
+  w=new ReplyWake(h);w.watch(321);f=FileObserver.last;
+  w.schedule(r,190);f.onEvent(2,null);h.jobs.remove(0).run();
+  w.schedule(r,190);h.run();check(calls[0]==4&&h.jobs.isEmpty());
+  w.close();
   FileObserver.denied=true;
   w=new ReplyWake(h);w.watch(8);w.schedule(r,190);h.run();
-  check(calls[0]==3&&!FileObserver.last.started);w.close();
+  check(calls[0]==5&&!FileObserver.last.started);w.close();
   System.out.println("OK | compiled optional private reply watcher, burst coalescing, timers, cancellation and permission fallback");
  }
 }'''
