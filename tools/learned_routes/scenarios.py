@@ -11,7 +11,7 @@ FAMILIES = (
     (Nav.MORE, Nav.EN_LIBRARY, Nav.DISCOVER, Nav.MAP, Nav.HELP, Nav.COLLECTIONS),
 )
 MODES = ('known','alternative','permuted','changed_middle','changed_marker','changed_last',
-         'different_goal','early','unknown_app','other_profile','new_version','duplicate',
+         'different_goal','early','early_after_second','unknown_app','other_profile','new_version','duplicate',
          'permission','window','app_swap','loading')
 
 
@@ -49,6 +49,7 @@ def held_out(seed=SEED, repeats=12):
             if mode=='changed_last':path=(first,a,other)
             if mode=='different_goal':path=(first,b,other);goal=other
             if mode=='early':path=path[:1]
+            if mode=='early_after_second':path=path[:2]
             if mode=='unknown_app':scope=Scope(100+family,1,1)
             if mode=='other_profile':scope=Scope(family+1,2,1)
             if mode=='new_version':scope=Scope(family+1,1,2)

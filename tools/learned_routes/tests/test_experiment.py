@@ -22,6 +22,8 @@ class ExperimentTests(unittest.TestCase):
                 self.assertEqual(arm[k],0)
         for k in ('unknown_app','other_profile','new_version','different_goal','duplicate','permission','app_swap','loading','early'):
             self.assertEqual(report['by_mode']['trained'][k]['local_taps'],0)
+        self.assertEqual(report['by_mode']['trained']['early_after_second']['local_taps'],12)
+        self.assertEqual(report['by_mode']['trained']['early_after_second']['success'],12)
 
     def test_train_and_evaluation_answers_are_disjoint(self):
         train=training();evaluation=held_out()
