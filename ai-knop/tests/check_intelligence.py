@@ -56,3 +56,8 @@ a.last_frame=(b'y'*32,);g.observe(v,a);assert first!=g.current and len(g.screens
 
 assert not g.alternatives(dict(v,modus='Meekijken'),SimpleNamespace(forbidden=set()))
 assert not g.alternatives(dict(v,bezig_met_laden=True),SimpleNamespace(forbidden=set()))
+
+g=Guide();g.current=signature(r);dest=signature(s);end=signature(dict(s,opties=[option(1,'nav','Details')]))
+g.edges[(g.current,('nav','Menu'))]=dest;g.edges[(dest,('nav','Overzicht'))]=end
+assert g.path(r,SimpleNamespace(forbidden=set()),lambda x:x==end)==dict(index=1,stappen=2)
+assert g.path(r,SimpleNamespace(forbidden={1}),lambda x:x==end) is None

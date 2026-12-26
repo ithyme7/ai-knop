@@ -74,3 +74,21 @@ class Guide:
             else:state='onbekend'
             rows.append(dict(index=o['index'],route=state))
         return rows
+
+    def path(self,r,progress,target):
+        if not target or r.get('bezig_met_laden') or not self.current:return None
+        allowed={o['index'] for o in self.alternatives(r,progress) if o['route']=='bezocht'}
+        frontier=[];seen={self.current}
+        for option in r['opties']:
+            if option['index'] not in allowed:continue
+            dest=self.edges.get((self.current,action_key(option)))
+            if dest is not None:frontier.append((dest,option['index'],1))
+        for page,index,length in frontier:
+            if page in seen:continue
+            seen.add(page)
+            if target(page):return dict(index=index,stappen=length)
+            if length>=5:continue
+            for (source,key),dest in self.edges.items():
+                if page==source and dest not in seen and (source,key) not in self.failed:
+                    frontier.append((dest,index,length+1))
+        return None
