@@ -89,11 +89,22 @@ def summarize(rows):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live',action='store_true',help='Use your existing Codex login; model rounds consume allowance.')
+    parser.add_argument('--runs',type=int,default=1,help='Repeats per fixture (1–20).')
+    parser.add_argument('--compare',action='store_true',help='Alternate accelerated and model-only variants.')
     args=parser.parse_args()
     if not args.live:parser.error('Pass --live explicitly to run paid model rounds.')
-    result=[measure(case) for case in fixtures()]
-    print(json.dumps(result,sort_keys=True))
-    return not all(row['pass_'] for row in result)
+    if not 1<=args.runs<=20:parser.error('Choose 1–20 runs.')
+    groups={'model':[]}
+    if args.compare:groups['accelerated']=[]
+    for i in range(args.runs):
+        order=list(groups) if i%2==0 else list(reversed(groups))
+        for variant in order:
+            for case in fixtures():
+                row=measure(case,accelerate=variant=='accelerated')
+                groups[variant].append(row)
+    summary={name:summarize(rows) for name,rows in groups.items()}
+    print(json.dumps(dict(summary=summary,results=groups),sort_keys=True))
+    return not all(row['pass_'] for rows in groups.values() for row in rows) or not summary['model']['model_completed']
 
 
 if __name__=='__main__':
