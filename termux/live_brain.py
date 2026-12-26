@@ -330,6 +330,7 @@ class Server:
         self.tools=None
         self.allow_ahead=False;self.ahead=None;self.draft_app=""
         self.chain_capable=False;self.chain_window=None
+        self.chain_stats=None
         self.group=None;self.scan_gate=''
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
@@ -528,6 +529,7 @@ class Server:
         chain=(self.chain_capable and self.allow_ahead and not (draft or jump or returning or scan)
                and live_verified.eligible(request,goals,self.chain_window))
         if chain:
+            if self.chain_stats is not None:self.chain_stats['offered']+=1
             form['properties'][live_verified.FIELD]=live_verified.SCHEMA
             form['required'].append(live_verified.FIELD)
             data['vooruit_instructie']=live_verified.INSTRUCTION
@@ -563,7 +565,11 @@ class Server:
             if self.allow_ahead and goals.typed:
                 self.listing=live_return.Listing.capture(request,choice,goals)
             if chain and chain_raw:
+                if self.chain_stats is not None:self.chain_stats['proposed']+=1
                 self.ahead=live_verified.Chain.stage(request,goals,choice,chain_raw,self.chain_window) if not target else None
+                if self.chain_stats is not None:
+                    self.chain_stats['armed']+=int(self.ahead is not None)
+                    self.chain_stats['rejected']+=int(self.ahead is None)
             elif scan and target==live_scan.LABEL:
                 self.group.arm(request,choice,goals)
                 self.scan_gate='requested' if self.group.next else 'plan'
@@ -710,8 +716,10 @@ class Brain:
         self.followup=None;self.route=None;self.accelerate=accelerate
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
         self.goal_checks=GoalChecks();self.conditions=ConditionMemo();self.warm_slot=None
+        self.verified_counts=dict(offered=0,proposed=0,armed=0,issued=0,rejected=0)
     def close(self):
         self.goal_checks.clear();self.conditions.clear()
+        self.verified_counts=dict(offered=0,proposed=0,armed=0,issued=0,rejected=0)
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.details=None
@@ -746,6 +754,7 @@ class Brain:
         if isinstance(server,Server):
             server.goal_checks=self.goal_checks
             server.warm_slot=self.warm_slot
+            server.chain_stats=self.verified_counts
         return server
     def reconnect(self):
         if self.details:self.details.reset()
@@ -968,6 +977,7 @@ class Brain:
                         and not self.task.choices and not self.task.answer):
                     current=self.task.describe(self.progress.describe(conditions(request,self.conditions)))
                     result,self.server.ahead=forecast.resolve(current,self.server.objectives,self.progress,self.server.chain_window)
+                self.verified_counts['issued' if result else 'rejected']+=1
                 # A failed or superseded chain cannot fall back to another prediction.
                 forecast=None
             if (not result and forecast and key[3] and self.server.allow_ahead and self.task
