@@ -66,6 +66,9 @@ class Objectives:
         # The previous candidate screen may have gone stale during a turn.
         if r['vorige_stap'].startswith(STALE):
             self.facts.pop(n-1,None)
+            for fact in self.facts.values():
+                for key in ('zoekactie','navigatie'):
+                    if fact.get(key)==n-1:fact.pop(key,None)
             self.proofs=[i if i in self.facts else 0 for i in self.proofs]
         names=[v['label'] for v in r['opties'] if v['type'] in ('nav','named','indicator') and v['label'] in CANON]
         names+=r.get('zichtbaar',[])
