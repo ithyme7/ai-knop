@@ -108,6 +108,7 @@ class Task:
         self.lookup_visual_sources=set()
         self.asked=required
         self.search_pending={}
+        self.search_missing=list(self.search_apps)
         self.choices=[]
         self.open_detail=None
         self.clicked=False
@@ -310,7 +311,7 @@ class Task:
                 return status('wait','Ik controleer in welke app de tekst hoort.','controle')
             if option['type'] in ('write','compose'):
                 # Do not even create an empty note before reading its sources.
-                if (any(app!=r['actief'] for app in self.open) or self.search_pending or
+                if (any(app!=r['actief'] for app in self.open) or self.search_pending or self.search_missing or
                         self.search and not self.lookup_at or r.get('bezig_met_laden')):
                     self.cause=3
                     self.next_hint='De tekst is nog niet ingevoerd. Controleer eerst de ontbrekende bronnen of zoekresultaten.'
