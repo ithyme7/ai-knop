@@ -29,8 +29,9 @@ with tempfile.TemporaryFile() as f:
     with patch('brief.valid',wraps=brief.valid) as validate:
         read(request(1,1))
         assert validate.call_count==2
+        previous=cache.entry
         read(request(2,2))
-        assert validate.call_count==2
+        assert validate.call_count==2 and cache.entry is previous
         changed=goal[:-2]+'!?'
         read(request(3,3,goal=changed),changed)
         assert validate.call_count==4

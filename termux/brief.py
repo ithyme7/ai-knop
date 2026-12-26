@@ -38,14 +38,15 @@ def read(fd,op,client,cache=None):
     reusable=cache is not None and kind=='step' and type(run) is str and type(op.get('tick')) is int
     # Compare every payload byte, including both lengths, after checking the
     # new frame's CRC and sequence. A CRC match alone is never sufficient.
-    payload=raw[4:] if reusable else None
-    if reusable and op['tick']>1 and entry is not None and entry[:2]==(run,payload):
+    if (reusable and op['tick']>1 and entry is not None and entry[0]==run
+            and len(entry[1])==len(raw)-4 and raw.endswith(entry[1])):
         main,prior=entry[2:]
+        cache.entry=entry
     else:
         main=raw[12:12+n].decode('utf-8')
         prior=raw[12+n:].decode('utf-8')
         if not valid(main) or k and not valid(prior):raise ValueError
-    if reusable:cache.entry=(run,payload,main,prior)
+        if reusable:cache.entry=(run,raw[4:],main,prior)
     if k:op['prior']['goal']=prior
     op[field]=main
     del op['body']
