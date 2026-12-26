@@ -139,8 +139,12 @@ class Task:
     def observe(self,r,progress):
         last=r['vorige_stap'];tick=r['beurt']
         if last.startswith(STALE):
+            for app,seen in list(self.lookup_by_app.items()):
+                if seen==tick-1:
+                    del self.lookup_by_app[app]
+                    self.visual_lookups.discard(app)
             if self.lookup_at==tick-1:
-                self.lookup_at=0
+                self.lookup_at=max(self.lookup_by_app.values(),default=0)
                 self.visual_lookup=False
             if self.require_detail:
                 self.open_detail=self.deferred_detail=None
