@@ -17,13 +17,23 @@ SCHEMA = dict(type='array',items=dict(type='object',additionalProperties=False,
     properties={k:dict(type='string',enum=list(PAGES)) for k in ('label','marker')},
     required=['label','marker']))
 INSTRUCTION = (
-    'Optioneel vooruit: maximaal twee GEORDENDE gewone navigatiestappen na je huidige choose. '
-    'Geef per stap label en een andere verwachte, unieke navigatieknop marker op dat volgende scherm. '
-    'Voorspel uitsluitend noodzakelijke tussenmenu’s op dezelfde app, niet de eindpagina. '
-    'Kies [] bij twijfel, lezen van inhoud, laden, scrollen, zoeken, toestemming of resultaat. '
-    'Gebruik vooruit OF na_openen, nooit beide. De telefoon controleert iedere stap opnieuw. '
-    'Een voorspelling is geen bewijs en geen uitgevoerde stap.'
+    'Bij vooruit_instructie en choose in een tussenmenu: gebruik bij voorkeur vooruit, met na_openen="". '
+    'Plan maximaal twee volgende menukeuzes in volgorde, alleen binnen dezelfde app. '
+    'Een label hoeft nog niet zichtbaar te zijn. Geef per stap een andere verwachte knop als marker. '
+    'De telefoon vereist beide unieke knoppen en een nieuw leeg tussenmenu voor elke stap. '
+    'Bij inhoud, eindresultaat, keuze, twijfel, scrollen of laden: []. Geen bewijs of eindbeslissing.'
 )
+
+def instruction(req):
+    # Only public structural labels, never free text, node IDs or future pages.
+    anchors=[name for name in PAGES if unique(req,name)]
+    if len(anchors)<2:return INSTRUCTION
+    return ('Dit is een leeg navigatiemenu. Vul vooruit in voor een herkenbaar pad: eerst de brede '
+            'rubriek, daarna zo mogelijk de specifieke subrubriek. Geef alleen voorwaardelijke '
+            'namen, nooit de huidige actie. Kies ook nog onzichtbare labels uit: '+', '.join(x for x in PAGES if x not in anchors)+'. '
+            'Kies voor BEIDE stappen dezelfde vaste marker uit '+', '.join(anchors)+'. '
+            'De knop waarop je nu tikt verdwijnt doorgaans, gebruik die dus niet als marker. '
+            'Een ontbrekende knop geeft jou meteen de nieuwe waarneming. [] als er geen vervolgstap is.')
 
 @dataclass(frozen=True)
 class Step:

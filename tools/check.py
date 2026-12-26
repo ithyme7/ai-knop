@@ -69,6 +69,7 @@ def check(args):
         run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_live.py"))
         run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_verified.py"))
         run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_horizon.py"))
+        run(sys.executable, "-B", str(ROOT / "tools" / "test_menus.py"))
         for test in OFFLINE:
             run(sys.executable, "-B", f"tests/check_{test}.py")
         if args.benchmark:

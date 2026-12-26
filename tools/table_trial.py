@@ -76,13 +76,13 @@ def trial_tag(version, mixed, recovery=False):
     return "AICHECKK " if mixed else "AICHECKE "
 
 
-def run(mixed=False, recovery=False):
+def on_device(select, read_result):
     require(Path.home() == HOME, "Start vanuit Termux op dit toestel")
     info = sp.check_output(["pm", "list", "packages", "--user", "0", "--show-versioncode", APP],
                            text=True, timeout=10)
     version = re.search(r"package:nl\.lokaal\.aiknop versionCode:(\d+)\b", info)
     require(version, "AI-knop niet gevonden")
-    tag = trial_tag(int(version[1]), mixed, recovery)
+    tag = select(int(version[1]))
     folder = HOME / "AI-werk/proeven"
     require(not folder.is_symlink() and not folder.parent.is_symlink())
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -102,13 +102,17 @@ def run(mixed=False, recovery=False):
     while time.monotonic() - start < 90:
         with doc.open("r", encoding="ascii") as f:
             data = f.read(17409)
-        result = parse(data, header)
+        result = read_result(data, header)
         if result is not None:
             return result
         if data == header and time.monotonic() - start > 12:
             raise ValueError("Geen start. Controleer of AI-knop vrij en gekoppeld is.")
         time.sleep(0.1)
     raise ValueError("Geen eindcontrole binnen 90 s")
+
+
+def run(mixed=False, recovery=False):
+    return on_device(lambda version: trial_tag(version, mixed, recovery), parse)
 
 
 if __name__ == "__main__":

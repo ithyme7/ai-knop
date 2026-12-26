@@ -59,8 +59,9 @@ final class DeviceCheck {
                    Os.pread(fd.getFileDescriptor(),read,0,read.length,0)!=read.length)return;
                 boolean series=read[7]=='C',profile=read[7]=='H';
                 boolean input=read[7]=='I'||read[7]=='J';
-                int mode=read[7]=='L'?17:read[7]=='K'?16:input?(read[7]=='I'?14:15):read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
-                if(mode<1||mode>9&&!input&&read[7]!='L'&&read[7]!='K'&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
+                boolean menus=read[7]=='M'||read[7]=='N'||read[7]=='O';
+                int mode=menus?18+read[7]-'M':read[7]=='L'?17:read[7]=='K'?16:input?(read[7]=='I'?14:15):read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
+                if(mode<1||mode>9&&!input&&!menus&&read[7]!='L'&&read[7]!='K'&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
                 if(mode!=1)expected[7]=read[7];
                 if(!Arrays.equals(expected,read))return;
                 DeviceCheck check=new DeviceCheck(owner,fd,read.length,before);
@@ -139,10 +140,10 @@ final class DeviceCheck {
     }
     private InputTrial input;
     static void ownerGone(Main owner){
-        if(active!=null&&active.input!=null&&active.owner==owner)active.close("stop");
+        if(active!=null&&(active.input!=null||active.menu!=null)&&active.owner==owner)active.close("stop");
     }
     static void editorResult(Main owner,int result,Intent data){
-        if(active!=null&&active.input!=null&&active.owner==owner)active.input.result(result,data);
+        if(active!=null&&(active.input!=null||active.menu!=null)&&active.owner==owner)active.input.result(result,data);
     }
     boolean measure(String key,long... values){
         if(active!=this||phase<0||input==null||values.length>8||!key.matches("editor|helper|filled|manual|format|configured|tap|miss"))return false;
@@ -161,6 +162,16 @@ final class DeviceCheck {
     private PhoneSprint sprint;
     private ScreenTrial blind;
     private PageTrial reader;
+    private MenuTrial menu;
+    void menuResult(int stage,int presses,int proposals,int verified,int fromModel,long elapsed,long waiting){
+        if(!sprinting()||menu==null||stage<0||stage>20||presses<0||presses>3||
+           proposals<0||proposals>3||verified<0||verified>proposals||fromModel<0||fromModel>4||
+           elapsed<0||elapsed>65000||waiting<0||waiting>elapsed){close("stop");return;}
+        if(!record("menu "+stage+" "+presses+" "+proposals+" "+verified+" "+fromModel+" "+elapsed+" "+waiting)){
+            close("io");return;
+        }
+        close(stage==0?"verified":"failed");
+    }
     // The test app can report only bounded integers about these generated
     // pages. Neither user input nor the answer itself appears in the log.
     void readingScores(long[][] rows,int n,int code,int verified,int steps,int decisions,long ms){
@@ -249,6 +260,7 @@ final class DeviceCheck {
         if(active==this)active=null;
         if(phase<0)return;
         phase=-1;
+        if(menu!=null){menu.close();menu=null;}
         if(input!=null){polls=input.seen();input.close();input=null;}
         if(reader!=null){polls=reader.size();reader.close();reader=null;}
         if(blind!=null){polls=blind.seen();blind.close();blind=null;}
@@ -291,6 +303,7 @@ final class DeviceCheck {
         }
         if(!record("active")){close("io");return;}
         try{
+            if(mode>=18&&mode<=20){menu=new MenuTrial(owner,this,mode);menu.open();return;}
             if(mode==14||mode==15){input=new InputTrial(owner,this,mode==15);input.open();return;}
             if(profile)beforeProfile=profileRow();
             if(mode==11||mode==12||mode==16||mode==17){

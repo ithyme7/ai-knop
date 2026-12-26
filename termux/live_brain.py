@@ -532,7 +532,9 @@ class Server:
             if self.chain_stats is not None:self.chain_stats['offered']+=1
             form['properties'][live_verified.FIELD]=live_verified.SCHEMA
             form['required'].append(live_verified.FIELD)
-            data['vooruit_instructie']=live_verified.INSTRUCTION
+            data['vooruit_instructie']=live_verified.instruction(request)
+            if anticipate:
+                data['vervolgstap']='Geef bij voorkeur vooruit. Alleen voor één stap zonder herkenningspunt kun je na_openen gebruiken.'
         if goals.corrected:
             data['hercontrole']='De vorige uitkomst was nog onvoldoende aangetoond. Controleer open doelen en ga gericht verder. Bij een blokkade kies ask.'
         raw=self.structured(data,images,cancel,form,effort)
@@ -618,6 +620,10 @@ class Server:
         if self.agent and self.p is None and request.get('modus')=='Bedienen':
             from android_runtime import AndroidTurn
             self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],self.ranking is not None,self.chain_capable)
+            if self.chain_capable:
+                self.instructions=self.instructions.replace('Kies precies één volgende stap. Gebruik uitsluitend de mogelijkheden op DIT scherm.',
+                    'Kies precies één actie op DIT scherm. Alleen vooruit mag ook nog onzichtbare '
+                    'tussenmenu’s noemen als voorwaardelijke opties bij vooruit_instructie.')
             self.instructions=self.instructions.replace('Gebruik geen tools, bestanden, internet of shell.',
                 'Gebruik alleen de aangeboden telefoonfunctie. Geen bestanden, internet of shell.')
         if self.p is None:self.boot()
