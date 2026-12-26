@@ -10,7 +10,11 @@ final class ModelText {
     static String exact(String raw,String normalized,int maximum){
         if(raw==null)return normalized;
         if(raw.length()>maximum)return raw; // caller rejects, never shortens
-        return Assistant.clean(raw,maximum)?raw:normalized;
+        if(Assistant.clean(raw,maximum))return raw;
+        // Only the legacy whitespace alphabet may be normalized. trim()
+        // must never turn a hidden control at either edge into valid input.
+        String whitespace=raw.replaceAll("[\\t\\n\\r\\f\\x0B]"," ");
+        return Assistant.clean(whitespace,maximum)?normalized:raw;
     }
     private ModelText(){}
 }

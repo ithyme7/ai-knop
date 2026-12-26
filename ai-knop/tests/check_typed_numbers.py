@@ -46,6 +46,9 @@ public class TestTypedNumbers {
   String padded="  Bereken  "+number+"  plus 5  ";
   check(ModelText.exact(padded,ModelText.command(padded),100000).equals(padded),"printable spacing changed");
   check(ModelText.exact("a\\tb",ModelText.command("a\\tb"),100000).equals("a b"),"legacy whitespace behavior");
+  for(String invalid:new String[]{(char)0+"a","a"+(char)0,"a"+(char)0x1f,"a"+(char)0xd800}){
+   check(ModelText.exact(invalid,ModelText.command(invalid),100000).equals(invalid),"invalid scalar removed by trim");
+  }
   StringBuilder oversize=new StringBuilder();for(int i=0;i<100001;i++)oversize.append(' ');
   check(ModelText.exact(oversize.toString(),"",100000).length()==100001,"oversize trimmed to pass limit");
   System.out.println("OK | genuine long typed numbers (including leading zeros) unchanged, contextual secrets still local");
