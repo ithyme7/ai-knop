@@ -183,6 +183,13 @@ class Task:
         # A delayed load, inspection request or wait must not erase the
         # outstanding search. Opening a toolbar alone is never the result.
         here=r['actief']
+        # A confirmed fresh query invalidates its previous evidence immediately,
+        # even when the new result is still loading.
+        step=progress.trail[-1] if progress.confirmed and not progress.change else {}
+        if self.search and (not self.search_apps or here in self.search_apps) and step.get('actie') in ('search','input'):
+            self.lookup_sources.pop(here,None);self.lookup_visual_sources.discard(here)
+            self.lookup_at=0;self.visual_lookup=False
+            self.search_pending[here]='invoer'
         if self.search and (not self.search_apps or here in self.search_apps) and not r.get('bezig_met_laden') and not last.startswith((NO_EFFECT,REJECTED,STALE)):
             step=progress.trail[-1] if progress.confirmed and not progress.change else {}
             if (step.get('actie')=='nav' and step.get('keuze') in ('Zoeken','Zoek','Search') and
