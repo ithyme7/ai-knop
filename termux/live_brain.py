@@ -411,7 +411,7 @@ class Server:
         self.catalog_pending=False;self.catalog_prepared=None
     def check_time(self):
         if self.cancel():raise Interrupted()
-        if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
+        if time.monotonic()>=self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
         if self.p is not None and self.p.poll() is not None:raise TemporaryFailure('Codex werd afgesloten. Hervat om opnieuw te koppelen.')
     def write(self,msg):
         data=memoryview((json.dumps(msg,ensure_ascii=False,separators=(',',':'))+'\n').encode())
@@ -423,7 +423,7 @@ class Server:
             # Only wait on select after actual backpressure, then recheck STOP.
             try:k=os.write(fd,data[:65536])
             except BlockingIOError:
-                select.select([],[fd],[],.04)
+                select.select([],[fd],[],min(.04,max(0.,self.until-time.monotonic())))
                 continue
             if k<=0:raise TemporaryFailure('Codex is gestopt.')
             self.sent_bytes+=k
@@ -456,7 +456,7 @@ class Server:
             if i>=0:return self.pop_wire(i,phone)
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
             scanned=len(self.buf)
-            if not select.select([self.p.stdout],[],[],.05)[0]:continue
+            if not select.select([self.p.stdout],[],[],min(.05,max(0.,self.until-time.monotonic())))[0]:continue
             chunk=os.read(self.p.stdout.fileno(),65536)
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
             self.received_bytes+=len(chunk)

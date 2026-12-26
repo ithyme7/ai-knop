@@ -157,3 +157,15 @@ with patch('live_brain.json.loads',side_effect=RecursionError()):
     try:server.pop_wire(2,False)
     except LiveError:pass
     else:raise AssertionError('Uncaught decoder nesting error')
+
+# Short remaining deadlines must not round up to a full polling interval.
+rd,wr=os.pipe()
+server=Server();server.p=Process(os.fdopen(rd,'rb',buffering=0));server.until=time.monotonic()+.018
+try:
+    with patch('live_brain.select.select',wraps=__import__('select').select) as ready:
+        try:server.read()
+        except TemporaryFailure:pass
+        else:raise AssertionError('Expected deadline')
+        assert ready.call_count and all(0<=c.args[3]<=.018 for c in ready.call_args_list)
+finally:server.p.stdout.close();os.close(wr)
+print('OK | model wait bounded by remaining deadline, not fixed polling period')
