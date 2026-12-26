@@ -89,3 +89,20 @@ assert rt.incremental(new,12,ledger)['uitgevoerd']==new['uitgevoerd']
 fresh=rt.EvidenceLedger()
 assert rt.incremental(data,11,fresh)['resultaatcontrole']['waarnemingen']==facts
 print('OK | never prune unseen/changed evidence, exact history overlap, per-turn reset')
+
+# Immutable owned snapshots of even retransmitted rows need no deep copy;
+# mutated evidence and receipts still get an independent new snapshot.
+from unittest.mock import patch
+ledger=rt.EvidenceLedger()
+ledger.record(data,data,reset=True)
+with patch('android_runtime.copy.deepcopy',wraps=copy.deepcopy) as clone:
+    ledger.record(data,data)
+    assert clone.call_count==0
+    data['resultaatcontrole']['waarnemingen']['1']['zichtbaar'].append('gewijzigd')
+    data['uitgevoerd'][0]['keuze']='andere ontvangst'
+    ledger.record(data,data)
+    assert clone.call_count==2
+    data['resultaatcontrole']['waarnemingen']['1']['zichtbaar'].append('later')
+    data['uitgevoerd'][0]['keuze']='later'
+    assert ledger.rows['1']['zichtbaar'][-1]=='gewijzigd' and ledger.steps[0]['keuze']=='andere ontvangst'
+print('OK | unchanged evidence snapshots reused, changed evidence remains isolated')

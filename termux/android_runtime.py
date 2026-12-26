@@ -98,10 +98,13 @@ class EvidenceLedger:
         shown=transmitted.get('resultaatcontrole',{}).get('waarnemingen',{})
         if reset:self.rows.clear();self.steps=[]
         self.rows={i:r for i,r in self.rows.items() if i in facts}
-        self.rows.update({i:copy.deepcopy(r) for i,r in shown.items()})
+        for i,row in shown.items():
+            if self.rows.get(i)!=row:self.rows[i]=copy.deepcopy(row)
         # The omitted prefix, if any, was checked against the exact
         # previous sequence. The whole sequence is now known to this turn.
-        self.steps=copy.deepcopy(full.get('uitgevoerd',[]))
+        previous=self.steps
+        self.steps=[previous[i] if i<len(previous) and previous[i]==row else copy.deepcopy(row)
+                    for i,row in enumerate(full.get('uitgevoerd',[]))]
 
 def incremental(data,previous,ledger=None):
     """Compact only immutable evidence that was actually transmitted.
