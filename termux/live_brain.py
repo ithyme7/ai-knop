@@ -621,6 +621,7 @@ class Brain:
         facts=getattr(old,'observed',None)
         old.close()
         self.opening=self.route=self.followup=None
+        self.itinerary=None
         self.server=self.factory()
         if isinstance(self.server,Server):
             self.server.task=True
