@@ -74,3 +74,7 @@ assert not task.lookup_at and not task.lookup_sources and task.search_missing==[
 from live_evidence import search_terms
 assert search_terms('Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',['Atlas','Noord'])=={'Atlas':'maan','Noord':'zon'}
 assert search_terms('Zoek in Atlas naar Maan. Zoek in Atlas naar Zon.',['Atlas'])=={'Atlas':''}
+
+x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','Noord'],app='Noord',zichtbaar=['Maan'])
+task=Task(x);p=Progress(x);observe(task,p,x);assert not task.lookup_sources
+y=dict(x,beurt=2,zichtbaar=['Zon']);observe(task,p,y);assert task.lookup_sources=={'Noord':2}

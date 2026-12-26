@@ -7,7 +7,7 @@ import re
 from live_progress import FIELD,UNKNOWN,PROOF,REJECTED,STALE,NO_EFFECT
 from live_route import norm
 from live_limits import Limits
-from live_evidence import search_apps
+from live_evidence import search_apps,search_terms
 
 LOOK=re.compile(r"\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer|laat zien waar)\b")
 COMPARE=re.compile(r"\b(?:vergelijk|overeenkomst(?:en)?|verschil(?:len)?|in (?:alle|beide)|per app|elk van)\b")
@@ -103,6 +103,7 @@ class Task:
         self.require_detail=bool(DETAIL.search(required) or re.match(r'^(?:please )?(?:open|view|show) (?:the )?(?:first|second|third|last|best|top) (?:search )?(?:result|article|item|video|photo)\b',required))
         self.search=bool(not self.point and (SEARCH.search(required) or INF_LINK.search(required) or SEARCH_EN.search(required)))
         self.search_apps=search_apps(required,self.apps) if self.search and not re.search(r'\b(?:of|or|tenzij|unless|indien|if)\b',goal) else []
+        self.search_terms=search_terms(required,self.search_apps) if len(self.search_apps)>1 else {}
         self.lookup_at=0
         self.lookup_sources={}
         self.lookup_visual_sources=set()
@@ -197,12 +198,13 @@ class Task:
             # do not establish that the requested item was found. Count a
             # matching page, an opened item or actual visual content. An
             # interpretation from pixels is explicitly labelled by Android.
+            asked=self.search_terms.get(here) or self.asked
             chosen=norm(step.get('keuze',''))
             movement=step.get('actie') in ('nav','named','review','scroll') and chosen not in ENTRY
-            relevant=movement and chosen and re.search(r'(?<!\w)'+re.escape(chosen)+r'(?!\w)',self.asked)
+            relevant=movement and chosen and re.search(r'(?<!\w)'+re.escape(chosen)+r'(?!\w)',asked)
             active_name=norm(here)
             visible=any(v not in ENTRY and v!=active_name and
-                        re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',self.asked)
+                        re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',asked)
                         for v in map(norm,r.get('zichtbaar',[])))
             results=any(o['type']=='nav' and o['label'] in ('Zoekresultaten','Search results') for o in r['opties'])
             content=any(o.get('inhoud') for o in r['opties'])
