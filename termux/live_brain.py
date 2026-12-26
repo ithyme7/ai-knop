@@ -679,6 +679,10 @@ class Server:
         if thread.get('ephemeral') is not True or sandbox.get('type')!='readOnly':
             raise LiveError('Een tijdelijke modelsessie is niet beschikbaar.')
         self.thread=wire_identity(thread.get('id'));self.model=r.get('model','')
+        # A provider may resolve a different model despite accepting the
+        # preference. Never use that response as proof of preferred access.
+        if self.catalog is not None and self.setup.get('model') and self.model!=self.setup['model']:
+            self.catalog.invalidate()
     def not_applied(self,tick,reason):
         # A local navigation shortcut may follow a model call. Only mark
         # the matching call unsuccessful, never an older confirmed action.

@@ -246,3 +246,16 @@ for code in ('httpConnectionFailed','responseTooManyFailedAttempts','responseStr
 assert not transient_error({'codexErrorInfo':{'responseStreamDisconnected':{},'unauthorized':{}}})
 assert not transient_error({'codexErrorInfo':{'responseStreamDisconnected':'bad'}})
 print('OK | correct response retry variants, typed HTTP limits, no retry storm on account errors')
+
+class Redirected(Startup):
+    def rpc(self,method,params):
+        result=super().rpc(method,params)
+        if method=='thread/start':result['model']='provider-default'
+        return result
+catalog=ModelCatalog()
+catalog.remember(Server.preferred)
+redirected=Redirected(catalog);redirected.start_model_thread()
+assert redirected.history==['thread/start'] and not catalog.get(Server.preferred)
+next_start=Startup(catalog);next_start.start_model_thread()
+assert next_start.history==['model/list','thread/start']
+print('OK | changed resolved model invalidates old capability cache without starting a second thread')
