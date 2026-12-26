@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import sys
 import tempfile
+import struct,zlib
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.local/share/ai'))
@@ -80,6 +81,13 @@ with tempfile.TemporaryDirectory() as root, tempfile.TemporaryFile() as f:
         assert 'Lokaal geheugen' in call('memory',question='Onbekende vraag')['answer']
         assert call('memory',question='Geheugen lijst',images=[123])['kind']=='error'
         assert call('memory',question='Geheugen lijst',thread=thread)['kind']=='error'
+        # Long memory commands use the same checked external body. A
+        # malformed or oversized local command is never passed to a model.
+        data=('Onthoud lang: '+'🦜'*1000).encode('utf-8')
+        packet=struct.pack('>III',s.last+1,len(data),0)+data
+        os.pwrite(s.fd,packet,m.brief.OFFSET)
+        assert call('memory',question='',body=[len(packet),zlib.crc32(packet)])['answer']==j.HELP
+        assert call('memory',question='',body=[len(packet),zlib.crc32(packet)^1])['kind']=='error'
         assert s.previous is None
         with patch.object(m,'ask',side_effect=AssertionError('memory cannot be sent with an attachment')):
             result=call('ask',question='Geheugen lees privé',images=[123],labels=[],follow=False)

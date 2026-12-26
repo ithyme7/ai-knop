@@ -21,8 +21,8 @@ with tempfile.TemporaryFile() as temp:
         assert len(data)==n and zlib.crc32(data)==crc
         os.pwrite(fd,data,brief.OFFSET)
         t=time.monotonic_ns()
-        for kind in (['step'] if prior else ['assistant','chat','advice','note','step']):
-            key='question' if kind in ('assistant','chat') else 'goal'
+        for kind in (['step'] if prior else ['assistant','chat','memory','advice','note','step']):
+            key='question' if kind in ('assistant','chat','memory') else 'goal'
             op={'kind':kind,'seq':17,'body':[n,crc],key:''}
             if prior:op['prior']=dict(goal='',answer='vorige stap')
             read=copy.deepcopy(op)
