@@ -41,6 +41,14 @@ public class TestTypedNumbers {
   check(Assistant.clean("森 🌿 0001",100),"valid Unicode rejected");
   for(String invalid:new String[]{String.valueOf((char)0xd800),String.valueOf((char)0xdc00),new String(Character.toChars(0xe0001)), "x"+(char)0x200b})
    check(!Assistant.clean(invalid,100),"invalid scalar or format accepted");
+  for(int cp=0;cp<=0x10ffff;cp+=11){
+   String value="a"+new String(Character.toChars(cp));
+   int type=Character.getType(cp);
+   boolean allowed=!Character.isISOControl(cp)&&type!=Character.FORMAT&&type!=Character.SURROGATE
+       &&cp!=0xfffd&&cp!=0x2028&&cp!=0x2029;
+   check(Assistant.clean(value,10)==allowed,"Unicode clean parity "+cp);
+  }
+  for(int cp=0;cp<128;cp++)check(Assistant.clean("a"+(char)cp,10)==(cp>=32&&cp<=126),"ASCII clean parity");
   StringBuilder builder=new StringBuilder();for(int i=0;i<50000;i++)builder.appendCodePoint(0x1f33f);String unicode=builder.toString();
   byte[] full=Brief.encode(99,unicode,number);
   ByteBuffer in=ByteBuffer.wrap(full);check(in.getInt()==99&&in.getInt()==200000&&in.getInt()==number.length(),"wrong UTF-8 sizes");

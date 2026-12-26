@@ -38,6 +38,8 @@ final class Assistant {
         // Walk full Unicode scalar values. A lone UTF-16 surrogate must
         // never be silently replaced when the user's exact text is encoded.
         for(int i=0;i<text.length();){
+            char ascii=text.charAt(i);
+            if(ascii>=32&&ascii<=126){i++;continue;}
             int ch=text.codePointAt(i);i+=Character.charCount(ch);
             int type=Character.getType(ch);
             if(Character.isISOControl(ch)||type==Character.FORMAT||type==Character.SURROGATE||
