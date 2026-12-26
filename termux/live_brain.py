@@ -330,6 +330,7 @@ class Server:
         self.tools=None
         self.allow_ahead=False;self.ahead=None;self.draft_app=""
         self.chain_capable=False;self.chain_window=None
+        self.chain_missed=False
         self.chain_stats=None
         self.group=None;self.scan_gate=''
         self.ranking=None;self.math_reason="";self.listing=None
@@ -526,7 +527,11 @@ class Server:
                 form['properties']['na_openen']=dict(type='string',enum=[''])
                 form['required'].append('na_openen')
             form['properties']['na_openen']['enum'].append(live_scan.LABEL)
-        chain=(self.chain_capable and self.allow_ahead and not (draft or jump or returning or scan)
+        # A tool contract is fixed at thread creation. Do not send an extra
+        # schema on ordinary tasks or try to extend an existing contract.
+        chain=(self.chain_capable and self.allow_ahead and not self.chain_missed
+               and (self.tools is None or getattr(self.tools,'lookahead',False))
+               and not (draft or jump or returning or scan)
                and live_verified.eligible(request,goals,self.chain_window))
         if chain:
             if self.chain_stats is not None:self.chain_stats['offered']+=1
@@ -619,8 +624,9 @@ class Server:
             return self.read_turn(turn,final,ticket,waits)
         if self.agent and self.p is None and request.get('modus')=='Bedienen':
             from android_runtime import AndroidTurn
-            self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],self.ranking is not None,self.chain_capable)
-            if self.chain_capable:
+            offer=self.chain_capable and live_verified.FIELD in schema['properties']
+            self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],self.ranking is not None,offer)
+            if offer:
                 self.instructions=self.instructions.replace('Kies precies één volgende stap. Gebruik uitsluitend de mogelijkheden op DIT scherm.',
                     'Kies precies één actie op DIT scherm. Alleen vooruit mag ook nog onzichtbare '
                     'tussenmenu’s noemen als voorwaardelijke opties bij vooruit_instructie.')
@@ -985,6 +991,11 @@ class Brain:
                     current=self.task.describe(self.progress.describe(conditions(request,self.conditions)))
                     result,self.server.ahead=forecast.resolve(current,self.server.objectives,self.progress,self.server.chain_window)
                 self.verified_counts['issued' if result else 'rejected']+=1
+                if result is None:
+                    # Cancel the entire suffix. A changed menu gets a real
+                    # decision on this observation. Do not request further
+                    # two-step predictions on this unreliable route.
+                    self.server.chain_missed=True
                 # A failed or superseded chain cannot fall back to another prediction.
                 forecast=None
             if (not result and forecast and key[3] and self.server.allow_ahead and self.task
@@ -1040,6 +1051,9 @@ class Brain:
                 if fact:fact.pop('vensterbeeld',None)
             if not local:
                 current=self.progress.describe(conditions(request,self.conditions))
+                if chain_pending:
+                    current['route_onderbroken']=('Geen volgende voorspelde stap uitgevoerd. Controleer het huidige '
+                        'resultaat en kies zo nodig een nieuwe route uit de huidige opties. Volg uitgevoerd.')
                 if self.itinerary:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')

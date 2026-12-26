@@ -71,6 +71,50 @@ class Verified(unittest.TestCase):
                           [dict(label='Bibliotheek',marker='Help',index=2)],
                           [forecast()[0],dict(label='Collecties',marker=None)]):
             self.assertEqual(verified.parse(malformed),())
+    def test_mismatch_discards_the_suffix_and_does_not_repeat_long_forecasts(self):
+        self.begin()
+        self.fallback(self.step(2,[nav('Overzicht'),nav('Help')],tap('Menu')))
+        self.assertIn('route_onderbroken',self.b.server.last_request)
+        self.assertNotIn('vooruit_instructie',self.b.server.last_request)
+        self.assertTrue(self.b.server.chain_missed)
+        self.fallback(self.step(3,[nav('Collecties'),nav('Info')],'Wacht op de app'))
+        self.assertNotIn('vooruit_instructie',self.b.server.last_request)
+        self.assertEqual(self.b.verified_counts['offered'],1)
+        self.assertEqual(self.b.verified_counts['issued'],0)
+        self.assertEqual(self.b.verified_counts['rejected'],1)
+    def test_new_task_has_no_previous_menu_or_failure(self):
+        self.begin()
+        self.fallback(self.first(lookaheadWindow=18))
+        self.begin()
+        self.assertFalse(self.b.server.chain_missed)
+        self.local(self.first(),2)
+        self.local(self.second(),1)
+    def test_two_forecasts_can_share_a_marker_but_neither_can_skip_it(self):
+        class Stable(Model):
+            offer=staticmethod(lambda:[dict(label=x,marker='Help') for x in ('Bibliotheek','Collecties')])
+        self.begin(Stable)
+        self.local(self.first(),2)
+        self.local(self.step(3,[nav('Collecties'),nav('Help')],tap('Bibliotheek')),1)
+        self.begin(Stable)
+        self.local(self.first(),2)
+        self.fallback(self.second())
+        self.assertEqual(self.b.server.calls,2)
+    def test_legacy_or_out_of_scope_task_has_no_forecast_contract(self):
+        self.begin(lookaheadWindow=None)
+        self.assertNotIn('vooruit_instructie',self.b.server.last_request)
+        self.assertIsNone(self.b.server.ahead)
+        class Ordinary(Model):
+            def ask(self,*args,**kwargs):
+                self.tools=AndroidTurn(True,['Atlas'])
+                return super().ask(*args,**kwargs)
+        self.begin(Ordinary)
+        self.assertNotIn('vooruit_instructie',self.b.server.last_request)
+        self.assertIsNone(self.b.server.ahead)
+    def test_instruction_cannot_repeat_unknown_text(self):
+        req=dict(opties=[nav('Menu'),nav('Help'),nav('verborgen bericht')])
+        hint=verified.instruction(req)
+        self.assertIn('Help',hint)
+        self.assertNotIn('verborgen bericht',hint)
     def test_scope_and_window_are_not_model_data(self):
         self.begin()
         self.assertNotIn('lookaheadWindow',self.b.server.last_request)
