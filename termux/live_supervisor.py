@@ -212,7 +212,10 @@ class Task:
                     not last.endswith(FIELD) and (results or image or relevant)):
                 self.search_pending.pop(here,None)
                 self.lookup_at=tick
+                self.lookup_by_app[here]=tick
                 self.visual_lookup=r['beeld'] and not last.endswith(PROOF)
+                if self.visual_lookup:self.visual_lookups.add(here)
+                else:self.visual_lookups.discard(here)
         self.open=[a for a in self.required if a not in self.sources]
         self.notes=[]
         self.outstanding=0
