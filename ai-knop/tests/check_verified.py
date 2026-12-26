@@ -97,3 +97,11 @@ class Verified(unittest.TestCase):
         self.assertIsNone(self.second(cancel=lambda:True))
         self.assertIsNone(server.ahead)
         self.assertIsNone(self.b.server)
+    def test_stop_after_chain_does_not_start_another_round(self):
+        self.begin()
+        self.local(self.first(),2)
+        self.local(self.second(),1)
+        server=self.b.server
+        self.assertIsNone(self.step(4,[nav('Thema')],tap('Collecties'),cancel=lambda:True))
+        self.assertEqual(server.calls,1)
+        self.assertIsNone(self.b.server)
