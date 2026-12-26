@@ -125,3 +125,12 @@ server=live.Server();server.thread='test';server.read=lambda:dict(method='item/c
 rejects(server.read_turn,'turn',None,None,0)
 server.read=lambda:dict(method='turn/completed',params=dict(threadId='test',turn=[]))
 rejects(server.read_turn,'turn',None,None,0)
+
+from android_runtime import AndroidTurn
+class ToolHost:
+    thread='thread'
+    def rpc(self,*a):return dict(turn=dict(id='turn'))
+    def read(self,phone=False):return self.event
+host=ToolHost()
+for method,key in [('item/completed','item'),('turn/completed','turn')]:
+    host.event=dict(method=method,params=dict(threadId='thread',turnId='turn',**{key:[]}));rejects(AndroidTurn().step,host,dict(req,beurt=1),[],form,'low')

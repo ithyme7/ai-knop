@@ -264,7 +264,9 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             if p.get('threadId')!=server.thread:continue
             if method in ('item/started','item/completed'):
                 if p.get('turnId')!=self.turn:reject()
-                item=p.get('item',{});kind=item.get('type')
+                item=p.get('item',{})
+                if not isinstance(item,dict):reject()
+                kind=item.get('type')
                 if kind=='contextCompaction':self.sync_history=True
                 if kind=='dynamicToolCall':
                     if item.get('namespace') or item.get('tool')!='android_step':reject()
@@ -274,6 +276,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     elif item.get('id') not in self.seen:reject()
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):reject()
                 elif kind=='agentMessage' and method=='item/completed':final=item.get('text')
+            if method=='turn/completed' and not isinstance(p.get('turn'),dict):reject()
             if method=='turn/completed' and p['turn'].get('id')==self.turn:
                 if self.supervised and not announced and p['turn'].get('status')=='failed':
                     error=p['turn'].get('error') or {}
