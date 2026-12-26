@@ -5,8 +5,9 @@ OFFSET=1280*1024
 MAX=100_000
 LIMIT=12+6*MAX
 def valid(s):
-    return isinstance(s,str) and bool(s.strip()) and len(s)<=MAX and len(s.encode('utf-16-le','surrogatepass'))<=2*MAX and all(
-        unicodedata.category(c) not in ('Cc','Cs','Cf','Zl','Zp') and c!='\ufffd' for c in s)
+    if not isinstance(s,str) or len(s)>MAX or not s.strip() or len(s.encode('utf-16-le','surrogatepass'))>2*MAX:return False
+    if s.isprintable():return '\ufffd' not in s
+    return all(unicodedata.category(c) not in ('Cc','Cs','Cf','Zl','Zp') and c!='\ufffd' for c in s)
 def read(fd,op,client):
     if 'body' not in op:return
     pair=op.get('body')

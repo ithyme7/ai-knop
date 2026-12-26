@@ -150,7 +150,9 @@ def plan_answer(raw,req):
         raise LinkError('Geen passend plan. Noem de app en je zoekterm of een knop.') from e
 class LinkError(Exception): pass
 def valid(s,n):
-    return isinstance(s,str) and bool(s.strip()) and len(s)<=n and all(unicodedata.category(c) not in ('Cc','Cf','Cs','Zl','Zp') for c in s)
+    if not isinstance(s,str) or len(s)>n or not s.strip():return False
+    if s.isprintable():return True
+    return all(unicodedata.category(c) not in ('Cc','Cf','Cs','Zl','Zp') for c in s)
 def clean_answer(s):
     if not isinstance(s,str):raise LinkError('Geen leesbaar antwoord.')
     s=' '.join(s.split())
