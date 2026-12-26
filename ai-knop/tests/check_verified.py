@@ -117,3 +117,10 @@ class Verified(unittest.TestCase):
         self.base=BASE
         self.assertIsNone(self.step(1,[nav('Menu'),nav('Zoeken')],cancel=lambda:stopped[0]))
         self.assertIsNone(self.b.server)
+    def test_revoked_permission_and_screen_unavailable(self):
+        self.begin()
+        self.fallback(self.first(ahead=False))
+        self.begin()
+        self.fallback(self.first(lookaheadWindow=None))
+        self.begin()
+        self.fallback(self.first(loading=True))
