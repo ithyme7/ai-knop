@@ -39,6 +39,7 @@ final class Companion {
     private boolean answering;
     private final NoteComposer notes=new NoteComposer();
     private String thread;
+    void editorClosed(){ModelLink.textHint(this,false);}
     void endInline(){
         notes.clear();
         if(thread!=null){thread=null;ModelLink.stop();}
@@ -57,7 +58,7 @@ final class Companion {
         catch(Exception e){return c.targetPackage;}
     }
     void reset(){
-        endInline();
+        editorClosed();endInline();
         revision++;tasks.removeCallbacksAndMessages(null);
         cancelLookup();
         primary=secondary=null;
@@ -154,8 +155,17 @@ final class Companion {
             return true;
         });
         TextActions.prepare(field);
+        field.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){
+                if(c.mode==WRITE&&c.input==field&&!answering&&!c.closing&&s.length()>0)
+                    ModelLink.textHint(Companion.this,true);
+            }
+        });
         field.setText(c.draft);field.setSelection(field.length());
         c.header.addView(field,1,new LinearLayout.LayoutParams(0,MATCH_PARENT,1));
+        ModelLink.textHint(this,true);
         focus(field);
     }
     void more(){

@@ -118,22 +118,39 @@ def explicit_tap(goal,clause,label):
     direct=r'(?:(?:tik|klik|druk) (?:dan )?(?:erop|daarop|op die knop)|(?:open|kies) (?:dan )?(?:die|deze|dat tabblad|die knop))'
     return bool(re.match(r'(?:dan )?(?:'+action+'|'+direct+r')(?=[.,!]| en |$)',right))
 
-def conditions(request):
+class ConditionMemo:
+    """Only exact goal/label predicates, never option indices or actions."""
+    LIMIT=128
+    def __init__(self):self.clear()
+    def clear(self):
+        self.raw=None;self.goal='';self.enabled=False;self.final=set();self.labels={}
+    def begin(self,goal):
+        if self.raw==goal:return
+        self.clear();self.raw=goal;self.goal=norm(goal)
+        self.enabled=bool(re.search(r'\b(?:zodra|als|wanneer|totdat|tot)\b',self.goal))
+        if self.enabled:self.final=set(terminal(self.goal))
+    def protects(self,label):
+        label=norm(label)
+        if label not in self.labels:
+            if len(self.labels)>=self.LIMIT:self.labels.clear()
+            goal=self.goal
+            if not label or label not in goal:self.labels[label]=False
+            elif LABELS.get(label) in self.final:self.labels[label]=True
+            else:
+                pat=(r'\b(?:zodra|als|wanneer|totdat|tot) (?:je )?(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?'
+                     +re.escape(label)+r' (?:zichtbaar (?:is|wordt)|in beeld (?:is|komt)|ziet)\b')
+                self.labels[label]=any(not explicit_tap(goal,m,label) for m in re.finditer(pat,goal))
+        return self.labels[label]
+
+def conditions(request,memo=None):
     """Turn a visible navigation label used as a condition into evidence.
     An index stays stable and the model cannot click that label by mistake."""
     if request['modus']!='Bedienen':return request
-    goal=norm(request['doel'])
-    if not re.search(r'\b(?:zodra|als|wanneer|totdat|tot)\b',goal):return request
-    protected=[]
-    final=set(terminal(goal))
-    for option in request['opties']:
-        if option['type'] not in ('nav','review','named'):continue
-        label=norm(option['label'])
-        if not label or label not in goal:continue
-        pat=(r'\b(?:zodra|als|wanneer|totdat|tot) (?:je )?(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?'
-             + re.escape(label)+r' (?:zichtbaar (?:is|wordt)|in beeld (?:is|komt)|ziet)\b')
-        if LABELS.get(label) in final or any(not explicit_tap(goal,m,label) for m in re.finditer(pat,goal)):
-            protected.append(option['index'])
+    memo=ConditionMemo() if memo is None else memo
+    memo.begin(request['doel'])
+    if not memo.enabled:return request
+    protected={option['index'] for option in request['opties']
+               if option['type'] in ('nav','review','named') and memo.protects(option['label'])}
     if not protected:return request
     choices=[dict(o,type='indicator') if o['index'] in protected else o for o in request['opties']]
     return dict(request,opties=choices)

@@ -47,14 +47,17 @@ def useful(req):
 # This budget concerns model-written metadata, never the user's goal.
 PLAN_BUDGET=4096
 def description(s):
-    return isinstance(s,str) and 0<len(s)<=PLAN_BUDGET and bool(s.strip()) and not any(
-        unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in s)
+    if not isinstance(s,str) or not 0<len(s)<=PLAN_BUDGET or not s.strip():return False
+    # Native printable check covers ordinary Unicode without a Python loop.
+    # Preserve the prior category fallback for permitted non-ASCII spaces.
+    return s.isprintable() or not any(unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in s)
 
 class Objectives:
     def __init__(self):
         self.items=[];self.finish='';self.facts={};self.proofs=[];self.corrected=False
         self.typed=False;self.reformat=False
         self.review_streak=0
+        self.point_goal=None;self.point_allowed=None
     def forget_images(self):
         # A replacement model can see the bounded text ledger, but none of
         # the previous thread's pixels. Remove the *reference* as well as the
@@ -147,8 +150,11 @@ class Objectives:
         allowed=list(props['action']['enum'])
         if self.finish and self.finish!=r['actief'] and 'done' in allowed:allowed.remove('done')
         # A pointer ends an Android session. An action goal must first be verified.
-        if 'point' in allowed and not re.search(r'\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer)\b',r['doel'],re.I):
-            allowed.remove('point')
+        if 'point' in allowed:
+            if self.point_goal!=r['doel']:
+                self.point_goal=r['doel']
+                self.point_allowed=bool(re.search(r'\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer)\b',r['doel'],re.I))
+            if not self.point_allowed:allowed.remove('point')
         props['action']=dict(props['action'],enum=allowed)
         return data,dict(schema,properties=props,required=list(props))
     def accept(self,r,obj):

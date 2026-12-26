@@ -4,9 +4,35 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Sneller starten en antwoorden in 10.1
+
+Bij het openen van het tekstvak geeft de app via de bestaande privékoppeling één byte door. Termux kan dan één lokaal Codex-proces voorbereiden. Tot het verzoek zelf stuurt de voorbereiding alleen het bericht `initialize`. Bij het sluiten van het veld, STOP of het verlopen van de voorbereiding wordt het ongebruikte proces opgeruimd. De voorbereiding geldt twintig seconden. Bij verder typen kan ze tot maximaal één minuut worden verlengd.
+
+De Android-app kan een antwoord lezen zodra het tijdelijke bestand van de koppeling verandert. De timer blijft beschikbaar als Android geen melding geeft. De app controleert opnieuw de koppeling, de volgorde, de geldigheid van het antwoord en bij bediening ook de opdracht en de stap.
+
+Bij een ongewijzigde lange opdracht mag Jarvis de codering en tekstcontroles binnen de huidige taak hergebruiken. Iedere stap controleert de inhoud, de nieuwe volgorde en het actuele scherm. Na een onvolledig antwoord over meerdere schermen houdt Jarvis bij wat nog opnieuw gelezen moet worden. Het model, de redeneerinstellingen, de bestaande controle op persoonlijke gegevens en de keuze van apps blijven ongewijzigd.
+
+### Meten met fictieve gegevens
+
+```sh
+python tools/check_offline.py --timings
+python tools/benchmark_link.py
+```
+
+De tweede opdracht vergelijkt lokale bewerkingen met en zonder hergebruik. Voor de volgende metingen heb je Termux op het toestel nodig. De eerste start tijdelijke sessies met de lokale Codex CLI en stuurt geen modelopdracht. De tweede vereist de Android-buildtools en gebruikt één tijdelijk bestand. Deze proef meet de vertraging tussen het schrijven en het lezen van een klaarstaand antwoord.
+
+```sh
+python tools/benchmark_link.py --cli
+python tools/reply_trial.py --android-jar "$HOME/ai-knop/android.jar"
+```
+
+Met zeven afwisselende paren op een Galaxy S24 Ultra zakte de mediane opstarttijd na verzenden van 262 naar 67 ms. De voorbereide variant had één seconde gesimuleerde typtijd vóór de meting. In een aparte Android-proef met twintig metingen per variant daalde de mediane wachttijd na schrijven van 49 naar 0,9 ms bij de timer van 85 ms voor bediening en van 112 naar 1,0 ms voor tekst. De korte timers aan het begin van een bedieningsstap blijven actief. De totale tijd voor een opdracht hangt ook af van het model, het aantal beslissingen en de apps.
+
+Deze versie gebruikt geselecteerde onderdelen uit [PR #2](https://github.com/ithyme7/ai-knop/pull/2) met extra controles voor het teruglezen van ontbrekende schermen en voor het stoppen van de voorbereiding.
+
 ## Minder modelbeslissingen met AI-knop 10.0
 
-De aanpassing zit in Termux. De Android-app blijft 10.0 en controleert elke actie opnieuw. STOP en de gekozen appgrenzen blijven gelden.
+Deze zoek- en leesfuncties werken vanuit Termux met Android-app 10.0 of hoger. De app controleert elke actie opnieuw. STOP en de gekozen appgrenzen blijven gelden.
 
 - Bij een letterlijke zoekopdracht in één gekozen app kan Jarvis zelf de zoekterm gebruiken. Staat er daarna precies één bevestigde inhoudsrij met de gevraagde titel, dan kan hij die openen. Een ingevuld veld op zichzelf bewijst geen zoekresultaat.
 - Tijdens het lezen van één verticale lijst kan het model acht schermdelen tegelijk ontvangen. Een vaste terugknop, zoekfunctie of menuknop hoeft die groep niet te verkleinen. Android moet de beweging telkens bevestigen. Een gewijzigd menu verkort de groep. Bij een onderbreking worden de buffers gewist en moeten ontbrekende gegevens opnieuw worden gecontroleerd.

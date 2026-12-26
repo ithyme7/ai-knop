@@ -41,6 +41,11 @@ python tests/check_model.py
 python tests/check_wire.py
 python tests/check_session.py
 python tests/check_idle.py
+python tests/check_goal_checks.py
+python tests/check_brief_cache.py
+python tests/check_preparation.py
+python tests/check_text_hint_source.py
+python tests/check_reply_wake.py
 python tests/check_roundtrip.py
 python tests/check_phone.py
 python tests/check_phone_link.py

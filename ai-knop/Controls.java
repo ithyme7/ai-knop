@@ -321,6 +321,7 @@ public class Controls extends AccessibilityService {
  }
  void layout(int next){
   if(closing || root==null)return;
+  if(mode==WRITE&&next!=WRITE)helper.editorClosed();
   if(reply!=null){reply=null;helper.endInline();}
   resetStop();
   if(next!=IDLE)tucked=false;

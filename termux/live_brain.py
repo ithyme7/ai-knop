@@ -3,7 +3,7 @@ There is no network listener, command interface or device execution in this file
 """
 from __future__ import annotations
 import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
-from live_route import Route,conditions,Followup,Itinerary,Opening,SearchOpening,CANON
+from live_route import Route,conditions,ConditionMemo,Followup,Itinerary,Opening,SearchOpening,CANON
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
 import live_ahead,live_draft_route,live_rank,live_return,live_pages,live_scan
@@ -127,7 +127,35 @@ def check(flag):
     if not flag:raise InvalidObservation('De live waarneming is ongeldig of verlopen.')
 def literal(goal,text):
     return valid(text,100) and re.search(r'(?<!\w)'+re.escape(text)+r'(?!\w)',goal,re.I) is not None
-def observation(op,images):
+class GoalChecks:
+    """Bounded memo of pure goal predicates; never caches screen validity."""
+    LIMIT=128
+    def __init__(self):self.clear()
+    def clear(self):
+        self.key=None;self.labels={};self.draft=None;self.validated=False;self.prior=None
+    def begin(self,run,goal):
+        if self.key!=(run,goal):
+            self.clear();self.key=(run,goal)
+    def validate(self,run,goal,maximum):
+        if not isinstance(goal,str) or len(goal)>maximum:return False
+        self.begin(run,goal)
+        if not self.validated:self.validated=valid(goal,maximum)
+        return self.validated
+    def validate_prior(self,goal,maximum):
+        if not isinstance(goal,str) or len(goal)>maximum:return False
+        if self.prior==goal:return True
+        if not valid(goal,maximum):return False
+        self.prior=goal;return True
+    def literal(self,text):
+        if text not in self.labels:
+            if len(self.labels)>=self.LIMIT:self.labels.clear()
+            self.labels[text]=literal(self.key[1],text)
+        return self.labels[text]
+    def writing(self):
+        if self.draft is None:self.draft=draft_goal(self.key[1])
+        return self.draft
+
+def observation(op,images,checks=None):
     """Build a new allowlisted payload. Ignore every other incoming field."""
     run=op.get('run');n=op.get('tick');mode=op.get('mode');vision=op.get('vision')
     check(isinstance(run,str) and re.fullmatch('[a-f0-9]{32}',run))
@@ -137,7 +165,8 @@ def observation(op,images):
     check(len(images)==int(vision))
     goal=op.get('goal');apps=op.get('apps');current=op.get('current')
     maximum=100000 if op.get('fullBrief') is True else 1200 if task or op.get('longGoal') is True else 350
-    check(valid(goal,maximum) and isinstance(apps,list) and 1<=len(apps)<=3 and all(valid(a,96) for a in apps))
+    if checks is None:checks=GoalChecks()
+    check(checks.validate(run,goal,maximum) and isinstance(apps,list) and 1<=len(apps)<=3 and all(valid(a,96) for a in apps))
     check(type(current) is int and 0<=current<len(apps))
     outcome=op.get('last','')
     check(valid(outcome,150,True))
@@ -149,9 +178,9 @@ def observation(op,images):
         kind=entry.get('type');name=entry.get('label')
         check(kind in TYPES and valid(name,96))
         if mode=='watch':check(kind in ('mark','named'))
-        if kind=='write':check(name=='Leeg tekstveld' and draft_goal(goal))
-        if kind=='compose':check(draft_goal(goal))
-        if kind=='named':check(3<=len(name)<=56 and literal(goal,name))
+        if kind=='write':check(name=='Leeg tekstveld' and checks.writing())
+        if kind=='compose':check(checks.writing())
+        if kind=='named':check(3<=len(name)<=56 and checks.literal(name))
         if not vision:check(kind not in ('review',))
         row={'index':i+1,'type':kind,'label':name}
         if entry.get('confirm') is True:
@@ -183,25 +212,30 @@ def observation(op,images):
     if 'prior' in op:
         prior=op['prior']
         check(isinstance(prior,dict) and set(prior)=={'goal','answer'})
-        check(valid(prior['goal'],maximum) and valid(prior['answer'],240,True))
+        check(checks.validate_prior(prior['goal'],maximum) and valid(prior['answer'],240,True))
         req['eerder']=dict(vraag=prior['goal'],antwoord=prior['answer'])
     if 'routeTitles' in op:
         labels=op['routeTitles']
         check(task and mode=='assist' and len(apps)==1 and isinstance(labels,list) and 1<=len(labels)<=7)
-        check(all(isinstance(t,str) and t in CANON and literal(goal,t) for t in labels))
+        check(all(isinstance(t,str) and t in CANON and checks.literal(t) for t in labels))
         check(len(set(labels))==len(labels))
         req['paginakoppen']=labels
     if 'seen' in op:
         seen=op['seen']
         check(isinstance(seen,list) and len(seen)<=6)
-        check(all(valid(t,56) and len(t)>=3 and literal(goal,t) for t in seen))
+        check(all(valid(t,56) and len(t)>=3 and checks.literal(t) for t in seen))
         check(len(set(t.casefold() for t in seen))==len(seen))
         req['zichtbaar']=list(seen)
     return req
 
 def decision(raw,req):
+    try:o=json.loads(raw)
+    except (ValueError,TypeError,RecursionError) as exc:
+        raise InvalidReply() from exc
+    return decision_object(o,req)
+
+def decision_object(o,req,checks=None):
     try:
-        o=json.loads(raw)
         require_reply(isinstance(o,dict) and set(o)==set(REPLY['required']))
         what,idx,x,y,val=(o[k] for k in ('action','index','x','y','value'))
         require_reply(what in ACTIONS and all(type(v) is int for v in (idx,x,y)))
@@ -212,14 +246,15 @@ def decision(raw,req):
         require_reply(valid(single,350,True) and isinstance(o['answer'],str))
         answer=' '.join(o['answer'].split())
         require_reply(valid(answer,650),14)
+        if checks is not None and (checks.key is None or checks.key[1]!=req['doel']):checks=None
         if what=='choose':
             require_reply(1<=idx<=len(req['opties']),11)
             option=req['opties'][idx-1]
             require_reply(option['type'] not in ('indicator','zonder_effect') and (req['modus']=='Bedienen' or option['type'] in ('mark','named')))
             if option['type'] in ('input','search'):
-                require_reply(literal(req['doel'],val),12)
+                require_reply(checks.literal(val) if checks is not None else literal(req['doel'],val),12)
             elif option['type']=='write':
-                require_reply(draft_goal(req['doel']) and valid(single,350))
+                require_reply((checks.writing() if checks is not None else draft_goal(req['doel'])) and valid(single,350))
             else:val=''
         else:idx=0;val=''
         if what=='point':require_reply(req['beeld'] and 0<=x<=1000 and 0<=y<=1000)
@@ -256,7 +291,10 @@ def decode_reply(raw,req,schema):
     """Only materialize harmless defaults for fields deliberately omitted
     by the client. Never repair a missing field or index from a model."""
     try:reply=json.loads(raw)
-    except (TypeError,ValueError) as error:raise InvalidReply() from error
+    except (TypeError,ValueError,RecursionError) as error:raise InvalidReply() from error
+    return decode_reply_object(reply,req,schema)
+
+def decode_reply_object(reply,req,schema,checks=None):
     require_reply(isinstance(reply,dict) and set(reply)==set(schema['required']))
     fields=schema['properties']
     require_reply(reply['action'] in fields['action']['enum'] and reply['index'] in fields['index']['enum'])
@@ -275,11 +313,10 @@ def decode_reply(raw,req,schema):
             if len(targets)!=1 or targets[0]['type'] not in ('review','named','nav'):
                 return dict(action='wait',index=0,x=0,y=0,value='',answer='Ik controleer opnieuw welke knop hier staat.')
             i=targets[0]['index']
-        reply.update(action='choose',index=i,x=0,y=0)
-        result=decision(json.dumps({'value':'',**reply},ensure_ascii=False),req)
+        result=decision_object(dict({'value':'',**reply},action='choose',index=i,x=0,y=0),req,checks)
         if browse:result['browse']=True
         return result
-    return decision(json.dumps({'x':0,'y':0,'value':'',**reply},ensure_ascii=False),req)
+    return decision_object({'x':0,'y':0,'value':'',**reply},req,checks)
 
 class Server:
     """One ephemeral Codex thread, over private pipes. Only one turn in flight."""
@@ -297,6 +334,7 @@ class Server:
         self.objectives=None
         self.observed=Objectives()
         self.p=None;self.temp=None;self.buf=bytearray();self.counter=0;self.thread=None
+        self.goal_checks=None;self.warm_slot=None;self.warmed=False
         self.page_wait=None
         self.cancel=lambda:False;self.until=0
     def close(self):
@@ -307,6 +345,8 @@ class Server:
         self.ranking=None;self.math_reason="";self.listing=None
         self.objectives=None
         self.observed=Objectives()
+        self.close_transport()
+    def close_transport(self):
         p,self.p=self.p,None
         if p is not None:
             if p.poll() is None:
@@ -319,7 +359,7 @@ class Server:
                     p.wait(timeout=2)
             p.stdin.close();p.stdout.close()
         if self.temp:self.temp.cleanup();self.temp=None
-        self.buf.clear();self.thread=None;self.page_wait=None
+        self.buf.clear();self.thread=None;self.page_wait=None;self.counter=0;self.warmed=False
     def check_time(self):
         if self.cancel():raise Interrupted()
         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
@@ -355,12 +395,14 @@ class Server:
             self.buf.extend(chunk)
     def rpc(self,method,params):
         self.counter+=1;self.write(dict(id=self.counter,method=method,params=params))
+        return self.rpc_result()
+    def rpc_result(self):
         while True:
             o=self.read()
             if o.get('id')!=self.counter:continue
             if 'error' in o or 'result' not in o:raise LiveError('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
             return o['result']
-    def boot(self):
+    def launch(self):
         self.temp=tempfile.TemporaryDirectory(prefix='ai-live-')
         args=['codex','app-server','--stdio','--log-dir',self.temp.name]
         for feature in ('shell_tool','unified_exec','apps','plugins','image_generation','code_mode','memories','multi_agent'):
@@ -371,10 +413,24 @@ class Server:
         self.p=sp.Popen(args,stdin=sp.PIPE,stdout=sp.PIPE,stderr=sp.DEVNULL,bufsize=0,
                         cwd=self.temp.name,env=env,start_new_session=True)
         os.set_blocking(self.p.stdin.fileno(),False)
+    def hello(self):
         hello={'clientInfo':{'name':'aiknop','title':'AI-knop','version':'6.1'}}
         if self.isolated:hello['capabilities']={'experimentalApi':True}
-        self.rpc('initialize',hello)
-        self.write({'method':'initialized','params':{}})
+        return hello
+    def boot(self):
+        self.warmed=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
+        if self.warmed:
+            try:
+                self.rpc_result()
+                self.write({'method':'initialized','params':{}})
+            except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
+                # Before any request, thread, or action. Never replay a turn.
+                self.close_transport()
+                self.check_time()
+        if not self.warmed:
+            self.launch()
+            self.rpc('initialize',self.hello())
+            self.write({'method':'initialized','params':{}})
         # Only for Live. Don't modify the user's normal Codex settings or
         # service tier. A different account may have different model access.
         setup={}
@@ -465,6 +521,8 @@ class Server:
         if goals.corrected:
             data['hercontrole']='De vorige uitkomst was nog onvoldoende aangetoond. Controleer open doelen en ga gericht verder. Bij een blokkade kies ask.'
         raw=self.structured(data,images,cancel,form,effort)
+        grouped=len(images)>1 and 'schermdelen' in request
+        if grouped:snapshot=(goals.items,goals.finish,goals.proofs,goals.reformat,goals.review_streak)
         try:
             proposed=json.loads(raw)
             if not isinstance(proposed,dict) or set(proposed)!=set(form['required']):raise Incomplete()
@@ -476,7 +534,7 @@ class Server:
             fields={key:proposed.pop(key) for key in schema['required']}
             staged=fields.get('value','') if draft and target==live_draft_route.NEW else ''
             if staged:fields['value']=''
-            choice=decode_reply(json.dumps(fields),request,schema)
+            choice=decode_reply_object(fields,request,schema,self.goal_checks)
             if (choice['action']=='ask' and self.tools and self.tools.reason in BLOCKERS):
                 return choice
             # Source receipts and a result check are independent. Rows from
@@ -504,7 +562,12 @@ class Server:
                 self.ahead=stage(request,choice,target,goals)
             goals.corrected=False
             return choice
-        except (ValueError,Incomplete):
+        except (ValueError,RecursionError,Incomplete) as error:
+            if grouped:
+                # A rejected group loses its temporary images. Keep the
+                # previous evidence and send the skipped views to recovery.
+                goals.items,goals.finish,goals.proofs,goals.reformat,goals.review_streak=snapshot
+                raise InvalidReply() from error
             self.not_applied(request['beurt'],'resultaatcontrole')
             if goals.corrected:
                 if getattr(self,'task',False):
@@ -574,6 +637,49 @@ class Server:
                 self.check_time()
                 return final
 
+class WarmSlot:
+    """One single-use, task-free CLI process per link. Only initialize is
+    written early. The reader runs on demand, so a partial response never
+    blocks the link or competes with STOP while the user is still typing."""
+    TTL=20
+    MAX_LIFE=60
+    def __init__(self,factory=Server):
+        self.factory=factory;self.spare=None;self.until=0;self.born=0
+    def close(self):
+        spare,self.spare=self.spare,None
+        self.until=self.born=0
+        if spare is not None:spare.close()
+    def expire(self):
+        if self.spare is not None and (time.monotonic()>=self.until or self.spare.p.poll() is not None):
+            self.close()
+    def prime(self,cancel):
+        self.expire()
+        if cancel():return
+        if self.spare is not None:
+            self.until=min(self.born+self.MAX_LIFE,time.monotonic()+self.TTL)
+            return
+        spare=self.factory()
+        spare.isolated=True;spare.cancel=cancel;spare.until=time.monotonic()+.5
+        try:
+            spare.launch()
+            spare.counter=1
+            spare.write(dict(id=1,method='initialize',params=spare.hello()))
+        except (LiveError,Interrupted,OSError,sp.SubprocessError):
+            spare.close()
+            return
+        self.spare=spare;self.born=time.monotonic();self.until=self.born+self.TTL
+    def take(self,target):
+        self.expire()
+        spare=self.spare
+        if (spare is None or not target.isolated or target.p is not None or target.thread is not None
+                or spare.counter!=1 or spare.thread is not None or spare.tools is not None):return False
+        target.check_time()
+        target.p,spare.p=spare.p,None
+        target.temp,spare.temp=spare.temp,None
+        target.counter=1
+        self.close()
+        return True
+
 class PhoneServer(Server):
     isolated=True
     agent=True
@@ -587,7 +693,9 @@ class Brain:
         self.progress=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
+        self.goal_checks=GoalChecks();self.conditions=ConditionMemo();self.warm_slot=None
     def close(self):
+        self.goal_checks.clear();self.conditions.clear()
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.details=None
@@ -617,6 +725,12 @@ class Brain:
         if option!='scroll':return ''
         return self.scan_state or getattr(self.server,'scan_gate','')
     def expired(self):return self.server is not None and time.monotonic()>=self.until
+    def new_server(self):
+        server=self.factory()
+        if isinstance(server,Server):
+            server.goal_checks=self.goal_checks
+            server.warm_slot=self.warm_slot
+        return server
     def reconnect(self):
         if self.details:self.details.reset()
         old=self.server
@@ -624,7 +738,7 @@ class Brain:
         facts=getattr(old,'observed',None)
         old.close()
         self.opening=self.route=self.followup=None
-        self.server=self.factory()
+        self.server=self.new_server()
         if isinstance(self.server,Server):
             self.server.task=True
             if self.task:self.task.forget_images()
@@ -637,7 +751,9 @@ class Brain:
                 self.server.instructions=RULES+INSTRUCTIONS
     def step(self,op,images,cancel):
         try:
-            request=observation(op,images)
+            # A new command cannot inherit even pure text predicates.
+            checks=GoalChecks() if op.get('tick')==1 else self.goal_checks
+            request=observation(op,images,checks)
             immediate=op.get('instant',False)
             check(type(immediate) is bool)
             advanced=op.get('advancedScroll',False)
@@ -654,7 +770,7 @@ class Brain:
                  (prior['vraag'],prior['antwoord']) if prior else None,op.get('task',False))
             if op['tick']==1:
                 check(not self.active or self.active[0]!=op['run'])
-                self.close();self.active=key;self.server=self.factory();self.until=time.monotonic()+MAX_TIME
+                self.close();self.goal_checks=checks;self.active=key;self.server=self.new_server();self.until=time.monotonic()+MAX_TIME
                 self.progress=Progress(request)
                 if key[7]:
                     self.task=Task(request)
@@ -867,7 +983,7 @@ class Brain:
                 fact=self.server.observed.facts.get(self.tick)
                 if fact:fact.pop('vensterbeeld',None)
             if not local:
-                current=self.progress.describe(conditions(request))
+                current=self.progress.describe(conditions(request,self.conditions))
                 if self.itinerary:
                     current['reeks']=self.itinerary.note()
                     self.task.notes.append('De exacte gevraagde reeks is nog niet bevestigd. Volg het volgende onderdeel van reeks.')

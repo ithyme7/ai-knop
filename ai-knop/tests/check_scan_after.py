@@ -154,19 +154,27 @@ def interrupted():
             assert a.batches==[[1],[2],[3],[6],[6],[5],[4]],a.batches
         finally:b.close()
     print('Interrupted group • two missing views checked again, premature completion, wait, STOP, stale, identical and loading')
-def invalid_group():
+def invalid_group(fault='index'):
     class Malformed(Agent):
         def structured(self,data,imgs,cancel,form,effort='low'):
             answer=super().structured(data,imgs,cancel,form,effort)
-            if len(imgs)>1:return json.dumps(dict(json.loads(answer),action='choose',index=0))
-            return answer
+            if len(imgs)==1:return answer
+            if fault=='json':return '{'
+            data=json.loads(answer)
+            if fault=='index':data.update(action='choose',index=0)
+            elif fault=='missing':del data['answer']
+            elif fault=='proof':data['bewijs']=[]
+            else:raise AssertionError(fault)
+            return json.dumps(data)
     b=live.Brain(Malformed)
     try:
         for i in range(1,6):step(b,i)
         old=b.server;goals=old.objectives
+        prior=list(goals.proofs)
         r=step(b,6,n=6)
         assert r['action']=='wait' and r['reason']=='herstel',r
-        assert b.server is old and goals is old.objectives and b.diagnostics()[2]==11
+        assert b.server is old and goals is old.objectives and b.diagnostics()[2]==(11 if fault=='index' else 10)
+        assert goals.proofs==prior
         assert len(old.memory)==2 and not any(any(m) for m in old.memory)
         assert b.read_gap.remaining==2 and b.scan_diagnostic('')=='changed'
         assert step(b,7,n=7,last='Wacht op de app',pageLane=1)['action']!='done'
@@ -218,4 +226,6 @@ def diagnostics():
     print('Reading barriers • 5 numeric reasons, no grant, no detail sent to model')
 
 if __name__=='__main__':
-    run();interrupted();disconnected();invalid_group();diagnostics()
+    run();interrupted();disconnected()
+    for fault in ('index','json','missing','proof'):invalid_group(fault)
+    diagnostics()
