@@ -114,7 +114,8 @@ class Task:
         self.visual_sources=set()
         self.lookup_by_app={}
         self.visual_lookups=set()
-        self.search_apps=tuple(self.required) if self.search and re.search(r'\b(?:per app|in (?:alle|beide)|elk van)\b',required) else ()
+        each=bool(re.search(r'\b(?:per app|in (?:alle|beide)|elk van)\b',required))
+        self.search_apps=tuple(self.required or self.apps) if self.search and each else ()
         self.visual_lookup=False
         self.repairs=self.outages=self.waits=0
         self.next_hint=''
@@ -326,6 +327,7 @@ class Task:
             if option['type'] in ('write','compose'):
                 # Do not even create an empty note before reading its sources.
                 if (any(app!=r['actief'] for app in self.open) or self.search_pending or
+                        any(app not in self.lookup_by_app for app in self.search_apps) or
                         self.search and not self.lookup_at or r.get('bezig_met_laden')):
                     self.cause=3
                     self.next_hint='De tekst is nog niet ingevoerd. Controleer eerst de ontbrekende bronnen of zoekresultaten.'
