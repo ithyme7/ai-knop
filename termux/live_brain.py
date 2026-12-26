@@ -742,8 +742,9 @@ class Brain:
                 if had_group:pending_views=len(self.server.group.captures)
                 self.server.scan_gate=''
                 last=request['vorige_stap']
-                if self.task and last.startswith((STALE,REJECTED)):
-                    self.server.not_applied(self.tick-1,'gewijzigd' if last.startswith(STALE) else 'geweigerd')
+                if self.task and last.startswith((STALE,REJECTED,NO_EFFECT)):
+                    why='gewijzigd' if last.startswith(STALE) else 'geweigerd' if last.startswith(REJECTED) else 'geen_effect'
+                    self.server.not_applied(self.tick-1,why)
                 self.server.observed.observe(request)
                 if self.task and self.server.agent:
                     self.server.observed.typed=True
