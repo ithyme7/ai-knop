@@ -121,3 +121,7 @@ assert not task.lookup_at and not task.visual_lookup
 from live_progress import UNKNOWN
 z=dict(y,beurt=3,vorige_stap='Wacht op de app '+UNKNOWN,zichtbaar=['Maan'])
 observe(task,p,z);assert not task.lookup_at
+
+o=Objectives();o.typed=True;x=screen(options=[],paginakoppen=['Details']);o.observe(x)
+assert o.facts[1]['zichtbaar']==['Details']
+assert o.supports(dict(app='Atlas',soort='lezen'),1)

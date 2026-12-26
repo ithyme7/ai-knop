@@ -69,6 +69,7 @@ class Objectives:
             self.proofs=[i if i in self.facts else 0 for i in self.proofs]
         names=[v['label'] for v in r['opties'] if v['type'] in ('nav','named','indicator') and v['label'] in CANON]
         names+=r.get('zichtbaar',[])
+        names+=r.get('paginakoppen',[])
         record={'app':r['actief'],'zichtbaar':list(dict.fromkeys(names))[:24]}
         if r['beeld']:record['vensterbeeld']=True
         if r['vorige_stap'].endswith(FIELD):record['alleen_zoekveld']=True
