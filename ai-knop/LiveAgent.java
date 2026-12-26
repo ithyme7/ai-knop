@@ -664,7 +664,7 @@ final class LiveAgent {
                    screen.window==c.targetId&&screen.pkg.equals(apps[index].pkg)&&screen.bounds.equals(c.targetBounds)){
                     delay(APP,68,this::observe);return;
                 }
-                retry();return;
+                reread();return;
             }
             if(changing&&scrollPath.settling(SystemClock.uptimeMillis())&&scrollReads++<4){
                 delay(APP,82,this::observe);return;
@@ -753,7 +753,7 @@ final class LiveAgent {
         void acquired(){
             if(!current()||started)return;
             started=true;
-            if(!sameWindow(first)){discardPair();retry();return;}
+            if(!sameWindow(first)){discardPair();reread();return;}
             validate();
         }
         void validate(){
@@ -761,7 +761,7 @@ final class LiveAgent {
             inspect((s,unused)->{
                 if(!current())return;
                 if(s==null||!sameWindow(s)||!s.key().equals(first.key())||!s.masks.equals(first.masks)){
-                    discardPair();retry();return;
+                    discardPair();reread();return;
                 }
                 fresh=s;
                 if(!ready)phase(IMAGE);
@@ -797,7 +797,7 @@ final class LiveAgent {
             }
             imageRetries=0;
             if(frame==null||fresh==null||!sameWindow(first)||!sameWindow(fresh)){
-                clear(frame);retry();return;
+                clear(frame);reread();return;
             }
             submit(fresh,frame,pixels);
         }
@@ -807,24 +807,29 @@ final class LiveAgent {
         return s!=null&&s.movement==movement&&s.window==c.targetId&&c.targetBounds.equals(s.bounds)&&apps[index].pkg.equals(s.pkg)
              &&c.window(false,s.pkg,true)!=null;
     }
-    private void retry(){
+    // A changed capture is not a missing dispatch. Only a choice waiting
+    // for execution can be rejected as stale. During a rescan keep the
+    // previous action receipt and its comparison baseline, never the
+    // invalidated capture, node or proposed index.
+    private void retry(){refresh(true);}
+    private void reread(){refresh(false);}
+    private void refresh(boolean pending){
         if(!active())return;
         dropPath();
-        signal(RunSignals.STALE);
-        // The rejected proposal was never dispatched. A new snapshot may
-        // look identical again; that is not a failed tap or an empty result.
-        previous="";pixels=null;unchanged=0;scrollPath.clear();
+        signal(pending?RunSignals.STALE:RunSignals.REOBSERVE);
+        if(pending){
+            previous="";pixels=null;unchanged=0;scrollPath.clear();
+            last="Het scherm veranderde voordat ik de stap kon uitvoeren. Beoordeel dit scherm opnieuw.";
+        }
         if(!arriving&&!changing&&c.window(true,apps[index].pkg,true)==null){
             if(now()-started<3500&&run.count()<=1&&c.window(true,null,true)==null){
                 if(cursor!=null)cursor.hide();
-                movement++;arriving=true;attempt=0;previous="";pixels=null;
-                last="Het scherm veranderde voordat ik de stap kon uitvoeren. Beoordeel dit scherm opnieuw.";
+                movement++;arriving=true;attempt=0;previous="";pixels=null;scrollPath.clear();
                 delay(RECOVERY,120,this::observe);return;
             }
             report="venster";c.cancel("Live gestopt. Een ander venster is actief.");return;
         }
         if(cursor!=null)cursor.hide();
-        last="Het scherm veranderde voordat ik de stap kon uitvoeren. Beoordeel dit scherm opnieuw.";
         quiet=false;changing=true;
         if(run.changedTooOften()){
             if(lab||run.watch||calm||!c.direct()||recoveries++>=2){
@@ -841,11 +846,11 @@ final class LiveAgent {
     private void stable(String previousKey,int round){
         if(!active()||paused())return;
         inspect((screen,unused)->{
-            if(screen==null||!sameWindow(screen)){retry();return;}
+            if(screen==null||!sameWindow(screen)){reread();return;}
             String key=screen.key();
             if(key.equals(previousKey)){
                 signal(RunSignals.RELOAD);
-                previous="";pixels=null;quiet=false;observe();return;
+                quiet=false;observe();return;
             }
             if(round>=4){pause("De pagina blijft veranderen. Kies Verder zodra hij stilstaat.");return;}
             delay(RECOVERY,195,()->stable(key,round+1));
@@ -853,7 +858,7 @@ final class LiveAgent {
     }
     private void submit(LiveScreen screen,Frames image,int[] sample){
         try{
-            if(!active()||run.paused()||!sameWindow(screen)){if(active()&&!run.paused())retry();return;}
+            if(!active()||run.paused()||!sameWindow(screen)){if(active()&&!run.paused())reread();return;}
             boolean identical=screen.key().equals(previous)&&!Live.different(pixels,sample);
             // A loading response requests an observation of the changed
             // page. Give Android a short, bounded chance to produce one.

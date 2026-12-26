@@ -834,7 +834,48 @@ public class TestLiveRunner {
   AccessibilityNodeInfo node=new AccessibilityNodeInfo(text,y);
   node.clickable=false;node.parent=parent;parent.children.add(node);return node;
  }
+ static void receiptAfterRedraw(){
+   int before=checks;
+   for(String what:new String[]{"after","before","repeat","same","stop","secret","lost","reset","late","partial","blank","cold"}){
+     reset();AccessibilityNodeInfo m=add("Menu",310);
+     final boolean cold=what.equals("cold");
+     if(cold)LiveImage.onTake=()->{LiveImage.onTake=null;add("Help",500);};
+     c.live.startTask("Bekijk de pagina",new Phone.Entry[]{reader},true,false,null);time(900);
+     expect(ModelLink.calls==1&&m.clicks==0);
+     if(cold){expect(!ModelLink.params.contains("voordat ik de stap kon uitvoeren"));continue;}
+     if(what.equals("before"))add("Help",540);
+     final int[] changes={0};
+     LiveImage.onTake=()->{
+       if(changes[0]++>=(what.equals("repeat")?3:1))return;
+       if(what.equals("stop")){c.cancel("STOP");return;}
+       if(what.equals("lost")){ModelLink.connected=false;return;}
+       if(what.equals("reset")){c.cancel("STOP");c.visible=true;c.live.startTask("Controleer Reader",new Phone.Entry[]{reader},true,false,null);return;}
+       if(what.equals("late")){LiveImage.lag=500;return;}
+       if(what.equals("partial")){c.root.children.add(null);return;}
+       AccessibilityNodeInfo x=add(changes[0]==1?"Collecties":changes[0]==2?"Help":"Overzicht",490+changes[0]*80);
+       if(what.equals("secret"))x.password=true;
+       if(what.equals("same"))new Handler(android.os.Looper.getMainLooper()).postDelayed(()->c.root.children.remove(x),37);
+       if(what.equals("blank"))c.visible=false;
+     };
+     choose(1);time(585);
+     if(what.equals("late"))c.cancel("STOP");
+     if(what.equals("partial"))c.root.children.remove(null);
+     time(5700);
+     expect(m.clicks==(what.equals("before")?0:1));
+     if(what.matches("stop|secret|lost|late|blank")){expect(ModelLink.calls==1);continue;}
+     if(what.equals("reset")){expect(ModelLink.calls==2&&!ModelLink.params.contains("Tik op ‘Menu’"));continue;}
+     expect(ModelLink.calls==2);
+     if(what.equals("before")){expect(ModelLink.params.contains("voordat ik de stap kon uitvoeren"));continue;}
+     expect(!ModelLink.params.contains("voordat ik de stap kon uitvoeren"));
+     if(what.matches("same|partial"))expect(ModelLink.params.contains("Geen zichtbare verandering"));
+     else expect(ModelLink.params.contains("Tik op ‘Menu’"));
+     if(!what.equals("partial"))expect(signal(RunSignals.REOBSERVE)&&!signal(RunSignals.STALE));
+     for(AccessibilityNodeInfo node:c.root.children)if(node!=m)expect(node.clicks==0);
+   }
+   System.out.println("Receipt after redraw • "+(checks-before)+" checks, before vs after dispatch, snapshot drift, STOP, partial, reuse and secrets");
+ }
  static void pairTests(){
+  receiptAfterRedraw();
   int n=checks;
   for(String what:new String[]{"ok","stop","pause","lost","replace","secret","motion","same","focus","gone","reset","error"}){
     reset();AccessibilityNodeInfo m=add("Menu",310);

@@ -131,6 +131,7 @@ SIGNALS = (
     "titel direct in beeld gevraagd",  # 85 FIND_SHOW
     "doel in beeld gecontroleerd",  # 86 FIND_CONFIRMED
     "richting van de verplaatsing onbevestigd",  # 87 MOTION_UNKNOWN
+    "scherm vernieuwd tijdens observatie",  # 88 REOBSERVE
 )
 # Row [elapsed_ms, app, event, ...]. Only DEC adds values
 # [turn, via, decision, option, reason, ms, progress, required, missing, changed, count, visual, cause].
@@ -598,7 +599,7 @@ def speed(d):
         out.append(text)
         for k,why in ((67,'dubbele naam'),(68,'geen naam'),(69,'effect onbekend'),(70,'buiten je startkeuze')):
             if k in ids:out.append(str(ids.count(k))+'× '+why)
-    for k,why in ((66,'resultaatkaart direct geopend'),(76,'pagina weer beschikbaar'),(82,'knop opnieuw gevonden')):
+    for k,why in ((66,'resultaatkaart direct geopend'),(76,'pagina weer beschikbaar'),(82,'knop opnieuw gevonden'),(88,'opnieuw gekeken na verversing')):
         if k in ids:out.append(str(ids.count(k))+'× '+why)
     return out
 
