@@ -110,3 +110,32 @@ b1.close();assert b1.new_server().catalog.get(a.preferred)
 only=Startup(ModelCatalog(),models=[dict(id=a.preferred,inputModalities=['text'])]);only.start_model_thread()
 assert only.model=='default' and not only.catalog.get(a.preferred)
 print('OK | fresh isolated threads, positive model capability cache, stale selection and no ambiguous retry')
+
+from live_brain import transient_error
+def retry(fn):
+    try:fn()
+    except TemporaryFailure:return
+    raise AssertionError('Explicit transport failure not recovered')
+for code in ('responseStreamConnectionFailed','responseStreamDisconnected','responseStreamTooManyFailedAttempts'):
+    for info in (code,{code:{}}):
+        failure={'codexErrorInfo':info}
+        assert transient_error(failure) and transient_error({'data':failure})
+        s=Wire([dict(id=1,error=failure)])
+        retry(lambda:s.rpc('turn/start',dict(threadId='t')))
+        s=Wire([event('error',error=failure,willRetry=False)]);s.thread='t'
+        retry(lambda:s.read_turn('a',None,None,0))
+        s=Wire([event('turn/completed',turn=dict(id='a',status='failed',error=failure))]);s.thread='t'
+        retry(lambda:s.read_turn('a',None,None,0))
+        s=Wire([event('error',error=failure,willRetry=True),done,end]);s.thread='t'
+        assert s.read_turn('a',None,None,0)=='klaar'
+        s=Wire([dict(event('error',error=failure,willRetry=False),params=dict(threadId='t',turnId='wrong',error=failure,willRetry=False)),done,end]);s.thread='t'
+        assert s.read_turn('a',None,None,0)=='klaar'
+for failure in ({'message':'responseStreamDisconnected'},{'codexErrorInfo':'unauthorized'},
+                {'codexErrorInfo':{'usageLimitExceeded':{}}},None):
+    assert not transient_error(failure)
+s=Wire([dict(id=1)])
+try:s.rpc('turn/start',dict(threadId='t'))
+except RpcRejected:raise AssertionError('Incomplete response is not a confirmed rejection')
+except LiveError:pass
+else:raise AssertionError('Incomplete response accepted')
+print('OK | explicit transient stream failures, existing server retry, permanent errors and wrong turn isolation')

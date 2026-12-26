@@ -6,7 +6,7 @@ delta, action proposal or the order of options never counts as a receipt.
 """
 import base64,json
 import live_rank
-from live_brain import LiveError,InvalidSelection,TemporaryFailure,valid
+from live_brain import LiveError,InvalidSelection,TemporaryFailure,transient_error,valid
 
 def obj(fields):
     return dict(type='object',additionalProperties=False,properties=fields,required=list(fields))
@@ -264,12 +264,12 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     elif item.get('id') not in self.seen:reject()
                 elif kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):reject()
                 elif kind=='agentMessage' and method=='item/completed':final=item.get('text')
+            if (self.supervised and not announced and method=='error' and p.get('turnId')==self.turn and
+                    p.get('willRetry') is False and transient_error(p.get('error'))):
+                raise TemporaryFailure('Modelverbinding onderbroken.')
             if method=='turn/completed' and p['turn'].get('id')==self.turn:
                 if self.supervised and not announced and p['turn'].get('status')=='failed':
-                    error=p['turn'].get('error') or {}
-                    info=error.get('codexErrorInfo') if isinstance(error,dict) else None
-                    if isinstance(info,dict) and set(info).intersection((
-                            'responseStreamConnectionFailed','responseStreamDisconnected','responseStreamTooManyFailedAttempts')):
+                    if transient_error(p['turn'].get('error')):
                         raise TemporaryFailure('Modelverbinding onderbroken.')
                 if announced or p['turn'].get('status')!='completed' or not final:reject()
                 server.check_time()

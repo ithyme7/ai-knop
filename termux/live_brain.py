@@ -16,6 +16,23 @@ class RpcRejected(LiveError):pass
 class InvalidSelection(LiveError):pass
 class Interrupted(Exception):pass
 
+# Recognize only the protocol's explicit response-stream connection errors.
+# Authentication, rate limits, invalid requests and arbitrary message text
+# are not evidence of a transient failure.
+STREAM_ERRORS=frozenset(('responseStreamConnectionFailed','responseStreamDisconnected',
+                         'responseStreamTooManyFailedAttempts'))
+def transient_error(error):
+    if not isinstance(error,dict):return False
+    info=error.get('codexErrorInfo')
+    if isinstance(info,str):return info in STREAM_ERRORS
+    if isinstance(info,dict):return bool(STREAM_ERRORS.intersection(info))
+    data=error.get('data')
+    if isinstance(data,dict):
+        info=data.get('codexErrorInfo')
+        return (isinstance(info,str) and info in STREAM_ERRORS or
+                isinstance(info,dict) and bool(STREAM_ERRORS.intersection(info)))
+    return False
+
 MAX_STEPS=18
 TASK_STEPS=800008
 MAX_OPTIONS=32
@@ -376,9 +393,12 @@ class Server:
             if 'method' not in o and 'id' in o:
                 if type(o['id']) is not int or o['id']!=self.counter:
                     raise LiveError('Onverwacht antwoord van Codex.')
-                if 'error' in o or 'result' not in o:
+                if 'error' in o:
                     self.early.clear()
+                    if transient_error(o['error']):raise TemporaryFailure('Modelverbinding onderbroken.')
+                    if not isinstance(o['error'],dict):raise LiveError('Onleesbare modelfout.')
                     raise RpcRejected('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
+                if 'result' not in o:raise LiveError('Onvolledig modelantwoord.')
                 return o['result']
             if 'id' in o and not (phone and o.get('method')=='item/tool/call'):
                 raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
@@ -607,6 +627,10 @@ class Server:
                     live_pages.throttle(p.get('error'))):
                 if p.get('willRetry') is not True:raise live_pages.Busy()
                 if not waits:defer()
+            if (o.get('method')=='error' and p.get('turnId')==turn and
+                    p.get('willRetry') is False and transient_error(p.get('error'))):
+                self.page_wait=None
+                raise TemporaryFailure('Modelverbinding onderbroken.')
             if o.get('method') in ('item/started','item/completed') and p.get('turnId')==turn:
                 item=p.get('item',{});kind=item.get('type')
                 if kind not in ('userMessage','agentMessage','reasoning','contextCompaction','plan'):
@@ -616,6 +640,8 @@ class Server:
                 self.page_wait=None
                 if ticket is not None and p['turn'].get('status')!='completed' and (waits or live_pages.throttle(p['turn'].get('error'))):
                     raise live_pages.Busy()
+                if p['turn'].get('status')=='failed' and transient_error(p['turn'].get('error')):
+                    raise TemporaryFailure('Modelverbinding onderbroken.')
                 if p['turn'].get('status')!='completed' or not final:raise LiveError('Geen antwoord. Controleer internet en je Codex-aanmelding.')
                 self.check_time()
                 return final
