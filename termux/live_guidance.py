@@ -5,6 +5,7 @@ screen text from another page. The current model must choose a current index.
 """
 from collections import OrderedDict, Counter
 from live_route import CANON_SET, norm
+from live_progress import STALE,REJECTED,NO_EFFECT
 
 MAX_SCREENS=48
 MAX_EDGES=64
@@ -37,6 +38,10 @@ class Guide:
             self.edges[previous]=self.current
             self.edges.move_to_end(previous)
             while len(self.edges)>MAX_EDGES:self.edges.popitem(last=False)
+        if previous is not None and r['vorige_stap'].startswith((NO_EFFECT,REJECTED)) and r['actief']==previous[0][0]:
+            self.failed[previous]=self.failed.get(previous,0)+1
+            self.failed.move_to_end(previous)
+            while len(self.failed)>MAX_EDGES:self.failed.popitem(last=False)
         self.screens[self.current]=self.screens.get(self.current,0)+1
         self.screens.move_to_end(self.current)
         while len(self.screens)>MAX_SCREENS:self.screens.popitem(last=False)
