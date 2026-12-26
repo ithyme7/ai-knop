@@ -32,6 +32,12 @@ def fixtures():
         frame(0,[nav('Menu'),nav('Help')],OPENED,('choose',1)),
         frame(0,[nav('Menu'),nav('Meer opties')],NO_EFFECT,('choose',2)),
         frame(0,[nav('Thema'),nav('Help')],receipt('nav','Meer opties','','Atlas'),('done',0)),
+    ]),('cross-app','Open Atlas, kies Bibliotheek. Open Podium, kies Overzicht. Stop zodra je de knop Thema ziet.',
+             ['Atlas','Podium'],[
+        frame(0,[nav('Bibliotheek'),dict(type='app',label='Podium')],OPENED,('choose',1)),
+        frame(0,[nav('Help'),dict(type='app',label='Podium')],receipt('nav','Bibliotheek','','Atlas'),('choose',2)),
+        frame(1,[nav('Overzicht'),nav('Help')],OPENED,('choose',1)),
+        frame(1,[nav('Thema'),nav('Help')],receipt('nav','Overzicht','','Podium'),('done',0)),
     ])]
 
 
