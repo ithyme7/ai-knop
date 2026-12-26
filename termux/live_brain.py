@@ -381,20 +381,21 @@ class Server:
                 raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
             return row
         return self._read_wire(phone)
+    def pop_wire(self,i,phone):
+        if i>3_000_000:raise LiveError('Te groot antwoord.')
+        try:row=json.loads(bytes(self.buf[:i]))
+        except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
+        del self.buf[:i+1]
+        if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
+        if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
+            raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
+        return row
     def _read_wire(self,phone=False):
         scanned=0
         while True:
             self.check_time()
             i=self.buf.find(b'\n',scanned)
-            if i>=0:
-                if i>3_000_000:raise LiveError('Te groot antwoord.')
-                try:row=json.loads(bytes(self.buf[:i]))
-                except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
-                del self.buf[:i+1]
-                if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
-                if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
-                    raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
-                return row
+            if i>=0:return self.pop_wire(i,phone)
             if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
             scanned=len(self.buf)
             if not select.select([self.p.stdout],[],[],.05)[0]:continue
@@ -402,6 +403,32 @@ class Server:
             if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
             self.received_bytes+=len(chunk)
             self.buf.extend(chunk)
+    def pending_events(self):
+        """Inspect available notifications before answering a suspended tool.
+
+        Never wait for more bytes or consume a partial packet. Every decoded
+        event stays in FIFO order for the normal turn reader. When inspection
+        reaches its bounded budget, the caller must restore complete context
+        rather than assume the model remembers the previous observation.
+        """
+        budget=131072
+        while len(self.early)<64 and budget>0:
+            self.check_time()
+            i=self.buf.find(b'\n')
+            if i>=0:
+                if i+1>budget:break
+                self.early.append(self.pop_wire(i,True))
+                budget-=i+1
+                continue
+            if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
+            if len(self.buf)>=budget:break
+            if not select.select([self.p.stdout],[],[],0)[0]:
+                return tuple(self.early),bool(self.buf)
+            chunk=os.read(self.p.stdout.fileno(),min(65536,budget-len(self.buf)))
+            if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
+            self.received_bytes+=len(chunk)
+            self.buf.extend(chunk)
+        return tuple(self.early),True
     def begin_rpc(self,method,params):
         if self.early or self.initializing:raise LiveError('De vorige modelbeurt is nog niet verwerkt.')
         self.counter+=1;self.write(dict(id=self.counter,method=method,params=params))

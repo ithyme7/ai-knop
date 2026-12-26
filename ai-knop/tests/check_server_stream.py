@@ -87,3 +87,28 @@ try:
     else:raise AssertionError('Timeout ignored while writing')
 finally:server.p.stdin.close();os.close(rd)
 print('OK | direct nonblocking writes, exact long Unicode and image payload, STOP and timeout on full pipe')
+
+# Inspect buffered messages while a tool receipt is outstanding. Do not
+# block on incomplete JSON, drop any packet, or change wire order.
+rd,wr=os.pipe()
+server=Server();server.p=Process(os.fdopen(rd,'rb',buffering=0));server.until=time.monotonic()+5
+try:
+    first={'method':'thread/compacted','params':{'threadId':'t','turnId':'a'}}
+    second={'method':'item/completed','params':{'threadId':'t','turnId':'a','item':{'type':'reasoning'}}}
+    remaining=json.dumps(second).encode()
+    os.write(wr,json.dumps(first).encode()+b'\n'+remaining[:10])
+    start=time.monotonic()
+    events,uncertain=server.pending_events()
+    assert time.monotonic()-start<.2 and events==(first,) and uncertain
+    assert server.buf==remaining[:10]
+    os.write(wr,remaining[10:]+b'\n')
+    events,uncertain=server.pending_events()
+    assert events==(first,second) and not uncertain
+    assert server.read(phone=True)==first and server.read(phone=True)==second
+    # A full budget returns uncertainty, preserving all later packets.
+    server.buf.extend(b'{"x":"'+b'a'*140000+b'"}\n')
+    events,uncertain=server.pending_events()
+    assert not events and uncertain
+    assert server.read(phone=True)=={'x':'a'*140000}
+finally:server.p.stdout.close();os.close(wr)
+print('OK | nonblocking suspended-turn inspection, partial messages, bounded queue and exact FIFO')

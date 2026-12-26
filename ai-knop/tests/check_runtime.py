@@ -234,6 +234,7 @@ class ResultHost(live.PhoneServer):
         if self.cancel():raise live.Interrupted()
         if time.monotonic()>self.until:raise live.TemporaryFailure()
     def read(self,phone=False):assert phone;return next(self.items)
+    def pending_events(self):return (),False
     def write(self,msg):self.writes.append(msg)
     def rpc(self,method,params):
         assert method=='turn/start'
@@ -274,3 +275,33 @@ host=ResultHost(dict(method='thread/compacted',params=dict(threadId='t',turnId='
 assert host.ask(request,[],lambda:False)['action']=='wait' and not host.writes
 host.close()
 print('OK | real objective validation corrected in one model turn, atomic plan rollback, shared retry budget and deadline')
+
+# While Android executes a valid action, the context may compact or the
+# response stream may terminate. Inspect already-received model events
+# before sending the next observation; never send a receipt to a dead turn.
+class PendingHost(Host):
+    def __init__(self,*packets):
+        super().__init__(*packets);self.notices=();self.uncertain=False
+    def pending_events(self):return self.notices,self.uncertain
+compacted=dict(method='thread/compacted',params=dict(threadId='t',turnId='a'))
+for notice,uncertain in ((compacted,False),(None,True)):
+    machine=rt.AndroidTurn(True)
+    host=PendingHost(opened(tool),call(tool,args))
+    first=dict(obs,doel=long_goal)
+    machine.step(host,first,[],schema,'low')
+    host.notices=(notice,) if notice else ();host.uncertain=uncertain
+    host.items=iter([opened(tool,'next'),call(tool,dict(args,beurt=2),callId='next')])
+    machine.step(host,dict(first,beurt=2),[],schema,'low')
+    assert json.loads(host.writes[0]['result']['contentItems'][0]['text'])['doel']==long_goal
+failure=dict(method='error',params=dict(threadId='t',turnId='a',willRetry=False,
+    error=dict(codexErrorInfo='responseStreamDisconnected')))
+for notice,error in ((failure,live.TemporaryFailure),
+    (dict(method='turn/completed',params=dict(threadId='t',turn=dict(id='a',status='completed'))),live.LiveError),
+    (call(tool,dict(args,beurt=2)),live.LiveError)):
+    machine=rt.AndroidTurn(True);host=PendingHost(opened(tool),call(tool,args))
+    machine.step(host,obs,[],schema,'low');host.notices=(notice,)
+    try:machine.step(host,dict(obs,beurt=2),[],schema,'low')
+    except error:pass
+    else:raise AssertionError('Receipt sent into a closed or concurrent model turn')
+    assert not host.writes
+print('OK | compaction and terminal errors detected before the next receipt; no duplicate model action')

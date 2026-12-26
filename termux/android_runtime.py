@@ -200,6 +200,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
     def step(self,server,screen,images,schema,effort):
         self.reason=''
         data=dict(screen,toegestaan=schema['properties']['action']['enum'])
+        if self.pending:self.check_pending(server)
         # A compaction or correction invalidates assumptions about what the
         # model remembers. Restore the entire original brief and history.
         refresh=(self.recover or self.declined or self.sync_history or
@@ -236,10 +237,37 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             self.pending=None
         self.repaired=False
         return self.receive(server,screen,schema)
+    def check_pending(self,server):
+        # The model stream is still live while Android performs a step.
+        # A compaction or failed turn can arrive in that gap. Inspect only
+        # already-available packets; do not make a new request or wait.
+        inspect=getattr(server,'pending_events',None)
+        if inspect is None:return
+        events,uncertain=inspect()
+        if uncertain:self.sync_history=True
+        for message in events:
+            if 'id' in message:reject()
+            p=message.get('params',{})
+            if not isinstance(p,dict):reject()
+            if p.get('threadId')!=server.thread:continue
+            method=message.get('method')
+            if method=='thread/compacted' and p.get('turnId')==self.turn:
+                self.sync_history=True
+            if method in ('item/started','item/completed') and p.get('turnId')==self.turn:
+                item=p.get('item',{})
+                if item.get('type')=='contextCompaction':self.sync_history=True
+                if method=='item/started' and item.get('type')=='dynamicToolCall':reject()
+            if method=='error' and p.get('turnId')==self.turn and p.get('willRetry') is False:
+                if transient_error(p.get('error')):raise TemporaryFailure('Modelverbinding onderbroken.')
+                reject()
+            if method=='turn/completed' and p.get('turn',{}).get('id')==self.turn:
+                if transient_error(p['turn'].get('error')):raise TemporaryFailure('Modelverbinding onderbroken.')
+                reject()
     def can_repair_result(self,server,screen,reserve=10):
         # Same observation, no execution, one shared correction budget.
         # Leave time for the normal model round and the device deadline.
         import time
+        if reserve and self.pending and not self.repaired:self.check_pending(server)
         return bool(self.supervised and getattr(server,'fast_repair',False) and
                     not self.repaired and not self.sync_history and not self.recover and
                     self.turn is not None and self.pending and self.pending[1]==screen['beurt'] and
