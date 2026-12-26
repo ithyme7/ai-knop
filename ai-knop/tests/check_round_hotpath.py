@@ -74,3 +74,5 @@ p=Progress(dict(req,vorige_stap='',beurt=1))
 p.failed[(signature(req),'nav','Menu')]=None
 p.observe(dict(req,vorige_stap='',beurt=1))
 assert p.forbidden=={1}
+
+p=Progress(dict(req,vorige_stap='',beurt=1));p.observe(dict(req,vorige_stap='',beurt=1));assert not p.forbidden

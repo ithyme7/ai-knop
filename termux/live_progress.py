@@ -112,7 +112,7 @@ class Progress:
         # the image bytes nor the comparison key go into the action log.
         terms=tuple(sorted(req.get('zichtbaar',[])))
         old_frame=self.last_frame
-        screen=signature(req) if (req['beeld'] and images or self.failed or self.visits) else None
+        screen=signature(req) if req['beeld'] and images else None
         frame=(here,screen,terms,hashlib.sha256(images[0]).digest()) if req['beeld'] and images else None
         self.last_frame=frame
         if last.startswith(STALE):
