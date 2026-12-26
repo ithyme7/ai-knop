@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = '''advice ahead availability completion context device_tools draft_route field
-followup goal_scope limits live live_cancel opening outcome pages phone preference rank
+followup goal_scope limits live live_cancel opening outcome pages phone preference prompt_pipe rank
 reconnect replan return route runtime scan scroll server_stream session supervisor trace traffic'''.split()
 
 

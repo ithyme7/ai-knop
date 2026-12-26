@@ -206,6 +206,25 @@ def media(fd,op):
         images.append(b)
         offset+=n
     return images
+
+def write_prompt(proc,prompt,cancel,until):
+    """Keep STOP and the timeout responsive even if Codex stops reading stdin."""
+    fd=proc.stdin.fileno()
+    os.set_blocking(fd,False)
+    pending=memoryview(prompt)
+    while pending:
+        if cancel():return False
+        if time.monotonic()>=until:raise LinkError('Geen tijdig antwoord. Probeer een kortere vraag.')
+        if proc.poll() is not None:raise LinkError('Codex kon de vraag niet ontvangen.')
+        if not select.select([],[fd],[],.04)[1]:continue
+        try:n=os.write(fd,pending[:16384])
+        except BlockingIOError:continue
+        except (BrokenPipeError,OSError) as exc:raise LinkError('Codex kon de vraag niet ontvangen.') from exc
+        if n<=0:raise LinkError('Codex kon de vraag niet ontvangen.')
+        pending=pending[n:]
+    proc.stdin.close()
+    return True
+
 def ask(req,cancel=lambda:False,previous=None,images=(),plan=False):
     if cancel():return None
     data=dict(req)
@@ -227,8 +246,8 @@ def ask(req,cancel=lambda:False,previous=None,images=(),plan=False):
         proc=sp.Popen(argv+['--','-'],cwd=work,env=env,stdin=sp.PIPE,stdout=sp.DEVNULL,
                       stderr=sp.DEVNULL,start_new_session=True)
         try:
-            proc.stdin.write(prompt.encode('utf-8'));proc.stdin.close()
             until=time.monotonic()+TIMEOUT
+            if not write_prompt(proc,prompt.encode('utf-8'),cancel,until):return None
             while proc.poll() is None:
                 if cancel():return None
                 if time.monotonic()>=until:raise LinkError('Geen tijdig antwoord. Probeer een kortere vraag.')
@@ -239,7 +258,9 @@ def ask(req,cancel=lambda:False,previous=None,images=(),plan=False):
                 raise LinkError('Codex kon niet antwoorden. Controleer internet en je Codex-aanmelding.')
             raw=target.read_text(encoding='utf-8')
             return chat_answer(raw,routing) if chat else (plan_answer if plan else answer)(raw,req)
-        finally:stop_process(proc)
+        finally:
+            stop_process(proc)
+            proc.stdin.close()
 
 def write_frame(fd,offset,obj,checked=True):
     data=json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode('utf-8')
