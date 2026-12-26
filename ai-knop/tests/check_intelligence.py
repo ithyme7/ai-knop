@@ -164,3 +164,6 @@ assert not o.supports(dict(app='Atlas',soort='zoeken'),1)
 
 o=Objectives();o.typed=True;x=screen();o.observe(x);o.facts[1]['zoekactie']=1
 y=dict(x,beurt=2,vorige_stap=STALE);o.observe(y);o.receipt(y,SimpleNamespace(confirmed=False,change='stale',trail=[]));assert 'zoekactie' not in o.facts[2]
+
+o=Objectives();o.typed=True;x=screen();o.observe(x);o.facts[1]['navigatie']=1
+y=dict(x,beurt=2,vorige_stap=REJECTED);o.observe(y);o.receipt(y,SimpleNamespace(confirmed=False,change='reject',trail=[]));assert 'navigatie' not in o.facts[2]

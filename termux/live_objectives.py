@@ -103,7 +103,8 @@ class Objectives:
         elif prior.get('zoekactie') and not r['vorige_stap'].startswith((STALE,REJECTED,NO_EFFECT)):
             f['zoekactie']=prior['zoekactie']
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
-        elif prior.get('navigatie'):f['navigatie']=prior['navigatie']
+        elif prior.get('navigatie') and not r['vorige_stap'].startswith((STALE,REJECTED,NO_EFFECT)):
+            f['navigatie']=prior['navigatie']
     def supports(self,item,idx):
         fact=self.facts.get(idx)
         if not fact or fact.get('laden') or item['app'] and item['app']!=fact['app']:return False
