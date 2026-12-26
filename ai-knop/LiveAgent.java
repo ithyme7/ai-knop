@@ -968,6 +968,14 @@ final class LiveAgent {
             boolean instant=!r.vision&&!r.watch&&!calm&&(!lab||LiveLab.quick()||LiveLab.detouring());
             JSONObject payload=screen.payload(r,apps,last,this::likelyReview).put("instant",instant);
             if(r.task)payload.put("task",true);
+            if(r.task&&!lab&&!r.watch&&!calm&&prior==null){
+                // Local identity only: the Python verifier never forwards it
+                // to Codex or uses it as a coordinate or action permission.
+                boolean eligible=screen.lookaheadMenu()&&DirectAccess.ordinary(apps[index])
+                    &&c.stopReady()&&c.mode==LIVE;
+                payload.put("lookaheadWindow",eligible?Integer.valueOf(screen.window):JSONObject.NULL);
+            }
+
             if(r.task&&!lab&&!r.watch&&ModelLink.testActive())payload.put("testShape",screen.profile());
             if(r.readPage){
                 if(!readLocation(screen)||image==null){
