@@ -38,6 +38,8 @@ final class PageTrial {
     private final boolean question;
     private Dialog panel;
     private ScrollView sheet;
+    private HorizontalScrollView filters;
+    private boolean mixed(){return filters!=null;}
     private FrameLayout canvas;
     private TextView title;
     private int row,winner,window=-1,revision,events,scans,reads,misses,seen,count,model,step;
@@ -47,8 +49,9 @@ final class PageTrial {
     private String previous="",last="";
     private Future<?> pending;
     private LiveScreen.Hit origin;
-    PageTrial(Main o,DeviceCheck h,boolean ordinary){
+    PageTrial(Main o,DeviceCheck h,boolean ordinary,boolean mixed){
         owner=o;host=h;question=ordinary;
+        if(mixed)filters=new HorizontalScrollView(o);
         run=new Live.Run(question?QUESTION:GOAL,false,true,SystemClock.elapsedRealtime(),true);
         apps=new Phone.Entry[]{new Phone.Entry("Zaalgids","Zaalgids",o.getPackageName(),".Main")};
     }
@@ -74,6 +77,14 @@ final class PageTrial {
         int pad=dp(12);body.setPadding(pad,pad,pad,pad);
         title=label("Leesproef  ·  24 zalen",18,Main.MINT);body.addView(title,-1,dp(38));
         body.addView(label("Codex ziet alleen de gemaakte oefentabel.",14,Main.LIGHT),-1,dp(39));
+        if(mixed()){
+            // A real horizontal strip next to the vertical table. It must
+            // stay at its initial position throughout the run.
+            filters.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            filters.setHorizontalScrollBarEnabled(false);
+            filters.addView(label("Zalen      Faciliteiten      Omgeving      Tarieven      Bereikbaarheid      Voorzieningen      Capaciteit",15,Main.LIGHT),-2,-1);
+            body.addView(filters,-1,dp(36));
+        }
         row=dp(65);sheet=new ScrollView(owner);sheet.setSmoothScrollingEnabled(true);
         sheet.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         sheet.setVerticalScrollBarEnabled(false);sheet.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -110,10 +121,35 @@ final class PageTrial {
                     TextView t=(TextView)list.getChildAt(i);
                     if(t.getLayout()==null||t.getLayout().getEllipsisCount(0)!=0){host.close("truncated");return;}
                 }
-                begin=now();timing=new RunTiming(begin);observe();
+                begin=now();timing=new RunTiming(begin);
+                if(mixed())checkMixed();else observe();
             });
         });
         ui.postDelayed(()->{if(!closed)host.close("timeout");},73500);
+    }
+    // Exercise the same scanner that handles mixed navigation and
+    // reading after a search. No action or picture is sent by this probe.
+    private void checkMixed(){
+        final Live.Run probe=new Live.Run("Open Zaalgids en vergelijk de zalen.",false,true,now(),true);
+        if(probe.reading||filters.getScrollX()!=0||!filters.canScrollHorizontally(1)){fail(3);return;}
+        scans++;phase(RunTiming.SCAN);
+        pending=LiveScreen.inspect(c,apps,0,probe,false,"",false,true,1,(s,error)->{
+            if(closed)return;
+            pending=null;phase(RunTiming.CORE);
+            try{
+                if(!focus()){host.close("hidden");return;}
+                if(error!=null||s==null||s.window!=c.targetId||!s.bounds.equals(c.targetBounds)||
+                   !s.pkg.equals(apps[0].pkg)||!s.masks.isEmpty()||s.horizontalSurfaces!=1||
+                   s.pageBarrier()!=0||!s.canScroll("Omhoog")||!s.canScroll("Omlaag")){fail(3);return;}
+                window=s.window;
+                for(LiveScreen.Hit h:s.hits){
+                    if(!"scroll".equals(h.option.type))continue;
+                    if(!inSheet(h)||origin!=null&&!ScrollPath.sameSurface(origin,h)){fail(3);return;}
+                    origin=h;
+                }
+                observe();
+            }catch(RuntimeException errorReading){host.close("read_error");}
+        });
     }
     void event(AccessibilityEvent e){
         if(closed||window<0||e.getWindowId()!=window||e.getEventType()!=AccessibilityEvent.TYPE_VIEW_SCROLLED||
@@ -159,6 +195,9 @@ final class PageTrial {
                 if(window<0)window=s.window;
                 if(window!=s.window||window!=c.targetId||!s.bounds.equals(c.targetBounds)||
                    !s.pkg.equals(apps[0].pkg)||s.surfaces!=1||!s.masks.isEmpty()){fail(2);return;}
+                if(mixed()&&(s.horizontalSurfaces!=1||filters.getScrollX()!=0||!filters.canScrollHorizontally(1))){
+                    fail(3);return;
+                }
                 s.movement=stamp;
                 for(LiveScreen.Hit h:s.hits){
                     if(!inSheet(h)||origin!=null&&!ScrollPath.sameSurface(origin,h)){fail(3);return;}

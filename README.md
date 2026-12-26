@@ -56,11 +56,12 @@ Met `python3 tools/check_offline.py` draai je de uitgebreidere Python-tests. [Na
 Met [de routeproef](tools/route_trial.py) kan een andere ontwikkelaar dezelfde opdracht met een echte modelverbinding herhalen. Hiervoor heb je een aangemelde Codex CLI, `ffmpeg` met `drawtext` en een van de ondersteunde lettertypen nodig. De proef gebruikt je eigen modelquotum. Hij verstuurt alleen de proefopdracht, gegenereerde appbeelden en bedieningsopties naar het model. Er is geen telefoon nodig.
 
 ```sh
-python3 tools/route_trial.py --model
-python3 tools/route_trial.py --model --interrupt
+python3 tools/route_trial.py --model --seed 981227
+python3 tools/route_trial.py --model --seed 981227 --separate
+python3 tools/route_trial.py --model --seed 981227 --interrupt
 ```
 
-De assistent zoekt in een fictieve app, opent een resultaat en vergelijkt 36 routes. Een afzonderlijke controle verwacht vier juiste getallen en alle elf schermen. Met `--interrupt` valt de bevestiging van een beweging weg. De proef slaagt alleen als de onderbreking echt plaatsvond én de ontbrekende delen alsnog aan het model zijn getoond. Geef beide opdrachten dezelfde `--seed` om een nieuwe reeks te vergelijken. De gemeten tijd begint na het genereren van de afbeeldingen en omvat de modelverbinding en de beslissingen. De snelheid van Android zelf meet je hiermee niet.
+De assistent zoekt in een fictieve app, opent een resultaat en vergelijkt 36 routes. Een afzonderlijke controle verwacht vier juiste getallen en alle elf schermen. Met `--interrupt` valt de bevestiging van een beweging weg. De proef slaagt alleen als de onderbreking echt plaatsvond én de ontbrekende delen alsnog aan het model zijn getoond. De optie `--separate` laat het Android-signaal voor één verticale lijst weg. Het model krijgt dan elk scherm apart. Een gelijke `--seed` geeft dezelfde routes en dezelfde verwachte waarden. Vergelijk ook welke beelden het model werkelijk heeft gezien en of alle antwoorden kloppen. De gemeten tijd begint na het genereren van de afbeeldingen en omvat de modelverbinding en de beslissingen. De snelheid van Android zelf meet je hiermee niet.
 
 ## Leesproef op een gekoppelde telefoon
 
@@ -71,6 +72,12 @@ python tools/table_trial.py --device --model
 ```
 
 Het model krijgt alleen de gegenereerde tabel. De test vraagt Android voor dit venster de openingsanimatie over te slaan. De controle vereist zeven bevestigde scrolls, alle zes schermdelen, één modelronde en de juiste vier waarden. Het resultaat toont de tijd in milliseconden vanaf de eerste lezing tot en met de eindcontrole. Het numerieke meetbestand blijft in `~/AI-werk/proeven`. Zonder beide opties wordt er geen toestelproef gestart.
+
+Vanaf 9.8 kan dezelfde proef ook een horizontale rij boven de tabel zetten. Android controleert eerst met de normale schermuitlezing dat precies één verticale lijst beschikbaar is. Daarna moeten alle zeven bewegingen binnen die tabel blijven. Een verschuiving van de horizontale rij laat de proef mislukken.
+
+```sh
+python tools/table_trial.py --device --model --mixed
+```
 
 ## Uitvoeren op een toestel
 

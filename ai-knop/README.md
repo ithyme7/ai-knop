@@ -1,4 +1,4 @@
-# AI-knop 9.7 op deze Samsung
+# AI-knop 9.8 op deze Samsung
 
 ## Typ je doel en druk op Ga
 
@@ -38,6 +38,8 @@ Begin je halverwege, dan kan AI-knop ook boven je huidige positie zoeken. Een ge
 Meldt Codex bij het lezen van de hele pagina dat het druk is, dan kan de telefoon dezelfde aanvraag blijven volgen. Hij kijkt tussendoor of je pagina nog hetzelfde is. Een nieuwe pagina, STOP of de tijdslimiet breekt dit af. Na een verbroken verbinding kan hij voor de nog ontbrekende groep opnieuw verbinding maken. Een gecontroleerde groep blijft bewaard als korte samenvatting tot het einde van de taak.
 
 **Grenzen.** De telefoon kan alleen lezen wat de gekozen app beschikbaar maakt. Voor een hele pagina controleert hij of er één scrolbaar gebied is. Hij kan vanaf het laatste deel maximaal 47 stappen terug en verwerkt maximaal 48 schermdelen per volledige leestaak. Android telt vanaf de bovenkant elke bevestigde beweging. Het aantal gedeelde delen moet bij de eindcontrole precies overeenkomen met de telling van de lezer. Een enkel scherm zonder duidelijke grenzen, een beveiligd venster of een oneindige stroom kan een gedeeltelijk resultaat opleveren. Ook een gecontroleerde beweging bewijst niet dat het model een tabel foutloos interpreteert.
+
+Een horizontale rij met filters of kaarten kan naast de lijst op de pagina staan. AI-knop controleert de beschikbare scrolrichtingen voor elke beweging. Bij een duidelijke horizontale rij kan hij de verticale lijst blijven lezen. Bij twee mogelijke lijsten vraagt hij geen automatische reeks aan. In Termux geeft `ai snelheid` waar mogelijk aan waarom hij losse stappen koos.
 
 **Lezen na een zoekopdracht.** Zodra het zoeken en openen gecontroleerd zijn, kan Codex meerdere schermdelen tegelijk opvragen. De telefoon scrolt alleen verder als Android de beweging op dezelfde pagina bevestigt. Bij een onderbreking wist de telefoon de tijdelijke beelden en vraagt hij Codex de gemiste delen opnieuw te controleren. Een tussentijdse verversing wist de bevestiging van een al uitgevoerde actie niet. In `ai logs 1` kun je zien waarom de assistent per stap of in groepen las. STOP blijft beschikbaar.
 

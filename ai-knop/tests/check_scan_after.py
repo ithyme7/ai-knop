@@ -178,5 +178,25 @@ def disconnected():
     finally:b.close()
     print('Connection lost during grouped call • buffers wiped, gap survives reconnect, STOP cancels')
 
+def diagnostics():
+    # The Android reason is numeric metadata only. It cannot grant a group,
+    # trigger movement or supply an instruction to the model.
+    for value, expected in [(1,'lists'), (2,'loading'), (3,'vertical'), (4,'apps'), (5,'limited'),
+                            (True,'surface'), ('forbidden','surface'), (6,'surface'), (-1,'surface')]:
+        b,a=begin()
+        try:
+            for i in range(1,4):
+                opts=visit(i)
+                opts.pop('pageLane',None)
+                opts['pageBarrier']=value
+                req=live.observation(opts,[frame(i)])
+                assert 'pageBarrier' not in req and 'forbidden' not in str(req)
+                result=b.step(opts,[frame(i)],lambda:False)
+                assert not result['local'] and a.group is None
+            assert b.scan_diagnostic('scroll')==expected
+            assert b.scan_diagnostic('review')==''
+        finally:b.close()
+    print('Reading barriers • 5 numeric reasons, no grant, no detail sent to model')
+
 if __name__=='__main__':
-    run();interrupted();disconnected()
+    run();interrupted();disconnected();diagnostics()

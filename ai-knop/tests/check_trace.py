@@ -144,7 +144,7 @@ def reading_trace():
         for n,note in enumerate([canary,{},7,True,*t.SCAN[1:]],1):
             a.take(54,[[0,0,1],[9,0,43]] if n==1 else [[n*200,0,43]],n,0)
             a.choice('choose','scroll','',note=='local',89,2,3,0,1,6,True,0,note)
-        a.stop(54,[[4000,0,40]],'gestopt',0,[],[])
+        a.stop(54,[[n*200+100,0,40]],'gestopt',0,[],[])
         d=a.store.recent()[1][0]
         events=[r for r in d['rows'] if r[2]==t.DEC]
         assert [len(r) for r in events[:4]]==[16]*4

@@ -41,12 +41,16 @@ REASONS = ('','laden','herstel','controle','verbinding','route','keuze','veiligh
 CAUSE = ('','overname door gebruiker afgewend','andere route nodig','eindantwoord te vroeg',
          'ongeldige knopkeuze','verbinding met model weg','bewijs voor deeldoel ontbrak','herhaald laden',
          'uitkomst voldeed niet aan je grens','wacht op dezelfde Codex-aanvraag')
-SCAN = ('','surface','scope','direction','plan','single','requested','local','combined','motion','changed','page','revisit')
+SCAN = ('','surface','scope','direction','plan','single','requested','local','combined','motion','changed','page','revisit',
+        'lists','loading','vertical','apps','limited')
 SCAN_LABEL = ('','geen bevestigde leesroute voor dit scherm','taak of bediening vraagt een losse stap',
               'geen unieke optie omlaag','andere deelstap nog nodig of onbevestigd',
               'model koos één stap','leesgroep aangevraagd','lokaal doorgelezen',
               'schermdelen samen aangeboden','leesgroep onderbroken door onzekere beweging',
-              'leesgroep onderbroken na verandering','volledige pagina','gemiste delen opnieuw bekijken')
+              'leesgroep onderbroken na verandering','volledige pagina','gemiste delen opnieuw bekijken',
+              'meerdere lijsten of onduidelijke scrolrichting','pagina laadt nog',
+              'geen verticale lijst gevonden','leesgroep vraagt één gekozen app',
+              'de opdracht of keuze vraagt losse stappen')
 assert len(SCAN)==len(SCAN_LABEL)
 MISSING = ('bronapp','eindapp','knop','tekstinvoer','detailpagina','zoekresultaat','eerste stap','eindmarkering','deeldoel','geladen pagina','gekozen grens')
 SIGNALS = (

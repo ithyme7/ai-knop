@@ -1,5 +1,5 @@
 """Offline-only checks for the numeric Android table trial receipt."""
-from table_trial import parse
+from table_trial import parse, trial_tag
 
 
 def test_receipt():
@@ -11,6 +11,17 @@ def test_receipt():
         report += f"view {tick} {up} {down} {moved} {tick} {3*tick} {100*tick} 25 {local} {action}\n"
     report += "grade 0 127 7 1 930\nmeasured 960 9\n"
     assert parse(report, head) == dict(checks=7, scrolls=7, model_calls=1, model_ms=25, total_ms=930)
+    assert trial_tag(56, False) == trial_tag(58, False) == "AICHECKE "
+    tag = trial_tag(58, True)
+    assert tag == "AICHECKK "
+    mixed = tag + "synthetic\n"
+    assert parse(report.replace(head, mixed), mixed) == parse(report, head)
+    for version, mode in [(55, False), (56, True), (57, True)]:
+        try:
+            trial_tag(version, mode)
+        except ValueError:
+            continue
+        raise AssertionError("This Android version cannot run the requested trial")
     for n in range(len(head), len(report)):
         assert parse(report[:n], head) is None
     for bad in [head+"stop 20 0\n", head+"active 1 0\nstop 20 0\n",

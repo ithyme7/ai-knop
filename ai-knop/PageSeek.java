@@ -80,8 +80,30 @@ final class PageSeek {
         return right(t)&&(d==null||d.length()==0||right(d))||
             (t==null||t.length()==0)&&right(d);
     }
+    // Generic FORWARD and BACKWARD occur on carousels too. Do not infer
+    // direction from the size, label, order or package of a control.
+    static final int VERTICAL=1,HORIZONTAL=2,AMBIGUOUS=3;
+    static int axis(AccessibilityNodeInfo node){
+        return axis(node,node.getActionList());
+    }
+    private static int axis(AccessibilityNodeInfo node,java.util.List<AccessibilityAction> a){
+        String role=String.valueOf(node.getClassName());
+        boolean side="android.widget.HorizontalScrollView".equals(role)||
+            a.contains(AccessibilityAction.ACTION_SCROLL_LEFT)||a.contains(AccessibilityAction.ACTION_SCROLL_RIGHT)||
+            a.contains(AccessibilityAction.ACTION_PAGE_LEFT)||a.contains(AccessibilityAction.ACTION_PAGE_RIGHT);
+        boolean vertical=a.contains(AccessibilityAction.ACTION_SCROLL_UP)||a.contains(AccessibilityAction.ACTION_SCROLL_DOWN)||
+            a.contains(AccessibilityAction.ACTION_PAGE_UP)||a.contains(AccessibilityAction.ACTION_PAGE_DOWN);
+        if(side)return vertical?AMBIGUOUS:HORIZONTAL;
+        if(!vertical&&(role.endsWith("ViewPager")||role.endsWith("ViewPager2")))return AMBIGUOUS;
+        // A regular list or web page can advertise just FORWARD/BACKWARD.
+        return VERTICAL;
+    }
     void visit(AccessibilityNodeInfo n,boolean shown){
-        if(shown&&n.isScrollable()){scrolls++;viewport=n;}
+        if(shown&&n.isScrollable()){
+            int direction=axis(n);
+            if(direction==VERTICAL){scrolls++;viewport=n;}
+            else if(direction==AMBIGUOUS)scrolls+=2;
+        }
         if(n.isEditable()){if(shown&&n.isFocused())editing=true;return;}
         if(!matches(n))return;
         matched=true;
@@ -196,7 +218,7 @@ final class PageSeek {
         for(int left=24;left>0;left--){
             n=n.getParent();
             if(n==null||!owns(n)||LiveScreen.secret(n)||n.isEditable())return false;
-            if(n.equals(parent))return n.isVisibleToUser()&&n.isScrollable();
+            if(n.equals(parent))return n.isVisibleToUser()&&n.isScrollable()&&axis(n)==VERTICAL;
             if(n.isScrollable())return false;
         }
         return false;
@@ -252,7 +274,7 @@ final class PageSeek {
         if(!down&&h.action!=AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)return 0;
         if(!(down?"Omlaag":"Omhoog").equals(h.option.label))return 0;
         java.util.List<AccessibilityAction> options=h.control.getActionList();
-        if(!options.contains(down?AccessibilityAction.ACTION_SCROLL_FORWARD:AccessibilityAction.ACTION_SCROLL_BACKWARD))return 0;
+        if(axis(h.control,options)!=VERTICAL||!options.contains(down?AccessibilityAction.ACTION_SCROLL_FORWARD:AccessibilityAction.ACTION_SCROLL_BACKWARD))return 0;
         AccessibilityAction page=down?AccessibilityAction.ACTION_PAGE_DOWN:AccessibilityAction.ACTION_PAGE_UP;
         if(whole&&options.contains(page))return page.getId();
         return h.action;

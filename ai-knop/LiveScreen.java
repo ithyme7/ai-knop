@@ -64,15 +64,21 @@ final class LiveScreen {
     final LiveFast.Evidence evidence;
     final PageSeek page;
     final boolean reading;
-    int surfaces;
+    int surfaces,horizontalSurfaces;
     private long readLayout;
     boolean canScroll(String label){
         for(Hit h:hits)if("scroll".equals(h.option.type)&&label.equals(h.option.label))return true;
         return false;
     }
     boolean oneList(){
-        return reading&&vision&&!demo&&!watch&&surfaces==1&&!loading()&&!loadingCaption()&&
-               (canScroll("Omlaag")||canScroll("Omhoog"));
+        return reading&&vision&&!demo&&!watch&&pageBarrier()==0;
+    }
+    // A diagnostic only, never permission to act. 0 requires a single
+    // stable vertical list. No label, node, or coordinate leaves Android.
+    int pageBarrier(){
+        if(loading()||loadingCaption())return 2;
+        if(surfaces>1)return 1;
+        return surfaces==1&&(canScroll("Omlaag")||canScroll("Omhoog"))?0:3;
     }
     int pageLane(ScrollPath path,String last,int tick){
         return tick>1&&"Scroll omlaag".equals(last)&&path.movedIn(this)&&path.contiguous(false)?2:1;
@@ -399,11 +405,14 @@ final class LiveScreen {
             }
             if(box==null||!n.isEnabled())continue;
             if(!watch&&!demo&&n.isScrollable()){
-                String type=String.valueOf(n.getClassName());
-                if(reading&&(type.equals("android.widget.HorizontalScrollView")||type.endsWith("ViewPager")))continue;
-                surfaces++;
-                long size=(long)box.width()*box.height();
-                if(size>surface){surface=size;scroll=n;}
+                int axis=PageSeek.axis(n);
+                if(axis==PageSeek.HORIZONTAL)horizontalSurfaces++;
+                else if(axis==PageSeek.AMBIGUOUS)surfaces+=2; // 2+ disables automatic continuation
+                else{
+                    surfaces++;
+                    long size=(long)box.width()*box.height();
+                    if(size>surface){surface=size;scroll=n;}
+                }
             }
             // The complete tree and the privacy masks are still checked.
             // No other control or field is an action in read-only mode.
@@ -493,6 +502,7 @@ final class LiveScreen {
         StringBuilder b=new StringBuilder(pkg).append('/').append(window).append('/').append(bounds.flattenToString());
         for(Live.Choice item:options)b.append('\n').append(item.type).append(':').append(item.identity);
         if(loader)b.append("/loading/");
+        if(!reading&&surfaces>1)b.append("/multiple-scroll/");
         if(reading)b.append("/read/").append(surfaces).append(loadingCaption()).append("/").append(readLayout);
         if(!headings.isEmpty())b.append("/titles/").append(headings);
         scene=b.append("/proof/").append(evidence.state()).append('/').append(seenTargets).toString();
@@ -598,7 +608,7 @@ final class LiveScreen {
             if(!text.isEmpty()&&!desc.isEmpty()&&!text.equalsIgnoreCase(desc))return false;
             if(!h.option.label.equals(targets.match(text.isEmpty()?desc:text)))return false;
         }
-        return "scroll".equals(h.option.type)?n.isScrollable():n.isClickable()&&!n.isEditable();
+        return "scroll".equals(h.option.type)?n.isScrollable()&&PageSeek.axis(n)==PageSeek.VERTICAL:n.isClickable()&&!n.isEditable();
     }
     JSONObject payload(Live.Run run,Phone.Entry[] apps,String last)throws JSONException{
         String proof=evidence.describe();

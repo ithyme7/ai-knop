@@ -227,6 +227,87 @@ public class TestLiveRunner {
   public AccessibilityNodeInfo getSource(){read=true;if(fail)throw new IllegalStateException();return source;}
   public void recycle(){if(released)throw new AssertionError("event released twice");released=true;}
  }
+ static void mixedSurfaces(){
+  int n=checks;
+  for(String goal:new String[]{"Open het overzicht en vergelijk de prijzen op deze website.",
+                               "Welke zaal in deze lijst is het goedkoopst voor minstens zes personen?"}){
+   boolean whole=Live.collection(goal);
+   for(int mode=0;mode<10;mode++){
+    reset();
+    AccessibilityNodeInfo strip=child(c.root,"",50);
+    strip.scrollable=true;
+    strip.role=mode==0?"android.widget.HorizontalScrollView":mode==8?"androidx.viewpager.widget.ViewPager":"androidx.recyclerview.widget.RecyclerView";
+    strip.side=mode==1||mode==4||mode==6||mode==7||mode==9;
+    strip.sidePage=mode==2;
+    strip.vertical=mode==3||mode==4;
+    strip.paged=mode==5;
+    AccessibilityNodeInfo list=child(c.root,"",230);
+    list.scrollable=mode!=7;
+    // The full-width strip can sort first and expose generic FORWARD.
+    if(mode==6)java.util.Collections.reverse(c.root.children);
+    if(mode==9)child(strip,"",98).password=true;
+    c.live.startTask(goal,new Phone.Entry[]{reader},true,false,null);time(600);
+    boolean ok=mode==0||mode==1||mode==2||mode==6;
+    if(mode==9)expect(ModelLink.calls==0&&!c.live.active());
+    else if(ModelLink.calls!=1||ModelLink.params.contains(whole?"pageRead=true":"pageLane=1")!=ok)
+        throw new AssertionError("Mixed reader "+whole+" mode "+mode+" calls "+ModelLink.calls+" "+ModelLink.params);
+    if(mode==7)expect(!ModelLink.params.contains("Omlaag"));
+    expect(strip.swipes==0&&list.swipes==0);
+   }
+  }
+  for(int mode=0;mode<7;mode++){
+    reset();
+    AccessibilityNodeInfo row=child(c.root,"",125);row.scrollable=true;row.side=true;
+    AccessibilityNodeInfo list=child(c.root,"",240);list.scrollable=true;
+    AccessibilityNodeInfo target=child(mode==5?row:list,"Zilverstrand",2100);
+    target.offerShow=true;target.onShow=()->target.rect.top=450;
+    if(mode==1)row.side=false;
+    if(mode==2)list.side=true;
+    if(mode==3)list.onRefresh=()->list.side=true;
+    if(mode==6)row.vertical=true;
+    c.live.startTask("Scroll naar ‘Zilverstrand’.",new Phone.Entry[]{reader},true,false,null);
+    if(mode==4){time(49);c.cancel("STOP");}
+    time(1900);
+    expect(target.shows==(mode==0?1:0)&&target.clicks==0&&row.swipes==0);
+    if(mode==0)expect(c.result&&ModelLink.calls==0&&list.swipes==0);
+    if(mode==3||mode==4)expect(list.swipes==0);
+  }
+  for(String mode:new String[]{"ok","stop","moving","changed","disabled","no-proof","late","loading","changed-axis","wrong-source"}){
+    reset();
+    AccessibilityNodeInfo strip=child(c.root,"",50);
+    strip.scrollable=strip.side=c.root.scrollable=true;
+    AccessibilityNodeInfo progress=child(c.root,"",120);
+    c.root.change=()->{
+        c.root.canBack=true;
+        Handler ui=new Handler(android.os.Looper.getMainLooper());
+        if(mode.equals("loading")){
+            progress.text="Bezig met laden";
+            ui.postDelayed(()->progress.text="",205);
+        }
+        if(!mode.equals("no-proof"))ui.postDelayed(()->{
+            Scrolled e=new Scrolled();e.when=Handler.t;e.pos=10*c.root.swipes;
+            if(mode.equals("wrong-source"))e.source=strip;
+            c.live.event(e);
+        },12);
+    };
+    c.live.startTask("Open het overzicht en vergelijk de prijzen in de tabel.",new Phone.Entry[]{reader},true,false,null);
+    time(520);expect(ModelLink.params.contains("pageLane=1"));
+    choose(1);time(1100);
+    boolean proof=!mode.matches("no-proof|wrong-source");
+    expect(c.root.swipes==1&&ModelLink.calls==2&&ModelLink.params.contains("pageLane="+(proof?2:1)));
+    if(mode.equals("loading"))expect(signal(RunSignals.PAGE_BUSY));
+    if(mode.equals("changed"))strip.side=false;
+    if(mode.equals("moving"))c.root.rect.left+=65;
+    if(mode.equals("changed-axis"))c.root.onRefresh=()->c.root.side=true;
+    if(mode.equals("disabled"))c.enabled=false;
+    ModelLink.reply.done(new Live.Decision("choose",1,0,0,"","Verder lezen",true),null);
+    if(mode.equals("stop"))c.cancel("STOP");
+    if(mode.equals("late")){time(9);strip.vertical=true;}
+    time(1500);
+    expect(strip.swipes==0&&strip.clicks==0&&c.root.swipes==(mode.matches("ok|loading")?2:1));
+  }
+  System.out.println("Mixed screens • "+(checks-n)+" checks, filters, vertical list, ambiguous axes, STOP and changed actions");
+ }
  static void seekTests(){
   int n=checks;
   for(String mode:new String[]{"direct","refused","no_effect","absent","wrong_role","changed","stale","overlap",
@@ -1456,7 +1537,7 @@ public class TestLiveRunner {
   System.out.println("Whole task • "+(checks-before)+" checks, 13 STOP boundaries, no inherited approval, changed controls or extra image sharing");
  }
  public static void main(String[] args){
-  scrollTests();seekTests();pageReaderTests();contextTests();
+  scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();
   loadTests();
   recoveryTests();

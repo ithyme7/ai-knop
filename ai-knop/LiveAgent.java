@@ -438,7 +438,7 @@ final class LiveAgent {
             signal(RunSignals.REJECT);run.failedNavigation();return false;
         }
         signal(RunSignals.SEARCH);
-        run.progressed(now());arriving=changing=true;ownClick=now();query=text;
+        run.progressed(now());arriving=changing=true;ownClick=now();query=text;transitionChecks=2;
         last="Zoek ‘"+text+"’ in "+app.label;
         info("Zoeken","Ik controleer "+app.label+" en ga verder.");
         delay(APP,85,this::observe);return true;
@@ -912,10 +912,11 @@ final class LiveAgent {
                 for(Phone.Entry entry:apps)ordinary&=DirectAccess.ordinary(entry);
                 if(ordinary){
                     payload.put("fastView",true);
-                    if(!r.readPage&&r.scroll==null&&routeScope()&&apps.length==1&&questions==0&&
-                       screen.surfaces==1&&!screen.loadingCaption()&&!screen.loading()&&!Live.restricted(r.goal)&&
-                       (screen.canScroll("Omlaag")||screen.canScroll("Omhoog"))){
-                        payload.put("pageLane",screen.pageLane(scrollPath,last,tick));
+                    if(!r.readPage){
+                        int barrier=apps.length!=1?4:r.scroll!=null||!routeScope()||questions!=0||Live.restricted(r.goal)?
+                            5:screen.pageBarrier();
+                        if(barrier==0)payload.put("pageLane",screen.pageLane(scrollPath,last,tick));
+                        else payload.put("pageBarrier",barrier);
                     }
                     if(scope()&&draftApp>0&&questions==0&&NoteRequest.NOTES.equals(apps[draftApp].pkg)&&
                         r.goal.matches("(?iu).*\\been nieuwe notitie\\b.*"))payload.put("draftRoute",draftApp);
@@ -1310,6 +1311,14 @@ final class LiveAgent {
                 !"scroll".equals(h.option.type)||run.readPage&&!h.option.label.equals(readTop?"Omlaag":"Omhoog"))){
                 report="onvolledig";finish("De lijst is veranderd tijdens het lezen.",false);return;
             }
+            // A grouped read is the only locally scheduled visual scroll
+            // outside explicit reading and target search. Recheck the lane
+            // after the preview, including on a dynamic list or toolbar.
+            boolean readingGroup=d.local&&run.task&&run.vision&&!run.readPage&&run.scroll==null&&
+                "scroll".equals(h.option.type);
+            if(readingGroup&&(!routeScope()||prior!=null||apps.length!=1||questions!=0||
+               !"Omlaag".equals(h.option.label)||after.pageBarrier()!=0||
+               after.pageLane(scrollPath,last,run.tick)!=2)){retry();return;}
             boolean advanced=scrollPath.advanced(h,after.pkg,after.window);
             if("scroll".equals(h.option.type)&&run.vision&&run.task){
                 if(advanced)signal(RunSignals.ADVANCED);
@@ -1366,7 +1375,7 @@ final class LiveAgent {
                         jumpUsed=true;signal(RunSignals.FIND_SHOW);
                         success=PageSeek.show(jump);
                     }else{
-                        int move=PageSeek.action(h,find||run.reading);
+                        int move=PageSeek.action(h,find||run.reading||readingGroup);
                         success=move!=0&&h.control.performAction(move);
                     }
                     if(find){
@@ -1424,9 +1433,10 @@ final class LiveAgent {
             boolean page=routeScope()&&run.task&&prior==null&&(
                 d.browse||"nav".equals(h.option.type)&&!ReflexPath.label(h.option.label).isEmpty());
             if(find||run.vision&&run.task&&routeScope()&&"scroll".equals(h.option.type)){
+                if(run.task&&routeScope())transitionChecks=2;
                 waitForPage(dispatched);return;
             }
-            if(page&&path==null)transitionChecks=2;
+            if(page&&path==null||"search".equals(h.option.type))transitionChecks=2;
             if(quickButton(after,h,d)||page){waitForRedraw(dispatched);return;}
             if(filledOnly&&"input".equals(h.option.type)&&!lab&&!run.watch){
                 delay(APP,calm?475:55,()->submitSearch(after,h,d.value,0,false));return;
@@ -1499,7 +1509,7 @@ final class LiveAgent {
         query="";filledOnly=false;arriving=changing=true;attempt=0;index=next;
         if(!PhoneApps.start(c,apps[next])){signal(RunSignals.REJECT);c.cancel("De gekozen app is niet beschikbaar.");return;}
         run.progressed(now());blockedMoves=recoveries=0;
-        signal(RunSignals.OPEN);
+        signal(RunSignals.OPEN);transitionChecks=2;
         info("Openen",apps[next].label);last="App geopend via het gekozen starticoon.";
         delay(APP,calm?540:70,this::observe);
     }

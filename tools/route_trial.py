@@ -94,7 +94,7 @@ def fixture(seed):
     return pages, options, expected
 
 
-def trial(seed, interrupt):
+def trial(seed, interrupt, separate=False):
     if not __debug__:
         raise SystemExit('Use Python without -O so the grading assertions are enabled')
     goal = ('Zoek in Gids naar bergen en open Wandelroutes. Vergelijk alle 36 routes in dat overzicht. '
@@ -118,7 +118,7 @@ def trial(seed, interrupt):
             missing.difference_update(group)
             return answer
 
-    print('Seed', seed, 'interrupt', interrupt, flush=True)
+    print('Seed', seed, 'interrupt', interrupt, 'separate', separate, flush=True)
     engine = live.Brain(Phone)
     key = uuid.uuid4().hex
     p, last, cut, local = 0, '', False, 0
@@ -127,7 +127,9 @@ def trial(seed, interrupt):
         for tick in range(1, 26):
             op = dict(mode='assist', instant=False, vision=True, apps=['Gids'], current=0, task=True,
                       fastView=True, run=key, tick=tick, goal=goal, last=last, options=options[p], ahead=True)
-            if p >= 2:
+            # The same generated images and options, with or without the
+            # Android evidence that this list supports grouped reading.
+            if p >= 2 and not separate:
                 op['pageLane'] = 2 if last == 'Scroll omlaag' else 1
             group = getattr(engine.server, 'group', None)
             if interrupt and not cut and p >= 5 and group and len(group.captures) >= 2:
@@ -177,7 +179,9 @@ def trial(seed, interrupt):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', action='store_true', required=True, help='Use real Codex quota')
-    parser.add_argument('--interrupt', action='store_true', help='Withhold one motion confirmation')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--interrupt', action='store_true', help='Withhold one motion confirmation')
+    mode.add_argument('--separate', action='store_true', help='Compare without the single-list signal')
     parser.add_argument('--seed', type=int, default=3482794537492)
     args = parser.parse_args()
-    trial(args.seed, args.interrupt)
+    trial(args.seed, args.interrupt, args.separate)

@@ -816,7 +816,12 @@ class Brain:
                 elif self.progress.change or self.progress.forbidden:self.scan_state='changed'
                 elif lane==1:self.scan_state='motion'
                 else:self.scan_state='changed'
-            elif not lane:self.scan_state='surface'
+            elif not lane:
+                # A non-authorizing, numeric hint for the timing log only.
+                # Older clients omit it, other values never reach the model.
+                barrier=op.get('pageBarrier')
+                labels=('surface','lists','loading','vertical','apps','limited')
+                self.scan_state=labels[barrier] if type(barrier) is int and 0<barrier<len(labels) else 'surface'
             elif group is None:self.scan_state='scope'
             if pending_views and self.scan_state in ('motion','changed') and self.task:
                 self.read_gap=live_scan.Interruption(self.tick,pending_views)

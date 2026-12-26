@@ -58,17 +58,24 @@ def parse(data, header):
     return grade(rows, [int(x) for x in lines[-2].split()[1:]])
 
 
-def run():
+def trial_tag(version, mixed):
+    minimum = 58 if mixed else 56
+    require(version >= minimum, "AI-knop 9.8 of hoger vereist" if mixed else "AI-knop 9.6 of hoger vereist")
+    return "AICHECKK " if mixed else "AICHECKE "
+
+
+def run(mixed=False):
     require(Path.home() == HOME, "Start vanuit Termux op dit toestel")
     info = sp.check_output(["pm", "list", "packages", "--user", "0", "--show-versioncode", APP],
                            text=True, timeout=10)
     version = re.search(r"package:nl\.lokaal\.aiknop versionCode:(\d+)\b", info)
-    require(version and int(version[1]) >= 56, "AI-knop 9.6 of hoger vereist")
+    require(version, "AI-knop niet gevonden")
+    tag = trial_tag(int(version[1]), mixed)
     folder = HOME / "AI-werk/proeven"
     require(not folder.is_symlink() and not folder.parent.is_symlink())
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     name = secrets.token_hex(12)
-    header = "AICHECKE " + name + "\n"
+    header = tag + name + "\n"
     doc = folder / (name + ".test")
     with doc.open("x", encoding="ascii") as f:
         f.write(header)
@@ -96,11 +103,12 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--device", action="store_true", help="Open the foreground Android test window")
     cli.add_argument("--model", action="store_true", help="Send the generated table to the connected model")
+    cli.add_argument("--mixed", action="store_true", help="Add a stationary horizontal row to the vertical table")
     args = cli.parse_args()
     if not (args.device and args.model):
         cli.error("Gebruik --device --model om de proef met Codex te starten")
     os.umask(0o077)
     try:
-        print(run())
+        print(run(args.mixed))
     except (OSError, ValueError, sp.SubprocessError) as exc:
         cli.exit(1, (str(exc) if isinstance(exc, ValueError) else "Toestelproef niet beschikbaar") + "\n")

@@ -64,6 +64,9 @@ rep(node,'refresh(){return shown;','refresh(){if(onRefresh!=null)onRefresh.run()
 rep(node,'public static class AccessibilityAction{','''public static class AccessibilityAction{
  public static final AccessibilityAction ACTION_IME_ENTER=new AccessibilityAction();
  public static final AccessibilityAction ACTION_SHOW_ON_SCREEN=new AccessibilityAction();
+ public static final AccessibilityAction ACTION_SCROLL_LEFT=new AccessibilityAction(),ACTION_SCROLL_RIGHT=new AccessibilityAction();
+ public static final AccessibilityAction ACTION_SCROLL_UP=new AccessibilityAction(),ACTION_SCROLL_DOWN=new AccessibilityAction();
+ public static final AccessibilityAction ACTION_PAGE_LEFT=new AccessibilityAction(),ACTION_PAGE_RIGHT=new AccessibilityAction();
  public static final AccessibilityAction ACTION_PAGE_UP=new AccessibilityAction(),ACTION_PAGE_DOWN=new AccessibilityAction();
  public int getId(){return this==ACTION_IME_ENTER?91:this==ACTION_SHOW_ON_SCREEN?92:this==ACTION_PAGE_UP?93:this==ACTION_PAGE_DOWN?94:0;}
  public CharSequence getLabel(){return this==ACTION_IME_ENTER?imeLabel:"";}
@@ -73,13 +76,16 @@ add(node,'''public static String imeLabel="Search";
  public String role="android.widget.TextView";public CharSequence getClassName(){return role;}
  public AccessibilityNodeInfo parent;
  public boolean lastBack; public int backs;
- public boolean canBack,atEnd,paged,clipped,inverted;public int lower=780;
+ public boolean canBack,atEnd,paged,clipped,inverted,side,sidePage,vertical;public int lower=780;
  public android.os.Bundle extras=new android.os.Bundle();
  public android.os.Bundle getExtras(){return extras;}
  public boolean ime,offerShow,rejectShow;public int enters,keyAttempts,shows;
  public Runnable onShow;
  private java.util.List<AccessibilityAction> withIME(java.util.List<AccessibilityAction> list){
-  if(ime||offerShow||canBack||atEnd||paged)list=new java.util.ArrayList<>(list);
+  if(ime||offerShow||canBack||atEnd||paged||side||sidePage||vertical)list=new java.util.ArrayList<>(list);
+  if(side)list.add(AccessibilityAction.ACTION_SCROLL_RIGHT);
+  if(sidePage)list.add(AccessibilityAction.ACTION_PAGE_LEFT);
+  if(vertical)list.add(AccessibilityAction.ACTION_SCROLL_DOWN);
   if(canBack)list.add(AccessibilityAction.ACTION_SCROLL_BACKWARD);
   if(paged){list.add(AccessibilityAction.ACTION_PAGE_UP);list.add(AccessibilityAction.ACTION_PAGE_DOWN);}
   if(atEnd)list.remove(AccessibilityAction.ACTION_SCROLL_FORWARD);
