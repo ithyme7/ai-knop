@@ -354,7 +354,7 @@ class Session:
     def __init__(self,fd,key,ttl=LIFETIME,prewarm=False):
         self.fd=fd;self.key=key;self.last=0;self.previous=None
         self.pending=None
-        self.ignored_frame=None
+        self.ignored_frame=None;self.brief_cache=brief.BodyCache()
         self.brain=live_brain.Brain()
         self.writer=termux_shell.TextAgent()
         self.warm=live_brain.WarmSlot() if prewarm else None
@@ -513,7 +513,7 @@ class Session:
         kind=op.get('kind')
         if kind in ('stop','bye','link'):
             self.cancel_warm()
-        if kind!='step':self.brain.close()
+        if kind!='step':self.brief_cache.clear();self.brain.close()
         if kind not in ('assistant','chat'):self.writer.close()
         if kind=='bye':
             self.closed=True;self.previous=None;return
@@ -553,8 +553,9 @@ class Session:
             self.reply('error',answer='Koppel de app opnieuw.');return
         self.reply('busy')
         try:
+            if 'body' not in op:self.brief_cache.clear()
             if 'body' in op:
-                try:brief.read(self.fd,op,self.client)
+                try:brief.read(self.fd,op,self.client,self.brief_cache)
                 except (ValueError,OSError) as exc:raise LinkError('Niet alle tekst kwam ongewijzigd aan. Niets gestart.') from exc
             if kind=='note':
                 import note_writer
@@ -708,13 +709,13 @@ class Session:
             self.previous={'vraag':req['vraag'],'antwoord':result['answer']}
             self.reply('answer',**result)
         except live_brain.Interrupted:
-            self.cancel_warm();self.writer.close();self.previous=None
+            self.brief_cache.clear();self.cancel_warm();self.writer.close();self.previous=None
             return
         except (LinkError,phone.Unavailable,live_brain.LiveError,OSError,sp.SubprocessError,ValueError,TypeError,KeyError) as e:
             if kind=='step':self.record('error')
             if kind in ('assistant','chat') and self.client>=36 and 'started' in locals():
                 self.inline_stats(started)
-            self.cancel_warm();self.brain.close();self.writer.close()
+            self.brief_cache.clear();self.cancel_warm();self.brain.close();self.writer.close()
             self.previous=self.pending=None
             if not self.cancelled():
                 print('AI-knop • '+kind+' • '+type(e).__name__,flush=True)
@@ -768,7 +769,7 @@ class Session:
                         self.offered=offer_release(self.fd,Path.home()/'.local/share/ai/release.bin',self.client)
                 if not self.connected and now-idle>70:
                     raise LinkError('AI-knop heeft de koppeling niet geopend. Houd Termux in beeld en kies L opnieuw.')
-                if self.brain.expired():self.brain.close();self.cancel_warm()
+                if self.brain.expired():self.brief_cache.clear();self.brain.close();self.cancel_warm()
                 self.warm_idle()
                 if self.writer.deadline and now>=self.writer.deadline:self.writer.close()
                 deadline=self.deadline()
@@ -787,7 +788,7 @@ class Session:
                 flags=self.events.wait(delay,fallback,extra=extra) if extra is not None else self.events.wait(delay,fallback)
                 if self.peer_closed(flags):self.lost_peer=True;self.closed=True
         finally:
-            self.cancel_warm();self.writer.close();self.brain.close()
+            self.brief_cache.clear();self.cancel_warm();self.writer.close();self.brain.close()
             self.events.close();self.events=None
             self.record('end',21)
             if self.trace is not None and self.trace.pending:self.record('retry')
