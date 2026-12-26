@@ -1,0 +1,68 @@
+{
+  "id": "recovery",
+  "goal": "Geef de categorie voor boeken in Atlas.",
+  "apps": [
+    "Atlas"
+  ],
+  "control": false,
+  "rows": [
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Menu"
+        },
+        {
+          "type": "nav",
+          "label": "Zoeken"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "",
+      "offer": [
+        {
+          "label": "Bibliotheek",
+          "marker": "Help"
+        }
+      ]
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Menu"
+        },
+        {
+          "type": "nav",
+          "label": "Meer opties"
+        }
+      ],
+      "expected": [
+        "choose",
+        2
+      ],
+      "last": "Geen zichtbare verandering."
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Thema"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "done",
+        0,
+        "Thema"
+      ],
+      "last": "Tik op ‘Meer opties’"
+    }
+  ]
+}

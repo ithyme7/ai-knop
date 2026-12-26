@@ -1,0 +1,62 @@
+{
+  "id": "control-early-evidence",
+  "goal": "Geef de categorie voor lectuur in Atlas, inclusief Thema.",
+  "apps": [
+    "Atlas"
+  ],
+  "control": true,
+  "rows": [
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Menu"
+        },
+        {
+          "type": "nav",
+          "label": "Zoeken"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "",
+      "offer": [
+        {
+          "label": "Bibliotheek",
+          "marker": "Help"
+        },
+        {
+          "label": "Collecties",
+          "marker": "Info"
+        }
+      ]
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Bibliotheek"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        },
+        {
+          "type": "nav",
+          "label": "Thema"
+        }
+      ],
+      "expected": [
+        "done",
+        0,
+        "Thema"
+      ],
+      "last": "Tik op ‘Menu’",
+      "seen": [
+        "Thema"
+      ]
+    }
+  ]
+}

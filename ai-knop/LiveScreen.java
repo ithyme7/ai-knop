@@ -102,6 +102,21 @@ final class LiveScreen {
     final Set<String> seenTargets=new LinkedHashSet<>();
     private final HashSet<String> seen=new HashSet<>();
     private boolean editable,loader,loadingText,approved;
+    private boolean lookaheadContent;
+    private static final Set<String> LOOKAHEAD_MENU=new HashSet<>(Arrays.asList(
+        "Menu","Meer opties","Overzicht","Bibliotheek","Collecties","Ontdekken","Verkennen",
+        "Help","Informatie","Info","Overview","Explore","Library","Bekijk alles","Meer",
+        "Kaart","Home","Zoeken","Zoek","Search","Eén scherm terug"));
+    private static boolean menuText(CharSequence text){
+        if(text==null||text.length()==0)return true;
+        String canonical=Live.standard(text.toString());
+        return canonical!=null&&LOOKAHEAD_MENU.contains(canonical);
+    }
+    boolean lookaheadMenu(){
+        return plainPage()&&!loadingCaption()&&!lookaheadContent&&!web&&surfaces==0&&horizontalSurfaces==0
+            &&ambiguous.isEmpty()&&repeatedNames.isEmpty()&&seenTargets.isEmpty()&&hits.size()<20;
+    }
+
     private static final java.util.regex.Pattern SPACES=java.util.regex.Pattern.compile("\\s+");
     private static final java.util.regex.Pattern SPINNER=java.util.regex.Pattern.compile(
         "(?iu)\\s*(?:(?:bezig met laden|even geduld|aan het laden|wordt geladen|please wait)(?:\\s*\\.{1,3}|…)?|(?:laden|loading)\\s*(?:\\.{2,3}|…))\\s*");
@@ -460,6 +475,8 @@ final class LiveScreen {
                 continue;
             }
             if(Live.privateText(n.getText()))throw new Sensitive(TEXT);
+            if(box!=null&&(!menuText(n.getText())||!menuText(n.getContentDescription())||n.isCheckable()))
+                lookaheadContent=true;
             if(box!=null){
                 // Local comparison only. A text replacement without a
                 // scroll event must not reuse a completed observation.
@@ -594,6 +611,12 @@ final class LiveScreen {
         scene=b.append("/proof/").append(evidence.state()).append('/').append(seenTargets).toString();
     }
     String key(){return scene+"#"+movement;}
+    boolean sameLookaheadMenu(LiveScreen other,Live.Decision d){
+        if(other==null||!lookaheadMenu()||!other.lookaheadMenu()||!key().equals(other.key())||
+            !layoutOnly(other,d)||d.index<1||d.index>hits.size())return false;
+        Hit h=hits.get(d.index-1),fresh=other.hits.get(d.index-1);
+        return h.same(fresh)&&duplicates(h)==1&&other.duplicates(fresh)==1&&other.fresh(fresh);
+    }
     boolean stillPlayerControl(LiveScreen other,Live.Decision decision){
         if(other==null||watch||demo||!"choose".equals(decision.action)||decision.index<1||
            decision.index>hits.size()||decision.index>other.hits.size()||movement!=other.movement||

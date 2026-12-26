@@ -1,0 +1,63 @@
+{
+  "id": "search-result",
+  "goal": "Zoek wind in Atlas en geef de zichtbare categorie.",
+  "apps": [
+    "Atlas"
+  ],
+  "control": false,
+  "rows": [
+    {
+      "options": [
+        {
+          "type": "search",
+          "label": "Zoeken in deze app"
+        },
+        {
+          "type": "nav",
+          "label": "Menu"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "",
+      "value": "wind"
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Zoekresultaten"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "Zoek ‘wind’ in Atlas De zoekterm staat op de pagina."
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Thema"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "done",
+        0,
+        "Thema"
+      ],
+      "last": "Tik op ‘Zoekresultaten’"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "changed-button",
+  "goal": "Geef de categorie voor boeken in Atlas.",
+  "apps": [
+    "Atlas"
+  ],
+  "control": false,
+  "rows": [
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Menu"
+        },
+        {
+          "type": "nav",
+          "label": "Zoeken"
+        }
+      ],
+      "expected": [
+        "choose",
+        1
+      ],
+      "last": "",
+      "offer": [
+        {
+          "label": "Bibliotheek",
+          "marker": "Help"
+        },
+        {
+          "label": "Collecties",
+          "marker": "Info"
+        }
+      ]
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Help"
+        },
+        {
+          "type": "nav",
+          "label": "Overzicht"
+        }
+      ],
+      "expected": [
+        "choose",
+        2
+      ],
+      "last": "Tik op ‘Menu’"
+    },
+    {
+      "options": [
+        {
+          "type": "nav",
+          "label": "Thema"
+        },
+        {
+          "type": "nav",
+          "label": "Help"
+        }
+      ],
+      "expected": [
+        "done",
+        0,
+        "Thema"
+      ],
+      "last": "Tik op ‘Overzicht’"
+    }
+  ]
+}
