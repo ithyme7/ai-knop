@@ -234,3 +234,10 @@ with patch('live_brain.time.perf_counter_ns',side_effect=[1000,22000]):
     assert server.pop_wire(len(server.buf)-1,False)['id']==1
 assert server.decode_ns==21000
 print('OK | decoding CPU time counted once for each actual wire frame')
+
+server=Server()
+with patch('live_brain.time.perf_counter_ns',side_effect=[5000,35000]),patch('live_brain.pipe_ready',return_value=([],[],[])) as wait:
+    assert server.wait_ready([],[],.01)==([],[],[])
+    wait.assert_called_once_with([],[],.01)
+assert server.wait_ns==30000
+print('OK | pipe backpressure and provider waits recorded without changing STOP checks or deadlines')

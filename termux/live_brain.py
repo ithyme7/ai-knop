@@ -471,7 +471,7 @@ class Server:
             # Only wait on select after actual backpressure, then recheck STOP.
             try:k=os.write(fd,data[:65536])
             except BlockingIOError:
-                pipe_ready([],[fd],min(.04,max(0.,self.until-time.monotonic())))
+                self.wait_ready([],[fd],min(.04,max(0.,self.until-time.monotonic())))
                 continue
             if k<=0:raise TemporaryFailure('Codex is gestopt.')
             self.sent_bytes+=k
@@ -510,12 +510,16 @@ class Server:
             if self.stdout_nonblocking:
                 chunk=self.read_available(65536)
                 if chunk is None:
-                    pipe_ready([self.p.stdout],[],pause)
+                    self.wait_ready([self.p.stdout],[],pause)
                     continue
             else:
-                if not pipe_ready([self.p.stdout],[],pause)[0]:continue
+                if not self.wait_ready([self.p.stdout],[],pause)[0]:continue
                 chunk=self.read_chunk(65536)
             self.buf.extend(chunk)
+    def wait_ready(self,readers,writers,timeout):
+        started=time.perf_counter_ns()
+        try:return pipe_ready(readers,writers,timeout)
+        finally:self.wait_ns+=max(0,time.perf_counter_ns()-started)
     def read_chunk(self,limit):
         chunk=os.read(self.p.stdout.fileno(),limit)
         if not chunk:raise TemporaryFailure('Codex reageert niet meer.')
