@@ -9,7 +9,7 @@ import time
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'termux'))
 import live_brain as live
-from live_progress import receipt
+from live_progress import receipt,NO_EFFECT
 from live_route import OPENED
 
 
@@ -27,6 +27,11 @@ def fixtures():
         frame(0,[nav('Help'),nav('Bibliotheek')],OPENED,('choose',2)),
         frame(0,[nav('Collecties'),nav('Help')],receipt('nav','Bibliotheek','','Atlas'),('choose',1)),
         frame(0,[nav('Thema'),nav('Help')],receipt('nav','Collecties','','Atlas'),('done',0)),
+    ]),('recovery','Open Atlas, zoek de instellingen voor de weergave en stop zodra je de knop Thema ziet.',
+             ['Atlas'],[
+        frame(0,[nav('Menu'),nav('Help')],OPENED,('choose',1)),
+        frame(0,[nav('Menu'),nav('Meer opties')],NO_EFFECT,('choose',2)),
+        frame(0,[nav('Thema'),nav('Help')],receipt('nav','Meer opties','','Atlas'),('done',0)),
     ])]
 
 
