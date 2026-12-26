@@ -475,12 +475,13 @@ class Trace:
         # Derive categories, redact all arguments. The trace owns no
         # references to orders, controls or Android payloads after return.
         mask=sum(1<<i for i,p in enumerate(AIM_PATTERNS) if p.search(goal[:1200]))
-        kinds=[o.get('type') for o in options]
+        inputs=scrolls=contents=0
+        for option in options:
+            kind=option.get('type')
+            inputs+=kind in ('input','write');scrolls+=kind=='scroll';contents+=option.get('content') is True
         index=num(index,len(options))
         role=num(options[index-1].get('role'),6) if index else 0
-        self.event([min(MAX,self.point+num(elapsed)),self.slot,TEST,self.d['tick'],mask,*shape,len(kinds),
-                    kinds.count('input')+kinds.count('write'),kinds.count('scroll'),
-                    sum(o.get('content') is True for o in options),index,role])
+        self.event([min(MAX,self.point+num(elapsed)),self.slot,TEST,self.d['tick'],mask,*shape,len(options),inputs,scrolls,contents,index,role])
     def error(self,stage=0,elapsed=0):
         if self.d is None or self.generation is None:return
         self.event([min(MAX,self.point+num(elapsed)),self.slot,ERROR,num(stage,len(ERROR_NAMES)-1)])

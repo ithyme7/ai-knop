@@ -230,3 +230,9 @@ from live_supervisor import Task
 search_req=dict(req,doel='Zoek Blauwe Hal',gekozen_apps=['Atlas'],actief='Atlas',vorige_stap='',beurt=1,zichtbaar=['Blauwe Hal'])
 p=Progress(search_req);p.observe(search_req);task=Task(search_req);task.observe(search_req,p)
 assert task.lookup_at==1
+
+from live_trace import Trace,TEST
+with tempfile.TemporaryDirectory() as home:
+    trace=Trace(home);trace.store.test_mode(True);trace.begin(60,1)
+    trace.profile([4,3,2,1,1,0,0],'Lees pagina',[dict(type='input'),dict(type='scroll'),dict(type='named',content=True)],0,5)
+    assert trace.d['rows'][-1][2]==TEST and trace.d['rows'][-1][-6:]==[3,1,1,1,0,0]
