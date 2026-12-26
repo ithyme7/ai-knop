@@ -47,7 +47,12 @@ class Guide:
             while len(self.failed)>MAX_EDGES:self.failed.popitem(last=False)
         self.screens[self.current]=self.screens.get(self.current,0)+1
         self.screens.move_to_end(self.current)
-        while len(self.screens)>MAX_SCREENS:self.screens.popitem(last=False)
+        while len(self.screens)>MAX_SCREENS:
+            expired,_=self.screens.popitem(last=False)
+            for k,v in list(self.edges.items()):
+                if k[0]==expired or v==expired:self.edges.pop(k,None)
+            for k in list(self.failed):
+                if k[0]==expired:self.failed.pop(k,None)
     def remember(self,r,result):
         self.pending=None
         if result['action']!='choose' or not 1<=result['index']<=len(r['opties']):return

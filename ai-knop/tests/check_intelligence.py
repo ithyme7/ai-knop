@@ -45,3 +45,8 @@ assert not g.failed and g.edges
 r2=dict(r,opties=[option(2,'nav','Menu'),option(1,'nav','Help')]);g.current=signature(r2);g.edges[(g.current,('nav','Menu'))]=signature(s)
 assert g.alternatives(r2,SimpleNamespace(forbidden=set()))==[dict(index=2,route='bezocht'),dict(index=1,route='onbekend')]
 assert g.alternatives(r2,SimpleNamespace(forbidden={2}))==[dict(index=1,route='onbekend')]
+
+g=Guide();g.observe(r,SimpleNamespace(confirmed=False,change=''));g.observe(s,SimpleNamespace(confirmed=False,change=''))
+g.edges[(signature(r),('nav','Menu'))]=signature(s)
+for i in range(MAX_SCREENS):g.observe(dict(r,zichtbaar=[str(i)]),SimpleNamespace(confirmed=False,change=''))
+assert not g.edges and len(g.screens)==MAX_SCREENS
