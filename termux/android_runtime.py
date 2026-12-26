@@ -158,7 +158,7 @@ def same_turn_prior(data,initial):
     if not isinstance(prior,dict) or prior!=initial:return data
     question=prior.get('vraag')
     if not isinstance(question,str) or len(question)<=1200:return data
-    return dict(data,eerder=dict(prior,vraag='De volledige eerdere vraag staat bovenaan deze beurt.'))
+    return dict(data,eerder=dict(prior,vraag='Gebruik de laatst volledig doorgegeven eerdere vraag in deze beurt.'))
 
 
 class AndroidTurn:
@@ -285,7 +285,11 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
             # These very notifications caused the full refresh just sent.
             # When the FIFO reader reaches them, avoid retransmitting the
             # same long brief yet again. Any NEW event still resets context.
-            if refresh:self.restored_compactions.update(self.preflight_compactions)
+            if refresh:
+                self.restored_compactions.update(self.preflight_compactions)
+                # This exact full prior was just delivered, even when it
+                # changed after turn/start. The next stable receipt can reuse it.
+                self.initial_prior=copy.deepcopy(data.get('eerder'))
             self.pending=None
         self.repaired=False
         return self.receive(server,screen,schema)

@@ -413,3 +413,18 @@ compact=rt.incremental(evidence,19,ledger,prior_known=True)
 assert len(compact['uitgevoerd'])==5 and compact['eerder']==prior
 assert rt.incremental(dict(evidence,hercontrole=True),19,ledger,prior_known=True)['uitgevoerd']==evidence['uitgevoerd']
 print('OK | exact already-submitted prior context permits the existing evidence ledger compaction')
+
+# Refreshing changed prior context must not force every subsequent stable
+# receipt in the same model turn to ship that same full history again.
+machine=rt.AndroidTurn(True);host=Host(opened(tool),call(tool,args))
+first=dict(obs,doel=long_goal,eerder=prior.copy())
+machine.step(host,first,[],schema,'low')
+second=dict(first,beurt=2,eerder=dict(prior,vraag=prior['vraag']+' gewijzigd'))
+host.items=iter([opened(tool,'next'),repaired_call('next',20,dict(args,beurt=2))])
+machine.step(host,second,[],schema,'low')
+assert json.loads(host.writes[-1]['result']['contentItems'][0]['text'])['eerder']==second['eerder']
+host.items=iter([opened(tool,'last'),repaired_call('last',21,dict(args,beurt=3))])
+machine.step(host,dict(second,beurt=3),[],schema,'low')
+sent=json.loads(host.writes[-1]['result']['contentItems'][0]['text'])
+assert sent['eerder']['vraag']!=second['eerder']['vraag'] and sent['eerder']['antwoord']==prior['antwoord']
+print('OK | stable receipts reuse the exact prior history last restored after a genuine change')
