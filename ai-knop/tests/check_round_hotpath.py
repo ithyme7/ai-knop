@@ -52,3 +52,12 @@ form=live.response_schema(req)
 short=dict(action='choose',index=1,answer='Open menu')
 full=dict(short,x=0,y=0,value='')
 assert live.decode_reply(json.dumps(short),req,form)==live.decision_object(full,req)==live.decision(json.dumps(full),req)
+
+assert live.decode_reply_object(short,req,form)==full
+assert short==dict(action='choose',index=1,answer='Open menu')
+def rejects(fn,*args):
+    try:fn(*args)
+    except live.LiveError:return
+    raise AssertionError('Malformed response accepted')
+rejects(live.decode_reply_object,dict(short,index=True),req,form)
+rejects(live.decode_reply_object,dict(short,index=[]),req,form)
