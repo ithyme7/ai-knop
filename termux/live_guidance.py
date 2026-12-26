@@ -123,7 +123,7 @@ class Guide:
             directions=[o['index'] for o in r['opties'] if o['type']=='scroll' and o['index'] not in progress.forbidden]
             if directions:out['scrollmogelijkheden']=directions
         target=task.target
-        if target and not task.clicked and not exact and not r.get('eerder'):
+        if target and not task.clicked and not exact and not r.get('eerder') and not task.search and not task.limits.rules:
             path=self.path(r,progress,lambda page:page[0]==r['actief'] and any(norm(label)==target for kind,label in page[1]))
             if path:out['bekende_route']=path
         return out

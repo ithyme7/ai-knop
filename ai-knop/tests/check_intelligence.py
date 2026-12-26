@@ -141,3 +141,8 @@ for typ in ('search','input'):
 x=screen(options=[option(1,'app','Noord')],apps=['Atlas','Noord']);g=Guide();g.current=signature(x)
 dest=signature(screen(app='Noord'));g.edges[(g.current,('app','Noord'))]=dest
 assert g.path(x,SimpleNamespace(forbidden=set()),lambda p:p==dest) is None
+
+task=Task(screen(goal='Tik op Details'));task.limits.rules=[{'synthetic':'constraint'}]
+g=Guide();g.current=signature(r);end=signature(dict(r,opties=[option(1,'nav','Details')]))
+g.edges[(g.current,('nav','Menu'))]=end
+assert 'bekende_route' not in g.describe(r,SimpleNamespace(forbidden=set(),change=''),task)
