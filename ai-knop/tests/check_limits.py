@@ -134,3 +134,10 @@ with patch('live_limits.quantity',wraps=limits.quantity) as parsed:
     assert parsed.call_count==1
 assert '9 kg' in limit.conflict(limits.norm('gewicht 6 kg. gewicht 9 kg.'))
 print('OK | satisfying quantity short-circuits exactly the old any-match rule, otherwise last conflicting evidence remains')
+
+goal=('liever maximaal 8 kg. ' * 4000)+'gewicht maximaal 5 kg.'
+rules=limits.Limits(goal).rules
+assert len(rules)==1 and rules[0].shown=='5 kg'
+assert not limits.Limits('zonder? bij voorkeur maximaal 4 kg gewicht').rules
+assert limits.Limits('voorwerpniet maximaal 4 kg gewicht').rules
+print('OK | ignored preference phrases scan only their near prefix on very long goals without misclassifying word suffixes')

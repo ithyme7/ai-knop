@@ -163,8 +163,12 @@ class Limits:
         if not OP.search(g):return
         for op in OP.finditer(g):
             if len(self.rules)+len(self.unresolved)>=6:break
+            # norm() collapses whitespace; these anchored phrases use at
+            # most two words. Keep the left context ample for the boundary,
+            # without copying/scanning the entire goal for skipped limits.
+            near=g[max(0,op.start()-48):op.start()]
+            if re.search(r'\b(?:liever|bij voorkeur|ongeveer|geen|misschien|voorbeeld|niet)\s*$',near):continue
             start=g[:op.start()]
-            if re.search(r'\b(?:liever|bij voorkeur|ongeveer|geen|misschien|voorbeeld|niet)\s*$',start):continue
             after=g[op.end():].lstrip()
             sign=OPS[op[1]]
             requested=CHOSEN.match(after)
