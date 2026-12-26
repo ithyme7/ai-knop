@@ -599,7 +599,9 @@ class Session:
                 notice=self.writer.begin((thread,kind),req['vraag'],self.cancelled)
                 if notice is not None:
                     self.previous=None
-                    if not self.cancelled():self.reply('answer',answer=notice,rows=0,font=16)
+                    if not self.cancelled():
+                        self.reply('answer',answer=notice,rows=0,font=16)
+                        self.prepare_text_idle()
                     return
                 prior_round=getattr(self.writer,'last_round',None)
                 result=self.inline(req,self.cancelled,turns,())
@@ -614,6 +616,7 @@ class Session:
                     turns=turns[-2:]+[dict(vraag=req['vraag'],antwoord=result['answer'],regels=result['rows'],letters=result['font'])]
                     self.previous=dict(inline=thread,turns=turns)
                 self.reply('advice' if result.get('apps') else 'answer',**result)
+                self.prepare_text_idle()
                 self.model_stats(model_round,prior_round)
                 print('AI-knop • '+('bediening' if kind=='assistant' else 'tekst')+
                       ' • '+('appvoorstel' if result.get('apps') else 'antwoord'),flush=True)

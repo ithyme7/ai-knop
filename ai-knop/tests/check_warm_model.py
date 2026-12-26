@@ -310,3 +310,18 @@ with tempfile.TemporaryFile() as f:
     session.process(dict(kind='stop',v=1,key=session.key,seq=1))
     session.prepare_text_idle();assert not session.prime_pending
 print('OK | a recently active editor can replace an expired text thread, but stale hints cannot')
+
+with tempfile.TemporaryFile() as f:
+    session=link.Session(f.fileno(),'c'*32,prewarm=True)
+    session.connected=True;session.client=58
+    os.pwrite(f.fileno(),b'\x01',link.TEXT_HINT)
+    session.text_preparation();session.cancel_warm()
+    with patch.object(session.writer,'begin',return_value='Klaar'):
+        session.process(dict(kind='chat',v=1,key=session.key,seq=1,
+                             question='test',thread='d'*32))
+    assert session.prime_pending and session.warm.spare is None
+    session.cancel_warm()
+    session.writer.pending=object()
+    session.prepare_text_idle();assert not session.prime_pending
+    session.writer.pending=None
+print('OK | local text results can prepare the next connection only after answering')
