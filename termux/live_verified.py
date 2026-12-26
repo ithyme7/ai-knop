@@ -1,5 +1,6 @@
 """Ephemeral model-selected structural navigation; never terminal or writing."""
 from dataclasses import dataclass
+import re
 import live_ahead
 from live_route import conditions
 from live_progress import receipt, confirmed, signature
@@ -68,6 +69,13 @@ def eligible(req,plan,window):
     if plan.items and not pending_read(req,plan):return False
     return any(o['type']=='nav' and o['label'] in PAGES for o in req['opties'])
 
+def relevant(req,plan):
+    # A user-mentioned label or an explicitly named result can be evidence.
+    # Do not hide that observation behind another locally chosen navigation.
+    texts=[req['doel'],*(item['resultaat'] for item in plan.items if item['app'] in ('',req['actief']))]
+    return any(re.search(r'(?<!\w)'+re.escape(label)+r'(?!\w)',text,re.I)
+               for label in names(req) for text in texts)
+
 def pending_read(req,plan):
     # All unfinished outcomes must be reading/opening, including other apps.
     pending=[item for item,proof in zip(plan.items,plan.proofs) if not proof]
@@ -111,7 +119,7 @@ class Chain:
             or not eligible(req,plan,window) or not pending_read(req,plan)
             or not confirmed(req['vorige_stap'],self.previous) or not progress.confirmed
             or progress.change or progress.forbidden or progress.arrived or progress.end
-            or progress.missing or progress.delta.get('zelfde_vensterbeeld') is True
+            or progress.missing or relevant(req,plan) or progress.delta.get('zelfde_vensterbeeld') is True
             or signature(req)==self.source):return None,None
         step=self.steps[0]
         if step.label in self.old_names or step.label in self.visited:return None,None
