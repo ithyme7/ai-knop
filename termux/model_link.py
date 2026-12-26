@@ -225,6 +225,16 @@ def write_prompt(proc,prompt,cancel,until):
     proc.stdin.close()
     return True
 
+def wait_reply(proc,cancel,until):
+    while True:
+        if cancel():return False
+        remaining=until-time.monotonic()
+        if remaining<=0:raise LinkError('Geen tijdig antwoord. Probeer een kortere vraag.')
+        try:
+            proc.wait(timeout=min(.04,remaining))
+            return not cancel()
+        except sp.TimeoutExpired:pass
+
 def ask(req,cancel=lambda:False,previous=None,images=(),plan=False):
     if cancel():return None
     data=dict(req)
@@ -248,11 +258,7 @@ def ask(req,cancel=lambda:False,previous=None,images=(),plan=False):
         try:
             until=time.monotonic()+TIMEOUT
             if not write_prompt(proc,prompt.encode('utf-8'),cancel,until):return None
-            while proc.poll() is None:
-                if cancel():return None
-                if time.monotonic()>=until:raise LinkError('Geen tijdig antwoord. Probeer een kortere vraag.')
-                time.sleep(.12)
-            if cancel():return None
+            if not wait_reply(proc,cancel,until):return None
             target=work/'answer.json'
             if proc.returncode or not target.is_file() or target.stat().st_size>32768:
                 raise LinkError('Codex kon niet antwoorden. Controleer internet en je Codex-aanmelding.')

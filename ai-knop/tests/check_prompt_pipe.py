@@ -3,7 +3,7 @@ from pathlib import Path
 import os,subprocess,sys,threading,time
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
-from model_link import LinkError,write_prompt
+from model_link import LinkError,write_prompt,wait_reply
 
 class Process:
     def __init__(self,stream):self.stdin=stream
@@ -41,4 +41,16 @@ try:
     except LinkError:pass
     else:raise AssertionError('closed pipe accepted')
 finally:proc.stdin.close()
-print('Long prompt, STOP, timeout and disconnected process OK')
+
+proc=subprocess.Popen([sys.executable,'-c','pass'])
+assert wait_reply(proc,lambda:False,time.monotonic()+2)
+proc=subprocess.Popen([sys.executable,'-c','import time; time.sleep(5)'])
+try:
+    start=time.monotonic()
+    assert not wait_reply(proc,lambda:time.monotonic()-start>.08,start+2)
+    assert time.monotonic()-start<1
+    try:wait_reply(proc,lambda:False,time.monotonic()+.08)
+    except LinkError:pass
+    else:raise AssertionError('timeout ignored')
+finally:proc.terminate();proc.wait()
+print('Long prompt, responsive process completion, STOP, timeout and disconnection OK')
