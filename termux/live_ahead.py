@@ -134,7 +134,8 @@ def same_preference(r):
     if re.search(r'\b(?:ja|nee|stop|wacht|niet|nooit|zonder|geen|annuleer|behalve|later|pauze|terug|pas|alleen|open|ga|tik|kies|doe|start|zet|uit|sluit|stuur|deel|typ|gebruik|voor|na|en|of)\b',value):
         return False
     if value in (x.casefold() for x in r['gekozen_apps']):return False
-    return bool(re.search(r'(?<!\w)'+re.escape(value)+r'(?!\w)',r['doel'].casefold()))
+    pattern=r'(?<!\w)'+re.escape(value)+r'(?!\w)'
+    return bool(re.search(pattern,r['doel'].casefold()) and re.search(pattern,answer.get('vraag','').casefold()))
 def no_navigation_limit(req,draft):
     goal=req['doel']
     if len(goal)>4000:return False
