@@ -47,3 +47,8 @@ task.lookup_visual_sources={'Noord'};task.forget_images();assert task.lookup_sou
 task.lookup_sources={'Atlas':1,'Noord':2};task.lookup_visual_sources={'Noord'}
 z=dict(y,beurt=3,vorige_stap=STALE);observe(task,p,z)
 assert task.lookup_sources=={'Atlas':1} and not task.lookup_visual_sources
+
+x=screen(apps=['Atlas','Noord'],options=[option(1,'input','Leeg zoekveld')]);p=Progress(x);task=Task(x);observe(task,p,x)
+task.lookup_sources={'Atlas':1,'Noord':1};task.lookup_at=1
+step(task,p,x,1,'Maan');y=dict(x,beurt=2,vorige_stap='Vul ‘Maan’ in het lege zoekveld in '+FIELD)
+observe(task,p,y);assert task.lookup_sources=={'Noord':1}

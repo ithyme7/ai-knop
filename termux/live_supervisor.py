@@ -190,6 +190,8 @@ class Task:
                 self.search_pending[here]='invoer'
                 if self.lookup_at and (step.get('actie') in ('search','input') or last.endswith(FIELD)):
                     self.lookup_at=0;self.visual_lookup=False
+                if step.get('actie') in ('search','input') or last.endswith(FIELD):
+                    self.lookup_sources.pop(here,None);self.lookup_visual_sources.discard(here)
             # The launcher, a toolbar, an editable field and an app switch
             # do not establish that the requested item was found. Count a
             # matching page, an opened item or actual visual content. An
