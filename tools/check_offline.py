@@ -14,7 +14,7 @@ CHECKS = '''advice ahead availability completion context device_tools draft_rout
 followup goal_scope jarvis lifecycle limits live live_cancel long_input model_rounds objectives opening outcome pages phone
 preference prompt_pipe rank reconnect replan return route runtime scan scroll server_stream
 session speed supervisor targets trace traffic valid_text view_path visual_itinerary warm_model cancel_poll brief_cache goal_checks
-shell_recovery screen_changes idle text_hint_source nested_output catalog_pages inline'''.split()
+shell_recovery screen_changes idle text_hint_source nested_output catalog_pages inline plan shell'''.split()
 
 
 def main():

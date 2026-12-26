@@ -1,9 +1,19 @@
 """Private two-descriptor transport and real Termux subprocesses, synthetic prompts only."""
-import os,sys,time,tempfile,threading
+import os,sys,time,tempfile,threading,shutil
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.local/share/ai'))
 import model_link as m,termux_shell as sh,live_brain as live
+# CI may use a Python-only runtime prefix, unlike native Termux.
+# Supply only known local test executables; never change the app's shell path.
+if not (sh.BIN/'sh').is_file() and '--model' not in sys.argv:
+    fixture=tempfile.TemporaryDirectory(prefix='ai-shell-test-')
+    sh.BIN=Path(fixture.name)/'bin';sh.BIN.mkdir()
+    (sh.BIN.parent/'tmp').mkdir()
+    for name in ('sh','sleep'):
+        (sh.BIN/name).symlink_to(shutil.which(name))
+    (sh.BIN/'python').symlink_to(sys.executable)
+
 def denied(fn):
     try:fn()
     except live.LiveError:return
