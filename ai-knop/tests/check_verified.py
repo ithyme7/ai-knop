@@ -159,3 +159,15 @@ class Verified(unittest.TestCase):
         self.begin()
         self.local(self.first(),2)
         self.fallback(self.step(3,[nav('Info'),dict(type='scroll',label='Omlaag'),nav('Collecties')],tap('Bibliotheek')))
+    def test_prediction_cannot_finish_or_repeat_an_action(self):
+        self.begin()
+        self.local(self.first(),2)
+        self.fallback(self.step(3,[nav('Bibliotheek'),nav('Help')],tap('Bibliotheek')))
+        self.assertEqual(self.b.server.calls,2)
+    def test_runtime_contract_optional_forecast(self):
+        transport=AndroidTurn(True,['Atlas'],lookahead=True)
+        self.assertIn(verified.FIELD,transport.specs[0]['inputSchema']['properties'])
+        self.assertNotIn(verified.FIELD,transport.final['properties'])
+        self.assertNotIn(verified.FIELD,AndroidTurn(True,['Atlas']).specs[0]['inputSchema']['properties'])
+
+if __name__=='__main__':unittest.main()
