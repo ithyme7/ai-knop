@@ -3,7 +3,6 @@
 Use a device-local secret stored in app-private storage. Raw package/signing
 identity, OS profile serial and version never enter the planner or route DB.
 """
-import hashlib
 import hmac
 import re
 from .scope import Scope, positive_code
