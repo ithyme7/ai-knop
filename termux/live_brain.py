@@ -165,7 +165,25 @@ def check(flag):
     if not flag:raise LiveError('De live waarneming is ongeldig of verlopen.')
 def literal(goal,text):
     return valid(text,100) and re.search(r'(?<!\w)'+re.escape(text)+r'(?!\w)',goal,re.I) is not None
-def observation(op,images):
+class GoalChecks:
+    """Bounded memo of pure goal predicates; never caches screen validity."""
+    LIMIT=128
+    def __init__(self):self.clear()
+    def clear(self):
+        self.key=None;self.labels={};self.draft=None
+    def begin(self,run,goal):
+        if self.key!=(run,goal):
+            self.clear();self.key=(run,goal)
+    def literal(self,text):
+        if text not in self.labels:
+            if len(self.labels)>=self.LIMIT:self.labels.clear()
+            self.labels[text]=literal(self.key[1],text)
+        return self.labels[text]
+    def writing(self):
+        if self.draft is None:self.draft=draft_goal(self.key[1])
+        return self.draft
+
+def observation(op,images,checks=None):
     """Build a new allowlisted payload. Ignore every other incoming field."""
     run=op.get('run');n=op.get('tick');mode=op.get('mode');vision=op.get('vision')
     check(isinstance(run,str) and re.fullmatch('[a-f0-9]{32}',run))
@@ -176,6 +194,8 @@ def observation(op,images):
     goal=op.get('goal');apps=op.get('apps');current=op.get('current')
     maximum=100000 if op.get('fullBrief') is True else 1200 if task or op.get('longGoal') is True else 350
     check(valid(goal,maximum) and isinstance(apps,list) and 1<=len(apps)<=3 and all(valid(a,96) for a in apps))
+    if checks is None:checks=GoalChecks()
+    checks.begin(run,goal)
     check(type(current) is int and 0<=current<len(apps))
     outcome=op.get('last','')
     check(valid(outcome,150,True))
@@ -187,9 +207,9 @@ def observation(op,images):
         kind=entry.get('type');name=entry.get('label')
         check(kind in TYPES and valid(name,96))
         if mode=='watch':check(kind in ('mark','named'))
-        if kind=='write':check(name=='Leeg tekstveld' and draft_goal(goal))
-        if kind=='compose':check(draft_goal(goal))
-        if kind=='named':check(3<=len(name)<=56 and literal(goal,name))
+        if kind=='write':check(name=='Leeg tekstveld' and checks.writing())
+        if kind=='compose':check(checks.writing())
+        if kind=='named':check(3<=len(name)<=56 and checks.literal(name))
         if not vision:check(kind not in ('review',))
         row={'index':i+1,'type':kind,'label':name}
         if 'multiline' in entry:
@@ -218,13 +238,13 @@ def observation(op,images):
     if 'routeTitles' in op:
         labels=op['routeTitles']
         check(task and mode=='assist' and len(apps)==1 and isinstance(labels,list) and 1<=len(labels)<=7)
-        check(all(isinstance(t,str) and t in CANON and literal(goal,t) for t in labels))
+        check(all(isinstance(t,str) and t in CANON and checks.literal(t) for t in labels))
         check(len(set(labels))==len(labels))
         req['paginakoppen']=labels
     if 'seen' in op:
         seen=op['seen']
         check(isinstance(seen,list) and len(seen)<=6)
-        check(all(valid(t,56) and len(t)>=3 and literal(goal,t) for t in seen))
+        check(all(valid(t,56) and len(t)>=3 and checks.literal(t) for t in seen))
         check(len(set(t.casefold() for t in seen))==len(seen))
         req['zichtbaar']=list(seen)
     return req
@@ -972,8 +992,9 @@ class Brain:
         self.progress=None;self.awaiting_image=False
         self.followup=None;self.route=None;self.accelerate=accelerate
         self.factory=factory;self.server=None;self.active=None;self.tick=0;self.until=0
-        self.catalog=ModelCatalog();self.warm_slot=None
+        self.catalog=ModelCatalog();self.warm_slot=None;self.goal_checks=GoalChecks()
     def close(self):
+        self.goal_checks.clear()
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state=''
         self.task=None
@@ -1026,7 +1047,7 @@ class Brain:
                 self.server.instructions=RULES+INSTRUCTIONS
     def step(self,op,images,cancel):
         try:
-            request=observation(op,images)
+            request=observation(op,images,self.goal_checks)
             immediate=op.get('instant',False)
             check(type(immediate) is bool)
             advanced=op.get('advancedScroll',False)
