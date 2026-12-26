@@ -205,3 +205,8 @@ else:raise AssertionError('expected invalid reply')
 server=live.Server();server.thread='thread';server.check_time=lambda:None
 server.read=lambda:dict(method='turn/completed',params=dict(threadId='thread',turn=dict(id='turn',status='completed')))
 rejects(server.read_turn,'turn',{'invalid':1},None,0)
+
+for fn,args in [(link.chat_answer,()),(link.plan_answer,({'vraag':'Hello'},)),(link.answer,({'knoppen':[]},))]:
+    try:fn(malformed,*args)
+    except link.LinkError:pass
+    else:raise AssertionError('nested JSON escaped link error handling')
