@@ -101,6 +101,8 @@ class Guide:
         if ambiguous:out['gelijke_labels']=ambiguous
         icons=self.icons(r)
         if icons:out['naamloze_pictogrammen']=icons
+        content=self.content(r,progress)
+        if content and (task.require_detail or task.search):out['inhoudsrijen']=content
         if rows and (progress.change or self.screens.get(self.current,0)>1):
             out['routegeheugen']=rows
         if task.finish and task.finish!=r['actief'] and task.finish in r['gekozen_apps']:
@@ -138,3 +140,7 @@ class Guide:
 
     def icons(self,r):
         return [o['index'] for o in r['opties'] if o['type']=='review' and norm(o['label'])=='pictogram'][:12]
+
+    def content(self,r,progress):
+        return [o['index'] for o in r['opties'] if o.get('inhoud') is True and
+                o['type'] in ('named','review') and not o.get('bevestiging') and o['index'] not in progress.forbidden]

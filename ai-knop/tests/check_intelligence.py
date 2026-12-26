@@ -89,3 +89,6 @@ assert not g.exact(dict(x,opties=x['opties']+[option(2,'review','Maan')]),Simple
 assert g.duplicates(screen(options=[option(1,'nav','Menu'),option(2,'review','menu'),option(3,'nav','Help')]))==[[1,2]]
 
 assert g.icons(screen(options=[option(1,'review','Pictogram'),option(2,'nav','Menu')]))==[1]
+
+x=screen(options=[option(1,'review','Maan',inhoud=True),option(2,'review','Keuze',bevestiging=True),option(3,'named','Meer',inhoud=True)])
+assert g.content(x,SimpleNamespace(forbidden={3}))==[1]
