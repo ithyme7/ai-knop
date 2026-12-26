@@ -68,3 +68,9 @@ assert 'browse' not in live.response_schema(blocked)['properties']['action']['en
 assert live.response_schema(blocked)['properties']['index']['enum']==[0]
 
 for i in (0.0,False,True,'0',None):rejects(live.decode_reply_object,dict(short,action='wait',index=i),req,form)
+
+from live_progress import Progress,signature
+p=Progress(dict(req,vorige_stap='',beurt=1))
+p.failed[(signature(req),'nav','Menu')]=None
+p.observe(dict(req,vorige_stap='',beurt=1))
+assert p.forbidden=={1}

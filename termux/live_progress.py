@@ -112,7 +112,8 @@ class Progress:
         # the image bytes nor the comparison key go into the action log.
         terms=tuple(sorted(req.get('zichtbaar',[])))
         old_frame=self.last_frame
-        frame=(here,signature(req),terms,hashlib.sha256(images[0]).digest()) if req['beeld'] and images else None
+        screen=signature(req) if (req['beeld'] and images or self.failed or self.visits) else None
+        frame=(here,screen,terms,hashlib.sha256(images[0]).digest()) if req['beeld'] and images else None
         self.last_frame=frame
         if last.startswith(STALE):
             self.visual_hops.clear()
@@ -175,7 +176,7 @@ class Progress:
         if last.startswith(STALE) and not self.change:
             self.change='De vorige reactie is vervallen. Beoordeel dit scherm opnieuw.'
         if self.failed:
-            screen=signature(req)
+            if screen is None:screen=signature(req)
             self.forbidden={o['index'] for o in req['opties']
                             if (screen,o['type'],o['label']) in self.failed}
         if frame:
@@ -199,7 +200,8 @@ class Progress:
         for n in range(2,len(visits)//2+1):
             if visits[-n:]!=visits[-2*n:-n]:continue
             start,kind,label=visits[-n]
-            if signature(req)!=start or len({o[0] for o in visits[-n:]})<2:continue
+            if screen is None:screen=signature(req)
+            if screen!=start or len({o[0] for o in visits[-n:]})<2:continue
             self.forbidden.update(o['index'] for o in req['opties']
                                   if (o['type'],o['label'])==(kind,label))
             self.change='Dezelfde route kwam twee keer hier terug. Zoek een andere weg of vraag hulp.'
