@@ -35,9 +35,14 @@ final class Assistant {
     }
     static boolean clean(String text,int max){
         if(text==null || text.isEmpty() || text.length()>max || text.trim().isEmpty())return false;
-        for(int i=0;i<text.length();i++){
-            char ch=text.charAt(i);
-            if(Character.isISOControl(ch) || Character.getType(ch)==Character.FORMAT ||
+        // Walk full Unicode scalar values. A lone UTF-16 surrogate must
+        // never be silently replaced when the user's exact text is encoded.
+        for(int i=0;i<text.length();){
+            char ascii=text.charAt(i);
+            if(ascii>=32&&ascii<=126){i++;continue;}
+            int ch=text.codePointAt(i);i+=Character.charCount(ch);
+            int type=Character.getType(ch);
+            if(Character.isISOControl(ch)||type==Character.FORMAT||type==Character.SURROGATE||
                ch==0xfffd||ch==0x2028||ch==0x2029)return false;
         }
         return true;

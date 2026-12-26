@@ -30,6 +30,22 @@ def clean(folder):
             if type(d) is dict:return all(numeric(v) for v in d.values())
             return type(d) is int
         assert numeric(json.loads(value))
+def privacy_signals():
+    assert len(t.SIGNALS)==t.DEC==100
+    with tempfile.TemporaryDirectory() as h:
+        trace=t.Trace(Path(h))
+        for reason in (89,93,94,95,96,97):
+            trail=[[0,0,1],[21,0,30],[22,0,89],[23,0,reason],
+                   [24,0,canary],[25,0,100],[26,1,True],[27,0,97,canary]]
+            trace.stop(62,trail,'controle',0,[],[])
+            job=trace.store.recent()[1][0]
+            assert job['rows']==trail[:4] and t.TROUBLE[reason] in str(t.verdict(job))
+        trail=[[0,0,1],[21,0,30],[22,0,89],[23,0,97],[25,0,98],[231,0,99],[262,0,39]]
+        trace.stop(62,trail,'klaar',1,[],[])
+        job=trace.store.recent()[1][0]
+        assert job['rows']==trail and t.SIGNALS[99] in str(t.show(job,True))
+        clean(h)
+    print('OK • privacy causes, recovery, old clients, malformed codes and numeric-only storage')
 def fake(tick,trail,last='',current=0,claim='Tik op Menu'):
     return dict(images=[],current=current,run='7'*32,tick=tick,mode='assist',vision=False,task=True,
                 goal=claim,apps=[app],options=[dict(type='nav',label=label),dict(type='nav',label='Help')],
@@ -349,4 +365,4 @@ if __name__=='__main__':
     source=(src/'ai-knop/RunSignals.java').read_text()
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
-    run();test_session();reading_trace();long_test();storage();contention();cli()
+    privacy_signals();run();test_session();reading_trace();long_test();storage();contention();cli()

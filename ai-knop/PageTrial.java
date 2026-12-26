@@ -35,7 +35,8 @@ final class PageTrial {
     private final int[] costs=new int[24],capacity=new int[24];
     private final long[][] log=new long[26][10];
     private final Live.Run run;
-    private final boolean question;
+    private final boolean question,guardProbe;
+    private long guardMillis;
     private Dialog panel;
     private ScrollView sheet;
     private HorizontalScrollView filters;
@@ -49,8 +50,8 @@ final class PageTrial {
     private String previous="",last="";
     private Future<?> pending;
     private LiveScreen.Hit origin;
-    PageTrial(Main o,DeviceCheck h,boolean ordinary,boolean mixed){
-        owner=o;host=h;question=ordinary;
+    PageTrial(Main o,DeviceCheck h,boolean ordinary,boolean mixed,boolean recovery){
+        owner=o;host=h;question=ordinary;guardProbe=recovery;
         if(mixed)filters=new HorizontalScrollView(o);
         run=new Live.Run(question?QUESTION:GOAL,false,true,SystemClock.elapsedRealtime(),true);
         apps=new Phone.Entry[]{new Phone.Entry("Zaalgids","Zaalgids",o.getPackageName(),".Main")};
@@ -147,10 +148,43 @@ final class PageTrial {
                     if(!inSheet(h)||origin!=null&&!ScrollPath.sameSurface(origin,h)){fail(3);return;}
                     origin=h;
                 }
-                observe();
+                if(guardProbe)startGuardProbe(probe);else observe();
             }catch(RuntimeException errorReading){host.close("read_error");}
         });
     }
+    // The title belongs to our own test dialog and is outside the generated
+    // table. No image, action or model request until the real Android tree
+    // has failed closed, then passed the same two-scan gate as Live.
+    private void startGuardProbe(Live.Run probe){
+        title.setText("Leesproef  ·  Inloggen (test)");
+        later(100,()->guardScan(probe,new LiveScreen.Recheck(),0,now()));
+    }
+    private void guardScan(Live.Run probe,LiveScreen.Recheck gate,int stage,long since){
+        if(!focus()||gate.expired()||window!=c.targetId||step!=0||model!=0||shared){fail(14);return;}
+        scans++;phase(RunTiming.SCAN);
+        pending=LiveScreen.inspect(c,apps,0,probe,false,"",false,true,1,true,(s,error)->{
+            if(closed)return;
+            pending=null;phase(RunTiming.CORE);
+            try{
+                if(!focus()||window!=c.targetId||c.window(false,apps[0].pkg,true)==null){fail(2);return;}
+                int delay;
+                if(stage==0){
+                    if(s!=null||LiveScreen.privacyIssue(error)!=RunSignals.VIEW_TEXT){fail(14);return;}
+                    delay=gate.rejected(error);
+                    title.setText("Leesproef  ·  24 zalen");
+                }else{
+                    if(error!=null||s==null||s.window!=window||!s.bounds.equals(c.targetBounds)||
+                       !s.pkg.equals(apps[0].pkg)||!s.masks.isEmpty()){fail(14);return;}
+                    delay=gate.clean(s);
+                }
+                if(stage<2&&delay>0){later(delay,()->guardScan(probe,gate,stage+1,since));return;}
+                if(stage!=2||delay!=0||step!=0||model!=0||shared){fail(14);return;}
+                guardMillis=now()-since;
+                observe();
+            }catch(RuntimeException problem){host.close("read_error");}
+        });
+    }
+    long guardMillis(){return guardMillis;}
     void event(AccessibilityEvent e){
         if(closed||window<0||e.getWindowId()!=window||e.getEventType()!=AccessibilityEvent.TYPE_VIEW_SCROLLED||
            e.getPackageName()==null||!apps[0].pkg.contentEquals(e.getPackageName()))return;

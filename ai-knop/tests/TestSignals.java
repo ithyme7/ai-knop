@@ -8,6 +8,9 @@ public class TestSignals {
         RunSignals s=new RunSignals();
         s.add(-1,0,9);s.add(99,5,8);s.add(250,0,-1);s.add(200,2,1000);
         assert s.size()==0;
+        for(int code=93;code<=100;code++)s.add(50,1,code);
+        assert s.size()==7&&s.row(6)[2]==99;
+        s.clear();
         s.add(0,0,1);s.add(12,1,5);s.add(138,2,48);
         String raw="{\"kind\":\"step\",\"some\":\"é😃} !\"}";
         String out=decode(s.frame(raw));

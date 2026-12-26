@@ -94,15 +94,17 @@ def fixture(seed):
     return pages, options, expected
 
 
-def trial(seed, interrupt, separate=False):
+def trial(seed, interrupt, separate=False, start='search'):
     if not __debug__:
         raise SystemExit('Use Python without -O so the grading assertions are enabled')
-    goal = ('Zoek in Gids naar bergen en open Wandelroutes. Vergelijk alle 36 routes in dat overzicht. '
+    opening = ('Zoek in Gids naar Wandelroutes. ' if start == 'list'
+               else 'Zoek in Gids naar bergen en open Wandelroutes. ')
+    goal = (opening + 'Vergelijk alle 36 routes in dat overzicht. '
             'Welke route met minstens twee rustplaatsen duurt het kortst? Geef het routenummer, de tijd '
             'in minuten en de routenummers van de eerste en laatste route. Antwoord met die vier getallen in volgorde.')
     pages, options, expected = fixture(seed)
     observed, decisions, turns = set(), [], []
-    missing = set()
+    missing, local_navigation = set(), set()
 
     class Phone(live.PhoneServer):
         def rpc(self, op, *args, **kwargs):
@@ -122,6 +124,13 @@ def trial(seed, interrupt, separate=False):
     engine = live.Brain(Phone)
     key = uuid.uuid4().hex
     p, last, cut, local = 0, '', False, 0
+    if start != 'search':
+        # Match the first payload after Android handled ACTION_SEARCH.
+        # This fixture starts on the results screen, outside the timer.
+        print('Native search receipt provided', flush=True)
+        p, query = (2, 'Wandelroutes') if start == 'list' else (1, 'bergen')
+        last = progress.receipt('search', '', query, 'Gids') + ' ' + progress.PROOF[0]
+    first = p
     started = time.monotonic()
     try:
         for tick in range(1, 26):
@@ -131,6 +140,10 @@ def trial(seed, interrupt, separate=False):
             # Android evidence that this list supports grouped reading.
             if p >= 2 and not separate:
                 op['pageLane'] = 2 if last == 'Scroll omlaag' else 1
+            # LiveAgent tests the motion receipt before LiveScreen.payload
+            # appends the local search proof. The list title stays visible.
+            if start == 'list' and tick > 1:
+                op['last'] += ' ' + progress.PROOF[0]
             group = getattr(engine.server, 'group', None)
             if interrupt and not cut and p >= 5 and group and len(group.captures) >= 2:
                 cut = True
@@ -152,10 +165,14 @@ def trial(seed, interrupt, separate=False):
             item = options[p][result['index'] - 1]
             last = progress.receipt(item['type'], item['label'], result['value'], 'Gids')
             if p == 0:
-                assert result['value'].casefold() == 'bergen'
+                assert item['type'] == 'search' and result['value'].casefold() == 'bergen'
+                if result['local']:
+                    local_navigation.add(p)
                 last += ' ' + progress.PROOF[0]
             elif p == 1:
-                assert item['label'] == 'Wandelroutes'
+                assert item['label'] == 'Wandelroutes' and item['content']
+                if result['local']:
+                    local_navigation.add(p)
             else:
                 assert item['type'] == 'scroll'
                 if item['label'] == 'Omhoog':
@@ -169,9 +186,13 @@ def trial(seed, interrupt, separate=False):
               'seconds', round(time.monotonic() - started, 3))
         assert not interrupt or cut, 'No reading group formed. Recovery untested'
         assert not missing, ('Missing after interruption', sorted(missing))
-        assert observed == set(range(len(pages))), 'Incomplete coverage'
+        # Navigation can be verified from the query and the exact selected
+        # row. Every single route image must still reach the model.
+        print('Locally verified navigation', sorted(local_navigation))
+        assert set(range(2, len(pages))) <= observed, 'Unread route images'
+        assert observed | local_navigation == set(range(first, len(pages))), 'Incomplete coverage'
         assert action == 'done' and got == expected, 'Incomplete or incorrect answer'
-        print('OK | 36 routes | all 11 views | 4 verified values')
+        print('OK | 36 routes | navigation checked + 9 model-read list views | 4 verified values')
     finally:
         engine.close()
 
@@ -183,5 +204,7 @@ if __name__ == '__main__':
     mode.add_argument('--interrupt', action='store_true', help='Withhold one motion confirmation')
     mode.add_argument('--separate', action='store_true', help='Compare without the single-list signal')
     parser.add_argument('--seed', type=int, default=3482794537492)
+    parser.add_argument('--start', choices=('search', 'results', 'list'), default='search',
+                        help='Begin before search, after native search, or on a direct result list')
     args = parser.parse_args()
-    trial(args.seed, args.interrupt, args.separate)
+    trial(args.seed, args.interrupt, args.separate, args.start)

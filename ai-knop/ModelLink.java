@@ -59,6 +59,7 @@ final class ModelLink {
     static boolean photos(){return ready()&&current.photos;}
     private final byte[] frame=new byte[LinkFrame.SLOT];
     private final Handler poll=new Handler(Looper.getMainLooper());
+    private final ReplyWake replyWake=new ReplyWake(poll);
     interface Callback {void done(LinkFrame.Result result, String failure);}
     interface Step {void done(Live.Decision decision,String failure);}
     private Step step;
@@ -141,9 +142,12 @@ final class ModelLink {
         if(raw==null)return null;
         try{return new JSONObject(raw);}catch(JSONException malformed){return null;}
     }
+    private final Brief.Memo longBody=new Brief.Memo();
     private void write(String kind,JSONObject payload)throws Exception{
         if(!valid()||!lease.accept(SystemClock.elapsedRealtime(),kind,payload.optString("run",null),
             payload.optInt("tick",0),payload.optBoolean("task",false)))throw new IOException();
+        String bodyRun="step".equals(kind)?payload.optString("run",null):null;
+        if(bodyRun==null)longBody.clear();
         payload.put("kind",kind).put("key",key).put("v",1).put("seq",++seq);
         String field="assistant".equals(kind)||"chat".equals(kind)?"question":
             "step".equals(kind)||"advice".equals(kind)||"note".equals(kind)?"goal":null;
@@ -152,13 +156,13 @@ final class ModelLink {
             JSONObject prior=payload.optJSONObject("prior");
             String old=prior==null?"":prior.getString("goal");
             if(Brief.external(now,old)){
-                byte[] blob=Brief.encode(seq,now,old);
+                byte[] blob=bodyRun!=null?longBody.encode(seq,bodyRun,now,old):Brief.encode(seq,now,old);
                 try{
                     if(Os.pwrite(file.getFileDescriptor(),blob,0,blob.length,Brief.OFFSET)!=blob.length)throw new IOException();
                     payload.put("body",new JSONArray().put(blob.length).put(Brief.checksum(blob))).put(field,"");
                     if(prior!=null)prior.put("goal","");
-                }finally{Arrays.fill(blob,(byte)0);}
-            }
+                }finally{if(bodyRun==null)Arrays.fill(blob,(byte)0);}
+            }else longBody.clear();
         }
         String raw=payload.toString();
         if(payload.has("testShape")&&raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>LinkFrame.LIMIT-800){
@@ -186,6 +190,7 @@ final class ModelLink {
             Controls service=Controls.instance;
             reported=service!=null;
             long version=ctx.getPackageManager().getPackageInfo(ctx.getPackageName(),0).getLongVersionCode();
+            replyWake.watch(file.getFd());
             write("link",new JSONObject().put("client",version).put("controls",service!=null)
                 .put("capture",service!=null&&LiveImage.available(service)));
             Bubble.signal();
@@ -219,7 +224,7 @@ final class ModelLink {
                 }
                 if(r.optInt("updates")==1)watchUpdates(ctx);
                 if(live&&!startup.isEmpty())ui.postDelayed(()->startPanel(startup,0),140);
-            }else poll.postDelayed(()->await(ctx,deadline),140);
+            }else replyWake.schedule(()->await(ctx,deadline),140);
         }catch(Exception e){close(false);failed(ctx);}
     }
     private void startPanel(String startup,int attempt){
@@ -294,7 +299,7 @@ final class ModelLink {
             c.write("history",new JSONObject().put("option",option));
             c.historySeq=c.seq;
             int id=c.seq;long deadline=SystemClock.elapsedRealtime()+8000;
-            c.poll.postDelayed(()->c.waitForAnswer(id,deadline),35);
+            c.replyWake.schedule(()->c.waitForAnswer(id,deadline),35);
         }catch(Exception e){c.close(false);}
     }
     static void chat(String question,String thread,Callback reply){
@@ -340,7 +345,7 @@ final class ModelLink {
             if("busy".equals(kind)||"writing".equals(kind)){
                 int n="writing".equals(kind)?o.getInt("done"):shown;
                 if(n>shown)note.progress(n,o.getInt("total"),o.getInt("words"),o.getInt("target"));
-                poll.postDelayed(()->waitNote(id,end,n),560);return;
+                replyWake.schedule(()->waitNote(id,end,n),560);return;
             }
             if(!"note".equals(kind)&&!"error".equals(kind))throw new IOException();
             String text=null,answer=o.optString("answer");
@@ -421,7 +426,7 @@ final class ModelLink {
                 planning=null;advising=false;
                 discardImages();Callback notify=listener;listener=null;names=Collections.emptyList();
                 notify.done(result,result==null?answer:null);
-            }else poll.postDelayed(()->waitForAnswer(id,deadline,routing),190);
+            }else replyWake.schedule(()->waitForAnswer(id,deadline,routing),190);
         }catch(Exception e){close(true);}
     }
     static void photo(String topic,List<String> skip,Photo listener){
@@ -444,7 +449,7 @@ final class ModelLink {
             if(!valid()||SystemClock.elapsedRealtime()>end)throw new IOException();
             JSONObject o=received();
             if(o==null||"busy".equals(o.optString("kind"))){
-                poll.postDelayed(()->waitPhoto(id,end),110);return;
+                replyWake.schedule(()->waitPhoto(id,end),110);return;
             }
             String answer=o.getString("answer");
             if(!Assistant.clean(answer,350))throw new IOException();
@@ -480,7 +485,7 @@ final class ModelLink {
             JSONObject o=received();
             if(o==null||"busy".equals(o.optString("kind"))){
                 int delay=probe==0?4:probe==1?8:probe==2?18:probe==3?36:85;
-                poll.postDelayed(()->readStep(id,run,tick,deadline,probe+1),delay);return;
+                replyWake.schedule(()->readStep(id,run,tick,deadline,probe+1),delay);return;
             }
             String message=o.getString("answer");
             if(!Assistant.clean(message,650))throw new IOException();
@@ -513,6 +518,35 @@ final class ModelLink {
         ModelLink c=current;
         if(c!=null&&c.ready&&!c.closed)c.trail.add(ms,app,event);
     }
+    // One byte in the private link: presence and a bounded renewal counter.
+    // No text, keypresses, model input, or approval is sent by this hint.
+    static final int TEXT_HINT=30722;
+    private Object textOwner;
+    private int hintCounter;
+    private long hintedAt;
+    static void textHint(Object owner,boolean present){
+        ModelLink c=current;
+        if(c==null||!c.ready||c.closed||owner==null)return;
+        if(!present){
+            if(c.textOwner==owner)c.clearTextHint();
+            return;
+        }
+        if(!c.free()||!c.valid()||c.phaseCode==5)return;
+        long now=SystemClock.elapsedRealtime();
+        if(c.textOwner==owner&&now-c.hintedAt<15000)return;
+        int next=c.hintCounter%255+1;
+        try{
+            if(Os.pwrite(c.file.getFileDescriptor(),new byte[]{(byte)next},0,1,TEXT_HINT)==1){
+                c.textOwner=owner;c.hintCounter=next;c.hintedAt=now;
+            }
+        }catch(Exception ignored){}
+    }
+    private void clearTextHint(){
+        if(textOwner==null)return;
+        textOwner=null;
+        try{Os.pwrite(file.getFileDescriptor(),new byte[]{0},0,1,TEXT_HINT);}
+        catch(Exception ignored){}
+    }
     private int phaseCode;
     static void phase(int code){
         ModelLink c=current;
@@ -527,8 +561,9 @@ final class ModelLink {
     static void measure(String report,int count,long elapsed,int requests,int scans,long[] timing){
         ModelLink c=current;
         if(c==null || !c.ready)return;
+        c.clearTextHint();c.longBody.clear();
         if(c.free()&&c.lease.redundantStop(report))return;
-        c.discardImages();c.listener=null;c.step=null;c.picture=null;c.note=null;c.planning=null;c.advising=false;c.names=Collections.emptyList();c.poll.removeCallbacksAndMessages(null);
+        c.discardImages();c.listener=null;c.step=null;c.picture=null;c.note=null;c.planning=null;c.advising=false;c.names=Collections.emptyList();c.replyWake.cancel();c.poll.removeCallbacksAndMessages(null);
         Arrays.fill(c.frame,(byte)0);
         try{
             JSONObject stop=new JSONObject().put("report",report).put("count",count);
@@ -545,12 +580,13 @@ final class ModelLink {
     static void disconnect(){++connecting;if(current!=null)current.close(true);}
     private void close(boolean notify){
         if(closed)return;
+        clearTextHint();
         if(notify)try{write("bye",new JSONObject());}catch(Exception ignored){}
         discardImages();closed=true;ready=false;approvals.forget();
         ui.removeCallbacks(change);
         if(current==this){current=null;ConnectionService.release();}
-        poll.removeCallbacksAndMessages(null);
-        Arrays.fill(frame,(byte)0);
+        replyWake.close();poll.removeCallbacksAndMessages(null);
+        longBody.clear();Arrays.fill(frame,(byte)0);
         try{file.close();}catch(IOException ignored){}
         Callback cb=listener;listener=null;planning=null;advising=false;names=Collections.emptyList();
         Step callback=step;step=null;

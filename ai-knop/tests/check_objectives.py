@@ -108,6 +108,23 @@ for action,index,x,y in [('tap',0,50,80),('browse',1,0,0),('choose',1,0,0)]:
     agent.close()
 print('OK visual and named actions use the same cross-app completion checks')
 
+# A syntactically valid checklist with a malformed proof vector cannot
+# pin the wrong task or destination during the next model round.
+for malformed in ([],[1,0],[True],['2'],None):
+    record=live.Objectives()
+    record.typed=True
+    record.observe(r)
+    step=descriptions(['Verkeerde app'])
+    step.update(bewijs=malformed,eindplek='Zuid')
+    try:record.accept(r,step)
+    except live.Incomplete:pass
+    else:raise AssertionError('Malformed first proof accepted')
+    assert not record.items and not record.proofs and not record.finish and record.reformat
+    assert 'doelen' in record.prepare(r,live.response_schema(r))[1]['required']
+    record.accept(r,descriptions(['Eerste doel','Tweede doel']))
+    assert record.counts()==(0,2) and not record.finish
+print('Rejected initial checklist can be replaced without inheriting its app or evidence')
+
 # Three proposed manual actions without a new proof must surface the
 # open objectives in the next request, without granting anything.
 def review_loop():

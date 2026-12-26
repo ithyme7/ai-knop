@@ -21,6 +21,21 @@ def receipt(kind,label,value,app):
     if kind=='back':return 'Eén scherm terug'
     return 'Tik op ‘'+label+'’'
 
+def search_proof(req,progress=None):
+    """Check an Android result receipt and reject explicit cross-app reuse."""
+    last=req['vorige_stap']
+    if last.startswith((NO_EFFECT,REJECTED,STALE)) or not last.endswith(PROOF):return False
+    if last.startswith('Zoek ‘'):
+        # Long receipts can be truncated by Android. Only accept that short
+        # form when it exactly matches the pending request for this app.
+        term=getattr(progress,'search_term','')
+        if term and progress.confirmed and not progress.change:
+            return confirmed(last,receipt('search','',term,req['actief']))
+        match=re.fullmatch(r'Zoek ‘([^‘’]{1,72})’ in (.+) ('+'|'.join(map(re.escape,PROOF))+r')',last)
+        return bool(match and match[2]==req['actief'] and
+                    re.search(r'(?iu)(?<!\w)'+re.escape(match[1])+r'(?!\w)',req['doel']))
+    return True
+
 def nav(req):
     return [o['label'] for o in req['opties'] if o['type']=='nav' and o['label'] in CANON]
 
@@ -54,6 +69,7 @@ class Progress:
         self.visual_hops=[]
         self.delta={}
         self.pending=None
+        self.search_term=self.pending_term=""
         self.confirmed=False
         self.failed=OrderedDict()
         self.visits=[]
@@ -84,6 +100,7 @@ class Progress:
         if (req.get('beurt')==1 and req['modus']=='Bedienen' and first and
             first[2] in (*PROOF,FIELD,UNKNOWN) and
             re.search(r'(?iu)(?<!\w)'+re.escape(first[1])+r'(?!\w)',req['doel'])):
+            self.search_term=first[1]
             self.trail.append({'app':req['actief'],'actie':'search','keuze':'Zoeken in deze app',
                 'effect':'zoekterm op pagina' if first[2] in PROOF else
                          'alleen ingevuld' if first[2]==FIELD else 'zoekresultaat onbevestigd'})
@@ -106,6 +123,8 @@ class Progress:
         self.confirmed=False
         if req['modus']!='Bedienen':return
         before,self.pending=self.pending,None
+        term,self.pending_term=self.pending_term,""
+        if req.get("beurt",0)>1:self.search_term=""
         last=req['vorige_stap']
         here=req['actief']
         # Compare only already shared windows within this one task. Neither
@@ -116,6 +135,9 @@ class Progress:
         self.last_frame=frame
         if last.startswith(STALE):
             self.visual_hops.clear()
+            self.visits.clear()
+            self.last_frame=None
+            self.last_terms=None
         elif self.last_terms is not None and self.last_terms[0]==here:
             previous_terms=self.last_terms[1]
             added=[v for v in terms if v not in previous_terms]
@@ -134,7 +156,7 @@ class Progress:
             target=label if kind=='app' else old[0]
             if last.startswith(STALE):
                 self.change='De vorige keuze is niet uitgevoerd. Kies op het huidige scherm opnieuw.'
-            elif last.startswith((NO_EFFECT,REJECTED)) and here==old[0]:
+            elif last.startswith((NO_EFFECT,REJECTED)):
                 self.failed[old,kind,label]=None
                 if len(self.failed)>48:self.failed.popitem(last=False)
                 if last.startswith(NO_EFFECT):
@@ -152,12 +174,13 @@ class Progress:
                 new=[name for name in names if name not in known]
                 if new:row['nieuw']=new[:4]
                 if kind in ('input','search'):
+                    self.search_term=term
                     row['effect']=('zoekterm op pagina' if last.endswith(PROOF) else
                         'alleen ingevuld' if last.endswith(FIELD) else 'zoekresultaat onbevestigd')
                 elif kind=='app':row['effect']='app nu actief'
                 else:row['effect']='uitgevoerd'
                 self.trail.append(row)
-                if frame and old_frame and moved:
+                if frame and old_frame and moved and old_frame[0]==old[0]:
                     if frame==old_frame:
                         self.same_frame_failures[frame,kind,label]=None
                         if len(self.same_frame_failures)>48:self.same_frame_failures.popitem(last=False)
@@ -167,6 +190,8 @@ class Progress:
                         self.visual_hops.append((old_frame,kind,label,frame))
                 else:self.visual_hops.clear()
             else:
+                self.visits.clear()
+                self.visual_hops.clear()
                 self.change='De vorige keuze is niet bevestigd. Controleer het huidige scherm.'
         # Cycle detection compares the two most recent paths. Bound both
         # allocation and comparison cost independently of total task length.
@@ -223,10 +248,10 @@ class Progress:
         previous=self.missing
         self.missing=[] if req['beeld'] else [item for item in self.end if item.casefold() not in visible]
         self.arrived=bool(moved and previous and not self.missing and not self.change and
-                          not self.forbidden and self.simple_end)
+                          not self.forbidden and self.simple_end and not req.get('bezig_met_laden'))
 
     def finish(self):
-        if not self.arrived:return None
+        if not self.arrived or self.change or self.forbidden:return None
         names=' en '.join('‘'+s+'’' for s in self.end)
         return dict(action='done',index=0,x=0,y=0,value='',answer='Ik zie '+names+'.')
 
@@ -265,4 +290,5 @@ class Progress:
         kind,label=choice['type'],choice['label']
         if kind=='mark':return
         line=receipt(kind,label,result['value'],req['actief'])
+        self.pending_term=result['value'] if kind in ('search','input') else ''
         self.pending=(signature(req),kind,label,line,frozenset(nav(req)))

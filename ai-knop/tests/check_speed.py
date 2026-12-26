@@ -23,9 +23,13 @@ perf='Live • 2431 ms • model 1× • scans 8× 30 ms • beeld 0 ms • antw
 assert 'Deeldoelen' not in str(details(steps+[perf,'Live • klaar • stappen 1']))
 assert 'Deeldoelen 3/3' in details(steps+['Live • deeldoelen 3/3',perf,'Live • klaar • stappen 2'])
 offline='Live • Bediening uit • vensterbeeld uit'
-assert 'Bediening was uit' in details([offline])[0]
+online='Live • Bediening aan • vensterbeeld beschikbaar'
+assert 'Bediening staat uit' in details([offline])[0]
+assert 'Bediening staat uit' in details([online,offline])[0]
+assert 'Bediening staat uit' not in str(details([offline,online]))
+assert 'Bediening uit' in details([online,offline],(24,4))[0]
 assert 'Klaar voor' not in str(details([offline]))
-assert 'Bediening was uit' not in str(details([offline,'Live • beurt 1 • 2000 ms • model']))
+assert 'Bediening staat uit' not in str(details([offline,'Live • beurt 1 • 2000 ms • model']))
 lines=['Live • beurt 1 • 1 ms • lokaal','Live • beurt 2 • 1800 ms • model','Live • bijgestuurd • beurt 2']
 assert 'Bijgestuurd  1×' in details(lines)
 lines+=['Live • 2537 ms • model 1× • scans 8× 61 ms • beeld 0 ms • antwoorden 1852 ms','Live • klaar • stappen 2']

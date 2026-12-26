@@ -50,27 +50,39 @@ def parse(data, header):
     end = re.fullmatch(r"([a-z_]{1,16}) \d{1,8} (\d{1,4})", lines[-1])
     require(end and end[1] == "measured", "Proef afgebroken")
     require(len(lines) >= 3 and re.fullmatch(r"grade(?: \d{1,7}){5}", lines[-2]))
+    probe = None
+    if header.startswith("AICHECKL ") and lines[-2].startswith("grade 0 "):
+        check = re.fullmatch(r"guard (\d{1,4})", lines[-3])
+        require(check and 0 < int(check[1]) <= 2600, "Geen bevestiging van herstel na afscherming")
+        probe = int(check[1])
     rows = []
-    for line in lines[1:-2]:
+    for line in lines[1:-3 if probe is not None else -2]:
         require(re.fullmatch(r"view(?: \d{1,7}){10}", line))
         rows.append([int(x) for x in line.split()[1:]])
     require(len(rows) == int(end[2]))
-    return grade(rows, [int(x) for x in lines[-2].split()[1:]])
+    scores = grade(rows, [int(x) for x in lines[-2].split()[1:]])
+    if probe is not None:
+        require(probe <= scores["total_ms"])
+        scores["guard_ms"] = probe
+    return scores
 
 
-def trial_tag(version, mixed):
+def trial_tag(version, mixed, recovery=False):
+    if recovery:
+        require(mixed and version >= 62, "Gebruik --mixed en AI-knop 10.2 of hoger")
+        return "AICHECKL "
     minimum = 58 if mixed else 56
     require(version >= minimum, "AI-knop 9.8 of hoger vereist" if mixed else "AI-knop 9.6 of hoger vereist")
     return "AICHECKK " if mixed else "AICHECKE "
 
 
-def run(mixed=False):
+def run(mixed=False, recovery=False):
     require(Path.home() == HOME, "Start vanuit Termux op dit toestel")
     info = sp.check_output(["pm", "list", "packages", "--user", "0", "--show-versioncode", APP],
                            text=True, timeout=10)
     version = re.search(r"package:nl\.lokaal\.aiknop versionCode:(\d+)\b", info)
     require(version, "AI-knop niet gevonden")
-    tag = trial_tag(int(version[1]), mixed)
+    tag = trial_tag(int(version[1]), mixed, recovery)
     folder = HOME / "AI-werk/proeven"
     require(not folder.is_symlink() and not folder.parent.is_symlink())
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -104,11 +116,12 @@ if __name__ == "__main__":
     cli.add_argument("--device", action="store_true", help="Open the foreground Android test window")
     cli.add_argument("--model", action="store_true", help="Send the generated table to the connected model")
     cli.add_argument("--mixed", action="store_true", help="Add a stationary horizontal row to the vertical table")
+    cli.add_argument("--recovery", action="store_true", help="Test a transient privacy guard in the mixed trial")
     args = cli.parse_args()
     if not (args.device and args.model):
         cli.error("Gebruik --device --model om de proef met Codex te starten")
     os.umask(0o077)
     try:
-        print(run(args.mixed))
+        print(run(args.mixed, args.recovery))
     except (OSError, ValueError, sp.SubprocessError) as exc:
         cli.exit(1, (str(exc) if isinstance(exc, ValueError) else "Toestelproef niet beschikbaar") + "\n")

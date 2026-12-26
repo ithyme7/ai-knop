@@ -9,6 +9,7 @@ import ctypes,select,struct,zlib
 
 APP='nl.lokaal.aiknop'
 LIFETIME=20*60
+TEXT_HINT=30722
 TIMEOUT=80
 # Fixed, disjoint slots. A request can never overwrite its own reply.
 REPLY=16384
@@ -343,11 +344,15 @@ class SlotWatch:
         return mask
 
 class Session:
-    def __init__(self,fd,key,ttl=LIFETIME):
+    def __init__(self,fd,key,ttl=LIFETIME,prewarm=False):
         self.fd=fd;self.key=key;self.last=0;self.previous=None
         self.pending=None
+        self.brief_cache=brief.BodyCache()
         self.brain=live_brain.Brain()
         self.writer=termux_shell.TextAgent()
+        self.warm=live_brain.WarmSlot() if prewarm else None
+        self.brain.warm_slot=self.writer.warm_slot=self.warm
+        self.text_hint=0
         self.startup='';self.client=0;self.events=None
         self.offered=0;self.update_state=0;self.next_check=0.;self.lost_peer=False
         self.phase=0;self.trace=None
@@ -458,7 +463,7 @@ class Session:
             if not (self.client>=29 and self.brain.task and self.brain.active and not self.brain.expired()
                     and op.get('kind')=='step' and op.get('task') is True
                     and op.get('run')==self.brain.active[0] and op.get('tick')==self.brain.tick+1):
-                self.closed=True;self.brain.close();return
+                self.closed=True;self.brief_cache.clear();self.brain.close();return
         if (self.connected and self.client>=24 and op.get('kind')=='availability' and
             set(op)=={'v','key','seq','kind','controls','capture'} and
             type(op['controls']) is bool and type(op['capture']) is bool and
@@ -488,7 +493,9 @@ class Session:
         pending,self.pending=self.pending,None
         self.last=op['seq']
         kind=op.get('kind')
-        if kind!='step':self.brain.close()
+        if kind in ('stop','bye','link'):self.discard_preparation()
+        if kind!='step':self.brief_cache.clear();self.brain.close()
+        elif 'body' not in op:self.brief_cache.clear()
         if kind not in ('assistant','chat'):self.writer.close()
         if kind=='bye':
             self.closed=True;self.previous=None;return
@@ -529,7 +536,7 @@ class Session:
         self.reply('busy')
         try:
             if 'body' in op:
-                try:brief.read(self.fd,op,self.client)
+                try:brief.read(self.fd,op,self.client,self.brief_cache)
                 except (ValueError,OSError) as exc:raise LinkError('Niet alle tekst kwam ongewijzigd aan. Niets gestart.') from exc
             if kind=='note':
                 import note_writer
@@ -696,11 +703,29 @@ class Session:
                 self.record('error',stage,elapsed)
             if kind in ('assistant','chat') and self.client>=36 and 'started' in locals():
                 self.inline_stats(started)
-            self.brain.close();self.writer.close()
+            self.brief_cache.clear();self.brain.close();self.writer.close()
             self.previous=self.pending=None
             if not self.cancelled():
                 print('AI-knop • '+kind+' • '+type(e).__name__,flush=True)
                 self.reply('error',answer=str(e) if isinstance(e,(LinkError,phone.Unavailable,live_brain.LiveError)) else 'Geen verbinding. Probeer opnieuw in Termux.')
+    def discard_preparation(self):
+        if self.warm is None:return
+        self.warm.close()
+        # A stale nonzero editor byte or phase cannot restart this process.
+        if self.client>=61:self.text_hint=int.from_bytes(os.pread(self.fd,1,TEXT_HINT),'big')
+        if self.client>=29:self.phase=int.from_bytes(os.pread(self.fd,1,30721),'big')
+    def prepare_idle(self,phase_changed):
+        if self.warm is None or not self.connected:return
+        self.warm.expire()
+        hint=int.from_bytes(os.pread(self.fd,1,TEXT_HINT),'big') if self.client>=61 else 0
+        changed=hint!=self.text_hint
+        self.text_hint=hint
+        if self.phase==3 or (phase_changed and self.phase==0) or (changed and not hint and self.phase!=5):
+            self.warm.close()
+            return
+        if self.brain.active or self.writer.pending or self.writer.p is not None:return
+        if (changed and hint) or (phase_changed and self.phase==5):
+            self.warm.prime(self.cancelled)
     def loop(self):
         idle=time.monotonic()
         self.events=SlotWatch(self.fd)
@@ -710,12 +735,14 @@ class Session:
                 if msg:
                     self.process(msg);idle=time.monotonic();continue
                 now=time.monotonic()
+                phase_changed=False
                 if self.connected and self.client>=29:
                     code=int.from_bytes(os.pread(self.fd,1,30721),'big')
                     if code!=self.phase and 0<=code<=5:
-                        self.phase=code
+                        self.phase=code;phase_changed=True
                         self.record('phase',code)
                         print('Live • fase '+str(code),flush=True)
+                self.prepare_idle(phase_changed)
                 if self.connected and self.client>=27:
                     state=int.from_bytes(os.pread(self.fd,1,UPDATE_STATE),'big')
                     if state!=self.update_state and state in (1,2,3):
@@ -726,9 +753,10 @@ class Session:
                         self.offered=offer_release(self.fd,Path.home()/'.local/share/ai/release.bin',self.client)
                 if not self.connected and now-idle>70:
                     raise LinkError('AI-knop heeft de koppeling niet geopend. Houd Termux in beeld en kies L opnieuw.')
-                if self.brain.expired():self.brain.close()
+                if self.brain.expired():self.brief_cache.clear();self.brain.close()
                 if self.writer.deadline and now>=self.writer.deadline:self.writer.close()
                 deadline=self.deadline()
+                if self.warm is not None and self.warm.until:deadline=min(deadline,self.warm.until)
                 if self.writer.deadline:deadline=min(deadline,self.writer.deadline)
                 if not self.connected:deadline=min(deadline,idle+70)
                 if self.brain.server is not None:deadline=min(deadline,self.brain.until)
@@ -739,7 +767,8 @@ class Session:
                 flags=self.events.wait(min(30.,max(0.,deadline-now)),.075 if now-idle<8 else .38)
                 if self.peer_closed(flags):self.lost_peer=True;self.closed=True
         finally:
-            self.writer.close();self.brain.close()
+            if self.warm is not None:self.warm.close()
+            self.writer.close();self.brief_cache.clear();self.brain.close()
             self.events.close();self.events=None
             self.record('end',21)
             if self.trace is not None and self.trace.pending:self.record('retry')
@@ -768,7 +797,7 @@ def main(startup=''):
     key=secrets.token_hex(16)
     path=folder/('vraag-'+key+'.bin')
     fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_RDWR,0o600)
-    session=Session(fd,key,ttl=8*3600 if version>=17 else LIFETIME);session.path=path
+    session=Session(fd,key,ttl=8*3600 if version>=17 else LIFETIME,prewarm=True);session.path=path
     try:
         from live_trace import Trace
         session.trace=Trace(folder)

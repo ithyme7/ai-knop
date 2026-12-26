@@ -4,6 +4,91 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Taakherstel in de Termux-koppeling van 10.3
+
+De koppeling bewaart per opdracht welke zoekresultaten zijn bevestigd. Een zoekactie in een andere app kan een oudere waarneming niet opnieuw bevestigen. Bij herverbinding vervalt afhankelijkheid van eerder gedeeld beeld. Een dubbel gestelde keuzevraag geeft het model nog een kans om het bestaande antwoord te gebruiken. Eén hoeveelheid in een antwoord op twee verschillende vragen legt geen twee grenzen vast. Als de app geen voortgang kan bevestigen, stopt het herstel na een beperkt aantal pogingen.
+
+Deze aanpassingen en de vier reeksen foutproeven zijn gebaseerd op [de bijdrage voor betrouwbaardere uitvoering](https://github.com/ithyme7/ai-knop/commits/3f373afd2e5ac0cf61632880927a9c794a0f967e). De bestaande planner blijft verantwoordelijk voor open opdrachten.
+
+```sh
+python tools/check_offline.py --only reliability_recovery reliability_cross_app reliability_preference reliability_evidence
+python tools/test_benchmark_live.py
+```
+
+### Vergelijken met een echte modelverbinding
+
+```sh
+python tools/benchmark_live.py --live --compare --runs 1 --ahead
+```
+
+Deze optionele proef gebruikt je Codex-tegoed en fictieve schermen. De ene variant vraagt het model om stappen, de andere gebruikt ook de lokale versnelling. Met `--ahead` krijgt de versnelde variant dezelfde optie voor voorspellen als de telefoon. Laat die vlag weg om het oorspronkelijke meetprotocol te herhalen. Een voorspelling is alleen mogelijk op geschikte schermen. De drie korte routes meten geen algemeen effect van voorspellen. De uitkomst bevat per route de totale tijd, inclusief mislukte pogingen tot het eerste afwijkende antwoord. Android-laadtijd en bediening van echte apps vallen buiten die meting.
+
+## Wie beslist in 10.3
+
+Bij open opdrachten bepaalt Codex in de eerste modelronde welke resultaten nodig zijn, welke route past en of de inhoud de vraag beantwoordt. Een lokaal vermoeden over een genoemde app of eindplek kan de taak dan niet meer tegenhouden. Na een antwoord van de gebruiker vervallen het oude plan en de voorspelde stappen. De eerder waargenomen feiten, de gekozen apps en de beperkingen van de opdracht blijven beschikbaar.
+
+Voor een zoekplan met meerdere apps of zoekacties koppelt Codex elke letterlijke zoekterm aan een app. Vóór de uitvoering controleert Termux of de stap bij die combinatie past. Daarna controleert het of de aangehaalde waarneming de juiste app en zoekactie betreft. Alleen een ingevuld zoekveld is onvoldoende. Bij een fout krijgt Codex de reden en de open doelen. Deze controles kunnen een fout in de oorspronkelijke interpretatie van het model niet uitsluiten.
+
+Exacte routes, de paginalezer, STOP en de controles op toegestane apps en tekstinvoer blijven lokaal. De volgende opdracht test de taakverdeling met fictieve schermen en een gesimuleerd model.
+
+```sh
+python tools/check_offline.py --only model_plan
+```
+
+Met de bijbehorende installatie in Termux kun je ook `python "$HOME/ai-knop/tests/check_model_plan.py" --model` uitvoeren. Deze extra proef gebruikt een echte Codex-sessie en fictieve appgegevens. Hij bedient geen andere apps.
+
+## Schermcontrole bij het laden in 10.2
+
+Na een eerdere modelronde kan een goedgekeurde taak een tijdelijk afgeschermd scherm opnieuw controleren. De app houdt hetzelfde venster vast, verwerpt het oude voorstel en wacht op twee volledige controles met dezelfde opties, venstergrenzen en afscherming van invoervelden. Tijdens dit herstel gaan er geen nieuwe beelden of opdrachten naar het model. De app vraagt daarna een nieuwe beslissing. Een wachtwoordveld of door Android gemarkeerd gevoelig onderdeel stopt de taak meteen.
+
+Bij aanhoudende afscherming zijn er maximaal vier nieuwe pogingen met een tijdgrens van 2,6 seconden. Per modelronde kan dit één keer en per taak maximaal drie keer. STOP, pauze en verlies van de koppeling onderbreken de controle. In `ai logs 1` herken je de aanleiding aan een vaste categorie. Het log bewaart hiervoor alleen getallen.
+
+### Herstel lokaal vergelijken
+
+```sh
+python tools/replay_guards.py --android-jar /pad/naar/android.jar --compare /pad/naar/vertrouwde/10.1
+```
+
+Laat `--compare` en het bijbehorende pad weg voor alleen de huidige versie. Beide versies krijgen dezelfde gesimuleerde klok, schermwijzigingen en modelkeuzes. In 100 gevallen verdwijnt een afgeschermd label na 20 tot 1.735 ms. De oude tik mag nooit plaatsvinden en de taak moet met een nieuwe keuze en eindcontrole slagen. In 112 andere gevallen moet de uitvoering stil blijven liggen, onder meer bij STOP, een wissel van venster en blijvende afscherming. Deze proef meet geen model- of toestelsnelheid.
+
+## Sneller starten en antwoorden in 10.1
+
+Bij het openen van het tekstvak geeft de app via de bestaande privékoppeling één byte door. Termux kan dan één lokaal Codex-proces voorbereiden. Tot het verzoek zelf stuurt de voorbereiding alleen het bericht `initialize`. Bij het sluiten van het veld, STOP of het verlopen van de voorbereiding wordt het ongebruikte proces opgeruimd. De voorbereiding geldt twintig seconden. Bij verder typen kan ze tot maximaal één minuut worden verlengd.
+
+De Android-app kan een antwoord lezen zodra het tijdelijke bestand van de koppeling verandert. De timer blijft beschikbaar als Android geen melding geeft. De app controleert opnieuw de koppeling, de volgorde, de geldigheid van het antwoord en bij bediening ook de opdracht en de stap.
+
+Bij een ongewijzigde lange opdracht mag Jarvis de codering en tekstcontroles binnen de huidige taak hergebruiken. Iedere stap controleert de inhoud, de nieuwe volgorde en het actuele scherm. Na een onvolledig antwoord over meerdere schermen houdt Jarvis bij wat nog opnieuw gelezen moet worden. Het model, de redeneerinstellingen, de bestaande controle op persoonlijke gegevens en de keuze van apps blijven ongewijzigd.
+
+### Meten met fictieve gegevens
+
+```sh
+python tools/check_offline.py --timings
+python tools/benchmark_link.py
+```
+
+De tweede opdracht vergelijkt lokale bewerkingen met en zonder hergebruik. Voor de volgende metingen heb je Termux op het toestel nodig. De eerste start tijdelijke sessies met de lokale Codex CLI en stuurt geen modelopdracht. De tweede vereist de Android-buildtools en gebruikt één tijdelijk bestand. Deze proef meet de vertraging tussen het schrijven en het lezen van een klaarstaand antwoord.
+
+```sh
+python tools/benchmark_link.py --cli
+python tools/reply_trial.py --android-jar "$HOME/ai-knop/android.jar"
+```
+
+Met zeven afwisselende paren op een Galaxy S24 Ultra zakte de mediane opstarttijd na verzenden van 262 naar 67 ms. De voorbereide variant had één seconde gesimuleerde typtijd vóór de meting. In een aparte Android-proef met twintig metingen per variant daalde de mediane wachttijd na schrijven van 49 naar 0,9 ms bij de timer van 85 ms voor bediening en van 112 naar 1,0 ms voor tekst. De korte timers aan het begin van een bedieningsstap blijven actief. De totale tijd voor een opdracht hangt ook af van het model, het aantal beslissingen en de apps.
+
+Deze versie gebruikt geselecteerde onderdelen uit [PR #2](https://github.com/ithyme7/ai-knop/pull/2) met extra controles voor het teruglezen van ontbrekende schermen en voor het stoppen van de voorbereiding.
+
+## Minder modelbeslissingen met AI-knop 10.0
+
+Deze zoek- en leesfuncties werken vanuit Termux met Android-app 10.0 of hoger. De app controleert elke actie opnieuw. STOP en de gekozen appgrenzen blijven gelden.
+
+- Bij een letterlijke zoekopdracht in één gekozen app kan Jarvis zelf de zoekterm gebruiken. Staat er daarna precies één bevestigde inhoudsrij met de gevraagde titel, dan kan hij die openen. Een ingevuld veld op zichzelf bewijst geen zoekresultaat.
+- Tijdens het lezen van één verticale lijst kan het model acht schermdelen tegelijk ontvangen. Een vaste terugknop, zoekfunctie of menuknop hoeft die groep niet te verkleinen. Android moet de beweging telkens bevestigen. Een gewijzigd menu verkort de groep. Bij een onderbreking worden de buffers gewist en moeten ontbrekende gegevens opnieuw worden gecontroleerd.
+- Bij een vergelijking kan het model bij terugkeer uit een detailpagina alvast één andere titel aanwijzen. De app zoekt die titel opnieuw in de actuele lijst. Ook bij een andere sortering moet dezelfde verzameling unieke resultaten zichtbaar zijn. Na elke overgang beoordeelt het model de nieuwe detailpagina. De voorgestelde vervolgstap verloopt zodra het scherm of het doel niet meer voldoet.
+- Voor een expliciet getelde opdracht als ‘Open de detailpagina van elk van de vier titels’ controleert Jarvis de dekking als alle vier de unieke inhoudsrijen al op het eerste scherm staan. Een tik, een dubbele titel en een laadscherm tellen niet als nieuwe detailpagina. Deze controle zegt niets over de juistheid van een afgelezen waarde.
+
+De [zoek- en leesproef](ai-knop/tests/check_search_read.py) en [terugkeerproef](ai-knop/tests/check_return.py) testen onder meer sorteren, laden, geweigerde acties, voortijdige afronding en STOP. Een ongeldige eerste bewijslijst kan de volgende poging niet meer vastzetten op een verkeerd doel.
+
+
 ## Langere taken in 10.0
 
 Bij drie opeenvolgende voorstellen die waarschijnlijk een bevestiging vragen zonder extra deelbewijs, geeft de planner de open doelen opnieuw mee. De telefoon beslist bij elke stap of een bevestiging nodig is. Het uitgebreide testlog heeft ruimte voor 2.048 gebeurtenissen per taak. Bij ontbrekende stappen rapporteert `ai snelheid` hoeveel modelkeuzes er in totaal waren en voor hoeveel daarvan afzonderlijke tijden beschikbaar zijn.
@@ -69,9 +154,14 @@ Met [de routeproef](tools/route_trial.py) kan een andere ontwikkelaar dezelfde o
 python3 tools/route_trial.py --model --seed 981227
 python3 tools/route_trial.py --model --seed 981227 --separate
 python3 tools/route_trial.py --model --seed 981227 --interrupt
+python3 tools/route_trial.py --model --seed 26122603 --start results
+python3 tools/route_trial.py --model --seed 26122604 --start list
+python3 tools/detail_trial.py --model --seed 26122605
 ```
 
-De assistent zoekt in een fictieve app, opent een resultaat en vergelijkt 36 routes. Een afzonderlijke controle verwacht vier juiste getallen en alle elf schermen. Met `--interrupt` valt de bevestiging van een beweging weg. De proef slaagt alleen als de onderbreking echt plaatsvond én de ontbrekende delen alsnog aan het model zijn getoond. De optie `--separate` laat het Android-signaal voor één verticale lijst weg. Het model krijgt dan elk scherm apart. Een gelijke `--seed` geeft dezelfde routes en dezelfde verwachte waarden. Vergelijk ook welke beelden het model werkelijk heeft gezien en of alle antwoorden kloppen. De gemeten tijd begint na het genereren van de afbeeldingen en omvat de modelverbinding en de beslissingen. De snelheid van Android zelf meet je hiermee niet.
+De assistent zoekt in een fictieve app, opent een resultaat en vergelijkt 36 routes. De test controleert de uitgevoerde navigatie, de ontvangst van alle negen lijstbeelden door het model en vier juiste getallen. De eerste twee navigatiestappen kunnen lokaal worden afgehandeld. Met `--start results` heeft Android al gezocht. Met `--start list` staat de assistent meteen in de lijst en voegt Android de status van de zoekterm toe aan elke scrollbevestiging. Met `--interrupt` valt de bevestiging van een beweging weg. De proef slaagt alleen als de onderbreking echt plaatsvond én de ontbrekende delen alsnog aan het model zijn getoond. De optie `--separate` laat het Android-signaal voor één verticale lijst weg. Het model krijgt dan elk lijstbeeld apart. Een gelijke `--seed` geeft dezelfde routes en dezelfde verwachte waarden. Vergelijk ook welke beelden het model werkelijk heeft gezien en of alle antwoorden kloppen. De gemeten tijd begint na het genereren van de afbeeldingen en omvat de modelverbinding en de beslissingen. De snelheid van Android zelf meet je hiermee niet.
+
+De [detailproef](tools/detail_trial.py) gebruikt dezelfde benodigdheden en je eigen modelquotum. Vier fictieve tentoonstellingen wisselen na elke terugkeer van plaats. Het model moet alle detailpagina’s lezen. Een aparte berekening controleert het nummer van de winnaar, het juiste aantal schilderijen voor die tentoonstelling en de som over alle vier. De proef rapporteert zowel de tijd als het aantal modelbeslissingen en lokale keuzes. Een lokale keuze kan altijd vervallen als de lijst is veranderd.
 
 ## Leesproef op een gekoppelde telefoon
 
@@ -88,6 +178,8 @@ Vanaf 9.8 kan dezelfde proef ook een horizontale rij boven de tabel zetten. Andr
 ```sh
 python tools/table_trial.py --device --model --mixed
 ```
+
+Voeg op 10.2 of hoger `--recovery` toe om eerst een tijdelijke afscherming in het eigen proefvenster te testen. Het testvenster toont kort een fictief inloglabel buiten de tabel. De controle moet dit tegenhouden en daarna twee nieuwe, overeenkomende waarnemingen goedkeuren. Pas dan begint de leesopdracht. `guard_ms` meet van de eerste controle tot en met het herstel en valt binnen `total_ms`. De proef gebruikt de echte Android-schermlezer en dezelfde herstelcontrole. De tests in `TestLiveRunner` bootsen afzonderlijk de modelkeuzes en het verwerpen van een oude tik na.
 
 ## Uitvoeren op een toestel
 

@@ -4,6 +4,8 @@ import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.text.InputFilter;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.*;
@@ -46,6 +48,13 @@ final class TextSheet extends Dialog {
         field.setSingleLine(true);field.setPadding(d(12),0,d(8),0);
         field.setBackground(Neon.surface(home,Neon.WELL,0,18));
         TextActions.prepare(field);bubble.editWith(field);
+        field.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(Editable s){
+                if(isShowing()&&!waiting&&s.length()>0)ModelLink.textHint(TextSheet.this,true);
+            }
+        });
         field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         field.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
         field.setImeOptions(EditorInfo.IME_ACTION_GO|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|
@@ -79,11 +88,13 @@ final class TextSheet extends Dialog {
         win.setLayout(MATCH_PARENT,WRAP_CONTENT);
         setOnShowListener(dialog->{
             Recording.attach(this);
+            ModelLink.textHint(this,true);
             field.requestFocus();
             field.post(()->{if(isShowing())home.getSystemService(InputMethodManager.class)
               .showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);});
         });
         setOnDismissListener(dialog->{
+            ModelLink.textHint(this,false);
             Recording.detach(this);
             if(Controls.instance==null)Recording.off();
             if(finder!=null)finder.cancel(true);

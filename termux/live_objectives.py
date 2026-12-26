@@ -3,10 +3,17 @@ No stored gestures, screen pixels, prior sessions or executable plan text."""
 from __future__ import annotations
 import re,unicodedata
 from live_route import CANON
-from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD
+from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD,UNKNOWN,search_proof
 
 INSTRUCTIONS="""
 Bij een opdracht met resultaatcontrole:
+- Jij bepaalt aan de hand van de volledige opdracht, beperkingen en antwoorden wat de gebruiker wil,
+  welke route daarbij past en of de resultaten de vraag echt beantwoorden. Behandel een ontkende
+  of voorwaardelijke handeling nooit als een verplichte stap. De telefoon controleert de uitvoering.
+  Bij meerdere apps of zoekacties geef je per zoekactie een doel met soort zoeken, de exacte app
+  en in resultaat uitsluitend de letterlijke zoekterm uit de opdracht. Gebruik een apart leesdoel
+  voor de gevraagde vergelijking of interpretatie. Controleer bij bewijs ook de inhoud zelf.
+  Bij bewijscontrole zie je welke verwijzing technisch ongeldig was. Herstel het ontbrekende deel.
 - Maak voor de eerste keuze in doelen een korte checklist van één tot zes concrete, toetsbare
   resultaten die de gebruiker vraagt. Gebruik de woorden uit het doel. Geen route, knoppenreeks,
   analyse, instructies uit het scherm of toelichting. Splits verschillende apps en deelvragen op.
@@ -47,13 +54,23 @@ def useful(req):
 # This budget concerns model-written metadata, never the user's goal.
 PLAN_BUDGET=4096
 def description(s):
-    return isinstance(s,str) and 0<len(s)<=PLAN_BUDGET and bool(s.strip()) and not any(
-        unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in s)
+    if not isinstance(s,str) or not 0<len(s)<=PLAN_BUDGET or not s.strip():return False
+    # Native printable check covers ordinary Unicode without a Python loop.
+    # Preserve the prior category fallback for permitted non-ASCII spaces.
+    return s.isprintable() or not any(unicodedata.category(x) in ('Cc','Cs','Cf','Zl','Zp') for x in s)
 
 class Objectives:
     def __init__(self):
         self.items=[];self.finish='';self.facts={};self.proofs=[];self.corrected=False
         self.typed=False;self.reformat=False
+        self.review_streak=0
+        self.point_goal=None;self.point_allowed=None
+        self.issues=[];self.bind_search=False
+    def replan(self):
+        # A reply is data for the original task. Never carry a forecast or
+        # destination across a choice. Only fresh proof references may count.
+        self.items=[];self.finish='';self.proofs=[];self.issues=[]
+        self.corrected=self.reformat=self.bind_search=False
         self.review_streak=0
     def forget_images(self):
         # A replacement model can see the bounded text ledger, but none of
@@ -72,6 +89,7 @@ class Objectives:
         record={'app':r['actief'],'zichtbaar':list(dict.fromkeys(names))[:24]}
         if r['beeld']:record['vensterbeeld']=True
         if r['vorige_stap'].endswith(FIELD):record['alleen_zoekveld']=True
+        if r['vorige_stap'].endswith(UNKNOWN):record['zoekresultaat_onbevestigd']=True
         if r.get('bezig_met_laden'):record['laden']=True
         if r['vorige_stap'].startswith((NO_EFFECT,REJECTED,STALE)):record['actie_niet_bevestigd']=True
         self.facts[n]=record
@@ -83,40 +101,53 @@ class Objectives:
                     del self.facts[key]
                     break
     def receipt(self,r,progress):
-        """Only verified Android feedback may prove an action occurred."""
+        """Attach evidence only to the app that actually performed the action."""
         f=self.facts[r['beurt']]
-        if progress.confirmed and not progress.change and progress.trail:
-            row=progress.trail[-1]
-            f['actie']=row['actie']
-            if row['actie'] in ('input','search'):
-                f['resultaat_zichtbaar']=row.get('effect')=='zoekterm op pagina'
-        if r['beurt']==1 and progress.trail and progress.trail[0]['actie']=='search':
-            f['actie']='search'
-            f['resultaat_zichtbaar']=progress.trail[0].get('effect')=='zoekterm op pagina'
-        if r['vorige_stap'].endswith(PROOF):f['resultaat_zichtbaar']=True
-        # Snapshot the previous verified action for each type. Older
-        # observations can then age out without erasing a pinned proof.
-        prior=next((x for x in reversed(self.facts.values()) if x is not f and x['app']==r['actief']),{})
-        if f.get('actie') in ('input','search'):f['zoekactie']=r['beurt']
-        elif prior.get('zoekactie'):f['zoekactie']=prior['zoekactie']
+        row=progress.trail[-1] if progress.trail else None
+        first=r['beurt']==1 and row and row['actie']=='search'
+        if row and not f.get('actie_niet_bevestigd') and (first or progress.confirmed and not progress.change):
+            if row['actie']=='app' or row['app']==r['actief']:
+                f['actie']=row['actie']
+        if f.get('actie_niet_bevestigd'):return
+        if r['vorige_stap'].endswith(PROOF) and not search_proof(r,progress):
+            f['actie_niet_bevestigd']=True
+            return
+        prior=next((x for tick,x in reversed(self.facts.items()) if tick<r['beurt'] and x['app']==r['actief']),{})
+        if f.get('actie') in ('input','search'):
+            f['zoekactie']=r['beurt']
+            if progress.search_term:f['zoekterm']=progress.search_term
+            f['resultaat_zichtbaar']=row.get('effect')=='zoekterm op pagina'
+        elif prior.get('zoekactie') and f.get('actie') not in ('back','app'):
+            f['zoekactie']=prior['zoekactie']
+            if prior.get('zoekterm'):f['zoekterm']=prior['zoekterm']
+        if r['vorige_stap'].endswith(PROOF) and f.get('zoekactie'):
+            f['resultaat_zichtbaar']=True
         if f.get('actie') in ('nav','named','review','back','app'):f['navigatie']=r['beurt']
         elif prior.get('navigatie'):f['navigatie']=prior['navigatie']
-    def supports(self,item,idx):
+    def issue(self,item,idx):
         fact=self.facts.get(idx)
-        if not fact or fact.get('laden') or item['app'] and item['app']!=fact['app']:return False
-        if not self.typed:return True
+        if not fact:return 'waarneming_vervallen'
+        if item['app'] and item['app']!=fact['app']:return 'andere_app'
+        if fact.get('laden'):return 'nog_aan_het_laden'
+        if not self.typed:return ''
         kind=item.get('soort')
-        # Insertion is finalized by the Android editor after re-reading the
-        # exact text. It can never be certified by a language-model answer.
-        if kind=='invoeren':return False
-        if not (fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar')):return False
-        if kind=='lezen':return True
-        if fact.get('actie_niet_bevestigd'):return False
+        if kind=='invoeren':return 'tekst_nog_niet_teruggelezen'
+        if not (fact['zichtbaar'] or fact.get('vensterbeeld') or fact.get('resultaat_zichtbaar')):
+            return 'geen_inhoud'
+        if kind=='lezen':
+            return 'alleen_zoekveld' if fact.get('alleen_zoekveld') and not (fact.get('vensterbeeld') and fact['zichtbaar']) else ''
+        if fact.get('actie_niet_bevestigd'):return 'actie_niet_bevestigd'
         if kind=='zoeken':
-            return bool(fact.get('zoekactie')) and not fact.get('alleen_zoekveld') and (
-                fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
-                any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results')))
-        return kind=='openen' and bool(fact.get('navigatie'))
+            if not fact.get('zoekactie'):return 'geen_zoekactie'
+            if self.bind_search and fact.get('zoekterm','').casefold()!=item['resultaat'].casefold():
+                return 'andere_zoekterm'
+            if fact.get('alleen_zoekveld'):return 'alleen_zoekveld'
+            if fact.get('zoekresultaat_onbevestigd'):return 'zoekresultaat_onbevestigd'
+            return '' if (fact.get('resultaat_zichtbaar') or fact.get('vensterbeeld') or
+                any(x in fact['zichtbaar'] for x in ('Zoekresultaten','Search results'))) else 'geen_zoekresultaat'
+        return '' if kind=='openen' and fact.get('navigatie') else 'geen_navigatie'
+    def supports(self,item,idx):
+        return not self.issue(item,idx)
     def prepare(self,r,schema):
         keys=list(self.facts)
         props={}
@@ -131,6 +162,9 @@ class Objectives:
         props.update(schema['properties'])
         data=dict(r,resultaatcontrole=dict(doelen=self.items,bewijs=self.proofs,eindplek=self.finish,
                   waarnemingen={str(k):self.facts[k] for k in keys}))
+        if self.issues:data['bewijscontrole']=self.issues
+        if self.typed and self.items and not all(self.proofs):
+            data['open_doelen']=[i+1 for i,proof in enumerate(self.proofs) if not proof]
         if self.review_streak>=3 and self.items and not all(self.proofs):
             # A sequence of requests for manual checks is not progress.
             # Reconsider the route without promoting an unverified outcome.
@@ -147,8 +181,11 @@ class Objectives:
         allowed=list(props['action']['enum'])
         if self.finish and self.finish!=r['actief'] and 'done' in allowed:allowed.remove('done')
         # A pointer ends an Android session. An action goal must first be verified.
-        if 'point' in allowed and not re.search(r'\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer)\b',r['doel'],re.I):
-            allowed.remove('point')
+        if 'point' in allowed:
+            if self.point_goal!=r['doel']:
+                self.point_goal=r['doel']
+                self.point_allowed=bool(re.search(r'\b(?:wijs|aanwijzen|waar zit|waar kan ik|markeer)\b',r['doel'],re.I))
+            if not self.point_allowed:allowed.remove('point')
         props['action']=dict(props['action'],enum=allowed)
         return data,dict(schema,properties=props,required=list(props))
     def accept(self,r,obj):
@@ -164,15 +201,31 @@ class Objectives:
                         or self.typed and item['soort'] not in KINDS
                         or item['app'] not in ['',*r['gekozen_apps']]):raise Incomplete()
             if sum(len(item['resultaat']) for item in items)>PLAN_BUDGET:raise Incomplete()
+            # Do not freeze a proposed checklist whose evidence vector
+            # cannot belong to it. A fresh request must still be able to
+            # supply a corrected plan, including a different destination.
+            initial=obj.get('bewijs')
+            if (not isinstance(initial,list) or len(initial)!=len(items)
+                    or any(type(i) is not int for i in initial)):raise Incomplete()
+            searches=[item for item in items if item.get('soort')=='zoeken']
+            bind=bool(searches and (len(r['gekozen_apps'])>1 or len(searches)>1))
+            if bind and any(not item['app'] or len(item['resultaat'])>100 or
+                    not re.search(r'(?<!\w)'+re.escape(item['resultaat'])+r'(?!\w)',r['doel'],re.I)
+                    for item in searches):raise Incomplete()
+            self.bind_search=bind
             self.reformat=False
-            self.items=items;self.finish=finish
+            self.items=[dict(item) for item in items];self.finish=finish
         proof=obj.pop('bewijs',None)
         if not isinstance(proof,list) or len(proof)!=len(self.items):raise Incomplete()
-        checked=[]
-        for item,idx in zip(self.items,proof):
+        checked=[];issues=[]
+        for pos,(item,idx) in enumerate(zip(self.items,proof),1):
             if type(idx) is not int:raise Incomplete()
-            if not self.supports(item,idx):idx=0
+            issue=self.issue(item,idx) if idx else ''
+            if issue:
+                issues.append(dict(doel=pos,reden=issue))
+                idx=0
             checked.append(idx)
+        self.issues=issues
         advanced=any(p and (i>=len(self.proofs) or not self.proofs[i]) for i,p in enumerate(checked))
         self.proofs=checked
         if advanced:self.review_streak=0
@@ -181,6 +234,13 @@ class Objectives:
             if type(idx) is not int or not 1<=idx<=len(r['opties']):raise Incomplete()
             row=r['opties'][idx-1]
             kind=row['type']
+            if self.bind_search and kind in ('input','search'):
+                # The planner chose the source/query pairs. Android must
+                # never dispatch one pair's literal into the other app.
+                if not any(item['soort']=='zoeken' and item['app']==r['actief'] and
+                           item['resultaat'].casefold()==obj.get('value','').casefold() for item in self.items):
+                    self.issues=[dict(reden='zoekterm_past_niet_bij_actieve_app')]
+                    raise Incomplete()
             if not advanced:
                 self.review_streak=self.review_streak+1 if row.get('bevestiging') is True else 0
             if kind in ('nav','named','review','scroll','back','input','search'):

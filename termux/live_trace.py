@@ -152,6 +152,13 @@ SIGNALS = (
     "venster niet beschikbaar bij controle",  # 90 LOST_VIEW
     "voorstel niet geldig voor de huidige opties",  # 91 INVALID_STEP
     "stap buiten leesopdracht",  # 92 READ_ONLY
+    "Android markeert een veld of element als gevoelig",  # 93 VIEW_SECRET
+    "onderdeel uit ander venster",  # 94 VIEW_FOREIGN
+    "invoerveld niet af te schermen",  # 95 VIEW_MASK
+    "afgeschermd op beschrijving of hint",  # 96 VIEW_HINT
+    "afgeschermd op zichtbare tekst",  # 97 VIEW_TEXT
+    "opnieuw controleren zonder beeld of actie",  # 98 VIEW_RECHECK
+    "twee nieuwe controles geslaagd",  # 99 VIEW_SAFE
 )
 # Row [elapsed_ms, app, event, ...]. DEC adds values
 # [turn, via, decision, option, reason, ms, progress, required, missing, changed, count, visual, cause, optional scan].
@@ -519,6 +526,11 @@ TROUBLE = {
     90:'Het actieve venster was niet meer beschikbaar.',
     91:'Het voorstel paste niet bij de huidige opties of invoerregels.',
     92:'De voorgestelde stap viel buiten de leesopdracht.',
+    93:'Android markeerde een veld of element als gevoelig.',
+    94:'Een zichtbaar onderdeel hoorde bij een ander venster of een andere app.',
+    95:'Een invoerveld had geen bruikbare grenzen voor afscherming.',
+    96:'Een beschrijving of invulhint wees op privégegevens.',
+    97:'Zichtbare tekst wees op privégegevens.',
     31:'Het gekozen venster was niet meer actief.',
     32:'De tijd voor deze taak verstreek.',
     41:'De STOP-knop bedekte het gekozen doel.',

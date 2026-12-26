@@ -118,22 +118,39 @@ def explicit_tap(goal,clause,label):
     direct=r'(?:(?:tik|klik|druk) (?:dan )?(?:erop|daarop|op die knop)|(?:open|kies) (?:dan )?(?:die|deze|dat tabblad|die knop))'
     return bool(re.match(r'(?:dan )?(?:'+action+'|'+direct+r')(?=[.,!]| en |$)',right))
 
-def conditions(request):
+class ConditionMemo:
+    """Only exact goal/label predicates, never option indices or actions."""
+    LIMIT=128
+    def __init__(self):self.clear()
+    def clear(self):
+        self.raw=None;self.goal='';self.enabled=False;self.final=set();self.labels={}
+    def begin(self,goal):
+        if self.raw==goal:return
+        self.clear();self.raw=goal;self.goal=norm(goal)
+        self.enabled=bool(re.search(r'\b(?:zodra|als|wanneer|totdat|tot)\b',self.goal))
+        if self.enabled:self.final=set(terminal(self.goal))
+    def protects(self,label):
+        label=norm(label)
+        if label not in self.labels:
+            if len(self.labels)>=self.LIMIT:self.labels.clear()
+            goal=self.goal
+            if not label or label not in goal:self.labels[label]=False
+            elif LABELS.get(label) in self.final:self.labels[label]=True
+            else:
+                pat=(r'\b(?:zodra|als|wanneer|totdat|tot) (?:je )?(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?'
+                     +re.escape(label)+r' (?:zichtbaar (?:is|wordt)|in beeld (?:is|komt)|ziet)\b')
+                self.labels[label]=any(not explicit_tap(goal,m,label) for m in re.finditer(pat,goal))
+        return self.labels[label]
+
+def conditions(request,memo=None):
     """Turn a visible navigation label used as a condition into evidence.
     An index stays stable and the model cannot click that label by mistake."""
     if request['modus']!='Bedienen':return request
-    goal=norm(request['doel'])
-    if not re.search(r'\b(?:zodra|als|wanneer|totdat|tot)\b',goal):return request
-    protected=[]
-    final=set(terminal(goal))
-    for option in request['opties']:
-        if option['type'] not in ('nav','review','named'):continue
-        label=norm(option['label'])
-        if not label or label not in goal:continue
-        pat=(r'\b(?:zodra|als|wanneer|totdat|tot) (?:je )?(?:(?:de|het) )?(?:(?:knop|tabblad|menuoptie) )?'
-             + re.escape(label)+r' (?:zichtbaar (?:is|wordt)|in beeld (?:is|komt)|ziet)\b')
-        if LABELS.get(label) in final or any(not explicit_tap(goal,m,label) for m in re.finditer(pat,goal)):
-            protected.append(option['index'])
+    memo=ConditionMemo() if memo is None else memo
+    memo.begin(request['doel'])
+    if not memo.enabled:return request
+    protected={option['index'] for option in request['opties']
+               if option['type'] in ('nav','review','named') and memo.protects(option['label'])}
     if not protected:return request
     choices=[dict(o,type='indicator') if o['index'] in protected else o for o in request['opties']]
     return dict(request,opties=choices)
@@ -209,6 +226,75 @@ class Opening:
         if len(hits)!=1 or hits[0]['type']!='nav':return
         self.at+=1
         return dict(action='choose',index=hits[0]['index'],x=0,y=0,value='',answer='Ik open ‘'+label+'’.')
+
+class SearchOpening:
+    """Perform a literal search before a separate read-only question.
+
+    The native launcher may already have searched before the first frame.
+    Never submit again after any receipt. Only a verified search result
+    may resolve an optional exact content title on the current screen.
+    """
+    BLOCK=re.compile(r'\b(?:vraag|zolang|mocht|maar|vermijd|niets|annuleer|koop|wis|stort|download|'
+        r'log in|druk|tik|klik|voer in|kopieer|plak|vul in|noteer|pincode|wachtwoord|sleutel|code|pin|'
+        r'token|geheim|pauzeer|verboden)\b|\d{7,}',re.I)
+    def __init__(self,term,title,app,previous):
+        self.term,self.title,self.app=term,title,app
+        self.previous=previous
+        self.tick=1
+    @classmethod
+    def parse(cls,r):
+        goal=r['doel']
+        if (not r['beeld'] or r['modus']!='Bedienen' or len(r['gekozen_apps'])!=1
+                or r['actief']!=r['gekozen_apps'][0] or r.get('eerder') or r['beurt']!=1
+                or len(goal)>1200 or not re.match(r'^(?:zoek|vind) ',goal,re.I)
+                or AMBIGUOUS.search(goal) or Opening.BLOCK.search(goal.casefold())
+                or cls.BLOCK.search(goal)):return
+        # Keep offsets and spelling in the user's original string.
+        boundary=re.search(Opening.BOUNDARY.pattern,goal,re.I)
+        if not boundary:return
+        tail=goal[boundary.end():]
+        if len(tail.split())<3 or re.search(r'\b(?:open|kies|zoek|vind|ga naar|navigeer|typ|maak)\b',tail,re.I):return
+        parts=re.split(SPLIT.pattern,goal[:boundary.start()],flags=re.I)
+        if len(parts)>2:return
+        app=r['actief']
+        name=re.escape(app)
+        first=re.fullmatch(r'(?:zoek|vind) (?:in '+name+r' naar (.+)|naar (.+) in '+name+r')',parts[0],re.I)
+        if not first:return
+        term=first[1] or first[2]
+        title=''
+        if len(parts)==2:
+            match=re.fullmatch(r'open (.+)',parts[1],re.I)
+            if not match:return
+            title=match[1]
+        for text in filter(None,(term,title)):
+            if (not re.fullmatch(r'[^\W\d_][\w-]*(?: [\w-]+){0,7}',text) or
+                    not 2<=len(text)<=56 or EXTRA.search(text) or norm(text)==norm(app)):return
+        if title and (norm(title) in LABELS or norm(title)==norm(term)):return
+        return cls(term,title,app,r['vorige_stap'] not in ('',OPENED))
+    def advance(self,r,progress):
+        from live_progress import PROOF,receipt
+        if (r['actief']!=self.app or r['beurt']!=self.tick or not r['beeld'] or
+                r.get('bezig_met_laden') or r.get('eerder') or progress.change or progress.forbidden
+                or progress.end or progress.missing or any(o['type'] in ('app','compose','write')
+                for o in r['opties'])):return
+        if self.tick==1 and not self.previous:
+            candidates=[o for o in r['opties'] if o['type'] in ('input','search')]
+            if len(candidates)!=1 or progress.trail:return
+            o=candidates[0]
+            if (o['type'],o['label']) not in (('input','Leeg zoekveld'),('search','Zoeken in deze app')):return
+            self.tick=2
+            return dict(action='choose',index=o['index'],x=0,y=0,value=self.term,answer='Ik zoek in '+self.app+'.')
+        if not self.title or not progress.trail or self.tick==2 and (
+                not progress.confirmed or progress.delta.get('zelfde_vensterbeeld') is not False):return
+        if not any(r['vorige_stap']==receipt(kind,'',self.term,self.app)+' '+proof
+                   for kind in ('input','search') for proof in PROOF):return
+        hits=[o for o in r['opties'] if o['label'].casefold()==self.title.casefold()]
+        if len(hits)!=1:return
+        item=hits[0]
+        if (item['type'] not in ('named','review') or not item.get('inhoud')
+                or item.get('bevestiging') or 'rect' not in item):return
+        self.tick=0
+        return dict(action='choose',index=item['index'],x=0,y=0,value='',answer='Ik open ‘'+self.title+'’.')
 
 class Followup:
     """A positive, explicit Dutch condition followed by one scoped action.

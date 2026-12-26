@@ -7,6 +7,7 @@ No page text, images or selectors survive the task.
 from __future__ import annotations
 import re,hashlib
 from live_pages import READING_LIMIT
+from live_progress import confirmed,FIELD
 LABEL='Lees verder'
 MAX_VIEWS=4
 LONG_VIEWS=8
@@ -79,6 +80,36 @@ class Interruption:
 def wipe(buffers):
     for image in buffers:image[:]=b'\x00'*len(image)
     buffers.clear()
+# LiveScreen.addGeneral appends Back on non-editable pages and may add
+# an app search intent. Neither is a list item. Include a stationary menu
+# only with that non-editable signal. A new control shortens the group.
+def toolbar(req):
+    rows=[o for o in req['opties'] if o['type']!='scroll']
+    if not rows:return ()
+    if len(rows)>3 or len({o['type'] for o in rows})!=len(rows):return None
+    if not any(o['type']=='back' and o['label']=='Eén scherm terug' for o in rows):return None
+    layout=[]
+    for o in rows:
+        kind=o['type']
+        if (kind not in ('back','nav','search') or
+            kind=='nav' and o['label'] not in ('Menu','Meer opties','More options','Zoeken','Search','Zoek') or
+            kind=='search' and o['label']!='Zoeken in deze app'):return None
+        layout.append((kind,o['label'],o.get('rol',''),tuple(o.get('rect',()))))
+    return tuple(sorted(layout))
+
+def downward_receipt(req,progress):
+    # LiveScreen.payload adds local search evidence to the same receipt
+    # Android already checked for contiguous movement in pageLane.
+    last=req['vorige_stap']
+    if last=='Scroll omlaag':return True
+    if not confirmed(last,'Scroll omlaag') or last.endswith(FIELD):return False
+    # A query may have scrolled out of view. Require a proven result on
+    # this app before accepting a suffix. No retries on a stale action.
+    for step in reversed(progress.trail):
+        if step['app']!=req['actief'] or step['actie'] not in ('scroll','search','input'):return False
+        if step['actie']!='scroll':return step.get('effect')=='zoekterm op pagina'
+    return False
+
 class Group:
     def __init__(self):
         self.captures=[]
@@ -88,6 +119,7 @@ class Group:
         self.app=None
         self.next=0
         self.limit=MAX_VIEWS
+        self.chrome=None
         self.start=0
         self.keys=set()
     def barrier(self,req,plan):
@@ -102,10 +134,8 @@ class Group:
         self.clear()
         if (self.offer(req,plan) and reading(plan) and choice['action']=='choose' and
             choice['index']==down(req) and not choice.get('value')):
-            # Keep mixed pages short, so a newly available action is
-            # considered promptly. A page with scroll as its only option
-            # may use the same eight-frame cap as the full-page reader.
-            if all(o['type']=='scroll' for o in req['opties']):self.limit=LONG_VIEWS
+            self.chrome=toolbar(req)
+            if self.chrome is not None:self.limit=LONG_VIEWS
             self.app=req['actief']
             self.start=req['beurt']
             self.next=self.start+1
@@ -113,7 +143,7 @@ class Group:
         if not self.next:return None,None
         tick=req['beurt']
         if not(movement and self.next==tick and req['actief']==self.app and reading(plan)
-          and permitted(req) and req['vorige_stap']=='Scroll omlaag' and progress.confirmed
+          and permitted(req) and progress.confirmed and downward_receipt(req,progress)
           and not progress.change and not progress.forbidden and not getattr(progress,'missing',None)
           and 4<=len(frame)<=262144 and frame[:2]==b'\xff\xd8' and frame[-2:]==b'\xff\xd9'):
             self.clear();return None,None
@@ -121,7 +151,7 @@ class Group:
         if key in self.keys:
             self.clear();return None,None
         pos=down(req)
-        if any(o['type']!='scroll' for o in req['opties']):self.limit=MAX_VIEWS
+        if self.limit==LONG_VIEWS and toolbar(req)!=self.chrome:self.limit=MAX_VIEWS
         if pos and len(self.captures)+1<self.limit:
             self.captures.append(bytearray(frame))
             self.keys.add(key)

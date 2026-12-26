@@ -41,6 +41,11 @@ python tests/check_model.py
 python tests/check_wire.py
 python tests/check_session.py
 python tests/check_idle.py
+python tests/check_goal_checks.py
+python tests/check_brief_cache.py
+python tests/check_preparation.py
+python tests/check_text_hint_source.py
+python tests/check_reply_wake.py
 python tests/check_roundtrip.py
 python tests/check_phone.py
 python tests/check_phone_link.py
@@ -49,6 +54,11 @@ python tests/check_task_runner.py
 python tests/check_live.py
 python tests/check_long_task.py
 python tests/check_supervisor.py
+python tests/check_model_plan.py
+python tests/check_reliability_recovery.py
+python tests/check_reliability_cross_app.py
+python tests/check_reliability_evidence.py
+python tests/check_reliability_preference.py
 python tests/check_reconnect.py
 javac -cp classes -d tests tests/TestSignals.java
 java -ea -cp classes:tests nl.lokaal.aiknop.TestSignals
@@ -80,6 +90,7 @@ python tests/check_objectives.py
 python tests/check_ahead.py
 python tests/check_view_path.py
 python tests/check_opening.py
+python tests/check_search_read.py
 python tests/check_draft_route.py
 python tests/check_photo.py
 python tests/check_live_cancel.py

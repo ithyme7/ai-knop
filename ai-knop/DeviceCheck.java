@@ -59,8 +59,8 @@ final class DeviceCheck {
                    Os.pread(fd.getFileDescriptor(),read,0,read.length,0)!=read.length)return;
                 boolean series=read[7]=='C',profile=read[7]=='H';
                 boolean input=read[7]=='I'||read[7]=='J';
-                int mode=read[7]=='K'?16:input?(read[7]=='I'?14:15):read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
-                if(mode<1||mode>9&&!input&&read[7]!='K'&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
+                int mode=read[7]=='L'?17:read[7]=='K'?16:input?(read[7]=='I'?14:15):read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
+                if(mode<1||mode>9&&!input&&read[7]!='L'&&read[7]!='K'&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
                 if(mode!=1)expected[7]=read[7];
                 if(!Arrays.equals(expected,read))return;
                 DeviceCheck check=new DeviceCheck(owner,fd,read.length,before);
@@ -176,6 +176,11 @@ final class DeviceCheck {
                 }
                 buffer.append('\n');
             }
+            if(mode==17&&code==0){
+                long checked=reader.guardMillis();
+                if(checked<=0||checked>2600){close("stop");return;}
+                buffer.append("guard ").append(checked).append('\n');
+            }
             buffer.append("grade ").append(code).append(' ').append(verified).append(' ').append(steps)
                   .append(' ').append(decisions).append(' ').append(ms).append('\n');
             byte[] data=buffer.toString().getBytes(StandardCharsets.US_ASCII);
@@ -288,7 +293,10 @@ final class DeviceCheck {
         try{
             if(mode==14||mode==15){input=new InputTrial(owner,this,mode==15);input.open();return;}
             if(profile)beforeProfile=profileRow();
-            if(mode==11||mode==12||mode==16){reader=new PageTrial(owner,this,mode==12,mode==16);reader.open();return;}
+            if(mode==11||mode==12||mode==16||mode==17){
+                reader=new PageTrial(owner,this,mode==12,mode==16||mode==17,mode==17);
+                reader.open();return;
+            }
             if(mode==10||mode==13){blind=new ScreenTrial(owner,this,mode==13);blind.open();return;}
             if(speed){sprint=new PhoneSprint(owner,this,mode);sprint.open();return;}
             checkEditor();
