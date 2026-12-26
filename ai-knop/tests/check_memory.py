@@ -70,13 +70,16 @@ with tempfile.TemporaryDirectory() as root, tempfile.TemporaryFile() as f:
         return m.read_frame(s.fd, m.REPLY)
     def chat(text):
         return call('assistant', thread=thread, question=text)
-    call('link', client=56)
+    assert call('link', client=56)['memory']==1
     with patch.object(j.Path, 'home', return_value=Path(root)), \
          patch.object(s, 'inline', side_effect=AssertionError('private memory must never enter model')):
-        chat('Onthoud privé: DIT-BLIJFT-LOKAAL')
-        result = chat('Geheugen lees privé')
+        assert call('memory',question='Onthoud privé: DIT-BLIJFT-LOKAAL')['kind']=='answer'
+        result = call('memory',question='Geheugen lees privé')
         assert 'DIT-BLIJFT-LOKAAL' in result['answer'] and s.previous is None
         assert 'Lokaal geheugen' in chat('Onthoud iets fout')['answer']
+        assert 'Lokaal geheugen' in call('memory',question='Onbekende vraag')['answer']
+        assert call('memory',question='Geheugen lijst',images=[123])['kind']=='error'
+        assert call('memory',question='Geheugen lijst',thread=thread)['kind']=='error'
         assert s.previous is None
         with patch.object(m,'ask',side_effect=AssertionError('memory cannot be sent with an attachment')):
             result=call('ask',question='Geheugen lees privé',images=[123],labels=[],follow=False)

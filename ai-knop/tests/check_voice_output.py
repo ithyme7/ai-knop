@@ -73,6 +73,8 @@ public class TestVoiceOutput {
   ok(!VoiceReply.requested("Jarvis, onthoud naam: iets privés"));
   ok(!VoiceReply.requested("Jarvis geheugen lees afspraak"));
   ok(!VoiceReply.requested("Jarvis, wat heb je onthouden?"));
+  ok(VoiceReply.privateMemory("Jarvis, onthoud getal: 1234567890123456789"));
+  ok(!VoiceReply.privateMemory("wat is geheugen?"));
   ok(VoiceReply.addressed("Jarvis, open Bibliotheek").equals("open Bibliotheek"));
   ok(VoiceReply.addressed("Typ Jarvis, open Bibliotheek").equals("Typ Jarvis, open Bibliotheek"));
   voices();VoiceOutput out=output();

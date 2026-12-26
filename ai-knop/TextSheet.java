@@ -195,6 +195,15 @@ final class TextSheet extends Dialog {
         if(!Assistant.clean(s,Live.MAX_GOAL)){bubble.show(s.isEmpty()?"Typ je opdracht.":GoalInput.localReason(s),0,16);return;}
         if(Controls.busy()){bubble.show("Er loopt al een opdracht.",0,16);return;}
         enable.setVisibility(View.GONE);
+        if(VoiceReply.privateMemory(s)){
+            notes.clear();waitForReply(true);owned=true;bubble.show("Lokaal geheugen…",0,16);
+            ModelLink.chat(s,thread,false,(answer,problem)->{
+                if(!isShowing())return;
+                if(answer==null){error(problem,s);return;}
+                waitForReply(false);bubble.show(answer.text,answer.rows,answer.font);
+            });
+            return;
+        }
         boolean immediate=home.getSharedPreferences("controls",0).getBoolean("direct",true);
         if(immediate&&notes.handles(s)){
             waitForReply(true);owned=true;

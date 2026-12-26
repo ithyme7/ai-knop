@@ -12,7 +12,12 @@ final class VoiceReply {
         String text = speech.trim().replaceAll("\\s+", " ");
         String request = addressed(text);
         if (request.equals(text)) return false;
-        return !request.matches("(?iu)^(?:geheugen|onthoud)(?:\\s.*|$)|^wat heb je onthouden[?!. ]*$");
+        return !privateMemory(request);
+    }
+    static boolean privateMemory(String raw) {
+        if(raw==null)return false;
+        String text=addressed(raw.trim().replaceAll("\\s+", " "));
+        return text.matches("(?iu)^(?:geheugen|onthoud)(?:\\s.*|$)|^wat heb je onthouden[?!. ]*$");
     }
     private VoiceReply() {}
 }

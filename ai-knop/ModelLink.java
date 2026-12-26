@@ -34,7 +34,7 @@ final class ModelLink {
     interface Photo {void done(PhotoCard result,String error);}
     private Photo picture;
     private Note note;
-    private boolean notes;
+    private boolean notes,memory;
     private boolean reporting,reported;
     private final Runnable change=this::reportControls;
     static void controlsChanged(){
@@ -145,7 +145,7 @@ final class ModelLink {
         if(!valid()||!lease.accept(SystemClock.elapsedRealtime(),kind,payload.optString("run",null),
             payload.optInt("tick",0),payload.optBoolean("task",false)))throw new IOException();
         payload.put("kind",kind).put("key",key).put("v",1).put("seq",++seq);
-        String field="assistant".equals(kind)||"chat".equals(kind)?"question":
+        String field="assistant".equals(kind)||"chat".equals(kind)||"memory".equals(kind)?"question":
             "step".equals(kind)||"advice".equals(kind)||"note".equals(kind)?"goal":null;
         if(field!=null){
             String now=payload.getString(field);
@@ -196,7 +196,7 @@ final class ModelLink {
             if(!valid()||SystemClock.elapsedRealtime()>=deadline)throw new IOException();
             JSONObject r=received();
             if(r!=null && "ready".equals(r.optString("kind"))){
-                live=r.optInt("live")==1;notes=r.optInt("notes")==1;photos=r.optInt("photo")==1;advice=r.optInt("advice")==1;ready=true;Bubble.signal();
+                live=r.optInt("live")==1;notes=r.optInt("notes")==1;memory=r.optInt("memory")==1;photos=r.optInt("photo")==1;advice=r.optInt("advice")==1;ready=true;Bubble.signal();
                 reporting=r.optInt("availability")==1;
                 controlsChanged();
                 ConnectionService.keep(ctx);
@@ -295,12 +295,16 @@ final class ModelLink {
         if(!ready()){reply.done(null,"Koppel via AI → l. Je tekst blijft staan.");return;}
         ModelLink c=current;
         if(c.listener!=null||c.step!=null||c.picture!=null||c.note!=null){reply.done(null,"Er loopt al een opdracht.");return;}
-        String local=GoalInput.localReason(question);
+        boolean privateMemory=VoiceReply.privateMemory(question);
+        if(privateMemory&&!c.memory){reply.done(null,"Werk de Termux-koppeling bij voor het lokale geheugen. Niets verstuurd.");return;}
+        String local=privateMemory?(Assistant.clean(question,Live.MAX_GOAL)?"":"Controleer je geheugenopdracht."):GoalInput.localReason(question);
         if(!local.isEmpty()){reply.done(null,local);return;}
         c.listener=reply;c.names=Collections.emptyList();c.advising=false;c.planning=null;
         try{
-            c.write(route?"assistant":"chat",new JSONObject().put("question",question).put("thread",thread));
-            c.waitForAnswer(c.seq,SystemClock.elapsedRealtime()+88000,route);
+            JSONObject request=new JSONObject().put("question",question);
+            if(!privateMemory)request.put("thread",thread);
+            c.write(privateMemory?"memory":route?"assistant":"chat",request);
+            c.waitForAnswer(c.seq,SystemClock.elapsedRealtime()+88000,route&&!privateMemory);
         }catch(Exception e){c.close(false);}
     }
     interface Note {
@@ -352,6 +356,12 @@ final class ModelLink {
         send(goal,Collections.emptyList(),false,null,true,reply);
     }
     private static void send(String question,List<String> labels,boolean follow,Frames frames,boolean plan,Callback reply){
+        if(VoiceReply.privateMemory(question)){
+            if(plan||follow||frames!=null||!labels.isEmpty()){
+                reply.done(null,"Open een nieuwe tekstvraag zonder bijlagen voor je lokale geheugen.");return;
+            }
+            chat(question,"",false,reply);return;
+        }
         if(!ready()){reply.done(null,"Kies in Termux AI → L en probeer opnieuw.");return;}
         ModelLink link=current;
         if(link.listener!=null||link.step!=null||link.picture!=null||link.note!=null){reply.done(null,"Er loopt al een vraag.");return;}

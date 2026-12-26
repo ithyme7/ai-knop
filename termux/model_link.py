@@ -492,6 +492,7 @@ class Session:
             self.client=op.get('client',0) if type(op.get('client')) is int else 0
             self.connected=True;self.previous=None
             caps={'updates':1} if self.client>=27 else {}
+            if self.client>=56:caps['memory']=1
             self.reply('ready',live=1,photo=1,advice=1,notes=1,availability=1,startup=self.startup if self.client>=10 else '',**caps)
             self.startup=''
             print('AI-knop gekoppeld. Stel je vraag via Praat of Tekst.',flush=True)
@@ -514,13 +515,23 @@ class Session:
                     print('Live • %d ms • model %d× • scans %d× %d ms • beeld %d ms • antwoorden %d ms'%tuple(perf),flush=True)
                 if type(n) is int and 0<=n<=(100000 if self.client>=29 else 18):print('Live • '+op['report']+' • stappen '+str(n),flush=True)
             self.previous=None;wipe(self.fd,REPLY);self.reply('ready');return
-        if not self.connected or kind not in ('ask','plan','step','photo','advice','chat','assistant','note'):
+        if not self.connected or kind not in ('ask','plan','step','photo','advice','chat','assistant','note','memory'):
             self.reply('error',answer='Koppel de app opnieuw.');return
         self.reply('busy')
         try:
             if 'body' in op:
                 try:brief.read(self.fd,op,self.client)
                 except (ValueError,OSError) as exc:raise LinkError('Niet alle tekst kwam ongewijzigd aan. Niets gestart.') from exc
+            if kind=='memory':
+                self.previous=None
+                if (self.client<56 or set(op)!={'v','key','seq','kind','question'}
+                        or not valid(op.get('question'),brief.MAX)):
+                    raise LinkError('Geen geldige lokale geheugenopdracht.')
+                command=jarvis_memory.parse(op['question']) or ('help',)
+                result=jarvis_memory.answer(command,self.cancelled)
+                if result is not None and not self.cancelled():
+                    self.reply('answer',answer=result,rows=0,font=17,action='none',index=0)
+                return
             if kind=='note':
                 import note_writer
                 self.previous=None

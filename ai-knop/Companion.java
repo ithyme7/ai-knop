@@ -38,7 +38,7 @@ final class Companion {
     private final NoteComposer notes=new NoteComposer();
     private String thread;
     void endInline(){
-        notes.clear();
+        hush();notes.clear();
         if(thread!=null){thread=null;ModelLink.stop();}
         answering=false;
     }
@@ -400,6 +400,10 @@ final class Companion {
             ModelLink.forgetImages();c.cancel("Automatisch meekijken uit");return;
         }
         if(answering){c.hint("Even wachten op het antwoord of tik op STOP.");return;}
+        if(VoiceReply.privateMemory(s)){
+            if(attachment!=null){problem("Open een nieuwe tekstvraag zonder bijlagen voor je lokale geheugen.");return;}
+            liveInput=forceQuestion=follow=false;earlier=null;notes.clear();chat(s,null,null);return;
+        }
         if(attachment==null&&!c.live.active()&&MenuStore.command(c,s)){
             c.cancel(s.equalsIgnoreCase("routes aan")?"Routegeheugen aan":
                 s.equalsIgnoreCase("routes uit")?"Routes gewist en uitgeschakeld":"Routes gewist");return;

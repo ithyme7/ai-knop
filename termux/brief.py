@@ -12,10 +12,10 @@ def read(fd,op,client):
     if 'body' not in op:return
     pair=op.get('body')
     kind=op.get('kind')
-    if (client<35 or kind not in ('step','advice','assistant','chat','note') or not isinstance(pair,list) or
+    if (client<35 or kind not in ('step','advice','assistant','chat','note','memory') or not isinstance(pair,list) or
         len(pair)!=2 or not all(type(v) is int for v in pair) or not 12<pair[0]<=LIMIT or not 0<=pair[1]<=0xffffffff):
         raise ValueError
-    field='question' if kind in ('assistant','chat') else 'goal'
+    field='question' if kind in ('assistant','chat','memory') else 'goal'
     if op.get(field)!='':raise ValueError
     raw=os.pread(fd,pair[0],OFFSET)
     if len(raw)!=pair[0] or zlib.crc32(raw)!=pair[1]:raise ValueError
