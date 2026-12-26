@@ -92,3 +92,5 @@ observe(task,p,y);assert not task.lookup_at and not task.lookup_sources and task
 
 x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','Noord'],options=[option(1,'nav','Zoekresultaten')]);task=Task(x);p=Progress(x);observe(task,p,x)
 assert not task.lookup_sources and task.search_missing==['Atlas','Noord']
+
+x=screen(paginakoppen=['Maan']);task=Task(x);p=Progress(x);observe(task,p,x);assert task.lookup_sources=={'Atlas':1}

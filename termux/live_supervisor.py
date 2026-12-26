@@ -212,7 +212,7 @@ class Task:
             active_name=norm(here)
             visible=any(v not in ENTRY and v!=active_name and
                         re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',asked)
-                        for v in map(norm,r.get('zichtbaar',[])))
+                        for v in map(norm,[*r.get('zichtbaar',[]),*r.get('paginakoppen',[])]))
             results=any(o['type']=='nav' and o['label'] in ('Zoekresultaten','Search results') for o in r['opties'])
             if self.search_terms and here not in self.search_pending and here not in self.lookup_sources:
                 results=False
