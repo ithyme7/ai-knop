@@ -66,12 +66,28 @@ class Store:
                     self.db.execute('PRAGMA user_version=1')
                 elif version != SCHEMA_VERSION:
                     raise StorageUnavailable('unknown route schema')
+                self._validate_schema()
                 self._control()
-                self.db.execute('SELECT confirmed FROM routes LIMIT 1')
         except (sqlite3.Error, OSError, StorageUnavailable) as exc:
             if self.db is not None:
                 self.db.close()
             raise StorageUnavailable('route store unavailable') from None
+
+    def _validate_schema(self):
+        objects = set(self.db.execute("SELECT type,name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"))
+        expected = {('table','routes'),('table','control'),('index','route_age')}
+        if objects != expected:
+            raise StorageUnavailable('unexpected route schema')
+        route_fields = ('app','profile','version','source','first','middle','second','last','third','marker','confirmed')
+        for table, names in [('routes',route_fields),('control',('id','enabled','epoch'))]:
+            columns = self.db.execute('PRAGMA table_info('+table+')').fetchall()
+            if tuple(row[1] for row in columns) != names or any(row[2] != 'INTEGER' for row in columns):
+                raise StorageUnavailable('unexpected route fields')
+        columns = self.db.execute('PRAGMA table_info(routes)').fetchall()
+        if tuple(row[5] for row in columns) != (*range(1,11),0):
+            raise StorageUnavailable('unexpected route index')
+        if self.db.execute('PRAGMA quick_check(1)').fetchone() != ('ok',):
+            raise StorageUnavailable('damaged route store')
 
     @contextmanager
     def atomic(self):
