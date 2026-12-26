@@ -64,3 +64,6 @@ assert task.assess(x,choice(1,'test'),p,'',None)['action']=='wait'
 
 x=screen(goal='Zoek in Atlas naar Maan. Zoek in Noord naar Zon.',apps=['Atlas','Noord'],options=[option(1,'app','Noord')]);task=Task(x);p=Progress(x);observe(task,p,x)
 g=Guide();g.current=signature(x);assert g.describe(x,p,task)['open_bronapps']==[1]
+
+x=screen(goal='Zoek in Atlas naar Maan. Eindig in Noord.',apps=['Atlas','Noord'],options=[option(1,'app','Noord')]);task=Task(x);p=Progress(x);observe(task,p,x)
+g=Guide();g.current=signature(x);assert 'eindapp_index' not in g.describe(x,p,task)
