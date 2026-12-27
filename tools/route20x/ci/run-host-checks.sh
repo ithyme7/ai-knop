@@ -93,6 +93,7 @@ python3 tools/route20x/ci/native-combined-language/test_grade.py
 python3 tools/route20x/ci/native-root-handoff/test_grade.py
 python3 tools/route20x/ci/native-exact-burst/test_grade.py
 python3 tools/route20x/ci/native-plain-question/test_grade.py
+python3 tools/route20x/ci/full-study-task/test_grade.py
 python3 tools/route20x/ci/native-heading-routes/test_heading_peer.py
 python3 tools/route20x/ci/native-destination-task/test_destination_peer.py
 
