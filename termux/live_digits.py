@@ -31,11 +31,17 @@ def masks():
         out.append(tuple(int.from_bytes(bytes(d<=r*r for d in ref),"big") for r in (.64,1.06,1.52)))
     return out
 def glyph(rows,a,b):
+    # A numeral spans the baseline continuously. Normalizing a detached
+    # dot together with the rest of a symbol can make it look like a digit.
+    if any(1 not in row[a:b] for row in rows[2:-2]):return
     xx=[int(a+(b-a)*(2*i+1)/20) for i in range(10)]
     p=int.from_bytes(bytes(rows[y][x] for y in [(2*j+1)*len(rows)//32 for j in range(16)] for x in xx),"big")
     scores=sorted(((must&~p).bit_count()*2+(p&~may).bit_count()*2+(should^p).bit_count(),i)
                   for i,(must,should,may) in enumerate(masks()))
     (cost,digit),(second,_)=scores[:2]
+    # Retain aspect information lost in the 10x16 normalization. Wide
+    # circular glyphs cannot reliably be distinguished from letters.
+    if digit==0 and (b-a)*4>len(rows)*3:return
     if cost<=72 and second-cost>=12:return str(digit)
 
 INK=bytes([1]*128+[0]*128)
@@ -75,6 +81,10 @@ def layout(w,h,buf):
             if y-top>=9:
                 if not top or y==h or len(bands)>=24:return
                 bands.append((top,y))
+            elif y-top>=3 and not any(b'\x01'*(w//4) in mask[k*w:k*w+w] for k in range(top,y)):
+                # A tiny clipped row above or below the complete ones is
+                # not a horizontal rule. Decline the entire suggestion.
+                return
             top=None
     if len(bands)<3:return
     # A uniform run of complete rows must reach the bottom. Only skip
@@ -92,7 +102,7 @@ def layout(w,h,buf):
         values=columns([mask[k*w:k*w+w] for k in range(start,end)],w)
         if not values or result and len(result[0])!=len(values):return
         result.append(values)
-    return (w,h,height,pitch,len(result[0])),result
+    return (w,h,height,pitch,len(result[0]),len(result)),result
 
 def read(frame):
     try:

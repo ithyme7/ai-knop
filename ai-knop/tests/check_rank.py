@@ -231,26 +231,37 @@ def digit_groups():
     from unittest.mock import patch
     # Draw strips with spacing and polarity variations. No phone, files or
     # native JPEG decoder required for the layout checks.
-    def picture(dark=False,bad=-1):
+    def picture(dark=False,bad=-1,*,gap=False,clip=0,wide=False,count=4):
         w,h=160,204
         buf=bytearray(w*h)
-        for i in range(4):
+        for i in range(count):
             for j,digit in enumerate((2,4,0)):
                 pattern=d.masks()[digit][1].to_bytes(160,'big')
                 for k,bit in enumerate(pattern):
+                    if gap and i==1 and j==2 and k//10==9:continue
                     if bit and bad!=i:
                         y=14+48*i+2*(k//10)
-                        x=15+48*j+2*(k%10)
+                        width=3 if wide and j==2 and i==2 else 2
+                        x=15+48*j+width*(k%10)
                         for a in range(2):
-                            for b in range(2):buf[(y+a)*w+x+b]=255
+                            for b in range(width):buf[(y+a)*w+x+b]=255
             if bad==i:
                 for k in range(32):buf[w*(14+48*i+k)+41]=255
+        if clip:buf[:clip*w]=bytes(clip*w)
         return d.layout(w,h,buf if dark else bytearray(255-x for x in buf))
     page=picture()
     assert page and picture(True)==page and not picture(bad=2)
     assert not picture(bad=0) and not picture(bad=3)
     assert d.combine([page]*3)==['2 4 0']*12 and not d.combine([page,None,page])
     assert not d.combine([page,page,((1,),page[1])])
+    # A clipped row, disconnected mark or ambiguous circular letter
+    # must not silently become a shorter list or a guessed integer.
+    for polarity in (True,False):
+        assert not picture(polarity,gap=True)
+        assert not picture(polarity,wide=True)
+        assert not picture(polarity,clip=40)
+        shorter=picture(polarity,count=3)
+        assert shorter and not d.combine([page,shorter,page])
     assert not d.read(b'no image')
     server=type('Server',(),{'check_time':lambda self:None})()
     start=dict(actief='Boek',gekozen_apps=['Boek'],doel='Tabel 3',beeld=True,beurt=1)
