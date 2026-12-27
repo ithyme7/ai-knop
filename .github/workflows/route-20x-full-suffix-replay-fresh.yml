@@ -1,0 +1,21 @@
+name: Route 20x full verified suffix fresh synthetic seed after observer correction
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-suffix-replay-fresh/**'
+      - '.github/workflows/route-20x-full-suffix-replay-fresh.yml'
+permissions:
+  contents: read
+jobs:
+  suffix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run independent native exact-goal suffix trials on owned AVD
+        shell: bash
+        run: bash tools/route20x/ci/full-suffix-replay-fresh/suffix_smoke.sh
