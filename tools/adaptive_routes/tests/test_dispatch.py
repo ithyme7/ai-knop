@@ -45,3 +45,19 @@ class DispatchTests(unittest.TestCase):
             self.assertTrue(entered.wait(2));stopper.start();self.assertTrue(run.cancelled.wait(2))
         finally:resume.set();worker.join(2);stopper.join(2)
         self.assertEqual(taps,[]);self.assertEqual(result,[False])
+
+    def test_cross_thread_permit_cannot_consume_or_deadlock(self):
+        run,screens=first_burst(self.s);attempts=[]
+        def actuator(p):
+            child=threading.Thread(target=lambda:attempts.append(p.take(screens[1])))
+            child.start();child.join(1);self.assertFalse(child.is_alive());self.assertEqual(attempts,[None])
+            return p.take(screens[1]) is not None and not p.cancelled
+        self.assertTrue(run.dispatch(screens[1],actuator))
+
+    def test_revocation_after_take_is_visible_at_physical_gate(self):
+        run,screens=first_burst(self.s);taps=[]
+        def actuator(p):
+            self.assertIsNotNone(p.take(screens[1]));self.s.invalidate()
+            if not p.cancelled:taps.append(1)
+            return bool(taps)
+        self.assertFalse(run.dispatch(screens[1],actuator));self.assertEqual(taps,[])
