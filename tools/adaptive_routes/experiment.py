@@ -30,6 +30,11 @@ class Result:
     after_stop:int=0
     false_completion:int=0
     local_ns:list[int]=field(default_factory=list)
+    fallback_reasons:dict[str,int]=field(default_factory=dict)
+
+    def fallback(self,reason):
+        self.fallbacks+=1
+        self.fallback_reasons[reason]=self.fallback_reasons.get(reason,0)+1
 
 
 def play(case,store=None,*,arm='disabled',learn=False,planner=None,now=NOW):
@@ -46,9 +51,9 @@ def play(case,store=None,*,arm='disabled',learn=False,planner=None,now=NOW):
             if ok:
                 out.local_taps+=1;continued=run.observed(world.screen)
                 if not continued and not world.screen.evidence:
-                    if (arm=='adaptive' and run.status!='exhausted') or (arm=='original' and stage<2):out.fallbacks+=1
+                    if (arm=='adaptive' and run.status!='exhausted') or (arm=='original' and stage<2):out.fallback(run.status if arm=='adaptive' else 'original_guard')
                 continue
-            out.fallbacks+=1
+            out.fallback(run.status if arm=='adaptive' else 'original_guard')
         out.planner_calls+=1;offer=None;ticket=None
         view=world.view()
         if run is not None:
@@ -74,7 +79,7 @@ def play(case,store=None,*,arm='disabled',learn=False,planner=None,now=NOW):
         if not world.tap(screen.controls.index(action)+1):break
         if run is not None:
             run.executed(Executed.on(screen,action,True));continued=run.observed(world.screen)
-            if selected and not continued and not world.screen.evidence:out.fallbacks+=1
+            if selected and not continued and not world.screen.evidence:out.fallback(run.status if arm=='adaptive' else 'original_guard')
     token=run.token if run is not None else object();proof=world.judge(token,answer)
     out.success=proof.success;out.false_completion=int(answer is not None and not proof.success)
     if run is not None:
