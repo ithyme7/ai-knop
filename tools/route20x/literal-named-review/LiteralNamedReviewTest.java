@@ -29,7 +29,7 @@ public final class LiteralNamedReviewTest {
         check(LiteralNamedReview.goal(GOAL,TITLE),true,"exact original grammar");
         check(LiteralNamedReview.goal("Vind en open \""+TITLE+"\" in "+APP+".",TITLE),true,"exact search and open");
         for(String g:new String[]{null,"Open "+TITLE+" in "+APP+".","Open ‘"+TITLE+"’ in "+APP+"",
-            GOAL+" Open nog iets.","Open niet ‘"+TITLE+"’ in "+APP+".","Open ‘"+TITLE+"’ in "+APP+". ","Open ‘"+TITLE+"’."})
+            GOAL+" Open nog iets.","Open ‘"+TITLE+"’ in "+APP+" en open nog iets.","Open ‘"+TITLE+"’ in "+APP+" daarna nog iets.","Open niet ‘"+TITLE+"’ in "+APP+".","Open ‘"+TITLE+"’ in "+APP+". ","Open ‘"+TITLE+"’."})
             check(LiteralNamedReview.goal(g,TITLE),false,"ambiguous goal "+g);
         for(String l:new String[]{null,TITLE.toLowerCase(Locale.ROOT),TITLE+" ",TITLE+" archief","Andere pagina"})
             check(LiteralNamedReview.goal(GOAL,l),false,"nonexact label "+l);

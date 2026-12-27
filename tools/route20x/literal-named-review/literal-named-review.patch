@@ -309,15 +309,18 @@
              if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(n.getText())||!menuText(n.getContentDescription())))
 --- /dev/null
 +++ b/ai-knop/LiteralNamedReview.java
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,29 @@
 +package nl.lokaal.aiknop;
 +
 +/** Internal proposal only; exact user goal and a fresh separate review
 + * ticket, never an action permission or a model-controlled marker. */
 +final class LiteralNamedReview {
++    private static final java.util.regex.Pattern APP=java.util.regex.Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*(?:[ -][\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*){0,7}");
++    private static final java.util.regex.Pattern CLAUSE=java.util.regex.Pattern.compile("(?iu)\\b(?:en dan|en open|en klik|en tik|vervolgens|daarna|maar|zodat)\\b");
 +    static boolean goal(String goal,String label){
 +        String app=LiteralDestination.namedApp(goal);
-+        LiteralDestination.Request request=app==null?null:LiteralDestination.parse(goal,app);
++        if(app==null||!APP.matcher(app).matches()||CLAUSE.matcher(app).find())return false;
++        LiteralDestination.Request request=LiteralDestination.parse(goal,app);
 +        return request!=null&&request.title.equals(label);
 +    }
 +    static final class Ticket {

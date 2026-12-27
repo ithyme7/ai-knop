@@ -85,7 +85,7 @@ def main():
         a=run(cmd).decode().strip();b=run(cmd).decode().strip()
         if a!=b or not a.startswith('Literal named review controls: '):raise ValueError('nonidentical proof test')
         count=int(a.rsplit(' ',1)[1])
-        if count!=4219:raise ValueError('missing deterministic controls')
+        if count!=4221:raise ValueError('missing deterministic controls')
         print(json.dumps(dict(baseline_ref=REF,measurement='compile_and_jvm_literal_named_review',
             actual_model_calls=0,device_runs=0,source_wiring_assertions=len(checks),
             compiled_android_source_classes=len(list(output.rglob('*.class'))),proof=count),indent=2))
