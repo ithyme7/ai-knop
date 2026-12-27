@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Isolated compile and synthetic tests. Never signs, installs or runs an APK,
+# accesses a device, sends a model request, or generates signed study evidence.
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+export PYTHONDONTWRITEBYTECODE=1
+baseline=d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3
+git cat-file -e "$baseline^{commit}"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+echo '=== Node CLI self-tests (synthetic only) ==='
+for module in corpus renderer floor journal; do
+    node "tools/route20x/corpus/$module.mjs" --self-test
+done
+node tools/route20x/corpus/corpus.mjs 42 > "$tmp/corpus.json"
+node tools/route20x/corpus/corpus.mjs 42 --binding > "$tmp/binding.json"
+node tools/route20x/corpus/renderer.mjs 42 case-0060 1234567890abcdef1234567890abcdef a > "$tmp/atlas.json"
+node tools/route20x/corpus/floor.mjs 42 > "$tmp/floor.json"
+PYTHONPATH="$root/tools" python3 "$root/tools/route20x/ci/binding_check.py" "$tmp/corpus.json" "$tmp/binding.json" "$tmp/atlas.json" "$tmp/floor.json"
+
+echo '=== Android isolated source compile checks ==='
+sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
+jar="$sdk/platforms/android-35/android.jar"
+if [ ! -f "$jar" ]; then
+    echo "Missing Android API 35 SDK stub: cannot claim Android compile validation." >&2
+    exit 2
+fi
+python3 tools/route20x/exact-read/compare_exact_read.py "$root" --android-jar "$jar"
+python3 tools/route20x/exact-entry/compare_exact_entry.py "$root" --android-jar "$jar"
+
+echo '=== Frozen portable regression suite against layered patch ==='
+mkdir "$tmp/checkout" "$tmp/shim"
+git archive "$baseline" ai-knop termux tools | tar -xf - -C "$tmp/checkout"
+for patch in exact-read/exact-read.patch exact-entry/exact-entry.patch; do
+    (cd "$tmp/checkout"; git apply --check "$root/tools/route20x/$patch"; git apply "$root/tools/route20x/$patch")
+done
+for executable in python3 sh sleep; do
+    ln -s "$(command -v "$executable")" "$tmp/shim/$executable"
+done
+ln -s "$(command -v python3)" "$tmp/shim/python"
+(cd "$tmp/checkout"; "$tmp/shim/python" tools/check_offline.py --timings)
+
+echo '=== Unsigned native fixture APK build (no install) ==='
+build_tools=35.0.0
+if [ ! -x "$sdk/build-tools/$build_tools/aapt2" ]; then
+    echo "Missing pinned build-tools $build_tools: no fixture APK build." >&2
+    exit 2
+fi
+sh tools/route20x/corpus/android/build-fixtures.sh "$sdk" "$build_tools" "$tmp/fixture-output"
+test -s "$tmp/fixture-output/routeproef-a-unsigned.apk"
+test -s "$tmp/fixture-output/routeproef-b-unsigned.apk"
+echo 'All requested host checks passed; no physical/device result or speedup.'
