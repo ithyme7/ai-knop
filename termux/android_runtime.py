@@ -227,6 +227,7 @@ Bij een onderbreking voor een vraag blijven het doel en de appkeuze gelijk. Verw
 Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je eerstvolgende actie.
 """
         self.turn=None
+        self.finished_tick=None
         self.initial_brief=None
         self.sync_history=False
         self.pending=None
@@ -265,6 +266,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
     def step(self,server,screen,images,schema,effort):
         self.calculated=False;self.grid_stats=[];self.grid_hint=''
         rows=self.grid_rows(server,screen,images)
+        self.finished_tick=None
         self.reason=''
         data=dict(screen,toegestaan=schema['properties']['action']['enum'])
         if self.supervised and self.pending and not (self.recover or self.declined or self.sync_history):
@@ -283,7 +285,9 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 'zoekterm':'Niets ingevuld. Gebruik een letterlijke zoekterm uit het doel of bij search één exacte term uit webzoektermen als die lijst aanwezig is.',
                 'index':'Niets uitgevoerd. Gebruik voor choose een bestaande index groter dan nul op dit scherm.',
                 'inhoudsrij':'Niets geopend. Gebruik browse alleen voor een huidige optie met inhoud=true, met x en y nul.',
-                'antwoordlengte':'Niets uitgevoerd. Houd answer kort en concreet, maximaal 650 tekens.',
+                'antwoordleeg':'Het veld answer was leeg. Geef daarin je antwoord of een korte stapbeschrijving.',
+                'antwoordlengte':'De tekst in answer was te lang. Kort deze in met behoud van de gevraagde gegevens. Gebruik bij done maximaal '+str(screen.get('max_eindantwoord',650))+' tekens, anders 650. Emoji kunnen dubbel tellen.',
+                'antwoordtekens':'Het veld answer bevatte ongeldige of onzichtbare tekens. Gebruik gewone zichtbare tekst.',
                 'tekstvorm':'Er is niets getypt. Gebruik dezelfde inhoud in maximaal 350 tekens zonder tabs. Gebruik één regel tenzij het veld meerdere_regels=true heeft.',
                 'rekentabel':'Controleer of de tabel, kolomnummers, sortering en antwoordvelden kloppen. Bij twijfel bekijk de gegevens opnieuw.',
                 'resultaatcontrole':'Voorstel afgewezen bij de resultaatcontrole. Er is niets uitgevoerd. Herstel eerst het ontbrekende of onjuiste resultaat.',
@@ -291,6 +295,14 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 'gewijzigd':'Het scherm veranderde vóór uitvoering. Er is niets uitgevoerd. Gebruik de huidige opties.',
                 'geweigerd':'Android accepteerde deze stap niet. Kies een andere ingang op het huidige scherm.',
             }.get(declined,'Ongeldige keuze bij '+declined+'. Geen actie uitgevoerd. Beoordeel dit scherm opnieuw en laat ongebruikte velden leeg.')
+        if declined in ('antwoordleeg','antwoordlengte','antwoordtekens'):
+            # No failed gesture was observed. Do not send the generic
+            # navigation recovery hint or discard already observed results.
+            data['herstel']=('Alleen de antwoordtekst is afgekeurd. Er is niets uitgevoerd. '
+                'Gebruik de geldige eerdere waarnemingen. Als het resultaat vaststaat, herstel '
+                'het antwoord met de bijbehorende bewijsnummers zonder opnieuw te navigeren. '
+                'Controleer wat nog open is op dit scherm.')
+            self.recover=False
         if self.recover:
             data['herstel']='Je hebt nu een nieuwe waarneming. Controleer de open doelen. Kies zelf een andere zichtbare ingang, een menu, een zoekveld of gericht scrollen als dat helpt. Herhaal geen mislukte stap. Stop bij risico of een echte blokkade.'
             self.recover=False
@@ -383,6 +395,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 self.recover=True
                 self.declined=error.code if isinstance(error,Misfit) else 'optie'
             raise
+        self.finished_tick=screen['beurt']
         self.reason=args['blokkade']
         if args['action']!='ask' or args['blokkade'] not in ('beeld','route'):return original
         allowed=schema['properties']['action']['enum']

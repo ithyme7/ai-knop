@@ -17,8 +17,9 @@ class InvalidObservation(LiveError):pass
 class ProtocolError(LiveError):pass
 class InvalidReply(LiveError):
     """Only for a decoded proposal from this turn, never for input or permissions."""
-    def __init__(self,category=10):
+    def __init__(self,category=10,issue=''):
         self.category=category
+        self.issue=issue
         super().__init__('Het model gaf een onbruikbare stap. Ik heb niets uitgevoerd.')
 
 def require_reply(flag,category=10):
@@ -30,6 +31,10 @@ class Interrupted(Exception):pass
 MAX_STEPS=18
 TASK_STEPS=800008
 MAX_OPTIONS=32
+# Java checks UTF-16 units. Even a worst-case three UTF-8 bytes per unit
+# leaves room for the rest of the 12 KiB frame. Only final text can expand.
+FINAL_UNITS=3000
+STATUS_UNITS=650
 MAX_TIME=180
 ACTIONS=('choose','done','ask','wait','watch','point','inspect')
 TYPES=('nav','review','scroll','search','input','write','compose','app','back','mark','named')
@@ -116,7 +121,9 @@ Bij een mislukte stap behoud je bewezen resultaten en verander je alleen de volg
 * point wijst zonder klik de plek op het beeld aan. x en y lopen 0..1000 vanaf linksboven.
   Gebruik alleen bij een meegestuurd beeld en uitsluitend voor niet-gevoelige uitleg.
 Gebruik alleen de gevraagde velden. Zet een ongebruikte index, x of y op 0 en een ongebruikte value
-op de lege string. Houd answer bij een navigatiestap kort. Geen markdown, maximaal 350 tekens uitleg.
+op de lege string. Vul answer altijd in. Gebruik bij navigatie één korte zin. Geef bij done het
+gevraagde resultaat in maximaal max_eindantwoord tekens als dat veld bestaat, anders 650.
+Gebruik gewone zichtbare tekst zonder opmaakcodes. Houd getallen, eenheden en volgorde exact.
 Beoordeel de concrete actie. Een woord als boek, plaats, geld of deel in een zoekvraag is geen
 opdracht om iets te kopen of te versturen. Werk alle gewone stappen van de opdracht eerst af.
 Voer geen betaling, aankoop, login, machtiging, verzending, publicatie of verwijdering uit. Stop vóór
@@ -257,6 +264,18 @@ def decision(raw,req):
         raise InvalidReply() from exc
     return decision_object(o,req)
 
+def display_answer(raw,what,req):
+    """Validate presentation separately. No option, value or proof is reconstructed."""
+    text=' '.join(raw.split())
+    limit=(FINAL_UNITS if what=='done' and req.get('modus')=='Bedienen' and
+           req.get('max_eindantwoord')==FINAL_UNITS else STATUS_UNITS)
+    if not text:raise InvalidReply(14,'antwoordleeg')
+    if len(text)>limit:raise InvalidReply(14,'antwoordlengte')
+    if not valid(text,limit):raise InvalidReply(14,'antwoordtekens')
+    if len(text)>limit//2 and not text.isascii() and len(text.encode('utf-16-le'))>2*limit:
+        raise InvalidReply(14,'antwoordlengte')
+    return text
+
 def decision_object(o,req,checks=None):
     try:
         require_reply(isinstance(o,dict) and set(o)==set(REPLY['required']))
@@ -267,8 +286,7 @@ def decision_object(o,req,checks=None):
         if multi and isinstance(val,str):val=val.replace('\r\n','\n')
         single=val.replace('\n',' ') if multi and isinstance(val,str) else val
         require_reply(valid(single,350,True) and isinstance(o['answer'],str))
-        answer=' '.join(o['answer'].split())
-        require_reply(valid(answer,650),14)
+        answer=display_answer(o['answer'],what,req)
         if checks is not None and (checks.key is None or checks.key[1]!=req['doel']):checks=None
         if what=='choose':
             require_reply(1<=idx<=len(req['opties']),11)
@@ -505,11 +523,12 @@ class Server:
             raise LiveError('Een tijdelijke modelsessie is niet beschikbaar.')
         self.thread=r['thread']['id'];self.model=r.get('model','')
     def not_applied(self,tick,reason):
-        # A local navigation shortcut may follow a model call. Only mark
-        # the matching call unsuccessful, never an older confirmed action.
         tools=self.tools
         pending=getattr(tools,'pending',None)
-        if pending and pending[1]==tick and getattr(tools,'supervised',False):
+        # A completed turn has no pending tool call. It can still fail local
+        # validation. Bind feedback to that exact observation, once only.
+        matching=pending[1]==tick if pending else getattr(tools,'finished_tick',None)==tick
+        if matching and getattr(tools,'supervised',False):
             tools.declined=reason
             self.ahead=self.listing=None
     def select_plan(self,request):
@@ -793,6 +812,7 @@ class PhoneServer(Server):
 
 class Brain:
     step_times=None
+    wide_answers=False
     def measure(self,enabled):
         self.step_times=[0,0,0] if enabled else None
         if isinstance(self.server,Server):self.server.step_times=self.step_times
@@ -884,6 +904,8 @@ class Brain:
             # A new command cannot inherit even pure text predicates.
             checks=GoalChecks() if op.get('tick')==1 else self.goal_checks
             request=observation(op,images,checks)
+            if self.wide_answers and op.get('task') and 'pageRead' not in op:
+                request['max_eindantwoord']=FINAL_UNITS
             immediate=op.get('instant',False)
             check(type(immediate) is bool)
             advanced=op.get('advancedScroll',False)
@@ -1223,17 +1245,21 @@ class Brain:
                     if group is not None:group.clear()
                     self.rejections+=1
                     category=error.category if isinstance(error,InvalidReply) else 4
-                    self.task.cause=category
+                    self.task.cause=({'antwoordleeg':16,'antwoordtekens':17,'antwoordlengte':18}.get(error.issue,category)
+                                     if isinstance(error,InvalidReply) else category)
                     if isinstance(self.server,Server):
                         self.server.ahead=self.server.listing=None
                         if isinstance(error,InvalidReply):
-                            self.server.not_applied(self.tick,{11:'index',12:'zoekterm',13:'inhoudsrij',
+                            self.server.not_applied(self.tick,error.issue or {11:'index',12:'zoekterm',13:'inhoudsrij',
                                                    14:'antwoordlengte'}.get(category,'stapvorm'))
                             if self.server.tools and getattr(self.server.tools,'supervised',False):
                                 self.server.tools.recover=True
                     if self.rejections>2:
+                        if category==14:raise LiveError('Het antwoord blijft ongeldig. De laatste stap is niet uitgevoerd.') from error
                         raise InvalidReply(category) from error
-                    result=status('wait','Die stap past niet. Ik controleer dit scherm opnieuw.','herstel')
+                    message=('Ik controleer de antwoordtekst.' if category==14 else
+                             'Die stap past niet. Ik controleer dit scherm opnieuw.')
+                    result=status('wait',message,'herstel')
                 except (TemporaryFailure,BrokenPipeError,ConnectionResetError) as fault:
                     if not self.task:raise
                     if pending_views and self.scan_state=='combined':

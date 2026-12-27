@@ -290,11 +290,12 @@ final class Live {
             this.local=local;
             this.action=action;this.index=index;this.x=x;this.y=y;this.value=value;this.text=text;
         }
+        static int messageLimit(String action){return "done".equals(action)?3000:650;}
         boolean allowed(String goal,List<Choice> options,boolean watch,boolean vision){
             return allowed(goal,options,watch,vision,false);
         }
         boolean allowed(String goal,List<Choice> options,boolean watch,boolean vision,boolean plannedSearch){
-            if(action==null||!Assistant.clean(text,650)||value==null)return false;
+            if(action==null||!Assistant.clean(text,messageLimit(action))||value==null)return false;
             if(action.equals("choose")){
                 if(index<1||index>options.size()||x!=0||y!=0)return false;
                 Choice item=options.get(index-1);

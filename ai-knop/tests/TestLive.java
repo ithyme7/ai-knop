@@ -53,6 +53,15 @@ public final class TestLive {
         System.out.println("Java run • 100000 synthetic actions + final observation, 100001 blocked • "+(System.nanoTime()-start)/1000000+" ms");
     }
     public static void main(String[] args){
+        // Presentation budget is separate from movement, writing and questions.
+        String result="🌍".repeat(1500);
+        for(String action:new String[]{"done","wait","ask","watch"}){
+            for(String value:new String[]{result,"界".repeat(3000),result+"!","A".repeat(651),"A".repeat(3001),"tekst\u200b"}){
+                Live.Decision choice=new Live.Decision(action,0,0,0,"",value);
+                test(choice.allowed("Vergelijk",Collections.emptyList(),false,true)==
+                     ("done".equals(action)&&value.length()<=3000&&value.length()>650));
+            }
+        }
         endurance();
         String brief="Voer een uitgebreide capability assessment uit van jezelf\nop mijn Samsung Galaxy S24 Ultra.\n\nOnderzoek zelfstandig welke functionaliteiten je daadwerkelijk\nkunt gebruiken.\n\nTest onder andere:\n- Navigeren tussen applicaties\n- Scherminformatie interpreteren\n- Complexe instellingen vinden\n- Bestandsbeheer\n- Multitasking\n- Termux bedienen\n- Codex CLI aansturen\n- Websites bedienen\n- Informatie tussen apps uitwisselen\n- Fouten herkennen en zelfstandig herstellen\n- Langdurige opdrachten uitvoeren\n- Je eigen resultaten verifiëren\n\nVoer per functionaliteit een praktische, onschadelijke test uit.\n\nRegistreer:\n- Succespercentage\n- Uitvoeringstijd\n- Aantal benodigde acties\n- Fouten en herstelpogingen\n- Technische beperkingen\n- Mogelijke verbeteringen\n\nVerwijder niets, wijzig geen permanente instellingen,\nverstuur geen berichten, doe geen aankopen en open\ngeen wachtwoorden of andere geheime gegevens.\n\nLever uiteindelijk een technisch rapport op met een\nscore van 0 tot 100 per onderdeel en een concreet\nverbeterplan om je autonomie te maximaliseren.\n\nMaak onderscheid tussen bewezen capaciteiten en aannames.".trim().replaceAll("\\s+"," ");
         test(brief.length()==1102&&GoalInput.planFirst(brief)&&GoalInput.allowed(brief));

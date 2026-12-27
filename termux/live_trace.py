@@ -46,7 +46,8 @@ CAUSE = ('','overname door gebruiker afgewend','andere route nodig','eindantwoor
          'ongeldige knopkeuze','modelaanvraag onderbroken','bewijs voor deeldoel ontbrak','herhaald laden',
          'uitkomst voldeed niet aan je grens','wacht op dezelfde Codex-aanvraag',
          'modelstap onjuist gevormd','model koos geen bestaande knop','zoekterm buiten opdracht',
-         'geen geldige inhoudsrij','antwoord leeg of te lang','tijdslimiet voor modelantwoord bereikt')
+         'geen geldige inhoudsrij','antwoordtekst leeg, ongeldig of te lang','tijdslimiet voor modelantwoord bereikt',
+         'antwoordtekst ontbreekt','ongeldige tekens in antwoord','antwoordtekst te lang')
 SCAN = ('','surface','scope','direction','plan','single','requested','local','combined','motion','changed','page','revisit',
         'lists','loading','vertical','apps','limited','grid','hint','digits')
 SCAN_LABEL = ('','geen bevestigde leesroute voor dit scherm','taak of bediening vraagt een losse stap',

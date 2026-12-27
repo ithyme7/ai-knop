@@ -508,6 +508,7 @@ class Session:
                 self.path.unlink(missing_ok=True)
                 self.path=None
             self.client=op.get('client',0) if type(op.get('client')) is int else 0
+            if isinstance(self.brain,live_brain.Brain):self.brain.wide_answers=self.client>=80
             self.connected=True;self.previous=None
             caps={'updates':1} if self.client>=27 else {}
             caps.update(self.test_capability())

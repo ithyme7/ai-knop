@@ -502,7 +502,8 @@ final class ModelLink {
                 replyWake.schedule(()->readStep(id,run,tick,deadline,probe+1),delay);return;
             }
             String message=o.getString("answer");
-            if(!Assistant.clean(message,650))throw new IOException();
+            int max="decision".equals(o.optString("kind"))?Live.Decision.messageLimit(o.optString("action")):650;
+            if(!Assistant.clean(message,max))throw new IOException();
             Live.Decision d=null;
             if("decision".equals(o.getString("kind"))){
                 if(!run.equals(o.getString("run"))||o.getInt("tick")!=tick)throw new IOException();

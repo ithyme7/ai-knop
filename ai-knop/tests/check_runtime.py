@@ -222,3 +222,73 @@ def replay_rejections():
         assert not b.active
     print('Rejected output • 100 fresh selections, negative receipt, changed index, valid finish, STOP and strict scope')
 replay_rejections()
+
+def replay_answers():
+    # A final agentMessage completes the RPC before its contents are checked.
+    # A rejected answer must reach the next turn even without a pending tool.
+    class FinishHost(Host):
+        def __init__(self):
+            super().__init__()
+            self.sent=[]
+        def rpc(self,m,p):
+            self.sent.append(json.loads(p['input'][0]['text']))
+            return super().rpc(m,p)
+    class FinalServer(live.Server):
+        def __init__(self):
+            super().__init__()
+            self.tools=rt.AndroidTurn(True)
+            self.host=FinishHost()
+            self.text=''
+        def structured(self,data,imgs,cancel,form,effort='low'):
+            output=dict(final,beurt=data['beurt'],action='done',blokkade='',answer=self.text)
+            self.host.items=iter([
+                dict(method='item/completed',params=dict(threadId='t',turnId='a',
+                     item=dict(type='agentMessage',text=json.dumps(output)))),
+                dict(method='turn/completed',params=dict(threadId='t',turn=dict(id='a',status='completed')))])
+            return self.tools.step(self.host,data,imgs,form,effort)
+    base=dict(task=True,mode='assist',vision=False,apps=['Atlas'],current=0,goal='Lees de titel',
+              run='4'*32,options=[dict(type='nav',label='Handleiding')])
+    for text,code,number in [('', 'antwoordleeg',16),(' \n ', 'antwoordleeg',16),('a\u200bb','antwoordtekens',17),
+                             ('\ud800','antwoordtekens',17),('a'*3001,'antwoordlengte',18),
+                             ('🌍'*1501,'antwoordlengte',18)]:
+        server=FinalServer()
+        b=live.Brain(lambda:server,accelerate=False)
+        b.wide_answers=True
+        server.text=text
+        first=b.step(dict(base,tick=1),[],lambda:False)
+        assert first['action']=='wait' and first['index']==0 and b.diagnostics()[2]==number
+        assert server.tools.pending is None and server.tools.declined==code
+        server.not_applied(2,'index')
+        assert server.tools.declined==code
+        server.text='🌍'*1500
+        r=b.step(dict(base,tick=2,last='Wacht op de app'),[],lambda:False)
+        assert r['action']=='done' and r['answer']==server.text and not b.rejections
+        request=server.host.sent[-1]
+        assert request['max_eindantwoord']==3000 and 'niet_uitgevoerd' in request
+        assert 'zonder opnieuw te navigeren' in request['herstel']
+        assert 'andere zichtbare ingang' not in request['herstel'] and not server.host.writes
+        assert not server.tools.declined and not server.tools.recover
+        server.not_applied(1,'index')
+        assert not server.tools.declined
+        b.close()
+    for cancel in (False,True):
+        b=live.Brain(FinalServer,accelerate=False)
+        # Input from Android cannot grant itself more output space.
+        assert b.step(dict(base,tick=1,max_eindantwoord=3000),[],lambda:False)['action']=='wait'
+        b.server.text='A'*651
+        retry=b.step(dict(base,tick=2),[],lambda:cancel)
+        if cancel:assert retry is None and not b.active
+        else:
+            assert retry['action']=='wait' and 'max_eindantwoord' not in b.server.host.sent[0]
+            rejected(lambda:b.step(dict(base,tick=3),[],lambda:False))
+            assert not b.active
+    for s in ('K'*3000,'界'*3000,'🌍'*1500,'a'*649+'1'):
+        screen=dict(obs,max_eindantwoord=3000)
+        decision=dict(action='done',index=0,answer=s)
+        assert live.decode_reply_object(decision,screen,schema)['answer']==s
+        if len(s)>650:
+            rejected(lambda:live.decode_reply_object(decision,obs,schema))
+            for action,index in (('ask',0),('wait',0),('choose',1)):
+                rejected(lambda:live.decode_reply_object(dict(decision,action=action,index=index),screen,schema))
+    print('OK rejected terminal text, same-turn feedback, fresh observation, UTF-16, legacy limit, STOP and retry cap')
+replay_answers()

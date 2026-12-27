@@ -61,7 +61,14 @@ def run():
                 s.process(dict(v=1,key=s.key,seq=s.last+1,kind=kind,**op))
                 return link.read_frame(temp.fileno(),link.REPLY)
         try:
-            assert send('link',client=31,controls=True,capture=False)['kind']=='ready'
+            for version in (79,80,31):
+                assert send('link',client=version,controls=True,capture=False)['kind']=='ready'
+                assert s.brain.wide_answers==(version>=80)
+                if version==80:
+                    for payload in ('界'*3000,'🌍'*1500,'"\\'*1500):
+                        s.reply('decision',run='7'*32,tick=800008,action='done',index=0,x=0,y=0,
+                                local=False,value='',answer=payload,reached=6,total=6)
+                        assert link.read_frame(temp.fileno(),link.REPLY)['answer']==payload
             Fake.replies=[dict(raw,action='ask',index=0,answer='Nu ben jij aan zet. Tik zelf op de knop.',reason='route'),
                           dict(raw,action='done',index=0),raw,dict(raw,action='done',index=0)]
             trail=[[0,0,1],[129,0,43],[150,0,canary],[True,0,13],[320,-1,12],[333,2,9000]]
@@ -100,6 +107,9 @@ def run():
             again=[121,1,t.DEC,3,1,2,0,4,22000,0,0,0,0,0,1,9]
             ready=[121,1,t.DEC,4,0,7,0,0,19000,0,0,0,0,0,1,0]
             assert t.row_ok(stalled) and 'dezelfde Codex-aanvraag' in t.detail(stalled)
+            for n,description in enumerate(('ontbreekt','ongeldige tekens','te lang'),16):
+                rejected=stalled[:-1]+[n]
+                assert t.row_ok(rejected) and description in t.detail(rejected)
             late=stalled[:-1]+[15]
             assert t.row_ok(late) and 'tijdslimiet' in t.detail(late) and 'verbinding' not in t.detail(late)
             assert 'onderbroken' in t.detail(stalled[:-1]+[5])
