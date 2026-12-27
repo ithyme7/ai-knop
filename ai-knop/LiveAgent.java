@@ -169,7 +169,7 @@ final class LiveAgent {
     private int contentEvents;
     private long observationRevision;
     private Future<?> scanning;
-    private long scanGeneration;
+    private long scanGeneration,dispatchSerial;
     private TaskCursor cursor;
     private final ScrollPath scrollPath=new ScrollPath();
     private final PageSeek.Pacer pageClock=new PageSeek.Pacer();
@@ -1355,9 +1355,9 @@ final class LiveAgent {
             !run.reading&&before.plainPage()&&!before.loadingCaption()&&!Live.player(expected.option.label)&&
             before.stableButtonIndex(before,d,run.goal)==d.index;
         boolean compiled=pathStep&&path!=null&&routeScope()&&!hintStep&&quickButton(before,expected,d);
-        final Live.Run owner=run;final int tag=owner.tag(),tick=owner.tick,count=owner.count();
+        final Live.Run owner=run;final int tag=owner.tag(),tick=owner.tick;final long serial=dispatchSerial;
         Runnable validateAgain=compiled||exactNav?()->{
-            if(!valid(owner,tag)||owner.tick!=tick||owner.count()!=count)return;
+            if(!valid(owner,tag)||owner.tick!=tick||dispatchSerial!=serial)return;
             if(!routeScope()||!sameWindow(anchor)){retry();return;}
             executeChecked(before,expected,d,granted,anchor,redraws);
         }:null;
@@ -1479,6 +1479,7 @@ final class LiveAgent {
                 report=run.count()>=run.maxActions?"limiet":"vastgelopen";
                 finish("Ik dreig dezelfde stap te herhalen. Controleer het scherm.",false);return;
             }
+            ++dispatchSerial;
             if(lab&&!LiveLab.accepts(h.option.label)){c.cancel("Oefening gestopt.");return;}
             cursor.hide();last=actionText(h,d.value);if(last.length()>145)last=last.substring(0,142)+"…";
             long dispatched=SystemClock.uptimeMillis();
