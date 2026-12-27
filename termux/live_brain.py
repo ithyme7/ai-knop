@@ -565,7 +565,7 @@ class Server:
         # A tool contract is fixed at thread creation. Do not send an extra
         # schema on ordinary tasks or try to extend an existing contract.
         menu=live_verified.menu_input(request,self.chain_echo) if self.chain_echo else request
-        chain=(self.chain_capable and self.allow_ahead and not self.chain_missed
+        chain=(self.chain_capable and self.allow_ahead and (not self.chain_missed or request.get('route_opnieuw') is True)
                and (self.tools is None or getattr(self.tools,'lookahead',False))
                and not (draft or jump or returning or scan)
                and live_verified.eligible(menu,goals,self.chain_window))
@@ -1023,7 +1023,7 @@ class Brain:
                 self.route=self.followup=None
             initial=(live_ahead.first_choice(request,self.task) if self.accelerate and op.get('ahead') is True
                 and (immediate or key[3] and op.get('fastView') is True) else None)
-            repair_option=None
+            repair_option=None;replan=False
             chain_pending=isinstance(forecast,live_verified.Chain)
             if chain_pending:
                 result=None
@@ -1073,12 +1073,14 @@ class Brain:
                     menu=forecast.menu_input(current,self.server.chain_echo) if self.server.chain_echo else current
                     result,self.server.ahead=forecast.resolve(menu,self.server.objectives,self.progress,self.server.chain_window)
                     if result is None and not self.server.chain_missed:
-                        repair_option=forecast.repair_option(current,self.server.objectives,self.progress,self.server.chain_window)
+                        replan=forecast.can_replan(current,self.server.objectives,self.progress,self.server.chain_window)
+                        if not replan:
+                            repair_option=forecast.repair_option(current,self.server.objectives,self.progress,self.server.chain_window)
                 self.verified_counts['issued' if result else 'rejected']+=1
                 if result is None:
                     # Cancel the entire suffix. A changed menu gets a real
-                    # decision on this observation. Do not request further
-                    # chained predictions on this unreliable route.
+                    # decision on this observation. No further repair after
+                    # this point, even when the new plan misses again.
                     self.server.chain_missed=True
                 # A failed or superseded chain cannot fall back to another prediction.
                 forecast=None
@@ -1136,6 +1138,7 @@ class Brain:
             if not local:
                 current=self.progress.describe(conditions(request,self.conditions))
                 if chain_pending:
+                    if replan:current['route_opnieuw']=True
                     if repair_option:current['route_optie']=repair_option
                     current['route_onderbroken']=('Geen volgende voorspelde stap uitgevoerd. Controleer het huidige '
                         'resultaat en kies zo nodig een nieuwe route uit de huidige opties. Volg uitgevoerd.')

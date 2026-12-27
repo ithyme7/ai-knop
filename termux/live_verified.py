@@ -163,6 +163,19 @@ class Chain:
         last=progress.trail[-1]
         return last['app']==self.app and last['actie']=='nav' and last['effect']=='uitgevoerd'
 
+    def can_replan(self,req,plan,progress,window):
+        """One opportunity to ask for a different route, never replay a step."""
+        if req['beeld'] or len(req['gekozen_apps'])!=1:return False
+        step=self.steps[0]
+        if (not step.through or step.marker not in self.old_names or step.marker in self.visited
+                or not unique(req,step.marker) or any(row['type'] not in ('nav','back') for row in req['opties'])):
+            return False
+        labels=[row['label'] for row in req['opties'] if row['type']=='nav']
+        if len(labels)!=2 or any(s.label in labels for s in self.steps):return False
+        other=next((x for x in labels if x!=step.marker),None)
+        return bool(other in PAGES and other not in self.old_names and other not in self.visited
+                    and unique(req,other) and self.fresh_menu(req,plan,progress,window,other))
+
     def repair_option(self,req,plan,progress,window):
         # A miss consumes the entire chain. A new model decision may name
         # the remaining destination again if both steps shared a landmark.

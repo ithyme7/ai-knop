@@ -316,6 +316,35 @@ class Verified(unittest.TestCase):
         self.assertFalse(response['local'])
         self.assertEqual(self.b.server.calls,2)
         return self.b.server.last_request
+    def test_one_fresh_plan_at_a_structural_detour(self):
+        class NewPlan(Model):
+            offer=staticmethod(lambda:[dict(label=x,marker='Help',doorgang=True) for x in ('Bibliotheek','Collecties')])
+            def structured(self,req,images,cancel,schema,effort='low'):
+                raw=super().structured(req,images,cancel,schema,effort)
+                if req['beurt']!=2 or not req.get('route_opnieuw'):return raw
+                return json.dumps(dict(json.loads(raw),action='choose',index=1,vooruit=self.offer()))
+        def alternate(labels=('Meer opties','Help'),receipt=tap('Menu'),**changes):
+            self.b=live.Brain(NewPlan);self.addCleanup(self.b.close)
+            self.base=dict(BASE,apps=['Atlas'],goal='Lees de rubriek bij Bibliotheek en Collecties. Kijk zo nodig bij Meer opties.')
+            self.step(1,[nav('Menu'),nav('Help')])
+            decision=self.step(2,list(map(nav,labels)),receipt,**changes)
+            self.assertFalse(decision['local'])
+            self.assertEqual(self.b.server.calls,2)
+            return self.b.server.last_request
+        self.assertIn('vooruit_instructie',alternate())
+        self.local(self.step(3,[nav('Bibliotheek'),nav('Help')],tap('Meer opties'),
+                             seen=['Bibliotheek'],navEcho=1),1)
+        self.local(self.step(4,[nav('Help'),nav('Collecties')],tap('Bibliotheek'),
+                             seen=['Collecties'],navEcho=2),2)
+        self.assertEqual(self.b.server.calls,2)
+        self.assertIn('route_opnieuw',alternate())
+        self.fallback(self.step(3,[nav('Kaart'),nav('Help')],tap('Meer opties')))
+        self.assertNotIn('route_opnieuw',self.b.server.last_request)
+        for kwargs in (dict(loading=True),dict(lookaheadWindow=18),dict(receipt=STALE),
+                       dict(receipt=NO_EFFECT),dict(seen=['Bibliotheek']),
+                       dict(labels=('Meer opties','Kaart')),dict(labels=('Help','Help')),
+                       dict(labels=('Meer opties','Help','Kaart'))):
+            self.assertNotIn('route_opnieuw',alternate(**kwargs))
     def test_repair_needs_an_independent_decision_then_both_unique_controls(self):
         for labels in [('Overzicht','Help'),('Verkennen','Help')]:
             req=self.reroute(labels=labels)
