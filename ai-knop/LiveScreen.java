@@ -120,7 +120,6 @@ final class LiveScreen {
             &&ambiguous.isEmpty()&&repeatedNames.isEmpty()&&seenTargets.isEmpty()&&hits.size()<20;
     }
 
-    private static final java.util.regex.Pattern SPACES=java.util.regex.Pattern.compile("\\s+");
     private static final java.util.regex.Pattern SPINNER=java.util.regex.Pattern.compile(
         "(?iu)\\s*(?:(?:bezig met laden|even geduld|aan het laden|wordt geladen|please wait)(?:\\s*\\.{1,3}|…)?|(?:laden|loading)\\s*(?:\\.{2,3}|…))\\s*");
     private static boolean placeholder(CharSequence value){
@@ -363,11 +362,6 @@ final class LiveScreen {
         Rect r=new Rect();n.getBoundsInScreen(r);
         return r.isEmpty()||!bounds.contains(r.centerX(),r.centerY())?null:r;
     }
-    private static String label(CharSequence t){
-        if(t==null||t.length()>100)return "";
-        String s=SPACES.matcher(t.toString().trim()).replaceAll(" ");
-        return Live.canShare(s)?s:"";
-    }
     static boolean emptySearch(AccessibilityNodeInfo n){
         if(!n.isEditable()||!n.isEnabled()||!n.isVisibleToUser()||secret(n)||
           (n.getInputType()&InputType.TYPE_TEXT_FLAG_MULTI_LINE)!=0||
@@ -419,6 +413,7 @@ final class LiveScreen {
     }
     private void collect(AccessibilityNodeInfo root){
         ArrayDeque<AccessibilityNodeInfo> q=new ArrayDeque<>();q.add(root);
+        ScanText words=new ScanText();
         // A browser may publish a large article as one flat list. Keep the
         // time and node limits even on pages with a malformed hierarchy.
         final int limit=8192;
@@ -455,7 +450,7 @@ final class LiveScreen {
             if(box!=null&&"android.webkit.WebView".equals(n.getClassName()))web=true;
             if(page!=null)page.visit(n,box!=null);
             if(secret(n))throw new Sensitive(PROTECTED_VIEW);
-            if(Live.privateText(n.getContentDescription())||Live.privateText(n.getHintText()))throw new Sensitive(HINT);
+            if(words.privateText(n.getContentDescription())||words.privateText(n.getHintText()))throw new Sensitive(HINT);
             if(n.isEditable()){
                 editable=true;
                 if(!watch&&!demo&&box!=null&&n.isFocused()){
@@ -478,7 +473,7 @@ final class LiveScreen {
                 }
                 continue;
             }
-            if(Live.privateText(n.getText()))throw new Sensitive(TEXT);
+            if(words.privateText(n.getText()))throw new Sensitive(TEXT);
             // Once ruled out, skip further menu classification. The full
             // privacy and content traversal always continues.
             if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(n.getText())||!menuText(n.getContentDescription())))
@@ -518,7 +513,7 @@ final class LiveScreen {
             // The complete tree and the privacy masks are still checked.
             // No other control or field is an action in read-only mode.
             if(reading||n.isCheckable())continue;
-            String name=label(n.getText()),description=label(n.getContentDescription());
+            String name=words.label(n.getText()),description=words.label(n.getContentDescription());
             if(name.isEmpty()&&n.getText()!=null&&n.getText().length()>0)continue;
             if(description.isEmpty()&&n.getContentDescription()!=null&&n.getContentDescription().length()>0)continue;
             if(name.isEmpty())name=description;
@@ -532,7 +527,7 @@ final class LiveScreen {
                     later.add(new Hit("review","Pictogram",n,box,index,ACTION_CLICK));
                 continue;
             }
-            String approved=Live.standard(name);
+            String approved=words.standard(name);
             if(!description.isEmpty()&&!description.equalsIgnoreCase(name))approved=null;
             AccessibilityNodeInfo button=n;
             for(int climb=0;climb<2&&button!=null&&!button.isClickable();climb++)button=button.getParent();
@@ -543,10 +538,10 @@ final class LiveScreen {
             Rect b=position(button);
             if(b==null||!b.contains(box.centerX(),box.centerY()))continue;
             if(!button.equals(n)){
-                String other=label(button.getContentDescription());
+                String other=words.label(button.getContentDescription());
                 if(button.getContentDescription()!=null&&button.getContentDescription().length()>0&&
                    (other.isEmpty()||!name.equalsIgnoreCase(other)))continue;
-                if(button.getText()!=null&&button.getText().length()>0&&!name.equalsIgnoreCase(label(button.getText())))continue;
+                if(button.getText()!=null&&button.getText().length()>0&&!name.equalsIgnoreCase(words.label(button.getText())))continue;
                 if(button.getChildCount()>2)approved=null;
             }
             track(approved!=null?approved:name,button);
