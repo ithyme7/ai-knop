@@ -114,6 +114,8 @@ runtime (Python), git, codex (CLI), android (model en API), kernel (naam), machi
 settings (alleen een instellingenpagina vinden), transfer (lokale pipe), verify, recover, files (RAM).
 "ai-check all" is voor een brede praktijktest van de acht standaardonderdelen zonder git, kernel of
 machine. Meet alleen het gevraagde. Respecteer de gevraagde volgorde, eenheid en antwoordvorm.
+Gebruik bij een vraag om exacte waarden alleen de gevraagde velden uit waarden, zonder veldnamen,
+productnamen of uitleg. Neem een ontbrekende waarde niet aan. Volg het opgegeven scheidingsteken.
 Houd de grenzen van de vraag aan. Geef aan wat werkelijk is gemeten en welke delen nog ontbreken.
 Gebruik één ai-check voor een groep. Andere standaardcontroles gaan apart. Bij een afgewezen
 gereedschapsaanvraag is niets uitgevoerd. Herstel je eigen aanroep. Vraag de gebruiker nooit om de

@@ -25,6 +25,7 @@ with patch.object(d.subprocess,'Popen',side_effect=AssertionError('unexpected co
     assert d.diagnostic('ai-check kernel verify machine')
     brief=d.run('kernel verify machine',current)
     assert brief['exitcode']==0 and 'API' not in brief['output']
+    assert brief['waarden']=={'kernel':d.os.uname().sysname,'machine':d.os.uname().machine}
     assert [s.split()[0] for s in brief['output'].split(' | ')[:-1]]==['kernel','verify','machine']
     for key in ('files','recover','verify','transfer'):
         assert d.run(key,current)['exitcode']==0
@@ -69,11 +70,24 @@ class Fake:
 with patch.object(d.subprocess,'Popen',Fake):
     selection=d.run('git kernel runtime codex',current)
     assert selection['exitcode']==1 and '2.98.0' in selection['output']
-    assert 'PRIVATE' not in selection['output'] and 'android' not in selection['output']
+    assert 'PRIVATE' not in str(selection) and 'android' not in selection['output']
+    assert list(selection['waarden'])==['git','kernel','python']
+    assert selection['waarden']['python']==sys.version.split()[0] and selection['waarden']['git']=='2.98.0'
+    assert 'codex' not in selection['waarden']
     assert [s.split()[0] for s in selection['output'].split(' | ')[:-1]]==['git','kernel','runtime','codex']
     answer=d.run('all',current)
-    assert answer['exitcode']==1 and 'PRIVATE' not in answer['output']
+    assert answer['exitcode']==1 and 'PRIVATE' not in str(answer)
+    assert answer['waarden']=={'python':sys.version.split()[0],'model':'SM-TEST','api':'36'}
     for i,k in enumerate(d.NAMES):
         assert answer['output'].split(' | ')[i].startswith(k+(' 0/1 ' if k=='codex' else ' 1/1 ')),answer
+class Mixed(Fake):
+    def communicate(self,timeout):
+        if self.cmd[-1]=='ro.build.version.sdk':return b'PRIVATE_NOT_IN_RESULT',None
+        if self.cmd[0].endswith('/codex'):return b'codex-cli 0.180.0-rc.2',None
+        return super().communicate(timeout)
+with patch.object(d.subprocess,'Popen',Mixed):
+    mixed=d.run('codex android',current)
+    assert mixed['waarden']=={'codex':'0.180.0-rc.2'} and 'SM-TEST' not in str(mixed)
+    assert 'PRIVATE' not in str(mixed) and mixed['exitcode']==1
 print('OK • 8 STOP points with 1–4 real sleeping processes, owner-only cancel, ordered results and isolated failure')
 print('Time from STOP observation to all workers gone, median %.2f ms, max %.2f ms'%(statistics.median(durations),max(durations)))

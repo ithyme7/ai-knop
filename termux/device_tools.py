@@ -51,30 +51,40 @@ def run(name,cancel):
                 if child.poll() is None:child.kill()
                 child.wait()
                 child.stdout.close()
-        ok=False;detail=''
+        ok=False;detail='';values={}
         try:
             if key=='runtime':
                 version=step(local,sys.executable,'--version')
                 ok=version=='Python '+sys.version.split()[0]
-                if ok:detail=version
+                if ok:
+                    detail=version
+                    values['python']=version.split()[1]
             elif key in ('kernel','machine'):
                 platform=step(os.uname)
                 value=platform.sysname if key=='kernel' else platform.machine
                 ok=bool(re.fullmatch(r'[A-Za-z0-9._-]{1,48}',value))
-                if ok:detail=value
+                if ok:
+                    detail=value
+                    values[key]=value
             elif key=='git':
                 version=step(local,str(Path(sys.executable).parent/'git'),'--version')
                 ok=bool(re.fullmatch(r'git version [0-9][A-Za-z0-9._-]{1,60}',version))
-                if ok:detail=version[12:]
+                if ok:
+                    detail=version[12:]
+                    values['git']=detail
             elif key=='codex':
                 version=step(local,str(Path(sys.executable).parent/'codex'),'--version')
                 ok=bool(re.fullmatch(r'codex(-cli)? [0-9.]+(?:[-a-z0-9.]+)?',version))
-                if ok:detail=version+' CLI'
+                if ok:
+                    detail=version+' CLI'
+                    values['codex']=version.split()[1]
             elif key=='android':
                 model=step(local,'/system/bin/getprop','ro.product.model')
                 sdk=step(local,'/system/bin/getprop','ro.build.version.sdk')
                 ok=bool(re.fullmatch(r'[A-Za-z0-9. _-]{2,40}',model) and sdk.isdigit())
-                if ok:detail=model+' API '+sdk
+                if ok:
+                    detail=model+' API '+sdk
+                    values.update(model=model,api=sdk)
             elif key=='settings':
                 intent=step(local,'/system/bin/pm','resolve-activity','--brief','--user','0','-a',
                    'android.settings.APPLICATION_DETAILS_SETTINGS','-p','com.android.settings','-d','package:nl.lokaal.aiknop')
@@ -107,7 +117,7 @@ def run(name,cancel):
         check()
         if not ok:errors+=1;detail='geen bewijs'
         ms=round((time.monotonic_ns()-start)/1000000,2)
-        return f'{key} {int(ok)}/1 {ms}ms {actions} stap(pen) {errors} fout(en) {recoveries} hersteld {detail}',ok
+        return f'{key} {int(ok)}/1 {ms}ms {actions} stap(pen) {errors} fout(en) {recoveries} hersteld {detail}',ok,values if ok else {}
     launches=tuple(k for k in selected if k in NAMES[:4] or k=='git')
     if len(launches)<2:
         results=[probe(k) for k in selected]
@@ -137,8 +147,12 @@ def run(name,cancel):
             finally:
                 halt.set()
     check()
-    return dict(exitcode=0 if all(b for a,b in results) else 1,status='lokale meting',
-        output=' | '.join(a for a,b in results)+' | Eén proef per onderdeel. Geen bewijs voor onbeproefde functies.')
+    # Only independently validated scalar results. Never parse a formatted
+    # shell transcript back into model data or include a failed probe's text.
+    values={k:v for _,ok,part in results if ok for k,v in part.items()}
+    return dict(exitcode=0 if all(ok for _,ok,_ in results) else 1,status='lokale meting',
+        waarden=values,output=' | '.join(line for line,_,_ in results)+
+        ' | Eén proef per onderdeel. Geen bewijs voor onbeproefde functies.')
 
 if __name__=='__main__':
     args=sys.argv[1:]
