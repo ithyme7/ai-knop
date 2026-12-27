@@ -4,6 +4,12 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Schermherstel in 11.0
+
+Bij snel veranderende schermen kan Jarvis eerder kijken of een menu klaar is. Ontbreekt er nog een onderdeel, dan blijft de geplande herstelpoging beschikbaar. Een vervroegde controle mag een al uitgevoerde tik nooit herhalen.
+
+[Vergelijking met 10.9 en PR 12 op 1.200 gesimuleerde laadmomenten](tools/HERSTEL-11.md)
+
 ## Bediening in 10.9
 
 Typ boven het toetsenbord of vul je tekst aan met de microfoon. Met **Eén akkoord per opdracht** kan Jarvis gewone stappen en herkenbare resultaten achter elkaar openen. Bij twijfel pauzeert de app. STOP blijft in beeld.
