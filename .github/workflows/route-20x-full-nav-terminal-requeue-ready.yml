@@ -1,0 +1,21 @@
+name: Route 20x rebase terminal ticket on full navigation ready native gate
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-nav-terminal-requeue-ready/**'
+      - '.github/workflows/route-20x-full-nav-terminal-requeue-ready.yml'
+permissions:
+  contents: read
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Observe no-action terminal proof on eight disclosed randomized cases
+        shell: bash
+        run: bash tools/route20x/ci/full-nav-terminal-requeue-ready/smoke.sh
