@@ -47,6 +47,7 @@ python3 tools/route20x/exact-plain-question/compare_exact_plain_question.py "$ro
 python3 tools/route20x/exact-burst/compare_exact_burst.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-root-handoff/compare_exact_root_handoff.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination/compare_current_destination.py "$root" --android-jar "$jar"
+python3 tools/route20x/literal-destination/compare_literal_destination.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination-entry/compare_current_destination_entry.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination-retry/compare_current_destination_retry.py "$root" --android-jar "$jar"
 python3 tools/route20x/catalog-overlap/compare_catalog_overlap.py "$root" --android-jar "$jar"
@@ -102,6 +103,7 @@ python3 tools/route20x/ci/native-plain-question/test_grade.py
 python3 tools/route20x/ci/full-study-task/test_grade.py
 python3 tools/route20x/ci/native-heading-routes/test_heading_peer.py
 python3 tools/route20x/ci/native-destination-task/test_destination_peer.py
+python3 tools/route20x/ci/full-corpus-navigation/test_grade.py
 
 echo '=== Unsigned synthetic file-protocol peer fixture (no install) ==='
 bash tools/route20x/ci/link-peer/android/build.sh "$sdk" "$tmp/link-peer"
