@@ -66,7 +66,7 @@ def main(src):
          'TaskWireAudit.catalog(ticket,"catalog_cache_hit",0);return recent;}'),
     ])
     instrument(src/'LiveAgent.java',[
-        before('        started=now();timing=new RunTiming(started);run=new Live.Run(goal,watch,vision,started,demo?LiveLab.longTest():local==null);','agent_start'),
+        before('        started=now();timing=new RunTiming(started);run=new Live.Run(goal,watch,vision,started,demo?LiveLab.longTest():local==null','agent_start'),
         before('        delay(PREVIEW,calm?340:60,()->{','agent_preview_scheduled'),
         after('        delay(PREVIEW,calm?340:60,()->{','agent_preview_fired','            '),
     ])
