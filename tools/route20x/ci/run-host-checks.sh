@@ -52,6 +52,9 @@ fi
 sh tools/route20x/corpus/android/build-fixtures.sh "$sdk" "$build_tools" "$tmp/fixture-output"
 test -s "$tmp/fixture-output/routeproef-a-unsigned.apk"
 test -s "$tmp/fixture-output/routeproef-b-unsigned.apk"
+echo '=== Read-only deterministic task peer (no model, no device) ==='
+python3 tools/route20x/ci/native-task/test_peer.py
+
 echo '=== Unsigned synthetic file-protocol peer fixture (no install) ==='
 bash tools/route20x/ci/link-peer/android/build.sh "$sdk" "$tmp/link-peer"
 test -s "$tmp/link-peer/peer-unsigned.apk"

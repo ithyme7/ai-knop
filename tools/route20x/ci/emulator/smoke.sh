@@ -110,5 +110,10 @@ case "${1:-fixtures}" in
     bash tools/route20x/ci/link-peer/client/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/link-peer/handshake.py "$adb" "$serial" "$avd" "$tmp/client.apk" "$tmp/peer.apk"
     ;;
+  task)
+    echo '=== Actual read-task path with synthetic local peer (no model, no physical device) ==='
+    bash tools/route20x/ci/native-task/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-task/probe.py "$adb" "$serial" "$avd" "$tmp/task-baseline.apk" "$tmp/task-candidate.apk" "$tmp/task-peer.apk"
+    ;;
   *) echo 'Unknown isolated smoke mode' >&2; exit 2 ;;
 esac
