@@ -1,0 +1,9 @@
+# Explicit destination recovery and independent completion (default off)
+
+Third standalone patch layered only on the current-destination proof and explicit-entry; not part of the accepted mixed build. Addresses the recorded first full native diagnostic failures, not a measured improvement.
+
+A single non-target own/null-package TYPE_WINDOWS_CHANGED event can create a retry ticket **only** for the fresh explicit current-window submission before any model turn or action. The prior proof generation is immediately invalidated. Same run, original actual app/window, bounds, STOP epoch, content events, movement, permission and current native root must still match. No second notification, target/foreign event, pause, action or lost scope may recover. Two new complete refreshed scans, new request identity and original proof checks are mandatory; no old proof supplied to a model.
+
+For an explicit destination, no normal completion path (including model done) can return a successful result without two independently confirmed native heading scans. After ordinary approved navigation or a model decision, a bounded terminal check can observe the same original current window twice; it cannot dispatch. If ambiguous, stale, unavailable, or interrupted, explicitly refuse/cancel instead of re-entering the model on a terminal success claim. Existing privacy traversal, approval, STOP, root/node refresh and observation consistency retained. Unqualified tasks and constructor-default-off behaviour stay unchanged. The native harness retains the exact same synthetic peer, independent fixtures and criteria; a model done on duplicate text must now be rejected by application verification, not by giving the peer an oracle.
+
+Host compilation and pure gate tests still cannot certify native behaviour, actual model latency or physical speed. No promotion without a passing repeated native diagnostic.

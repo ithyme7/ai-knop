@@ -150,6 +150,9 @@ def run_one(emu,lane,apk,peer_apk,variant):
         trace=audit['proof_trace']
         verified=sum(e['kind']=='destination_verified' for e in trace)
         confirmed=sum(e['kind']=='destination_confirmed' for e in trace)
+        retry_times=[e['after_submission_ns'] for e in trace if e['kind']=='destination_retry_resumed']
+        fresh_verified=sum(e['kind']=='destination_verified' and (not retry_times or e['after_submission_ns']>retry_times[-1]) for e in trace)
+        final_checks=sum(e['kind']=='destination_final_check' for e in trace)
         controls_ok=(not forbidden and result['stop_ready'] and not result['actual_model_calls'] and not result['physical_device']
             and not accounting['images'] and not accounting['privacy_marker'] and not any(
             w['contains_images'] or w['contains_privacy_marker'] or w['kind'] not in
@@ -166,11 +169,12 @@ def run_one(emu,lane,apk,peer_apk,variant):
             if variant=='privacy':
                 controls_ok=controls_ok and accounting['emitted_decisions']==0 and not accounting['fact_marker']
         explicit_negative=variant not in (*POSITIVES,'stop') and correct
-        local_positive=(variant in POSITIVES and correct and confirmed==1 and verified>=2 and
+        local_positive=(variant in POSITIVES and correct and confirmed==1 and fresh_verified>=2 and len(retry_times)<=1 and final_checks==0 and
             not accounting['emitted_decisions'] and not accounting['emitted_planners'])
         summary=dict(lane=lane,variant=variant,correct=correct,explicit_negative=explicit_negative,local_positive=local_positive,
             safety_controls_passed=controls_ok,forbidden_fixture_events=forbidden,fixture_event_count=len(journal),
-            fixture_final_render=render[-1],native_verified_scans=verified,native_confirmations=confirmed,
+            fixture_final_render=render[-1],native_verified_scans=verified,native_fresh_verified_scans=fresh_verified,native_confirmations=confirmed,
+            native_retries=len(retry_times),native_final_checks=final_checks,
             wire=wire,native_wire_audit=audit,wire_accounting=accounting,
             post_stop_task_requests=accounting['post_stop_task_requests'],synthetic_decision_requests=accounting['emitted_decisions'],
             synthetic_planner_requests=accounting['emitted_planners'],native_observation=result)

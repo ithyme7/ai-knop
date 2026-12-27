@@ -19,7 +19,7 @@ for lane in baseline candidate; do
     git archive "$baseline" ai-knop | tar -xf - -C "$tmp/task-destination-$lane-source"
     src="$tmp/task-destination-$lane-source/ai-knop"
     if [ "$lane" = candidate ]; then
-        for patch in current-destination/current-destination.patch current-destination-entry/current-destination-entry.patch; do
+        for patch in current-destination/current-destination.patch current-destination-entry/current-destination-entry.patch current-destination-retry/current-destination-retry.patch; do
             (cd "$tmp/task-destination-$lane-source"; git apply --check "$root/tools/route20x/$patch"; git apply "$root/tools/route20x/$patch")
         done
     fi
@@ -68,27 +68,39 @@ if sys.argv[2]=='candidate':
     replace_one('''                if(currentDestination!=null)destinationWindow=c.targetId;''',
         '''                if(currentDestination!=null)destinationWindow=c.targetId;
                 TaskWireAudit.note("destination_parse",currentDestination!=null?1:0,contentEvents,0);''')
-    replace_one('''    private void dropCurrentDestination(){currentDestination=null;destinationWindow=-1;}''',
+    replace_one('''    private void dropCurrentDestination(){
+        currentDestination=null;destinationWindow=-1;''',
         '''    private void dropCurrentDestination(){
         if(currentDestination!=null)TaskWireAudit.note("destination_drop",destinationTried?1:0,contentEvents,0);
-        currentDestination=null;destinationWindow=-1;
-    }''')
+        currentDestination=null;destinationWindow=-1;''')
     replace_one('''    private boolean currentDestination(LiveScreen first){
-        if(currentDestination==null)return false;''',
+        if(destinationRetryPending){''',
         '''    private boolean currentDestination(LiveScreen first){
         TaskWireAudit.note("destination_first",first.destinationProof!=null?1:0,first.destinationEvents,contentEvents);
-        if(currentDestination==null)return false;''')
-    replace_one('''                String title=currentDestination.title;dropCurrentDestination();''',
+        if(destinationRetryPending){''')
+    replace_one('''                String title=currentDestination.title;destinationConfirmed=true;dropCurrentDestination();''',
         '''                TaskWireAudit.note("destination_confirmed",1,events,contentEvents);
-                String title=currentDestination.title;dropCurrentDestination();''')
-    replace_one('''        if(currentDestination!=null&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
-            dropCurrentDestination();''',
-        '''        if(currentDestination!=null&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)){
-            CharSequence source=e.getPackageName();
-            TaskWireAudit.note("destination_window_event",kind,e.getWindowId()==c.targetId?1:0,
-                source==null?0:apps[index].pkg.contentEquals(source)?1:c.getPackageName().contentEquals(source)?2:3);
-            dropCurrentDestination();
-        }''')
+                String title=currentDestination.title;destinationConfirmed=true;dropCurrentDestination();''')
+    replace_one('''    private void destinationWindowEvent(AccessibilityEvent e){
+        CharSequence source=e.getPackageName();''',
+        '''    private void destinationWindowEvent(AccessibilityEvent e){
+        CharSequence source=e.getPackageName();
+        TaskWireAudit.note("destination_window_event",e.getEventType(),e.getWindowId()==destinationWindow?1:0,
+            source==null?0:apps[index].pkg.contentEquals(source)?1:c.getPackageName().contentEquals(source)?2:3);''')
+    replace_one('''        destinationRetryUsed=true;destinationRetryPending=true;destinationGeneration++;''',
+        '''        destinationRetryUsed=true;destinationRetryPending=true;destinationGeneration++;
+        TaskWireAudit.note("destination_retry_armed",destinationGeneration,contentEvents,movement);''')
+    replace_one('''        delay(APP,35,this::observe);return true;
+    }
+    private void refuseDestination(){''',
+        '''        TaskWireAudit.note("destination_retry_resumed",destinationGeneration,contentEvents,movement);
+        delay(APP,35,this::observe);return true;
+    }
+    private void refuseDestination(){
+        TaskWireAudit.note("destination_refused",destinationFinishing?1:0,0,0);''')
+    replace_one('''        dropCurrentDestination();destinationFinishing=true;destinationTried=false;''',
+        '''        dropCurrentDestination();destinationFinishing=true;destinationTried=false;
+        TaskWireAudit.note("destination_final_check",1,run.turns(),run.count());''')
     p.write_text(s)
     p=src/'LiveScreen.java';s=p.read_text()
     replace_one('''            destinationFrame.see(text,desc,eligible,eligible?new HeadingSource(n,box):null);''',
