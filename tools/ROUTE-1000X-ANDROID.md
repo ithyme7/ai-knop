@@ -35,3 +35,5 @@ On the frozen 100-commit branch snapshot, the 57 existing portable suites initia
 ## Remaining gate
 
 The scope/provenance provider and actual runner hooks still need an owner-reviewed implementation, then actual paired target-device measurements of warm/cold tasks, independent destination/content correctness, STOP under load, and app/profile invalidation. The existing trace starts within the runner, not necessarily at user submission. Capture the full submission-to-visible-verified-result interval before scoring. A 1000× goal is not proven by a compile, a local lookup time, or a simulated omitted decision. No 20× or 1000× end-to-end claim is made here.
+
+**Follow-up:** `tools/ROUTE-1000X-RUNNER.md` describes the isolated runner wiring patch, now applied by the compile script only to its temporary source copy. The stock runner still has no verified scope provider; no production activation is implied.

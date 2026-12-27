@@ -15,6 +15,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 git -C "$source_repo" archive "$ref" ai-knop | tar -xf - -C "$tmp"
 grep -q 'android:versionName="10.6"' "$tmp/ai-knop/AndroidManifest.xml"
+# Runner hooks exist only in this disposable source copy. No checked-in
+# production source is modified. Its default constructor has no proof provider.
+(cd "$tmp" && git apply --check "$here/runner-hooks.patch" && git apply "$here/runner-hooks.patch")
 sed 's/^package route20x;/package nl.lokaal.aiknop;/' "$here/../java/RouteKernel.java" > "$tmp/ai-knop/RouteKernel.java"
 cp "$here/RouteKernelBridge.java" "$here/StructuralRows.java" "$tmp/ai-knop/"
 # Some complete API-stub jars expose hidden android.view.InputFilter.
@@ -27,7 +30,9 @@ compile(){
 }
 mkdir "$tmp/classes" "$tmp/test"
 compile -cp "$sdk_jar" -d "$tmp/classes" "$tmp"/ai-knop/*.java
-printf 'Compiled pinned 10.6 source + isolated bridge: %s classes\n' "$(find "$tmp/classes" -name '*.class' | wc -l)"
+printf 'Compiled pinned 10.6 source + isolated runner hooks: %s classes\n' "$(find "$tmp/classes" -name '*.class' | wc -l)"
 compile -d "$tmp/test" "$here/StructuralRows.java" "$here/StructuralRowsTest.java"
 java -cp "$tmp/test" nl.lokaal.aiknop.StructuralRowsTest
 sh "$here/../java/run.sh"
+python3 "$here/check_hooks.py" "$tmp/ai-knop"
+sh "$here/run_fixtures.sh"
