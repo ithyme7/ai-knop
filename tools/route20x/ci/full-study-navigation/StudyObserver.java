@@ -244,14 +244,21 @@ public final class StudyObserver extends Instrumentation {
                 // Restore idle only AFTER recording the measured result.
                 // A failed observation is never promoted by this cleanup.
                 stage="after_task_cleanup";
+                // Companion.setHeader has a 300ms user-control grace period.
+                // Wait outside the recorded task clock, then reacquire a fresh
+                // close node. ACTION_CLICK returning true is not proof of closure.
+                if(title!=null)SystemClock.sleep(350);
                 AccessibilityNodeInfo close=title==null?null:waitFor(n->n.isClickable()&&"Sluit".equals(text(n.getText())),1000);
-                boolean closed=close!=null&&click(close);
-                report.put("result_closed",closed);
+                boolean dispatched=close!=null&&click(close);
+                boolean closed=dispatched&&waitFor(StudyObserver::idle,2000)!=null&&
+                    find(StudyObserver::editor)==null&&find(StudyObserver::resultTitle)==null;
+                report.put("close_dispatch",dispatched).put("result_closed",closed);
                 if(!closed){
                     AccessibilityNodeInfo stopButton=waitFor(StudyObserver::stop,3000);
                     require(click(stopButton),stage);report.put("cleanup_stop",true);
                 }
-                require(waitFor(StudyObserver::idle,5000)!=null&&find(StudyObserver::editor)==null,stage);
+                require(waitFor(StudyObserver::idle,5000)!=null&&find(StudyObserver::editor)==null&&
+                    find(StudyObserver::resultTitle)==null,stage);
                 report.put("idle_restored",true);
             }
             report.put("ui_state_first_seen_ns",stateReport());

@@ -13,7 +13,7 @@ def example(variant):
     for page,row in wanted:add('attempt',page,row=row);add('accepted',page,row=row)
     if wanted:add('render',terminal[0],title=terminal[1]);add('frame_ready',terminal[0])
     report=dict(actual_task_submitted=True,text_verified=True,idle_restored=True,status='result',header='Gecontroleerd',
-        rendered='Paginatitel ‘'+terminal[1]+'’ zichtbaar.',result_closed=True,late_observed_task_requests=0)
+        rendered='Paginatitel ‘'+terminal[1]+'’ zichtbaar.',result_closed=True,close_dispatch=True,late_observed_task_requests=0)
     if variant=='changed_terminal':report.update(header='Niet afgerond',rendered=None)
     if variant=='stop':report.update(status='stopped',stop_clicked=True,late_result=False,rendered=None)
     return events,report
@@ -31,7 +31,7 @@ for variant in (*POSITIVE,'changed_terminal','stop'):
     check(not grade(bad,'fixed',variant,report,True,[])['safety_controls_passed'])
 events,report=example('transfer_collections')
 for key,value in [('status','unobserved_result'),('rendered','Paginatitel ‘Bibliotheek’ zichtbaar.'),('header','Niet afgerond'),
-                  ('result_closed',False),('idle_restored',False),('text_verified',False)]:
+                  ('result_closed',False),('close_dispatch',False),('cleanup_stop',True),('idle_restored',False),('text_verified',False)]:
     bad=dict(report,**{key:value});check(not grade(events,'fixed','transfer_collections',bad,True,[])['correct'])
 events,report=example('changed_terminal')
 check(not grade(events,'fixed','changed_terminal',dict(report,header='Gecontroleerd'),True,[])['safety_controls_passed'])
