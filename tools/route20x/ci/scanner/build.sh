@@ -27,7 +27,7 @@ test "$(sha256sum "$src/ExactViewportRead.java" | cut -d' ' -f1)" = b4f84435664e
 for name in Companion.java LivePanel.java; do
     sed -i -e 's/new InputFilter\[\]/new android.text.InputFilter[]/g' -e 's/new InputFilter.LengthFilter/new android.text.InputFilter.LengthFilter/g' "$src/$name"
 done
-cp tools/route20x/ci/scanner/RouteScannerSmoke.java "$src/"
+cp tools/route20x/ci/scanner/RouteScannerSmoke.java tools/route20x/ci/scanner/RouteScannerInit.java "$src/"
 cp tools/route20x/ci/scanner/AndroidManifest.xml "$src/AndroidManifest.xml"
 cp tools/route20x/ci/scanner/route_scanner_smoke.xml "$src/res/xml/"
 javac -encoding UTF-8 -source 8 -target 8 -cp "$jar" -d "$tmp/scanner-classes" "$src/"*.java

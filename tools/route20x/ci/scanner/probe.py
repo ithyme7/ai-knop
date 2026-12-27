@@ -47,12 +47,31 @@ def install(emu,apk):
         raise RuntimeError('refusing to alter an emulator with an existing accessibility service')
     emu.call('install',str(apk),timeout=60)
     try:
+        # A newly installed app may be in the stopped state until first launch.
+        launch=emu.call('shell','am','start','-W','-n',SCAN+'/nl.lokaal.aiknop.RouteScannerInit')
+        if 'Status: ok' not in launch:raise RuntimeError('test package launch not confirmed: '+launch[:200])
+        print('Scanner test package launched',flush=True)
         # Only the owned, dedicated CI emulator, previously empty state.
         emu.guard()
         emu.call('shell','settings','put','secure','enabled_accessibility_services',SERVICE)
         emu.call('shell','settings','put','secure','accessibility_enabled','1')
-        if not private_json(emu,'scanner-ready.json',30).get('ready'):
-            raise RuntimeError('scanner overlay service not ready')
+        try:
+            if not private_json(emu,'scanner-ready.json',45).get('ready'):
+                raise RuntimeError('scanner overlay service not ready')
+        except Exception:
+            # Owned synthetic emulator only. Narrow startup diagnostics, no
+            # screen text, input payloads or real user account information.
+            for cmd in (('shell','settings','get','secure','enabled_accessibility_services'),
+                        ('shell','dumpsys','accessibility'),('logcat','-d','-t','300')):
+                try:
+                    output=emu.call(*cmd)
+                    if cmd[1]=='settings':print('Enabled service:',output.strip(),flush=True)
+                    else:
+                        selected=[line for line in output.splitlines() if any(key in line for key in
+                            ('nl.routeproef.scanner','RouteScannerSmoke','AndroidRuntime','AccessibilityManagerService','mBoundServices','mEnabledServices','mBindingServices'))]
+                        print('\n'.join(selected[-50:]),flush=True)
+                except RuntimeError as err:print('Startup diagnostic unavailable:',err,flush=True)
+            raise
         cases(emu)
     finally:
         emu.guard()

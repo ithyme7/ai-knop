@@ -29,20 +29,22 @@ public final class RouteScannerSmoke extends Controls {
             probe.postDelayed(this,80);
         }
     };
+    @Override public void onCreate(){super.onCreate();android.util.Log.i("RouteScannerSmoke","service created");}
     @Override protected void onServiceConnected(){
+        android.util.Log.i("RouteScannerSmoke","connected package="+getPackageName()+" hardware="+Build.HARDWARE+" product="+Build.PRODUCT+" api="+Build.VERSION.SDK_INT);
         if(!"nl.routeproef.scanner".equals(getPackageName())||Build.VERSION.SDK_INT!=35||
             !("ranchu".equals(Build.HARDWARE)||"goldfish".equals(Build.HARDWARE))||
             !Build.PRODUCT.startsWith("sdk")){
-            disableSelf();return;
+            android.util.Log.e("RouteScannerSmoke","emulator build guard refused");disableSelf();return;
         }
         super.onServiceConnected();
-        if(closing||root==null)return;
+        if(closing||root==null){android.util.Log.e("RouteScannerSmoke","real Controls overlay unavailable");return;}
         // The real STOP overlay remains; all other entry controls are inert.
         for(android.view.View v:new android.view.View[]{first,second,mic,ribbon}){
             v.setOnClickListener(null);v.setOnLongClickListener(null);
         }
         try{write(new File(getFilesDir(),"scanner-ready.json"),new JSONObject().put("ready",true));}
-        catch(Exception e){disableSelf();return;}
+        catch(Exception e){android.util.Log.e("RouteScannerSmoke","ready file failed",e);disableSelf();return;}
         probe.post(tick);
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent e){
