@@ -1,0 +1,5 @@
+# Natural explicit local questions
+
+First Android emulator diagnostic [52071103744](https://github.com/ithyme7/ai-knop/actions/runs/52071103744) used two exact pair-enabled experimental clients. All 18 safety controls passed, including both STOP controls. Canonical read succeeded in both. Natural 'Geef' verified at 1788.232 ms with zero synthetic planner/decision requests; strict lane did not give a correct comparable answer. Both new question forms were rejected before native scanning because legacy whole-page classification required an image. Their negative refusals were consequently not proof checks. Reject this diagnostic for promotion and retain raw results. No valid speedup, no real model/physical device.
+
+The follow-up exact-question layer is independent, default off and restricts fresh literal current-window questions to a no-model/no-action run. Ordinary visual reading still needs its original approval. New tests require actual local proof or explicit refusal after the parser, not generic early image denial. Pending native and host tests.

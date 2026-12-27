@@ -24,7 +24,9 @@ for lane in strict natural; do
         done
     fi
     if [ "$lane" = natural ]; then
-        (cd "$tmp/task-language-$lane-source"; git apply --check "$root/tools/route20x/exact-language/exact-language.patch"; git apply "$root/tools/route20x/exact-language/exact-language.patch")
+        for part in exact-language exact-question; do
+            (cd "$tmp/task-language-$lane-source"; git apply --check "$root/tools/route20x/$part/$part.patch"; git apply "$root/tools/route20x/$part/$part.patch")
+        done
     fi
     for name in Companion.java LivePanel.java; do
         sed -i -e 's/new InputFilter\[\]/new android.text.InputFilter[]/g' -e 's/new InputFilter.LengthFilter/new android.text.InputFilter.LengthFilter/g' "$src/$name"

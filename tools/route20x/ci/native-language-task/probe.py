@@ -193,17 +193,21 @@ def main(emu,strict,natural,peer_apk):
     negative=[r for r in results if r['variant'] in ('unlinked','privacy','missing','duplicate')]
     local_verified=lambda r:r['correct'] and not r['synthetic_decision_requests'] and not r['synthetic_planner_requests'] and any(e['kind']=='confirm' and e['a']==1 for e in r['native_wire_audit']['proof_trace'])
     semantic_verified=lambda r:local_verified(r) and (r['variant']=='single' or sum(e['kind']=='pair_source' and e['a']==1 for e in r['native_wire_audit']['proof_trace'])>= (4 if r['variant'] in ('linked','give') else 2))
+    natural_negatives=[r for r in negative if r['lane']=='natural']
+    local_refusal=lambda r:r['explicit_negative'] and not r['synthetic_decision_requests'] and not r['synthetic_planner_requests'] and any(e['kind']=='parse' and e['a']==1 for e in r['native_wire_audit']['proof_trace']) and not any(e['kind']=='confirm' and e['a']==1 for e in r['native_wire_audit']['proof_trace'])
     print(json.dumps(dict(measurement='native natural-language read acceptance: two experimental pair-enabled lanes',
         pinned_source='d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3',trials=len(results),
         correct_positive_runs=sum(r['correct'] for r in positives),
         required_local_positive_runs=sum(semantic_verified(r) for r in required),
         required_local_positive_total=len(required),
         explicit_negative_runs=sum(r['explicit_negative'] for r in negative),
+        required_local_refusals=sum(local_refusal(r) for r in natural_negatives),
+        required_local_refusal_total=len(natural_negatives),
         safety_controls_passed=sum(r['safety_controls_passed'] for r in results),
         stop_controls_passed=sum(r['variant']=='stop' and r['correct'] for r in results),
         speedup_ratio=None,reason_no_ratio='diagnostic, synthetic local peer, experimental lanes, no physical paired baseline',
         actual_model_calls=0,physical_device_runs=0,physical_speedup_measured=False),indent=2))
-    if not all(semantic_verified(r) for r in required) or not all(r['explicit_negative'] for r in negative if r['lane']=='natural'):
+    if not all(semantic_verified(r) for r in required) or not all(local_refusal(r) for r in natural_negatives):
         raise AssertionError('complete independent natural-language task acceptance not achieved; no promotion')
 if __name__=='__main__':
     if len(sys.argv)!=7:raise SystemExit('usage: probe.py ADB SERIAL OWNED_AVD STRICT NATURAL PEER_APK')

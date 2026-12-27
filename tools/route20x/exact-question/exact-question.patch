@@ -1,0 +1,178 @@
+diff --git a/ai-knop/LiveAgent.java b/ai-knop/LiveAgent.java
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -89,6 +89,22 @@
+         if(directNav&&approved.length==1&&c.direct()&&!calm&&DirectAccess.task(goal,Arrays.asList(approved)))
+             path=ReflexPath.compile(goal,approved[0]);
+     }
++    // The local-only question has its own capability: no model, images or
++    // actions. Only the fresh explicit current-window panel invokes it.
++    void startExactQuestion(String goal,Phone.Entry[] approved,int expectedWindow){
++        if(!experimentalExactRead||active()||calm||!c.direct()||!c.stopReady()||
++           !ModelLink.live()||approved.length!=1||!DirectAccess.ordinary(approved[0])||
++           !DirectAccess.task(goal,Arrays.asList(approved))||!Live.readHere(goal)||
++           ExactViewportRead.parse(goal)==null||expectedWindow<0||expectedWindow!=c.targetId||
++           !approved[0].pkg.equals(c.targetPackage)||!c.startWindow()||
++           expectedWindow!=c.targetId||!approved[0].pkg.equals(c.targetPackage)){
++            c.cancel("Oorspronkelijk scherm of akkoord ontbreekt. Gestopt.");return;
++        }
++        start(goal,approved,false,false,false,false,null,null,true);
++        if(!active())return;
++        directNav=true;
++        bindExactSubmission(goal,approved[0].pkg,expectedWindow);
++    }
+     // Only the foreground Start action can supply the task grant. A typed
+     // shortcut, a reply from Termux and a new follow-up never inherit it.
+     void startTask(String goal,Phone.Entry[] approved,boolean vision,boolean read,Live.Prior context){
+@@ -252,6 +268,13 @@
+         start(goal,approved,watch,vision,read,demo,local,null);
+     }
+     void start(String goal,Phone.Entry[] approved,boolean watch,boolean vision,boolean read,boolean demo,LiveFast local,Live.Prior context){
++        start(goal,approved,watch,vision,read,demo,local,context,false);
++    }
++    private void start(String goal,Phone.Entry[] approved,boolean watch,boolean vision,boolean read,boolean demo,LiveFast local,Live.Prior context,boolean localExactOnly){
++        if(localExactOnly&&(!experimentalExactRead||watch||vision||read||demo||local!=null||context!=null||
++            calm||!c.direct()||approved.length!=1||!Live.readHere(goal)||ExactViewportRead.parse(goal)==null)){
++            c.cancel("Geen expliciete lokale vraag. Gestopt.");return;
++        }
+         if(context!=null&&(demo||local!=null)){c.cancel("Controleer het vervolg in Live.");return;}
+         if((local==null&&!ModelLink.live())||!c.stopReady()||!c.startWindow()||active()||approved.length<1||approved.length>3){
+             c.cancel("Controleer het scherm en de koppeling.");return;
+@@ -281,7 +304,7 @@
+         readOrigin=null;readWindow=-1;readTop=waitingAtService=false;
+         checkedQuery=simpleSearch=false;fieldWait=recoveries=imageRetries=blockedMoves=questions=lateReplies=0;
+         question=clarification=checkedFact="";interpreted=false;
+-        started=now();timing=new RunTiming(started);run=new Live.Run(goal,watch,vision,started,demo?LiveLab.longTest():local==null);
++        started=now();timing=new RunTiming(started);run=new Live.Run(goal,watch,vision,started,demo?LiveLab.longTest():local==null,localExactOnly);
+         signal(demo?RunSignals.LAB:watch?RunSignals.WATCHING:local!=null?RunSignals.DIRECT:RunSignals.BEGIN);
+         previous=last=summary="";attempt=settle=movement=unchanged=idleChecks=incomplete=0;lastChange=ownClick=0;
+         confirm=quiet=arriving=changing=hasShared=false;
+@@ -305,6 +328,10 @@
+                 exactRead=ExactViewportRead.parse(run.goal,experimentalExactPairs);
+                 if(exactRead!=null)exactWindow=c.targetId;
+             }
++            if(run.localExactOnly){
++                if(exactSubmittedWindow<0||!exactAllowed()){refuseExactQuestion();return;}
++                observe();return;
++            }
+             if(run.reading){
+                 if(!readingAllowed()||!apps[0].pkg.equals(c.targetPackage)){
+                     c.cancel("Ik kan alleen de gekozen pagina lezen met vensterbeeld.");return;
+@@ -437,6 +464,9 @@
+         exactRead=null;exactWindow=-1;exactTried=false;
+         exactRetryPending=false;exactRetryBounds=null;exactGeneration++;
+     }
++    private void refuseExactQuestion(){
++        finish("Ik kan de gevraagde waarden niet onafhankelijk controleren. Geen beeld gedeeld.",false);
++    }
+     private boolean exactAllowed(){
+         return exactRead!=null&&!exactRetryPending&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&
+             run.task&&run.scroll==null&&fast==null&&apps.length==1&&index==0&&exactWindow>=0&&
+@@ -904,6 +934,7 @@
+                 signal(RunSignals.LOADED);loadSpins=0;
+             }
+             if(exactLocal(screen))return;
++            if(run.localExactOnly){refuseExactQuestion();return;}
+             if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
+                 if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
+                 menus.observed(screen);
+diff --git a/ai-knop/LivePanel.java b/ai-knop/LivePanel.java
+--- a/ai-knop/LivePanel.java
++++ b/ai-knop/LivePanel.java
+@@ -233,7 +233,12 @@
+     private boolean task(){
+         return c.direct()&&!watch&&!calm&&missing.isEmpty()&&DirectAccess.task(goal,selected);
+     }
++    private boolean exactQuestion(){
++        return exactCurrent&&!watch&&!vision&&!read&&!calm&&prior==null&&
++            Live.readHere(goal)&&ExactViewportRead.parse(goal)!=null;
++    }
+     private String taskSummary(){
++        if(exactQuestion())return "Ik controleer alleen de gevraagde zichtbare waarden lokaal. Bij twijfel stop ik. Geen beeld of modelverzoek. STOP breekt af.";
+         if(exactCurrent)return "Waar mogelijk controleer ik de waarden lokaal. Anders geldt de gewone Codex-route in deze app. STOP breekt af.";
+         if(Live.ScrollGoal.parse(goal)!=null)return "Ik zoek de tekst door te scrollen. Ik open de regel niet. STOP breekt af.";
+         if(Live.collection(goal))return "Ik bekijk de hele lijst als dat kan. Ik tik niets aan. STOP breekt af.";
+@@ -283,8 +288,8 @@
+         DirectAccess access=ModelLink.approvals();
+         if(fromBar&&prior==null&&task()&&ModelLink.live()&&local()==null){
+             boolean multi=selected.size()>1;
+-            boolean needsImage=vision||multi||!Live.thisPage(goal)&&LiveFast.searchTask(goal)||Live.currentResult(goal)||Live.readHere(goal)||
+-                Live.restricted(goal)&&!GoalInput.consequence(goal)&&Live.multiStep(goal);
++            boolean needsImage=!exactQuestion()&&(vision||multi||!Live.thisPage(goal)&&LiveFast.searchTask(goal)||Live.currentResult(goal)||Live.readHere(goal)||
++                Live.restricted(goal)&&!GoalInput.consequence(goal)&&Live.multiStep(goal));
+             boolean preapproved=needsImage&&access!=null&&c.allApps()&&
+                 (namedWindow(access)||access.imagesAllowed(selected)&&access.allows(goal,selected,catalog,current,true,false));
+             if(preapproved&&(Live.currentResult(goal)||Live.readHere(goal))&&LiveImage.available(c))vision=true;
+@@ -323,7 +328,8 @@
+             c.cancel("Deze opdracht geldt alleen voor de geopende lijst.");return;
+         }
+         if(local==null&&!ModelLink.live()){show();return;}
+-        if(!watch&&Live.readHere(goal)&&!vision){
++        final boolean localQuestion=exactQuestion();
++        if(!watch&&Live.readHere(goal)&&!vision&&!localQuestion){
+             if(LiveImage.available(c)&&task()){consent(true);return;}
+             c.cancel("Voor deze pagina is vensterbeeld nodig. Ik heb geen beeld gedeeld.");return;
+         }
+@@ -336,6 +342,10 @@
+         final boolean bindExact=exactCurrent;
+         final int submittedWindow=exactWindow;
+         c.live.calm(calm);clear();
++        if(localQuestion){
++            if(!whole&&!direct){c.cancel("Controleer de gekozen app opnieuw.");return;}
++            c.live.startExactQuestion(text,approved,submittedWindow);return;
++        }
+         if(whole)c.live.startTask(text,approved,share,audio,earlier);
+         else if(approvedView)c.live.startNavigation(text,approved,audio);
+         else if(direct)c.live.startApproved(text,approved,audio,bindExact?false:imageIfNeeded);
+diff --git a/ai-knop/Live.java b/ai-knop/Live.java
+--- a/ai-knop/Live.java
++++ b/ai-knop/Live.java
+@@ -339,7 +339,7 @@
+         boolean vision;
+         final LiveTargets targets;
+         final ScrollGoal scroll;
+-        final boolean reading;
++        final boolean reading,localExactOnly;
+         boolean readPage;
+         long end;
+         final boolean task;
+@@ -356,12 +356,18 @@
+             this(goal,watch,vision,now,false);
+         }
+         Run(String goal,boolean watch,boolean vision,long now,boolean assisted){
++            this(goal,watch,vision,now,assisted,false);
++        }
++        Run(String goal,boolean watch,boolean vision,long now,boolean assisted,boolean localExactOnly){
+             if(!GoalInput.allowed(goal))throw new IllegalArgumentException("Ongeldige opdracht");
++            if(localExactOnly&&(!assisted||watch||vision||!readHere(goal)||ExactViewportRead.parse(goal)==null))
++                throw new IllegalArgumentException("Geen expliciete lokale vraag");
++            this.localExactOnly=localExactOnly;
+             task=assisted&&!watch;
+-            readPage=task&&fullPage(goal);
+-            reading=readPage||task&&pageQuestion(goal);
++            readPage=task&&!localExactOnly&&fullPage(goal);
++            reading=readPage||task&&!localExactOnly&&pageQuestion(goal);
+             maxTurns=task?TASK_TURNS:MAX_TURNS;maxActions=task?TASK_ACTIONS:MAX_ACTIONS;
+-            this.goal=goal;targets=new LiveTargets(goal);scroll=watch?null:ScrollGoal.parse(goal);
++            this.goal=goal;targets=new LiveTargets(goal);scroll=watch||localExactOnly?null:ScrollGoal.parse(goal);
+             this.watch=watch;this.vision=vision;end=now+LIMIT_MS;
+         }
+         int tag(){return epoch;}
+@@ -382,7 +388,7 @@
+             if(turns==0&&task&&reading&&vision&&!readPage&&singleList&&collection(goal))readPage=true;
+         }
+         boolean begin(int tag,long now){
+-            if(!valid(tag,now)||pending||turns>=maxTurns)return false;
++            if(localExactOnly||!valid(tag,now)||pending||turns>=maxTurns)return false;
+             pending=true;turns++;tick++;sent=now;return true;
+         }
+         boolean receive(int tag,String run,int number,long now){
+@@ -393,7 +399,7 @@
+             return reserve(tag,now,scene,choice,false);
+         }
+         boolean reserve(int tag,long now,String scene,Choice choice,boolean advanced){
+-            if(!valid(tag,now)||pending||watch||count()>=maxActions||!choice.allowed(watch,vision)||"mark".equals(choice.type))return false;
++            if(localExactOnly||!valid(tag,now)||pending||watch||count()>=maxActions||!choice.allowed(watch,vision)||"mark".equals(choice.type))return false;
+             if(scroll!=null&&!scroll.allows(choice))return false;
+             if(reading&&(!vision||!"scroll".equals(choice.type)||
+                     !("Omhoog".equals(choice.label)||"Omlaag".equals(choice.label))))return false;
