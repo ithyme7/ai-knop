@@ -956,6 +956,7 @@ final class LiveAgent {
             if(frame==null||fresh==null||!sameWindow(first)||!sameWindow(fresh)){
                 clear(frame);mismatch();return;
             }
+            fresh.pairText(first,frame);
             if(proposal!=null){
                 // Validate the same *unissued* model choice once. A changed
                 // image goes to the planner with this already verified pair.
@@ -1183,7 +1184,8 @@ final class LiveAgent {
                         !"inspect".equals(decision.action)){
                     inspect(true,(fresh,unused)->{
                         if(fresh==null||!sameWindow(fresh)||!fresh.masks.equals(screen.masks)){retry();return;}
-                        if(!screen.key().equals(fresh.key())&&!screen.stillPlayerControl(fresh,decision)){
+                        if(!screen.key().equals(fresh.key())&&!screen.stillPlayerControl(fresh,decision)||
+                            "done".equals(decision.action)&&!screen.retainedText(fresh)){
                             if("done".equals(decision.action)&&!decision.local&&r.vision&&r.task&&
                                screen.masks.isEmpty()&&screen.window==fresh.window&&pinned()&&
                                !r.reading&&r.scroll==null&&apps.length==1&&questions==0&&c.stopReady())
@@ -1480,7 +1482,7 @@ final class LiveAgent {
         }:null;
         inspect(true,validateAgain,(after,notUsed)->{
             if(after==null||!sameWindow(after)||!after.masks.equals(before.masks)||
-               before.rebound&&(!visualScope()||!before.stableFields(after))){
+               before.rebound&&(!visualScope()||!before.stableFields(after)||!before.retainedText(after))){
                 retry();return;
             }
             if(d.verified){

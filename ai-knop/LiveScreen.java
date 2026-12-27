@@ -327,6 +327,8 @@ final class LiveScreen {
         if(root==null){ui.post(()->cb.done(null,null));return null;}
         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
         scan.approved=granted&&run.vision&&!demo&&!run.watch;
+        if(scan.approved&&run.task&&!scan.drafting&&!scan.reading&&DirectAccess.ordinary(apps[index]))
+            scan.readout=new ScreenReadout();
         return worker.submit(()->{
             try{
                 if(misses>0||pinned){
@@ -507,6 +509,7 @@ final class LiveScreen {
             }
             CharSequence nodeText=n.getText();
             if(words.privateText(nodeText))throw new Sensitive(TEXT);
+            if(readout!=null&&children==0)readout.offer(n,nodeText,box,bounds,words);
             // Once ruled out, skip further menu classification. The full
             // privacy and content traversal always continues.
             if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(nodeText)||!menuText(descriptionText)))
@@ -594,6 +597,7 @@ final class LiveScreen {
             }
         }
         nodes=count;
+        if(readout!=null)readout.seal(this);
         if(reading){searchBoxes=focusCount=draftCount=0;if(surfaces!=1)scroll=null;}
         if(searchBoxes==1)add(search);
         if(focusCount==1)add(focused);else if(draftCount==1)add(draft);
@@ -731,6 +735,14 @@ final class LiveScreen {
     // a persistent ID or a fallback for checking the Android node itself.
     byte[] appearance;
     boolean rebound;
+    private ScreenReadout readout;
+    void pairText(LiveScreen first,Frames frame){
+        if(readout!=null&&first.readout!=null&&aligned(frame)&&!loading()&&!loadingCaption())
+            readout.pair(first.readout,this);
+    }
+    boolean retainedText(LiveScreen next){
+        return readout==null||readout.retained(next.readout);
+    }
     // LiveImage covers an extra 12 source pixels on each side. Never rely
     // on a 32-unit margin for a frame scaled down by more than a factor 2.
     boolean aligned(Frames frame){
@@ -765,7 +777,8 @@ final class LiveScreen {
            !seenTargets.equals(other.seenTargets)||!headings.equals(other.headings)||
            !ambiguous.equals(other.ambiguous)||!repeatedNames.equals(other.repeatedNames))return -1;
         Hit target=hits.get(d.index-1);
-        if(!canBrowse(target,true)||!clearOfFields(target.box)||target.control==null||target.origin==null)return -1;
+        if(!canBrowse(target,true)||!clearOfFields(target.box)||target.control==null||target.origin==null||
+           !retainedText(other))return -1;
         Rect reach=new Rect();target.control.getBoundsInScreen(reach);
         if(reach.isEmpty()||!clearOfFields(reach))return -1;
         int original=0,resolved=-1;
@@ -874,6 +887,10 @@ final class LiveScreen {
         }
         JSONObject data=new JSONObject().put("goal",run.goal).put("apps",names).put("current",index)
              .put("mode",run.watch?"watch":"assist").put("vision",run.vision).put("last",last).put("options",opts);
+        if(readout!=null&&approved&&run.task&&run.vision){
+            JSONArray text=readout.payload(bounds);
+            if(text!=null)data.put("readout",text);
+        }
         if(!demo&&!reading){
             JSONArray visible=new JSONArray();
             for(String label:seenTargets)visible.put(label);

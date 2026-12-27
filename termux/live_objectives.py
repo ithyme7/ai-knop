@@ -64,6 +64,9 @@ def description(s):
 class Objectives:
     def __init__(self):
         self.items=[];self.finish='';self.facts={};self.proofs=[];self.corrected=False
+        # At most eight 768 UTF-16 unit excerpts. Scoped to one task,
+        # independent of the model transport. Never keep a screenshot here.
+        self.excerpts={}
         self.typed=False;self.reformat=False
         self.review_streak=0
         self.point_goal=None;self.point_allowed=None
@@ -93,17 +96,42 @@ class Objectives:
                 and not fact.get('laden'))
     def forget_images(self):
         self.last_finish=0
-        # A replacement model can see the bounded text ledger, but none of
-        # the previous thread's pixels. Remove the *reference* as well as the
-        # assigned proof so it cannot be resubmitted on a subsequent turn.
-        self.facts={i:row for i,row in self.facts.items() if not row.get('vensterbeeld')}
-        self.proofs=[i if i in self.facts else 0 for i in self.proofs]
+        # A replacement model no longer has the pixels. Independent text
+        # may be read again; it never certifies a click, a search or a write.
+        # Remove every old visual proof, even for an excerpted page.
+        kept={}
+        for i,row in self.facts.items():
+            if not row.get('vensterbeeld'):
+                kept[i]=row
+            elif (self.typed and i in self.excerpts and not row.get('actie_niet_bevestigd')
+                  and not row.get('laden') and not row.get('alleen_zoekveld')):
+                kept[i]={'app':row['app'],'zichtbaar':[],'alleen_leesregels':True}
+        self.proofs=[i if i in kept and not self.facts[i].get('vensterbeeld') else 0 for i in self.proofs]
+        self.facts=kept
+        self.excerpts={i:rows for i,rows in self.excerpts.items() if i in kept}
+
+    def remember_text(self,r):
+        n=r['beurt']
+        if (r.get('leesregels') and r.get('beeld') and not r.get('bezig_met_laden')
+                and not r['vorige_stap'].endswith(FIELD)):
+            self.excerpts[n]=tuple(tuple(row) for row in r['leesregels'])
+        if len(self.excerpts)>8:
+            pinned=set(self.proofs)
+            last={}
+            for i in self.excerpts:
+                last[self.facts[i]['app']]=i
+            # Prefer a recent excerpt per app; always protect cited pages.
+            other=next((i for i in self.excerpts if i not in pinned and i not in last.values()),None)
+            if other is None:other=next(i for i in self.excerpts if i not in pinned)
+            del self.excerpts[other]
+            if self.facts[other].get('alleen_leesregels'):del self.facts[other]
     def observe(self,r):
         n=r['beurt']
         self.last_finish=0
         # The previous candidate screen may have gone stale during a turn.
         if r['vorige_stap'].startswith(STALE):
             self.facts.pop(n-1,None)
+            self.excerpts.pop(n-1,None)
             self.proofs=[i if i in self.facts else 0 for i in self.proofs]
         names=[v['label'] for v in r['opties'] if v['type'] in ('nav','named','indicator') and v['label'] in CANON]
         names+=r.get('zichtbaar',[])
@@ -118,12 +146,14 @@ class Objectives:
             record['eerdere_navigatie']=n-1
         elif r['vorige_stap'].startswith((NO_EFFECT,REJECTED,STALE)):record['actie_niet_bevestigd']=True
         self.facts[n]=record
+        self.remember_text(r)
         # Keep numbered evidence even across long detours. Never recycle
         # observation numbers or fabricate proof from a summarized page.
         if len(self.facts)>32:
             for key in self.facts:
                 if key not in self.proofs:
                     del self.facts[key]
+                    self.excerpts.pop(key,None)
                     break
     def receipt(self,r,progress):
         """Attach evidence only to the app that actually performed the action."""
@@ -154,6 +184,8 @@ class Objectives:
         if not fact:return 'waarneming_vervallen'
         if item['app'] and item['app']!=fact['app']:return 'andere_app'
         if fact.get('laden'):return 'nog_aan_het_laden'
+        if fact.get('alleen_leesregels'):
+            return '' if self.typed and item.get('soort')=='lezen' and idx in self.excerpts else 'alleen_eerdere_tekst'
         if not self.typed:return ''
         kind=item.get('soort')
         if kind=='invoeren':return 'tekst_nog_niet_teruggelezen'
@@ -190,6 +222,10 @@ class Objectives:
         props.update(schema['properties'])
         data=dict(r,resultaatcontrole=dict(doelen=self.items,bewijs=self.proofs,eindplek=self.finish,
                   waarnemingen={str(k):self.facts[k] for k in keys}))
+        if self.excerpts:
+            history=[dict(beurt=n,app=self.facts[n]['app'],regels=rows)
+                     for n,rows in self.excerpts.items() if n<r['beurt']]
+            if history:data['eerdere_leesregels']=history
         if self.issues:data['bewijscontrole']=self.issues
         if self.typed and self.items and not all(self.proofs):
             data['open_doelen']=[i+1 for i,proof in enumerate(self.proofs) if not proof]

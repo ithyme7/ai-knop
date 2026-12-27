@@ -2034,6 +2034,73 @@ public class TestLiveRunner {
     }
     System.out.println("Masked controls • "+(checks-start)+" checks, unchanged field, moved, changed, focused, protected and STOP");
  }
+ static AccessibilityNodeInfo passive(String text,int y){
+    AccessibilityNodeInfo n=result(text,y);n.clickable=false;
+    return n;
+ }
+ static void readoutTests(){
+    int start=checks;
+    for(String mode:new String[]{"ok","watch","noImage","plain","scale","unstable","secret",
+           "onTake","noAccess","stop","changed","stable","targetChanged","maskLater","many"}){
+        reset();ModelLink.signals.clear();
+        c.root.role="android.webkit.WebView";
+        String goal="Vergelijk de wandelingen in deze gids.";
+        AccessibilityNodeInfo target=result("Lange bosroute",365);
+        AccessibilityNodeInfo number=passive("€ 37,50",305);
+        passive("Noorderbos",210).heading=true;
+        passive("Noorderbos",210).heading=true;
+        passive("HiddenUnderField",18);
+        passive("NearField",85);
+        passive("HiddenRow",520).shown=false;
+        passive("OtherHint",570).showingHint=true;
+        passive("OffScreen",650).extras.offscreen=true;
+        passive("Link https://example.invalid",700);
+        passive("Not text",185).check=true;
+        passive("mail@example.invalid",400);
+        passive("ExtraField",725).hint="HiddenHint";
+        AccessibilityNodeInfo field=new AddressField(4,"FieldValue",18);
+        field.parent=c.root;c.root.children.add(field);
+        if(mode.equals("maskLater"))c.root.children.add(new AddressField(5,"HiddenToo",305));
+        if(mode.equals("many")){
+            for(int i=0;i<80;i++)passive("Line "+i,440+i);
+        }
+        if(mode.equals("secret"))number.password=true;
+        if(mode.equals("noAccess"))c.enabled=false;
+        LiveImage.onTake=()->{
+            if(mode.equals("unstable"))number.text="€ 21,50";
+            if(mode.equals("onTake"))number.password=true;
+            if(mode.equals("scale"))LiveImage.frame.windowWidth=240;
+        };
+        if(mode.equals("stop"))LiveImage.lag=5000;
+        if(mode.matches("plain|watch"))start(mode.equals("watch"),true);
+        else{c.live.startTask(goal,new Phone.Entry[]{reader},!mode.equals("noImage"),false,null);time(500);}
+        if(mode.equals("stop")){c.cancel("STOP");time(9000);}
+        if(mode.matches("secret|onTake|stop")){expect(ModelLink.calls==0);continue;}
+        String data=ModelLink.params;
+        boolean readable=!mode.matches("plain|watch|noImage|scale|noAccess");
+        expect(data.contains("readout=")==readable);
+        if(!readable)continue;
+        expect(ModelLink.calls==1&&data.contains("1, Noorderbos")&&data.indexOf("Noorderbos")==data.lastIndexOf("Noorderbos"));
+        expect(!data.contains("FieldValue")&&!data.contains("Hidden")&&!data.contains("NearField")&&
+            !data.contains("OffScreen")&&!data.contains("OtherHint")&&!data.contains("example.invalid")&&
+            !data.contains("Not text"));
+        if(mode.equals("many"))expect(data.contains("Line 0]")&&!data.contains("Line 18]"));
+        if(mode.matches("unstable|maskLater"))expect(!data.contains("€"));
+        else expect(data.indexOf("€ 37,50")>data.indexOf("Noorderbos"));
+        if(mode.matches("changed|stable")){
+            if(mode.equals("changed"))number.text="€ 75,30";
+            reply("done",0,"");time(810);
+            if(mode.equals("changed"))expect(!c.result&&ModelLink.calls==2&&ModelLink.params.contains("€ 75,30"));
+            else expect(c.result&&ModelLink.calls==1);
+        }
+        if(mode.equals("targetChanged")){
+            number.text="€ 61,50";result("Menu",145);choose(1);time(750);
+            expect(target.clicks==0&&ModelLink.calls==2);
+        }
+        expect(target.clicks==0&&field.writes==0);
+    }
+    System.out.println("Visible reading • "+(checks-start)+" checks, passive labels, redactions, stopped or changed captures and terminal refresh");
+ }
  static void visualInsertionTests(){
     int start=checks;
     for(String change:new String[]{"ok","last","grid","web","different","samePixels","none","overlap",
@@ -2165,7 +2232,7 @@ public class TestLiveRunner {
  public static void main(String[] args){
   if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}
   if(args.length==1&&args[0].equals("permutations")){menuPermutations();return;}
-  maskedInsertionTests();visualInsertionTests();browserPlanTests();
+  readoutTests();maskedInsertionTests();visualInsertionTests();browserPlanTests();
   verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();

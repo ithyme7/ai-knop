@@ -62,6 +62,7 @@ python tests/check_reliability_recovery.py
 python tests/check_reliability_cross_app.py
 python tests/check_reliability_evidence.py
 python tests/check_reliability_preference.py
+python tests/check_readout.py
 python tests/check_reconnect.py
 javac -cp classes -d tests tests/TestSignals.java
 java -ea -cp classes:tests nl.lokaal.aiknop.TestSignals

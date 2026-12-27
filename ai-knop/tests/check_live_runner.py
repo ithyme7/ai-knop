@@ -320,7 +320,7 @@ with tempfile.TemporaryDirectory() as h:
         cp+=':'+str(src/'android.jar')
         paths.extend([str(src/'LivePanel.java'),str(src/'tests/PanelUi.java')])
     if runner=='TestKeyPointer':paths.append(str(src/'KeyPointer.java'))
-    sp.run(['javac','-cp',cp,'-sourcepath',h,'-d',h,*paths,str(screen),str(src/'PageSeek.java'),str(src/'ReflexPath.java'),str(src/'PhoneUI.java'),str(src/'EditorTarget.java'),str(src/'ScrollPath.java'),str(src/'LiveAgent.java'),str(src/'ReceiptClock.java'),str(src/'tests'/(runner+'.java'))],check=True)
+    sp.run(['javac','-cp',cp,'-sourcepath',h,'-d',h,*paths,str(screen),str(src/'ScreenReadout.java'),str(src/'PageSeek.java'),str(src/'ReflexPath.java'),str(src/'PhoneUI.java'),str(src/'EditorTarget.java'),str(src/'ScrollPath.java'),str(src/'LiveAgent.java'),str(src/'ReceiptClock.java'),str(src/'tests'/(runner+'.java'))],check=True)
     args=['java','-cp',h+':'+cp,'nl.lokaal.aiknop.'+runner]
     if long_route:
         from check_itinerary import run

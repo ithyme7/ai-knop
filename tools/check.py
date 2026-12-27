@@ -15,7 +15,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 # Use explicit tests. Some other tests are intentionally device- or network-based.
 OFFLINE = (
-    "availability", "live", "route", "supervisor", "model_plan", "objectives", "limits",
+    "availability", "live", "readout", "route", "supervisor", "model_plan", "objectives", "limits",
     "rank", "return", "view_path", "replan", "completion", "pages", "scan", "scan_after", "trace", "opening", "search_read", "jarvis", "visual_itinerary", "phone", "prompt_pipe", "server_stream", "runtime", "valid_text", "long_input",
     "reliability_recovery", "reliability_cross_app", "reliability_evidence", "reliability_preference",
     "brief_cache", "verified", "goal_checks", "text_hint_source", "preparation", "idle", "shell", "shell_recovery",

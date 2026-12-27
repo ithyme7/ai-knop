@@ -166,6 +166,11 @@ final class ModelLink {
             }else longBody.clear();
         }
         String raw=payload.toString();
+        // Optional read-only labels must never displace a choice, the goal,
+        // evidence, a permission boundary or the diagnostics trail.
+        if(payload.has("readout")&&raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>LinkFrame.LIMIT-800){
+            payload.remove("readout");raw=payload.toString();
+        }
         if(payload.has("testShape")&&raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>LinkFrame.LIMIT-800){
             payload.remove("testShape");raw=payload.toString();
         }

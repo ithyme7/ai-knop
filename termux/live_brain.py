@@ -168,6 +168,23 @@ class GoalChecks:
         if self.draft is None:self.draft=draft_goal(self.key[1])
         return self.draft
 
+def readout_rows(source):
+    """Untrusted display text. A position is geometry and never a choice ID."""
+    check(type(source) is list and 1<=len(source)<=18)
+    rows=[]
+    units=0
+    for span in source:
+        check(type(span) is list and len(span)==6)
+        left,top,right,bottom,heading,text=span
+        check(all(type(v) is int for v in span[:5]) and 0<=left<right<=1000 and
+              0<=top<bottom<=1000 and heading in (0,1))
+        check(valid(text,88))
+        size=len(text.encode('utf-16-le'))//2
+        units+=size
+        check(size<=88 and units<=768)
+        rows.append([left,top,right,bottom,heading,text])
+    return rows
+
 def observation(op,images,checks=None):
     """Build a new allowlisted payload. Ignore every other incoming field."""
     run=op.get('run');n=op.get('tick');mode=op.get('mode');vision=op.get('vision')
@@ -218,6 +235,10 @@ def observation(op,images,checks=None):
         rows.append(row)
     req=dict(doel=goal,modus='Meekijken' if mode=='watch' else 'Bedienen',
              gekozen_apps=apps,actief=apps[current],beurt=n,beeld=vision,vorige_stap=outcome,opties=rows)
+    if 'readout' in op:
+        check(task and vision and mode=='assist' and 'pageRead' not in op and
+              not any(row['type'] in ('write','compose') for row in rows))
+        req['leesregels']=readout_rows(op['readout'])
     if 'loading' in op:
         check(task and type(op['loading']) is bool)
         if op['loading']:req['bezig_met_laden']=True
@@ -1194,6 +1215,8 @@ class Brain:
                 # labels and receipts, strip the picture reference only.
                 fact=self.server.observed.facts.get(self.tick)
                 if fact:fact.pop('vensterbeeld',None)
+                # A local step never displayed these fragments to the model.
+                self.server.observed.excerpts.pop(self.tick,None)
             if not local:
                 current=self.progress.describe(conditions(request,self.conditions))
                 if chain_pending:
