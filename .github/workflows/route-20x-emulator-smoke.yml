@@ -1,0 +1,36 @@
+name: Route 20x isolated emulator fixture smoke
+on:
+  push:
+    branches: ["feat/route-20x"]
+    paths:
+      - 'tools/route20x/ci/emulator/**'
+      - 'tools/route20x/corpus/android/**'
+      - '.github/workflows/route-20x-emulator-smoke.yml'
+permissions:
+  contents: read
+concurrency:
+  group: route-20x-emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Fetch exact public branch commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = ithyme7/ai-knop
+          test "$GITHUB_REF" = refs/heads/feat/route-20x
+          work="$RUNNER_TEMP/ai-knop-emulator"
+          git init "$work"
+          git -C "$work" remote add origin https://github.com/ithyme7/ai-knop.git
+          git -C "$work" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git -C "$work" checkout --detach FETCH_HEAD
+          test "$(git -C "$work" rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Build and smoke-test only owned synthetic emulator fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ai-knop-emulator"
+          bash tools/route20x/ci/emulator/smoke.sh
