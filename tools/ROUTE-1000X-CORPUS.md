@@ -158,3 +158,5 @@ physical preregistration, execute the CLI and cross-check its canonical
 digests with the Python gate, implement and independently verify the
 renderer, (re)check safety and task mix, and confirm the clock bounds and
 actual model-call audit.
+
+**Later hosted validation:** [run 3](ROUTE-1000X-CI.md) subsequently passed the Node CLI/digest checks, layered Java compilation and portable regressions, and unsigned fixture packaging. The historical offline findings above are preserved. No device or model was run and no actual speedup was measured.

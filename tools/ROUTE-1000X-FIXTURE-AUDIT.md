@@ -147,3 +147,5 @@ and a separately authorized controlled Android environment: compile
 the isolated experiments, run existing regressions, execute fixture
 build and CLI checks, independently validate fixture logs, then
 preregister and perform paired complete-task measurements.
+
+**Later hosted validation:** [run 3](ROUTE-1000X-CI.md) subsequently passed the Node CLI/digest checks, layered Java compilation and portable regressions, and unsigned fixture packaging. The historical offline findings above are preserved. No device or model was run and no actual speedup was measured.

@@ -145,3 +145,5 @@ Raw results:
 [`android-source-checks.json`](route20x/corpus/results/android-source-checks.json).
 The signed acceptance criteria remain unchanged:
 [ROUTE-1000X-MEASUREMENT.md](ROUTE-1000X-MEASUREMENT.md).
+
+**Later hosted validation:** [run 3](ROUTE-1000X-CI.md) subsequently passed the Node CLI/digest checks, layered Java compilation and portable regressions, and unsigned fixture packaging. The historical offline findings above are preserved. No device or model was run and no actual speedup was measured.
