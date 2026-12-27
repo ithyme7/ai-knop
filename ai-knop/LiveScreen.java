@@ -539,9 +539,10 @@ final class LiveScreen {
                !n.isClickable()&&!n.isEditable()&&!n.isCheckable()&&n.isHeading())headings.add(approved);
             if(!own(button)||!button.isClickable()||!button.isEnabled()||!button.isVisibleToUser()||
                 button.isEditable()||button.isCheckable()||secret(button))continue;
-            Rect b=position(button);
+            boolean sameNode=button.equals(n);
+            Rect b=sameNode?box:position(button);
             if(b==null||!b.contains(box.centerX(),box.centerY()))continue;
-            if(!button.equals(n)){
+            if(!sameNode){
                 CharSequence buttonDescription=button.getContentDescription(),buttonText=button.getText();
                 String other=words.label(buttonDescription);
                 if(buttonDescription!=null&&buttonDescription.length()>0&&
@@ -550,9 +551,9 @@ final class LiveScreen {
                 if(button.getChildCount()>2)approved=null;
             }
             track(approved!=null?approved:name,button);
-            String named=!demo&&button.equals(n)&&
+            String named=!demo&&sameNode&&
                 (description.isEmpty()||description.equalsIgnoreCase(name))?targets.match(name):null;
-            String compose=drafting&&button.equals(n)&&(description.isEmpty()||description.equalsIgnoreCase(name))?TextCommand.compose(name):null;
+            String compose=drafting&&sameNode&&(description.isEmpty()||description.equalsIgnoreCase(name))?TextCommand.compose(name):null;
             if(compose!=null&&hits.size()<20){
                 add(new Hit("compose",compose,button,box,index,ACTION_CLICK));
             }else if(approved!=null&&hits.size()<20){
