@@ -673,7 +673,9 @@ class Session:
                             idx=choice.get('index',0)
                             opt=opts[idx-1].get('type') if type(idx) is int and 1<=idx<=len(opts) else ''
                             if shape is not None:
-                                self.record('profile',shape,op.get('goal'),opts,idx,elapsed,op,images)
+                                prior=getattr(getattr(self.brain.server,'observed',None),'excerpts',{})
+                                kept=sum(1 for n in prior if n<op['tick']) if type(prior) is dict else 0
+                                self.record('profile',shape,op.get('goal'),opts,idx,elapsed,op,images,kept)
                                 if getattr(self.trace,'private',None) and not self.cancelled():
                                     self.record('replay',shape,op,images,choice)
                             self.record('timing',elapsed,split)

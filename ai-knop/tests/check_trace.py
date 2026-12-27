@@ -259,6 +259,40 @@ def test_phase_timing():
         assert not any(row[2] in (t.TIMING,t.ARITHMETIC,t.MENU) for d in a.store.recent()[1] for row in d['rows'])
     print('Timing • nested boot, cancellation, retry scope, bounds, opt out and erasure')
 
+def test_readout_counts():
+    with tempfile.TemporaryDirectory() as h:
+        a=t.Trace(Path(h))
+        assert a.store.test_mode(True)
+        def one(tick,slot=0,visual=True,choice=1,**extra):
+            a.take(82,[[0,0,1],[9,0,43]] if tick==1 else [[tick*150,slot,43]],tick,slot)
+            opts=[dict(type='nav',label=canary),dict(type='review',label='Test')]
+            op=dict(mode='assist',vision=visual,task=True,run='d'*32,tick=tick,current=slot,**extra)
+            a.profile([1800,102,40,1,1,8,1],canary,opts,choice,50,op,[b'window'] if visual else [],tick-1)
+            return a.d['rows'][-1]
+        first=one(1)
+        assert t.row_ok(first) and first[t.SCENE_END:]==[0]*8
+        row=one(2,regions=[3,1],readout=[[2,50,canary],[2,82,canary]],afterShield=True)
+        assert t.row_ok(row) and row[t.SCENE_END:]==[2,1,0,1,0,3,1,1]
+        shown=t.test_detail(row)
+        assert '2 leesregels' in shown and 'werkbalk' in shown and 'hervat na afscherming' in shown
+        assert canary not in repr(a.d) and canary not in shown
+        empty=one(3,choice=0,regions=[1,4])
+        assert t.row_ok(empty) and empty[t.SCENE_END:]==[0,1,0,0,1,0,2,0]
+        for i in range(len(t.READ_LIMITS)):
+            for bad in (-1,True,t.READ_LIMITS[i]+1,canary):
+                r=row[:]
+                r[t.SCENE_END+i]=bad
+                assert not t.row_ok(r)
+        for bad in ([2,1,1,1,0,3,1,1],[2,1,0,0,1,3,1,1]):
+            assert not t.row_ok(row[:t.SCENE_END]+bad)
+        assert not t.row_ok(empty[:t.SCENE_END]+[0,1,0,0,1,1,0,0])
+        assert not t.row_ok(row[:-1]) and not t.row_ok(row+[1])
+        assert len(one(4,visual=False))==len(t.TEST_LIMITS)
+        assert len(one(5,regions=[True,False]))==len(row)
+        a.store.test_mode(False)
+        assert len(one(6))==len(t.TEST_LIMITS)
+    print('Readout • numeric region, retained screen counts, opt out and no content')
+
 def test_window_comparison():
     with tempfile.TemporaryDirectory() as h:
         a=t.Trace(Path(h))
@@ -568,7 +602,7 @@ if __name__=='__main__':
     source=(src/'ai-knop/RunSignals.java').read_text()
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
-    privacy_signals();run();test_session();replays();results();test_window_comparison();test_phase_timing();reading_trace();long_test();storage();contention();cli()
+    privacy_signals();run();test_session();replays();results();test_readout_counts();test_window_comparison();test_phase_timing();reading_trace();long_test();storage();contention();cli()
     with tempfile.TemporaryDirectory() as h:
         for i,op in enumerate(({},dict(withoutImageButton=True),dict(vision=True),
                  dict(vision=True,browserPlan=canary),dict(canInspect=True)),1):

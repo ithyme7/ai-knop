@@ -191,6 +191,10 @@ T_ROLES=('','knop','beeldknop','rij met tekst','inhoudsrij','leeg veld','veld me
 TEST_LIMITS=(MAX,2,TEST,STEP_LIMIT,127,8192,8192,8192,8192,8192,8192,1,32,32,32,32,32,6)
 # Optional same-task comparison. Only counts and enums survive a turn.
 SCENE_LIMITS=(3,45,45,45,32,1)
+# Readable rows, actions in four regions, chosen region, retained excerpts, return.
+READ_LIMITS=(18,32,32,32,32,4,8,1)
+SCENE_END=len(TEST_LIMITS)+len(SCENE_LIMITS)
+REGION_NAMES=('','pagina','lijst','werkbalk','buiten pagina')
 VIEW=('','eerste beeld','zelfde beeld','beeld gewijzigd')
 def test_detail(row):
     tick,mask,nodes,shown,buttons,lists,edit,ambig,web,offered,fields,scroll,contents,index,role=row[3:len(TEST_LIMITS)]
@@ -201,11 +205,18 @@ def test_detail(row):
     text+=' · %d opties (%d invulbaar, %d scroll, %d inhoud)'%(offered,fields,scroll,contents)
     if index:text+=' · voorstel #%d%s'%(index,' '+T_ROLES[role] if role else '')
     if len(row)>len(TEST_LIMITS):
-        picture,labels,added,lost,moved,revisit=row[len(TEST_LIMITS):]
+        picture,labels,added,lost,moved,revisit=row[len(TEST_LIMITS):SCENE_END]
         if picture:text+=' · '+VIEW[picture]
         text+=' · %d tekstlabels (+%d, −%d)'%(labels,added,lost)
         if moved:text+=' · %d verschoven'%moved
         if revisit:text+=' · beeld, labels en posities gelijk'
+    if len(row)>SCENE_END:
+        lines,page,items,bar,outside,area,prior,resumed=row[SCENE_END:]
+        text+=' · %d leesregels · %d eerdere schermen'%(lines,prior)
+        for group,count in zip(REGION_NAMES[1:],(page,items,bar,outside)):
+            if count:text+=' · %s %d'%(group,count)
+        if area:text+=' · keuze in gebied ‘%s’'%REGION_NAMES[area]
+        if resumed:text+=' · hervat na afscherming'
     return text
 
 IMAGE_START=('','gestart met alleen knoppen','knop ‘Start zonder beeld’ gebruikt',
@@ -238,13 +249,19 @@ def vector(seq, count):
     return type(seq) is list and len(seq)==count and all(valid(i) for i in seq)
 
 def row_ok(r):
-    if type(r) is list and len(r) in (len(TEST_LIMITS),len(TEST_LIMITS)+len(SCENE_LIMITS)) and r[2]==TEST:
+    if type(r) is list and len(r) in (len(TEST_LIMITS),SCENE_END,SCENE_END+len(READ_LIMITS)) and r[2]==TEST:
+        if not all(valid(n,h) for n,h in zip(r,TEST_LIMITS)):return False
+        if len(r)>SCENE_END:
+            counts=r[SCENE_END:]
+            if not all(valid(n,h) for n,h in zip(counts,READ_LIMITS)):return False
+            area=counts[5]
+            if sum(counts[1:5])>r[12] or area and (not r[16] or not counts[area]):return False
         if len(r)>len(TEST_LIMITS):
-            picture,labels,added,lost,moved,revisit=r[len(TEST_LIMITS):]
+            picture,labels,added,lost,moved,revisit=r[len(TEST_LIMITS):SCENE_END]
             if not all(valid(n,h) for n,h in zip(r[len(TEST_LIMITS):],SCENE_LIMITS)):return False
             if (not picture or added>labels or moved>r[12] or (picture==1 and (added or lost or moved)) or
                     revisit and (picture!=2 or added or lost or moved)):return False
-        return all(valid(n,h) for n,h in zip(r,TEST_LIMITS)) and r[16]<=r[12] and r[7]<=r[6]<=r[5]
+        return r[16]<=r[12] and r[7]<=r[6]<=r[5]
     if type(r) is list and len(r)==4+len(MENU_LIMITS) and r[2]==MENU:
         return (vector(r,len(r)) and r[1]<=2 and 0<r[3]<=STEP_LIMIT and
                 all(x<=limit for x,limit in zip(r[4:],MENU_LIMITS)) and r[5]<=r[4]
@@ -579,7 +596,7 @@ class Trace:
                   and (token,rect) not in buttons)
         same=key==last and texts==prior and controls==buttons
         return [2 if key==last else 3,len(texts),len(texts-prior),len(prior-texts),moved,int(same)]
-    def profile(self,shape,goal,options,index,elapsed,op=None,images=None):
+    def profile(self,shape,goal,options,index,elapsed,op=None,images=None,retained=0):
         if self.d is None or self.generation is None or not self.testing or self.d['kind'] in (2,3):return
         if not (vector(shape,7) and shape[2]<=shape[1]<=shape[0]<=8192 and
                 isinstance(options,list) and len(options)<=32 and all(type(o) is dict for o in options)
@@ -591,6 +608,14 @@ class Trace:
         index=num(index,len(options))
         role=num(options[index-1].get('role'),6) if index else 0
         extra=self.compare_scene(op,images,options)
+        if extra and self.d['client']>=82:
+            # An explicit zero also matters when all the labels were masked.
+            areas=op.get('regions') or []
+            if not vector(areas,len(kinds)) or any(n>4 for n in areas):areas=[]
+            readout=op.get('readout')
+            extra.extend([len(readout) if type(readout) is list and len(readout)<=18 else 0,
+                          *(areas.count(n) for n in range(1,5)),areas[index-1] if areas and index else 0,
+                          num(retained,8),int(op.get('afterShield') is True)])
         self.event([min(MAX,self.point+num(elapsed)),self.slot,TEST,self.d['tick'],mask,*shape,len(kinds),
                     kinds.count('input')+kinds.count('write'),kinds.count('scroll'),
                     sum(o.get('content') is True for o in options),index,role,*extra])
