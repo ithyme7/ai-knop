@@ -115,9 +115,28 @@ final class LiveScreen {
         String canonical=Live.standard(text.toString());
         return canonical!=null&&LOOKAHEAD_MENU.contains(canonical);
     }
+    private AccessibilityNodeInfo namedNode;
+    private boolean severalNamedNodes;
+    // A matched title can be the very same button, or real content.
+    // Only the former is redundant. Never infer identity from text alone.
+    int namedButton(){
+        if(vision||namedNode==null||severalNamedNodes||seenTargets.size()!=1||
+           !headings.isEmpty()||!namedNode.isClickable()||namedNode.isHeading()||
+           namedNode.getChildCount()!=0||namedNode.isCheckable())return 0;
+        String label=seenTargets.iterator().next();
+        int match=0;
+        for(int i=0;i<hits.size();i++){
+            Hit h=hits.get(i);
+            if(!label.equalsIgnoreCase(h.option.label))continue;
+            if(match!=0||!"nav".equals(h.option.type)||h.action!=ACTION_CLICK||
+               !namedNode.equals(h.control)||!namedNode.equals(h.origin)||duplicates(h)!=1)return 0;
+            match=i+1;
+        }
+        return match;
+    }
     boolean lookaheadMenu(){
         return plainPage()&&!loadingCaption()&&!lookaheadContent&&!web&&surfaces==0&&horizontalSurfaces==0
-            &&ambiguous.isEmpty()&&repeatedNames.isEmpty()&&seenTargets.isEmpty()&&hits.size()<20;
+            &&ambiguous.isEmpty()&&repeatedNames.isEmpty()&&(seenTargets.isEmpty()||namedButton()>0)&&hits.size()<20;
     }
 
     private static final java.util.regex.Pattern SPINNER=java.util.regex.Pattern.compile(
@@ -139,6 +158,10 @@ final class LiveScreen {
         String name=targets.match(value);
         if(name==null)return;
         seenTargets.add(name);
+        if(!vision){
+            if(namedNode==null)namedNode=n;
+            else if(!namedNode.equals(n))severalNamedNodes=true;
+        }
         if(approved){
             // A WebView may expose both a link and its one passive text
             // child under the same title. Treat just this parent/child pair
@@ -621,6 +644,7 @@ final class LiveScreen {
     boolean sameLookaheadMenu(LiveScreen other,Live.Decision d){
         if(other==null||!lookaheadMenu()||!other.lookaheadMenu()||!key().equals(other.key())||
             !layoutOnly(other,d)||d.index<1||d.index>hits.size())return false;
+        if(!seenTargets.isEmpty()&&(namedButton()!=d.index||other.namedButton()!=d.index))return false;
         // The extra menu landmark is checked again after the preview.
         if(d.markerIndex<1||d.markerIndex>hits.size()||d.markerIndex==d.index)return false;
         Hit marker=hits.get(d.markerIndex-1),nextMarker=other.hits.get(d.markerIndex-1);

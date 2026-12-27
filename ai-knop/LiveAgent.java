@@ -1045,6 +1045,8 @@ final class LiveAgent {
                 boolean eligible=screen.lookaheadMenu()&&DirectAccess.ordinary(apps[index])
                     &&c.stopReady()&&c.mode==LIVE;
                 payload.put("lookaheadWindow",eligible?Integer.valueOf(screen.window):JSONObject.NULL);
+                int same=eligible?screen.namedButton():0;
+                if(same!=0)payload.put("navEcho",same);
             }
 
             if(r.task&&!lab&&!r.watch&&ModelLink.testActive())payload.put("testShape",screen.profile());

@@ -66,6 +66,21 @@ def window_token(op):
     value=op.get('lookaheadWindow')
     return value if type(value) is int and 0<=value<=2147483647 else None
 
+def menu_input(req,echo,via=None):
+    """The observation and proof still retain the original visible text.
+    An authenticated reader can attest one identical leaf button. Only
+    the lookahead gate receives this view, never the model or the verifier.
+    """
+    seen=req.get('zichtbaar')
+    if (not seen or len(seen)!=1 or req.get('paginakoppen') or req['beeld'] or
+            len(req['gekozen_apps'])!=1 or type(echo) is not int or
+            not 1<=echo<=len(req['opties'])):return req
+    button=req['opties'][echo-1]
+    if (button.get('index')!=echo or button.get('type')!='nav' or
+            button['label'].casefold()!=seen[0].casefold() or
+            via is not None and via!=button['label']):return req
+    return dict(req,zichtbaar=[])
+
 def plain(req):
     # No content row, text field, control requiring consent, arbitrary label,
     # checkable preference, or requested evidence may be skipped.
@@ -164,6 +179,11 @@ class Chain:
             and all(name in PAGES and unique(req,name) for name in labels)
             and len(set(labels)-self.old_names)==1):
             return dict(marker=step.marker,label=other.label)
+
+    def menu_input(self,req,echo):
+        step=self.steps[0]
+        if not step.through or step.marker not in self.old_names or step.marker in self.visited:return req
+        return menu_input(req,echo,step.label)
 
     def resolve(self,req,plan,progress,window):
         """Return at most one current index and a one-use remainder."""

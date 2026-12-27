@@ -103,7 +103,18 @@ final class WidgetTrial implements DeviceCheck.Exercise {
                 .put("options",opts).put("task",true).put("instant",true);
             if(here==3)data.put("seen",new JSONArray().put(word.getText().toString()));
             // The token identifies this one synthetic root across reordering.
-            else if(here<5)data.put("lookaheadWindow",root.getId());
+            else if(here<5){
+                data.put("lookaheadWindow",root.getId());
+                // Reproduce the app reader's dual button/visible-label
+                // observation without consulting the configured route.
+                for(int i=0;i<rows.size();i++){
+                    String label=rows.get(i).label;
+                    if(run.targets.includes(label)){
+                        data.put("seen",new JSONArray().put(label));
+                        data.put("navEcho",i+1);
+                    }
+                }
+            }
             if(!run.begin(run.tag(),now())){host.close("invalid");return;}
             if(!shared){ModelLink.signal(0,0,RunSignals.LAB);shared=true;}
             ModelLink.signal(now()-start,0,RunSignals.READ);

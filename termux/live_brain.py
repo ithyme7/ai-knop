@@ -361,7 +361,7 @@ class Server:
     def __init__(self):
         self.tools=None
         self.allow_ahead=False;self.ahead=None;self.draft_app=""
-        self.chain_capable=False;self.chain_window=None
+        self.chain_capable=False;self.chain_window=None;self.chain_echo=None
         self.chain_missed=False
         self.chain_stats=None
         self.group=None;self.scan_gate=''
@@ -564,10 +564,11 @@ class Server:
             form['properties']['na_openen']['enum'].extend([live_scan.LABEL,*live_scan.BOUNDS])
         # A tool contract is fixed at thread creation. Do not send an extra
         # schema on ordinary tasks or try to extend an existing contract.
+        menu=live_verified.menu_input(request,self.chain_echo) if self.chain_echo else request
         chain=(self.chain_capable and self.allow_ahead and not self.chain_missed
                and (self.tools is None or getattr(self.tools,'lookahead',False))
                and not (draft or jump or returning or scan)
-               and live_verified.eligible(request,goals,self.chain_window))
+               and live_verified.eligible(menu,goals,self.chain_window))
         repair=request.get('route_optie') if self.chain_missed and anticipate and not (
             draft or jump or returning or scan or view or images) else None
         if repair:
@@ -622,7 +623,8 @@ class Server:
                         self.chain_stats['repair_armed']=self.chain_stats.get('repair_armed',0)+1
             elif chain and chain_raw:
                 if self.chain_stats is not None:self.chain_stats['proposed']+=1
-                self.ahead=live_verified.Chain.stage(request,goals,choice,chain_raw,self.chain_window) if not target else None
+                current=menu if choice.get('index')==self.chain_echo else request
+                self.ahead=live_verified.Chain.stage(current,goals,choice,chain_raw,self.chain_window) if not target else None
                 if self.chain_stats is not None:
                     self.chain_stats['armed']+=int(self.ahead is not None)
                     self.chain_stats['rejected']+=int(self.ahead is None)
@@ -1002,6 +1004,7 @@ class Brain:
                 self.server.draft_app=self.draft_grant
                 self.server.chain_capable=bool(self.task and self.server.agent and 'lookaheadWindow' in op)
                 self.server.chain_window=live_verified.window_token(op)
+                self.server.chain_echo=op.get('navEcho') if self.server.chain_window is not None else None
                 if (lane and not self.read_gap and self.server.agent and self.server.allow_ahead and self.task and
                     not self.draft_grant and not self.task.writing and not self.task.answer and
                     not self.task.pending and not self.task.answers and not self.itinerary and
@@ -1067,7 +1070,8 @@ class Brain:
                         and 'clarify' not in op and not self.read_gap and not self.task.limits.unresolved
                         and not self.task.choices and not self.task.answer):
                     current=self.task.describe(self.progress.describe(conditions(request,self.conditions)))
-                    result,self.server.ahead=forecast.resolve(current,self.server.objectives,self.progress,self.server.chain_window)
+                    menu=forecast.menu_input(current,self.server.chain_echo) if self.server.chain_echo else current
+                    result,self.server.ahead=forecast.resolve(menu,self.server.objectives,self.progress,self.server.chain_window)
                     if result is None and not self.server.chain_missed:
                         repair_option=forecast.repair_option(current,self.server.objectives,self.progress,self.server.chain_window)
                 self.verified_counts['issued' if result else 'rejected']+=1

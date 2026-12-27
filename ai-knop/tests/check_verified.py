@@ -194,6 +194,29 @@ class Verified(unittest.TestCase):
         self.begin(Via,goal=goal,apps=['Atlas']);self.fallback(self.first())  # new landmark
         for bad in (1,0,'true',None,[]):
             self.assertEqual(verified.parse([dict(label='Menu',marker='Help',doorgang=bad)]),())
+    def test_same_leaf_control_is_still_visible_to_codex(self):
+        class Via(Model):
+            offer=staticmethod(lambda:[dict(label=x,marker='Help',doorgang=True) for x in ('Bibliotheek','Collecties')])
+        def start():
+            self.b=live.Brain(Via);self.addCleanup(self.b.close)
+            self.base=dict(BASE,apps=['Atlas'],goal='Welke rubriek staat bij Menu, Bibliotheek en Collecties?')
+            self.step(1,[nav('Menu'),nav('Help')],seen=['Menu'],navEcho=1)
+            self.assertEqual(self.b.server.last_request['zichtbaar'],['Menu'])
+            self.assertNotIn('navEcho',self.b.server.last_request)
+        start()
+        self.local(self.first(seen=['Bibliotheek'],navEcho=2),2)
+        self.local(self.step(3,[nav('Collecties'),nav('Help')],tap('Bibliotheek'),seen=['Collecties'],navEcho=1),1)
+        for bad in [None,True,0,'2',1,3,{}]:
+            start()
+            self.fallback(self.first(seen=['Bibliotheek'],navEcho=bad))
+            self.assertEqual(self.b.server.last_request['zichtbaar'],['Bibliotheek'])
+        for extra in [dict(seen=['Bibliotheek','Collecties']),dict(seen=['Collecties']),
+                      dict(seen=['Bibliotheek'],routeTitles=['Bibliotheek']),
+                      dict(seen=['Bibliotheek'],lookaheadWindow=18)]:
+            start();self.fallback(self.first(navEcho=2,**extra))
+        start()
+        self.fallback(self.step(2,[nav('Bibliotheek'),nav('Bibliotheek'),nav('Help')],tap('Menu'),
+                                seen=['Bibliotheek'],navEcho=1))
     def test_missing_screen_witness(self):
         self.begin()
         self.fallback(self.step(2,[nav('Info'),nav('Bibliotheek')],tap('Menu')))
