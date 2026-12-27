@@ -1,0 +1,65 @@
+{
+  "measurement": "accepted experimental nav vs accepted alternative starts, warm revisit AVD phase budget",
+  "actual_model_calls": 0,
+  "physical_device_runs": 0,
+  "subgroups": {
+    "all": {
+      "pairs": 8,
+      "reference": {
+        "pre_review_ns": 11328155374,
+        "review_to_approval_ns": 2935394937,
+        "post_approval_ns": 3571266306,
+        "total_ns": 17834816617
+      },
+      "candidate": {
+        "pre_review_ns": 9302253632,
+        "review_to_approval_ns": 2844560151,
+        "post_approval_ns": 3566032454,
+        "total_ns": 15712846237
+      },
+      "observed_ratio": 1.1350468494373265,
+      "conditional_target_20x_ns": 891740830.85,
+      "conditional_target_1000x_ns": 17834816.617,
+      "conditional_speed_ceiling_if_scripted_candidate_review_interval_unchanged": 6.2697976735454874
+    },
+    "A": {
+      "pairs": 4,
+      "reference": {
+        "pre_review_ns": 5699294437,
+        "review_to_approval_ns": 1475508583,
+        "post_approval_ns": 1846525311,
+        "total_ns": 9021328331
+      },
+      "candidate": {
+        "pre_review_ns": 4683543185,
+        "review_to_approval_ns": 1422009646,
+        "post_approval_ns": 1801113823,
+        "total_ns": 7906666654
+      },
+      "observed_ratio": 1.1409774467266924,
+      "conditional_target_20x_ns": 451066416.55,
+      "conditional_target_1000x_ns": 9021328.331,
+      "conditional_speed_ceiling_if_scripted_candidate_review_interval_unchanged": 6.344069715965907
+    },
+    "B": {
+      "pairs": 4,
+      "reference": {
+        "pre_review_ns": 5628860937,
+        "review_to_approval_ns": 1459886354,
+        "post_approval_ns": 1724740995,
+        "total_ns": 8813488286
+      },
+      "candidate": {
+        "pre_review_ns": 4618710447,
+        "review_to_approval_ns": 1422550505,
+        "post_approval_ns": 1764918631,
+        "total_ns": 7806179583
+      },
+      "observed_ratio": 1.1290399089964158,
+      "conditional_target_20x_ns": 440674414.3,
+      "conditional_target_1000x_ns": 8813488.286,
+      "conditional_speed_ceiling_if_scripted_candidate_review_interval_unchanged": 6.195553869632207
+    }
+  },
+  "qualification": "Conditional arithmetic only for observed scripted approval interval, not human or physical lower bound, not pinned 10.6."
+}
