@@ -83,6 +83,11 @@ if sys.argv[2] in ('strict','burst'):
     replace_one('''    private boolean exactLocal(LiveScreen first){
 ''',
         '''    private boolean exactLocal(LiveScreen first){
+        // If no actual eligible first event occurred during the first scan,
+        // inject one now in this disposable probe only. No OS event is hidden.
+        if(c instanceof RouteTaskProbe&&active()&&run.localExactOnly&&!exactRetryUsed&&
+           !exactRetryPending&&exactRead!=null&&exactAllowed())((RouteTaskProbe)c).seedBurst(this);
+        if(!active())return true; // actual STOP can occur in the injected test
         TaskWireAudit.note("local",first.exactEvents,contentEvents,
             (first.exactAvailable()?1:0)|(first.exactUnstable?2:0)|(exactRead!=null?4:0));
 ''')

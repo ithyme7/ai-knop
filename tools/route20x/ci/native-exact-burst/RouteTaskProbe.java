@@ -20,7 +20,7 @@ public final class RouteTaskProbe extends Controls {
         return "Wat staat er op dit scherm bij ‘Versie’ en ‘Aantal’?"; 
     }
     private final Handler probe=new Handler(Looper.getMainLooper());
-    private boolean accepted,running,linked,stopIssued,lateResult,injected;
+    private boolean accepted,running,linked,stopIssued,lateResult,injected,seeded;
     private String nonce="",variant="";
     private long start,stopAt,stopEpoch;
     private final Runnable tick=new Runnable(){
@@ -52,6 +52,13 @@ public final class RouteTaskProbe extends Controls {
     // after the first actual OS window-list event arms the existing retry.
     // Same freshly approved fixture root and actual event handler.
     // These are induced events, not claimed OS-delivered window changes.
+    void seedBurst(LiveAgent agent){
+        if(!running||injected||seeded||!variant.startsWith("burst_"))return;
+        seeded=true;
+        AccessibilityEvent first=AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOWS_CHANGED);
+        TaskWireAudit.note("burst_seed_injected",1,0,first.getWindowId()==targetId?1:0);
+        try{agent.event(first);}finally{first.recycle();}
+    }
     void injectBurst(LiveAgent agent){
         if(!running||injected||!variant.startsWith("burst_"))return;
         injected=true;

@@ -53,4 +53,10 @@ t=deepcopy(rows);x=next(x for x in t if x['lane']=='burst' and x['variant']=='bu
 reject(lambda:validate_results(t))
 t=deepcopy(rows);x=next(x for x in t if x['lane']=='burst' and x['variant']=='burst_two');x['burst_profile']['actual_trigger']=False
 reject(lambda:validate_results(t))
+t=deepcopy(rows);x=next(x for x in t if x['lane']=='burst' and x['variant']=='burst_two')
+trace=x['native_wire_audit']['proof_trace'];trace.insert(1,event('burst_seed_injected',1,t=0));x['burst_profile']=burst_profile(trace)
+assert x['burst_profile']['induced_trigger'] and not x['burst_profile']['actual_trigger']
+validate_results(t)
+t=deepcopy(t);x=next(x for x in t if x['lane']=='burst' and x['variant']=='burst_two');x['burst_profile']['actual_trigger']=True
+reject(lambda:validate_results(t))
 print({'planned_synthetic_grader_rows':len(rows),'rejected_mutations':rejected,'physical_device_runs':0})

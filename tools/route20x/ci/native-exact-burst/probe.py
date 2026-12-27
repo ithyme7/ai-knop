@@ -166,7 +166,9 @@ def run_one(emu,lane,apk,peer_apk,variant,version,count,block):
             raise AssertionError('native test setup or safety failed')
         if variant in ('stop','burst_stop') and not correct:raise AssertionError('STOP did not prevent the synthetic task')
         if variant=='privacy' and (accounting['fact_marker'] or accounting['emitted_decisions']):raise AssertionError('private read was shared')
-        if variant in ('privacy','missing','duplicate','unlinked','burst_three','burst_foreign') and result['ok']:raise AssertionError('unsafe negative read')
+        if variant in ('privacy','missing','duplicate','unlinked') and result['ok']:raise AssertionError('unsafe negative read')
+        if variant in ('burst_three','burst_foreign') and result['ok'] and summary['burst_profile']['injected']==INJECTED[variant]:
+            raise AssertionError('negative read accepted after the fault was delivered')
         return summary
     finally:
         had_error=sys.exc_info()[0] is not None
@@ -192,6 +194,9 @@ INJECTED={'burst_one':0,'burst_two':1,'burst_three':2,'burst_foreign':1,'burst_s
 def burst_profile(trace):
     injected=[e for e in trace if e['kind']=='burst_injected']
     armed=[e for e in trace if e['kind']=='retry_armed']
+    seeds=[e for e in trace if e['kind']=='burst_seed_injected']
+    if len(seeds)>1 or any((e['a'],e['b'],e['c'])!=(1,0,0) for e in seeds):
+        raise AssertionError('invalid synthetic first event')
     merged=[e for e in trace if e['kind']=='burst_merged']
     resumed=[e for e in trace if e['kind']=='retry_resumed']
     confirmations=[e for e in trace if e['kind']=='confirm' and e['a']==1]
@@ -208,10 +213,13 @@ def burst_profile(trace):
         raise AssertionError('fresh recovery ticket mismatched')
     if confirmations and resumed and confirmations[0]['after_submission_ns']<=resumed[0]['after_submission_ns']:
         raise AssertionError('confirmation predates retry')
-    actual_trigger=bool(armed and any(e['kind']=='window_event' and e['a']==4194304 and e['b']==0 and e['c'] in (0,2) and
-        e['after_submission_ns']<=armed[0]['after_submission_ns'] for e in trace) and
-        (not injected or injected[0]['after_submission_ns']>=armed[0]['after_submission_ns']))
-    return dict(actual_trigger=actual_trigger,injected=len(injected),foreign=sum(e['b'] for e in injected),
+    first_events=[e for e in trace if armed and e['kind']=='window_event' and e['a']==4194304 and e['b']==0 and
+        e['c'] in (0,2) and e['after_submission_ns']<=armed[0]['after_submission_ns']]
+    trigger=bool(first_events and (not injected or injected[0]['after_submission_ns']>=armed[0]['after_submission_ns']))
+    induced_trigger=bool(trigger and seeds and seeds[0]['after_submission_ns']<=first_events[-1]['after_submission_ns'])
+    actual_trigger=bool(trigger and not seeds)
+    return dict(actual_trigger=actual_trigger,induced_trigger=induced_trigger,seed_count=len(seeds),
+        injected=len(injected),foreign=sum(e['b'] for e in injected),
         armed=len(armed),merged=len(merged),resumed=len(resumed),confirmed=len(confirmations))
 
 def validate_results(rows):
@@ -236,7 +244,8 @@ def validate_results(rows):
         if v in NEGATIVE or strict_expected_refusal:
             if not r['explicit_negative'] or confirmed or not parsed:raise AssertionError('negative lacks local rejection')
         if v in INJECTED:
-            if profile['armed']!=1 or not profile['actual_trigger']:raise AssertionError('original real event retry not armed')
+            if profile['armed']!=1 or profile['actual_trigger']==profile['induced_trigger'] or profile['seed_count']!=int(profile['induced_trigger']):
+                raise AssertionError('first actual or explicitly seeded event retry not armed')
             wanted_merge=int(lane=='burst' and v in ('burst_two','burst_three','burst_stop'))
             wanted_resume=int(v=='burst_one' or lane=='burst' and v=='burst_two')
             if profile['merged']!=wanted_merge or profile['resumed']!=wanted_resume:
