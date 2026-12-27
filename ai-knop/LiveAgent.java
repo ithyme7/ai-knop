@@ -966,7 +966,7 @@ final class LiveAgent {
                 byte[] actual=proof(frame);
                 if(actual==null){clear(frame);retry();return;}
                 int found=anchor.insertedControl(fresh,proposal);
-                if(found>0&&Arrays.equals(anchor.appearance,actual)){
+                if(found>0&&fresh.aligned(frame)&&Arrays.equals(anchor.appearance,actual)){
                     LiveScreen.Hit h=fresh.hits.get(found-1);
                     Live.Decision remapped=new Live.Decision("choose",found,0,0,"",proposal.text);
                     remapped.browse=true;
@@ -976,6 +976,7 @@ final class LiveAgent {
                         signal(RunSignals.REPOSITION);
                         // No appearance attached to fresh: a second change
                         // cannot recurse. All dispatch/STOP checks run again.
+                        fresh.rebound=true;
                         executeChecked(fresh,h,remapped,false);return;
                     }
                 }
@@ -1150,7 +1151,7 @@ final class LiveAgent {
             signal(RunSignals.READ);
             sharedIndex=index;sharedWindow=screen.window;sharedBounds=new Rect(screen.bounds);
             hasShared=true;decisionSent=now();phase(DECISION);
-            if(image!=null&&visualScope()&&screen.plainPage()&&screen.masks.isEmpty())
+            if(image!=null&&visualScope()&&screen.aligned(image)&&screen.stableFields(screen))
                 screen.appearance=proof(image);
             ModelLink.decide(payload,image,r.id,tick,(decision,error)->{
                 if(!valid(r,tag)||r.tick!=tick)return;
@@ -1478,7 +1479,8 @@ final class LiveAgent {
             executeChecked(before,expected,d,granted,anchor,redraws);
         }:null;
         inspect(true,validateAgain,(after,notUsed)->{
-            if(after==null||!sameWindow(after)||!after.masks.equals(before.masks)){
+            if(after==null||!sameWindow(after)||!after.masks.equals(before.masks)||
+               before.rebound&&(!visualScope()||!before.stableFields(after))){
                 retry();return;
             }
             if(d.verified){

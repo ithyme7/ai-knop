@@ -10,6 +10,9 @@ final class Frames {
     final List<byte[]> images=new ArrayList<>();
     final List<Bitmap> thumbs=new ArrayList<>();
     private boolean video;
+    // Dimensions before cropping/scaling, local only. Live window captures
+    // use these to align the editable-field mask with Android coordinates.
+    int windowWidth,windowHeight;
     String title(){return video?"Video  ·  "+images.size()+" beelden zonder geluid":"Foto of screenshot  ·  1 beeld";}
     void clear(){
         for(byte[] b:images)Arrays.fill(b,(byte)0);

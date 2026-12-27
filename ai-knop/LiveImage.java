@@ -57,6 +57,7 @@ final class LiveImage {
                         if(w<32||h<32||(long)w*h>16000000||
                            Math.abs(w*(double)bounds.height()/(h*(double)bounds.width())-1)>.14)
                             throw new IllegalStateException();
+                        frames.windowWidth=w;frames.windowHeight=h;
                         full=hardware.copy(Bitmap.Config.ARGB_8888,true);
                         if(full==null)throw new IllegalStateException();
                         Canvas canvas=new Canvas(full);

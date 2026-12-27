@@ -95,7 +95,7 @@ final class LiveScreen {
                .put("movement",moved).put("edge",edge);
         if(loadingCaption())payload.put("loading",true);
     }
-    private AccessibilityNodeInfo focusedSearch;
+    private AccessibilityNodeInfo focusedSearch,passiveField;
     private int focusedCount;
     AccessibilityNodeInfo submittedField(){
         return focusedCount==1&&evidence.state()==LiveFast.Evidence.FIELD?focusedSearch:null;
@@ -484,6 +484,12 @@ final class LiveScreen {
                     if(!n.isShowingHintText()&&PhoneUI.searchField(n))focusedSearch=n;
                 }
                 if(box!=null&&!n.isShowingHintText())evidence.see(n.getText(),true);
+                // An address bar can remain in the tree on every page. An
+                // unfocused field is a local identity check only. Never put
+                // its value, ID, hint, description or hash in a payload.
+                if(approved&&masks.isEmpty()&&box!=null&&n.isEnabled()&&!n.isFocused()&&
+                   !n.isShowingHintText()&&n.getText()!=null&&n.getText().length()>0&&
+                   n.getText().length()<=2048&&!words.privateText(n.getText()))passiveField=n;
                 Rect mask=new Rect();n.getBoundsInScreen(mask);
                 if(mask.isEmpty()&&vision)throw new Sensitive(MASK);
                 masks.add(mask);
@@ -724,21 +730,44 @@ final class LiveScreen {
     // Only the compressed, masked frame seen by the planner. Never a bitmap,
     // a persistent ID or a fallback for checking the Android node itself.
     byte[] appearance;
+    boolean rebound;
+    // LiveImage covers an extra 12 source pixels on each side. Never rely
+    // on a 32-unit margin for a frame scaled down by more than a factor 2.
+    boolean aligned(Frames frame){
+        return masks.isEmpty()||frame!=null&&(long)frame.windowWidth*2>=bounds.width()&&
+            (long)frame.windowHeight*2>=bounds.height();
+    }
+    boolean clearOfFields(Rect box){
+        if(box==null||masks.size()>16)return false;
+        for(Rect mask:masks)if((long)box.left<mask.right+32L&&(long)box.right>mask.left-32L&&
+               (long)box.top<mask.bottom+32L&&(long)box.bottom>mask.top-32L)return false;
+        return true;
+    }
+    boolean stableFields(LiveScreen other){
+        if(editable!=other.editable||!masks.equals(other.masks))return false;
+        if(!editable)return masks.isEmpty();
+        AccessibilityNodeInfo a=passiveField,b=other.passiveField;
+        return masks.size()==1&&a!=null&&b!=null&&a.equals(b)&&a.getInputType()==b.getInputType()&&
+            Objects.equals(a.getClassName(),b.getClassName())&&Objects.equals(a.getText(),b.getText())&&
+            Objects.equals(a.getHintText(),b.getHintText())&&Objects.equals(a.getContentDescription(),b.getContentDescription());
+    }
     // Some views publish one extra control after the visual layout has
     // settled. Detect a pure insertion, including when it shifts indices.
     // No missing, moved, replaced, re-labelled or re-ordered old controls.
     int insertedControl(LiveScreen other,Live.Decision d){
         if(other==null||appearance==null||d.local||d.verified||!d.browse||!d.value.isEmpty()||
            !"choose".equals(d.action)||d.index<1||d.index>hits.size()||hits.size()+1!=other.hits.size()||
-           !vision||!other.vision||!plainPage()||!other.plainPage()||reading||other.reading||
-           loadingCaption()||other.loadingCaption()||!masks.isEmpty()||!other.masks.isEmpty()||
+           !vision||!other.vision||demo||other.demo||watch||other.watch||reading||other.reading||
+           loading()||other.loading()||loadingCaption()||other.loadingCaption()||!stableFields(other)||
            window!=other.window||movement!=other.movement||index!=other.index||web!=other.web||
            !pkg.equals(other.pkg)||!bounds.equals(other.bounds)||surfaces!=other.surfaces||
            horizontalSurfaces!=other.horizontalSurfaces||evidence.state()!=other.evidence.state()||
            !seenTargets.equals(other.seenTargets)||!headings.equals(other.headings)||
            !ambiguous.equals(other.ambiguous)||!repeatedNames.equals(other.repeatedNames))return -1;
         Hit target=hits.get(d.index-1);
-        if(!canBrowse(target,true)||target.box==null||target.control==null||target.origin==null)return -1;
+        if(!canBrowse(target,true)||!clearOfFields(target.box)||target.control==null||target.origin==null)return -1;
+        Rect reach=new Rect();target.control.getBoundsInScreen(reach);
+        if(reach.isEmpty()||!clearOfFields(reach))return -1;
         int original=0,resolved=-1;
         boolean inserted=false;
         for(int i=0;i<other.hits.size();i++){
@@ -746,14 +775,14 @@ final class LiveScreen {
             if(original<hits.size()&&hits.get(original).same(h)){
                 if(++original==d.index)resolved=i+1;
             }else{
-                if(inserted||h.action!=ACTION_CLICK||h.box==null||h.control==null||
+                if(inserted||h.action!=ACTION_CLICK||!other.clearOfFields(h.box)||h.control==null||
                    !("nav".equals(h.option.type)||"review".equals(h.option.type))||
                    h.control.equals(target.control)||h.control.equals(target.origin)||
                    target.option.label.equalsIgnoreCase(h.option.label)||other.duplicates(h)!=1||
                    Rect.intersects(target.box,h.box))return -1;
                 Rect parent=new Rect();
                 h.control.getBoundsInScreen(parent);
-                if(parent.isEmpty()||Rect.intersects(target.box,parent))return -1;
+                if(parent.isEmpty()||!other.clearOfFields(parent)||Rect.intersects(reach,parent))return -1;
                 inserted=true;
             }
         }

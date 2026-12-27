@@ -172,7 +172,7 @@ add('android.graphics.Rect','''public static boolean intersects(Rect a,Rect b){
     return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
 }''')
 stubs[p+'Frames']='''class Frames {
- boolean cleared;
+ boolean cleared;int windowWidth=1024,windowHeight=1800;
  java.util.List<byte[]> images=new java.util.ArrayList<>();
  Frames(){images.add(new byte[]{1,2,3});}
  void clear(){cleared=true;for(byte[] b:images)java.util.Arrays.fill(b,(byte)0);images.clear();}

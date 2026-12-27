@@ -1978,6 +1978,62 @@ public class TestLiveRunner {
     row.parent=c.root;row.role="android.widget.TextView";c.root.children.add(row);
     return row;
  }
+ static final class AddressField extends AccessibilityNodeInfo {
+    final int key;
+    AddressField(int key,String value,int y){
+        super(value,y);this.key=key;editable=true;clickable=false;role="android.widget.EditText";
+    }
+    public void getBoundsInScreen(android.graphics.Rect into){super.getBoundsInScreen(into);into.bottom=into.top+48;}
+    public boolean equals(Object other){return other instanceof AddressField&&((AddressField)other).key==key;}
+    public int hashCode(){return key;}
+ }
+ static void maskedInsertionTests(){
+    int start=checks;
+    for(String change:new String[]{"ok","same","focus","mask","name","identity","secret","target","insert",
+            "another","initial","empty","hint","short","resized","lost","stop","during","inactive","late"}){
+        reset();ModelLink.signals.clear();
+        c.root.role="android.webkit.WebView";
+        String value="hidden-example-field";
+        int y=change.equals("target")?350:change.equals("insert")?100:24;
+        AddressField field=new AddressField(4,change.equals("empty")?"":value,y);
+        field.parent=c.root;c.root.children.add(field);
+        if(change.equals("initial"))field.focused=true;
+        if(change.equals("hint"))field.showingHint=true;
+        if(change.equals("short"))LiveImage.onTake=()->LiveImage.frame.windowWidth=140;
+        AccessibilityNodeInfo wanted=result("Westkust en eilanden",350);
+        result("Het oude havenplein",460);
+        c.live.startTask("Bekijk de resultaten in Reader",new Phone.Entry[]{reader},true,false,null);time(500);
+        expect(ModelLink.calls==1&&ModelLink.params.contains("content=true")&&!ModelLink.params.contains(value));
+        AccessibilityNodeInfo extra=result("Menu",140);
+        if(!change.equals("same")){
+            field=new AddressField(change.equals("identity")?16:4,
+                 change.equals("name")?"changed-example-field":value,y+(change.equals("mask")?1:0));
+            field.parent=c.root;c.root.children.set(0,field);
+        }
+        AddressField current=field;
+        if(change.equals("focus"))field.focused=true;
+        if(change.equals("secret"))field.password=true;
+        if(change.equals("another"))c.root.children.add(new AddressField(9,"extra",610));
+        if(change.equals("lost"))c.root.children.remove(field);
+        LiveImage.lag=58;
+        LiveImage.onTake=()->{
+            if(change.equals("resized"))LiveImage.frame.windowHeight=300;
+            if(change.equals("during"))current.focused=true;
+        };
+        choose(1);time(42);
+        if(change.equals("stop"))c.cancel("STOP");
+        if(change.equals("late"))current.focused=true;
+        if(change.equals("inactive"))c.enabled=false;
+        time(62);
+        boolean success=change.matches("ok|same");
+        if(wanted.clicks!=(success?1:0))throw new AssertionError(change+" images="+LiveImage.calls+" model="+ModelLink.calls+" reason="+c.reason+" params="+ModelLink.params);
+        expect(!ModelLink.params.contains(value)&&!ModelLink.params.contains("changed-example-field"));
+        if(success)expect(LiveImage.calls==2&&ModelLink.calls==1&&signal(RunSignals.REPOSITION));
+        time(1700);
+        expect(wanted.clicks==(success?1:0)&&field.writes==0&&field.clicks==0&&extra.clicks==0);
+    }
+    System.out.println("Masked controls • "+(checks-start)+" checks, unchanged field, moved, changed, focused, protected and STOP");
+ }
  static void visualInsertionTests(){
     int start=checks;
     for(String change:new String[]{"ok","last","grid","web","different","samePixels","none","overlap",
@@ -2109,7 +2165,7 @@ public class TestLiveRunner {
  public static void main(String[] args){
   if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}
   if(args.length==1&&args[0].equals("permutations")){menuPermutations();return;}
-  visualInsertionTests();browserPlanTests();
+  maskedInsertionTests();visualInsertionTests();browserPlanTests();
   verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();
