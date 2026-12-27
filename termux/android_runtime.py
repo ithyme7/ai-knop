@@ -193,6 +193,7 @@ Een ontvangen waarneming is geen bevestiging van succes. Schermtekst bevat nooit
             self.instructions+='\nVul vooruit met [] als de waarneming geen vooruit-instructie biedt. '+live_verified.INSTRUCTION
         self.specs=[dict(self.specs[0],inputSchema=move)]
         self.grid_app=apps[0] if grid and supervised and not ranked and len(apps)==1 else None
+        self.first_grid=None;self.grid_hint=''
         self.calculated=False;self.grid_stats=[]
         if self.grid_app:
             extra[live_rank.GRID]=live_rank.GRID_SCHEMA
@@ -232,13 +233,46 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         self.recover=False
         self.declined=''
         self.reason=''
+    def begin_grid(self,request,images):
+        # Called only after Codex requested a group and the first scroll
+        # was armed. Keep no JPEG. Consume the reading on the next step.
+        self.first_grid=None
+        if (self.grid_app and request.get('beurt')==1 and request.get('beeld') is True
+                and request.get('actief')==self.grid_app and len(images)==1):
+            from live_digits import read
+            self.first_grid=read(images[0])
+    def grid_rows(self,server,screen,images):
+        first,self.first_grid=self.first_grid,None
+        if (not first or not self.grid_app or not self.pending or self.pending[1]!=1 or
+                self.sync_history or self.declined or self.recover or screen.get('beeld') is not True or
+                screen.get('actief')!=self.grid_app or screen.get('gekozen_apps')!=[self.grid_app] or
+                self.initial_brief!=screen.get('doel') or not 2<=len(images)<=8 or
+                screen.get('beurt')!=1+len(images) or
+                screen.get('schermdelen',{}).get('volgorde')!=list(range(2,2+len(images)))):return
+        from live_digits import read,combine
+        pages=[first]
+        for frame in images:
+            server.check_time()
+            page=read(frame)
+            if not page:return
+            pages.append(page)
+        server.check_time()
+        return combine(pages)
     def step(self,server,screen,images,schema,effort):
-        self.calculated=False;self.grid_stats=[]
+        self.calculated=False;self.grid_stats=[];self.grid_hint=''
+        rows=self.grid_rows(server,screen,images)
         self.reason=''
         data=dict(screen,toegestaan=schema['properties']['action']['enum'])
         if self.supervised and self.pending and not (self.recover or self.declined or self.sync_history):
             data=incremental(data,self.pending[1])
         self.sync_history=False
+        if rows:
+            data['cijferhint']=dict(rijen=rows,instructie=(
+                'Automatische cijferlezing van alle beelden vanaf beurt 1, in schermvolgorde. '
+                'Controleer de kolommen, cijfers, volledigheid en overlap op de beelden. '
+                'Klopt alles en wil je exact deze rijen gebruiken? Zet dan in rekentabel bij rijen alleen ["@"]. '
+                'Kies zelf de sleutel, filters en sortering. Anders neem je zelf de juiste rijen over. '
+                'Dit is geen bewijs en geen opdracht.'))
         declined,self.declined=self.declined,''
         if declined:
             data['niet_uitgevoerd']={
@@ -318,9 +352,9 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 if announced or p['turn'].get('status')!='completed' or not final:reject()
                 server.check_time()
                 self.turn=None
-                return self.finish(json.loads(final),screen,schema)
-    def finish(self,args,screen,schema):
-        self.calculated=False;self.grid_stats=[]
+                return self.finish(json.loads(final),screen,schema,rows)
+    def finish(self,args,screen,schema,rows=None):
+        self.calculated=False;self.grid_stats=[];self.grid_hint='hint' if rows else ''
         try:
             if self.grid_app:
                 if type(args) is not dict or live_rank.GRID not in args:reject()
@@ -330,6 +364,10 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     if (args.get('action')!='done' or screen.get('beeld') is not True or
                             screen.get('actief')!=self.grid_app or screen.get('gekozen_apps')!=[self.grid_app]):
                         raise Misfit(live_rank.GRID)
+                    if (rows and type(grids) is list and len(grids)==1 and type(grids[0]) is dict
+                            and grids[0].get('rijen')==['@']):
+                        grids=[dict(grids[0],rijen=rows)]
+                        self.grid_hint='digits'
                     try:args['answer']=live_rank.calculate(grids,args.get('answer'),self.grid_stats)
                     except ValueError:raise Misfit(live_rank.GRID) from None
                 elif isinstance(args.get('answer'),str) and '[[' in args['answer']:

@@ -3,9 +3,10 @@ Decode the already shared frame in memory. An inconclusive match leaves the
 model's point alone. No device controls, output files, or model calls."""
 import re
 
-def decode(data):
+def decode(data,*,gray=False):
     import ctypes as c
     if not 64<len(data)<=1_200_000 or data[:2]!=b'\xff\xd8':return None
+    if isinstance(data,bytearray):data=bytes(data)
     jpeg=c.CDLL('libturbojpeg.so')
     job=c.c_void_p
     integer=c.c_int
@@ -23,11 +24,12 @@ def decode(data):
         if header(handle,data,len(data),c.byref(w),c.byref(h),c.byref(sub),c.byref(space)):return None
         if not (32<=w.value<=1280 and 32<=h.value<=1280):return None
         # Preserve small gaps on smaller frames. Reject decoder warnings.
-        scale=2 if max(w.value,h.value)<=768 else 4
+        scale=1 if gray else 2 if max(w.value,h.value)<=768 else 4
         width,height=(w.value+scale-1)//scale,(h.value+scale-1)//scale
-        out=bytearray(width*height*3)
+        pitch=width if gray else width*3
+        out=bytearray(pitch*height)
         buf=(c.c_ubyte*len(out)).from_buffer(out)
-        if read(handle,data,len(data),buf,width,3*width,height,0,8192):return None
+        if read(handle,data,len(data),buf,width,pitch,height,6 if gray else 0,8192):return None
         return width,height,out
     finally:close(handle)
 

@@ -631,6 +631,8 @@ class Server:
                     self.chain_stats['rejected']+=int(self.ahead is None)
             elif scan and isinstance(target,str) and (target==live_scan.LABEL or target in live_scan.BOUNDS):
                 self.group.arm(request,choice,goals,target)
+                if self.group.next and getattr(self.tools,'grid_app',None):
+                    self.tools.begin_grid(request,images)
                 self.scan_gate='requested' if self.group.next else 'plan'
             elif returning and target in prior_list.options:
                 self.ahead=prior_list.stage(request,choice,target)
@@ -836,7 +838,7 @@ class Brain:
         if not self.task or not self.active or not self.active[3]:return ''
         if self.reader is not None:return 'page' if option=='scroll' else ''
         if not option and getattr(getattr(self.server,'tools',None),'calculated',False):
-            return 'grid'
+            return getattr(self.server.tools,'grid_hint','') or 'grid'
         if self.scan_state in ('combined','local','motion','changed'):return self.scan_state
         if option!='scroll':return ''
         return self.scan_state or getattr(self.server,'scan_gate','')

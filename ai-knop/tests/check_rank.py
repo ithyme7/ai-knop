@@ -213,4 +213,60 @@ def grid_comparisons():
         except live.LiveError:pass
         else:raise AssertionError('Invalid arithmetic scope')
         assert not endpoint.calculated
+    short=dict(args,rekentabel=[dict(g,rijen=['@'])])
+    for source,scope,request in ((None,obs,short),([],obs,short),(['1 2'],dict(obs,beeld=False),short),
+                                 (['1 2'],dict(obs,actief='Ander'),short),(['1 2'],obs,dict(short,action='ask')),
+                                 (['1 2'],obs,dict(args,rekentabel=[dict(g,rijen=['@','2 3'])]))):
+        try:endpoint.finish(request,scope,form,source)
+        except live.LiveError:pass
+        else:raise AssertionError('No implicit use of local readings')
+    result=json.loads(endpoint.finish(short,obs,form,['1 2','2 3','1 2']))
+    assert result['answer']=='2' and result['bewijs']==[2] and endpoint.grid_hint=='digits'
+    assert short['rekentabel'][0]['rijen']==['@']
+    assert json.loads(endpoint.finish(args,obs,form,['1 2']))['answer']=='3' and endpoint.grid_hint=='hint'
 grid_comparisons()
+
+def digit_groups():
+    import live_digits as d
+    from unittest.mock import patch
+    # Draw strips with spacing and polarity variations. No phone, files or
+    # native JPEG decoder required for the layout checks.
+    def picture(dark=False,bad=-1):
+        w,h=160,204
+        buf=bytearray(w*h)
+        for i in range(4):
+            for j,digit in enumerate((2,4,0)):
+                pattern=d.masks()[digit][1].to_bytes(160,'big')
+                for k,bit in enumerate(pattern):
+                    if bit and bad!=i:
+                        y=14+48*i+2*(k//10)
+                        x=15+48*j+2*(k%10)
+                        for a in range(2):
+                            for b in range(2):buf[(y+a)*w+x+b]=255
+            if bad==i:
+                for k in range(32):buf[w*(14+48*i+k)+41]=255
+        return d.layout(w,h,buf if dark else bytearray(255-x for x in buf))
+    page=picture()
+    assert page and picture(True)==page and not picture(bad=2)
+    assert not picture(bad=0) and not picture(bad=3)
+    assert d.combine([page]*3)==['2 4 0']*12 and not d.combine([page,None,page])
+    assert not d.combine([page,page,((1,),page[1])])
+    assert not d.read(b'no image')
+    server=type('Server',(),{'check_time':lambda self:None})()
+    start=dict(actief='Boek',gekozen_apps=['Boek'],doel='Tabel 3',beeld=True,beurt=1)
+    final=dict(start,beurt=3,schermdelen={'volgorde':[2,3]})
+    for change in ({},{'beurt':2},{'doel':'ander'},{'beeld':False},{'actief':'Ander'},
+                   {'gekozen_apps':['Boek','Ander']},{'schermdelen':{'volgorde':[3,2]}}):
+        t=rt.AndroidTurn(True,['Boek'],grid=True)
+        t.initial_brief=start['doel'];t.pending=(77,1)
+        with patch.object(d,'read',return_value=page):
+            t.begin_grid(start,[b'jpg'])
+            result=t.grid_rows(server,dict(final,**change),[b'a',b'b'])
+            assert bool(result)==(not change)
+            assert not t.grid_rows(server,final,[b'a',b'b'])  # single use
+    for attr in ('sync_history','declined','recover'):
+        t.first_grid=page
+        setattr(t,attr,True)
+        assert not t.grid_rows(server,final,[b'a',b'b']) and not t.first_grid
+        setattr(t,attr,False)
+digit_groups()
