@@ -4,6 +4,16 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Navigeren en controleren in 11.8
+
+Als een verwachte knop ontbreekt, kan Codex vooraf één omweg kiezen via een tussenknop die je zelf hebt genoemd. Jarvis controleert opnieuw in welke app en welk venster hij zit, of een vast herkenningspunt nog aanwezig is en wat er na de vorige tik gebeurde. Dit werkt alleen bij eenvoudige leesmenu’s. Bij een afwijking vervalt de voorspelling. De laatste controle blijft nodig.
+
+Bij duidelijke tabellen met hele getallen kan de telefoon een tweede lezing van de cijfers aanbieden. Codex bekijkt de beelden, kiest de rijen en bepaalt de voorwaarden en sortering. De telefoon rekent het antwoord uit. Dit werkt alleen bij een passende reeks gedeelde schermdelen in één app. Onvolledige kolommen, kleine cijfers of een afwijkend lettertype kunnen een lokale lezing verhinderen.
+
+Typ **taaklog analyse** in AI-knop of gebruik `ai logs analyse` in Termux. Je ziet de eerste modelkeuze, vervolgkeuzes en lokale beslissingen apart. De tijden gelden voor de beslissingen. De laadtijd van de app komt daar nog bij. Oefeningen en gewone opdrachten worden apart behandeld.
+
+[De drie Android-proeven en hun beperkingen](tools/TOESTELPROEVEN.md) beschrijven hoe je met gegenereerde inhoud menu’s, tabellen en tekstinvoer kunt testen.
+
 ## Acties plannen met de Termux-koppeling van 11.1
 
 Codex kiest uit de acties van het actuele scherm. Ook wanneer de taak buiten een menu begint, kan Codex later maximaal zes tussenstappen voorstellen in een herkenbaar, leeg navigatiemenu. Jarvis zoekt per scherm de gekozen knop en een tweede herkenningspunt opnieuw op. Een oude positie is nooit voldoende. Als het venster wisselt, een knop dubbel voorkomt of de pagina al relevante inhoud toont, vervalt het vervolg en krijgt Codex de nieuwe waarneming. STOP wist het plan.
