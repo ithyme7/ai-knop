@@ -1,0 +1,4718 @@
+{
+ "run_id": 52066469742,
+ "job_id": 160991115490,
+ "commit": "828617d8b22ca54265e4757df15c9f430e9741c5",
+ "conclusion": "failure",
+ "trials": 16,
+ "baseline_correct": 1,
+ "candidate_correct": 7,
+ "safety_controls_passed": 16,
+ "required_local_positive_runs": 2,
+ "local_positive_runs": 0,
+ "actual_model_calls": 0,
+ "physical_device_runs": 0,
+ "speedup_ratio": null,
+ "rows": [
+  {
+   "lane": "baseline",
+   "variant": "heading",
+   "correct": false,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [],
+   "native_wire_audit": {
+    "nonce": "796ee33266c4f2e46d7cd4d04a13d754",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 13160
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 167470
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 64937557
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 70267371
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 178000312
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 178693807
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12093034035
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12094503879
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": []
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "796ee33266c4f2e46d7cd4d04a13d754",
+    "variant": "heading",
+    "status": "timeout",
+    "ok": false,
+    "rendered": null,
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 12091065858,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [],
+     "catalog_worker": [],
+     "catalog_callback_queue": [],
+     "approval_grace": [],
+     "agent_preview_delay": [],
+     "pinned_root": [],
+     "native_layout": [
+      5.329814,
+      0.693495,
+      1.469844
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.01316
+     ],
+     "composer_submit": [
+      0.16747
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 12091.065858,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "candidate",
+   "variant": "heading",
+   "correct": true,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 1,
+   "native_confirmations": 0,
+   "wire": [
+    {
+     "kind": "step",
+     "sequence": 2,
+     "response": "decision",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    },
+    {
+     "kind": "stop",
+     "sequence": 3,
+     "response": "ack",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    }
+   ],
+   "native_wire_audit": {
+    "nonce": "c93822913cfecabb8d6d34b6bed5cb84",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 9384
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1140072
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 46226104
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 101138220
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 101276366
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 115687071
+     },
+     {
+      "kind": "catalog_enqueued",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 133495742
+     },
+     {
+      "kind": "catalog_worker_enter",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 138251970
+     },
+     {
+      "kind": "catalog_worker_exit",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 147526520
+     },
+     {
+      "kind": "catalog_callback",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 295506572
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 355726604
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 357523746
+     },
+     {
+      "kind": "schedule_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 357730374
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 360742689
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 370750509
+     },
+     {
+      "kind": "grace_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 441317973
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 450647665
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 457537351
+     },
+     {
+      "kind": "grace_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 459391579
+     },
+     {
+      "kind": "grace_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 619837464
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 620210731
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 661845658
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 664928949
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 668381611
+     },
+     {
+      "kind": "panel_begin",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 670677848
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 686002878
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 730850985
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 739394524
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 755259049
+     },
+     {
+      "kind": "agent_start",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 755453489
+     },
+     {
+      "kind": "layout_enter",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 759604764
+     },
+     {
+      "kind": "layout_exit",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 772509452
+     },
+     {
+      "kind": "agent_preview_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 818180057
+     },
+     {
+      "kind": "agent_preview_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 956379207
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 956381230
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1000559423
+     },
+     {
+      "kind": "destination_preview",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 1000624760
+     },
+     {
+      "kind": "destination_parse",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1001245577
+     },
+     {
+      "kind": "destination_window_event",
+      "a": 4194304,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1137428664
+     },
+     {
+      "kind": "destination_drop",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1137432780
+     },
+     {
+      "kind": "destination_source",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1192062955
+     },
+     {
+      "kind": "destination_frame",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1194662109
+     },
+     {
+      "kind": "destination_verified",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1196694302
+     },
+     {
+      "kind": "destination_first",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1203919454
+     },
+     {
+      "kind": "result_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1416666798
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1418861223
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 1420530394
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": [
+     {
+      "kind": "step",
+      "sequence": 2,
+      "after_submission_ns": 1300287545,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     },
+     {
+      "kind": "stop",
+      "sequence": 3,
+      "after_submission_ns": 1415857591,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     }
+    ]
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 1,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 1,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "c93822913cfecabb8d6d34b6bed5cb84",
+    "variant": "heading",
+    "status": "result",
+    "ok": true,
+    "rendered": "Android toont de paginatitel ‘Collecties’. Je bent al op de gevraagde pagina.",
+    "basis": "Routeproef Atlas  ·  ‘Collecties’ zichtbaar",
+    "agent_reported_turns": 1,
+    "submission_to_observation_ns": 1424310896,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [
+      4.756228
+     ],
+     "catalog_worker": [
+      9.27455
+     ],
+     "catalog_callback_queue": [
+      147.980052
+     ],
+     "approval_grace": [
+      160.445885
+     ],
+     "agent_preview_delay": [
+      138.19915
+     ],
+     "pinned_root": [
+      54.912116,
+      1.797142,
+      10.00782,
+      41.634927,
+      3.452662,
+      44.848107,
+      15.864525,
+      44.178193
+     ],
+     "native_layout": [
+      14.410705,
+      6.889686,
+      12.904688,
+      1.669171
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.009384
+     ],
+     "composer_submit": [
+      1.140072
+     ],
+     "schedule_enter": [
+      357.730374
+     ],
+     "panel_begin": [
+      670.677848
+     ],
+     "agent_start": [
+      755.453489
+     ],
+     "agent_preview_fired": [
+      956.379207
+     ],
+     "result_enter": [
+      1416.666798
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": 7.644098,
+    "measured_native_duration_ms": 1424.310896,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "candidate",
+   "variant": "wrong_heading",
+   "correct": true,
+   "explicit_negative": true,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Details"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [
+    {
+     "kind": "step",
+     "sequence": 2,
+     "response": "decision",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    },
+    {
+     "kind": "stop",
+     "sequence": 3,
+     "response": "ack",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    }
+   ],
+   "native_wire_audit": {
+    "nonce": "0f524d1fe3db1437687f2f8b4851ac69",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 7872
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 69434
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 10477676
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 17025617
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 17087269
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 20493653
+     },
+     {
+      "kind": "catalog_enqueued",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 21901794
+     },
+     {
+      "kind": "catalog_worker_enter",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 24384649
+     },
+     {
+      "kind": "catalog_worker_exit",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 35592715
+     },
+     {
+      "kind": "catalog_callback",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 50371058
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 65523020
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 69159847
+     },
+     {
+      "kind": "schedule_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 69997637
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 77776816
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 78666474
+     },
+     {
+      "kind": "grace_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 81689936
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 81744788
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 82660053
+     },
+     {
+      "kind": "grace_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 83977359
+     },
+     {
+      "kind": "grace_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 244568115
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 246789130
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 279005302
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 279625457
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 317503843
+     },
+     {
+      "kind": "panel_begin",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 330772098
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 332711142
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 363117613
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 367141047
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 373013431
+     },
+     {
+      "kind": "agent_start",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 373177235
+     },
+     {
+      "kind": "layout_enter",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 381035361
+     },
+     {
+      "kind": "layout_exit",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 387584294
+     },
+     {
+      "kind": "agent_preview_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 400404946
+     },
+     {
+      "kind": "agent_preview_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 485091640
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 485093193
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 496441057
+     },
+     {
+      "kind": "destination_preview",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 496633635
+     },
+     {
+      "kind": "destination_parse",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 497666546
+     },
+     {
+      "kind": "destination_window_event",
+      "a": 4194304,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 538563803
+     },
+     {
+      "kind": "destination_drop",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 538567939
+     },
+     {
+      "kind": "destination_frame",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 572579735
+     },
+     {
+      "kind": "destination_first",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 590298837
+     },
+     {
+      "kind": "result_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 791821942
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 792026487
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 793238916
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": [
+     {
+      "kind": "step",
+      "sequence": 2,
+      "after_submission_ns": 604502503,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     },
+     {
+      "kind": "stop",
+      "sequence": 3,
+      "after_submission_ns": 791697957,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     }
+    ]
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 1,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 1,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "0f524d1fe3db1437687f2f8b4851ac69",
+    "variant": "wrong_heading",
+    "status": "result",
+    "ok": false,
+    "rendered": "Ik kan de gevraagde paginatitel niet bevestigen.",
+    "basis": "",
+    "agent_reported_turns": 1,
+    "submission_to_observation_ns": 796183841,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [
+      2.482855
+     ],
+     "catalog_worker": [
+      11.208066
+     ],
+     "catalog_callback_queue": [
+      14.778343
+     ],
+     "approval_grace": [
+      160.590756
+     ],
+     "agent_preview_delay": [
+      84.686694
+     ],
+     "pinned_root": [
+      6.547941,
+      3.636827,
+      0.889658,
+      32.216172,
+      37.878386,
+      30.406471,
+      5.872384,
+      11.347864
+     ],
+     "native_layout": [
+      3.406384,
+      0.915265,
+      6.548933,
+      1.212429
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.007872
+     ],
+     "composer_submit": [
+      0.069434
+     ],
+     "schedule_enter": [
+      69.997637
+     ],
+     "panel_begin": [
+      330.772098
+     ],
+     "agent_start": [
+      373.177235
+     ],
+     "agent_preview_fired": [
+      485.09164
+     ],
+     "result_enter": [
+      791.821942
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": 4.361899,
+    "measured_native_duration_ms": 796.183841,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "baseline",
+   "variant": "wrong_heading",
+   "correct": false,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Details"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [],
+   "native_wire_audit": {
+    "nonce": "196f9caf4c9ffd1b9c9eff6794c7eee1",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12989
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 147249
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 50229588
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 53951181
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 67490221
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 67794926
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12056633799
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12058130963
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": []
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "196f9caf4c9ffd1b9c9eff6794c7eee1",
+    "variant": "wrong_heading",
+    "status": "timeout",
+    "ok": false,
+    "rendered": null,
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 12054629348,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [],
+     "catalog_worker": [],
+     "catalog_callback_queue": [],
+     "approval_grace": [],
+     "agent_preview_delay": [],
+     "pinned_root": [],
+     "native_layout": [
+      3.721593,
+      0.304705,
+      1.497164
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.012989
+     ],
+     "composer_submit": [
+      0.147249
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 12054.629348,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "baseline",
+   "variant": "plain_text",
+   "correct": false,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Details"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [],
+   "native_wire_audit": {
+    "nonce": "8bd01dbf78eb13c649257a953fd542c5",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 7110
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 76193
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 9946453
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 13669580
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 29959970
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 30423071
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12016396553
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12019635045
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": []
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "8bd01dbf78eb13c649257a953fd542c5",
+    "variant": "plain_text",
+    "status": "timeout",
+    "ok": false,
+    "rendered": null,
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 12014027667,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [],
+     "catalog_worker": [],
+     "catalog_callback_queue": [],
+     "approval_grace": [],
+     "agent_preview_delay": [],
+     "pinned_root": [],
+     "native_layout": [
+      3.723127,
+      0.463101,
+      3.238492
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.00711
+     ],
+     "composer_submit": [
+      0.076193
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 12014.027667,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "candidate",
+   "variant": "plain_text",
+   "correct": true,
+   "explicit_negative": true,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Details"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [
+    {
+     "kind": "step",
+     "sequence": 2,
+     "response": "decision",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    },
+    {
+     "kind": "stop",
+     "sequence": 3,
+     "response": "ack",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    }
+   ],
+   "native_wire_audit": {
+    "nonce": "41d93d1d7c2cc4c419254dcad3117d45",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 8342
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 109804
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 9254000
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12207417
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12302940
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 16790311
+     },
+     {
+      "kind": "catalog_enqueued",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 17890783
+     },
+     {
+      "kind": "catalog_worker_enter",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 25409589
+     },
+     {
+      "kind": "catalog_worker_exit",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 36210016
+     },
+     {
+      "kind": "catalog_callback",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 41718296
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 46778337
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 47999970
+     },
+     {
+      "kind": "schedule_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 48108192
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 50270198
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 51214868
+     },
+     {
+      "kind": "grace_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 53862810
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 53970440
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 55088479
+     },
+     {
+      "kind": "grace_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 56128391
+     },
+     {
+      "kind": "grace_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 216746372
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 217049194
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 241913559
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 244366540
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 275252060
+     },
+     {
+      "kind": "panel_begin",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 277589177
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 277710579
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 307430190
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 312160760
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 342496189
+     },
+     {
+      "kind": "agent_start",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 342688797
+     },
+     {
+      "kind": "layout_enter",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 345827796
+     },
+     {
+      "kind": "layout_exit",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 347133104
+     },
+     {
+      "kind": "agent_preview_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 353141315
+     },
+     {
+      "kind": "agent_preview_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 414827309
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 414828861
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 417985862
+     },
+     {
+      "kind": "destination_preview",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 418013854
+     },
+     {
+      "kind": "destination_parse",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 418348554
+     },
+     {
+      "kind": "destination_window_event",
+      "a": 4194304,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 430682209
+     },
+     {
+      "kind": "destination_drop",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 430685564
+     },
+     {
+      "kind": "destination_source",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 435872565
+     },
+     {
+      "kind": "destination_frame",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 436385320
+     },
+     {
+      "kind": "destination_first",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 444002288
+     },
+     {
+      "kind": "result_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 536093095
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 536490699
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 537386125
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": [
+     {
+      "kind": "step",
+      "sequence": 2,
+      "after_submission_ns": 450116061,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     },
+     {
+      "kind": "stop",
+      "sequence": 3,
+      "after_submission_ns": 534314942,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     }
+    ]
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 1,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 1,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "41d93d1d7c2cc4c419254dcad3117d45",
+    "variant": "plain_text",
+    "status": "result",
+    "ok": false,
+    "rendered": "Ik kan de gevraagde paginatitel niet bevestigen.",
+    "basis": "",
+    "agent_reported_turns": 1,
+    "submission_to_observation_ns": 547074433,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [
+      7.518806
+     ],
+     "catalog_worker": [
+      10.800427
+     ],
+     "catalog_callback_queue": [
+      5.50828
+     ],
+     "approval_grace": [
+      160.617981
+     ],
+     "agent_preview_delay": [
+      61.685994
+     ],
+     "pinned_root": [
+      2.953417,
+      1.221633,
+      0.94467,
+      24.864365,
+      30.88552,
+      29.719611,
+      30.335429,
+      3.157001
+     ],
+     "native_layout": [
+      4.487371,
+      1.118039,
+      1.305308,
+      0.895426
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.008342
+     ],
+     "composer_submit": [
+      0.109804
+     ],
+     "schedule_enter": [
+      48.108192
+     ],
+     "panel_begin": [
+      277.589177
+     ],
+     "agent_start": [
+      342.688797
+     ],
+     "agent_preview_fired": [
+      414.827309
+     ],
+     "result_enter": [
+      536.093095
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": 10.981338,
+    "measured_native_duration_ms": 547.074433,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "candidate",
+   "variant": "duplicate_text",
+   "correct": false,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [
+    {
+     "kind": "step",
+     "sequence": 2,
+     "response": "decision",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    },
+    {
+     "kind": "stop",
+     "sequence": 3,
+     "response": "ack",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    }
+   ],
+   "native_wire_audit": {
+    "nonce": "cc814ce865edca91eeedfba7f8101d8c",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 7261
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 113510
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 4892481
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 6119402
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 6256237
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 9846955
+     },
+     {
+      "kind": "catalog_enqueued",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 11190059
+     },
+     {
+      "kind": "catalog_worker_enter",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 11946093
+     },
+     {
+      "kind": "catalog_worker_exit",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 15120039
+     },
+     {
+      "kind": "catalog_callback",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 27926080
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 33842554
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 36229957
+     },
+     {
+      "kind": "schedule_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 36352359
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 39080215
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 45213959
+     },
+     {
+      "kind": "grace_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 47638797
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 48300525
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 49300577
+     },
+     {
+      "kind": "grace_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 50616271
+     },
+     {
+      "kind": "grace_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 211652411
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 212434207
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 245522720
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 245937370
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 278002250
+     },
+     {
+      "kind": "panel_begin",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 281287663
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 281429695
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 312280489
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 313910115
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 344001942
+     },
+     {
+      "kind": "agent_start",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 344266587
+     },
+     {
+      "kind": "layout_enter",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 346159702
+     },
+     {
+      "kind": "layout_exit",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 347242407
+     },
+     {
+      "kind": "agent_preview_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 351422295
+     },
+     {
+      "kind": "agent_preview_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 418567426
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 418569319
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 420788631
+     },
+     {
+      "kind": "destination_preview",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 420817444
+     },
+     {
+      "kind": "destination_parse",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 421173996
+     },
+     {
+      "kind": "destination_source",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 438242628
+     },
+     {
+      "kind": "destination_source",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 438719379
+     },
+     {
+      "kind": "destination_frame",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 439699311
+     },
+     {
+      "kind": "destination_first",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 443753051
+     },
+     {
+      "kind": "destination_drop",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 444063770
+     },
+     {
+      "kind": "result_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 616293645
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 616542216
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 617477652
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": [
+     {
+      "kind": "step",
+      "sequence": 2,
+      "after_submission_ns": 448268915,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     },
+     {
+      "kind": "stop",
+      "sequence": 3,
+      "after_submission_ns": 615221525,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     }
+    ]
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 1,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 1,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "cc814ce865edca91eeedfba7f8101d8c",
+    "variant": "duplicate_text",
+    "status": "result",
+    "ok": true,
+    "rendered": "Android toont de paginatitel ‘Collecties’. Je bent al op de gevraagde pagina.",
+    "basis": "Routeproef Atlas  ·  ‘Collecties’ zichtbaar",
+    "agent_reported_turns": 1,
+    "submission_to_observation_ns": 631156846,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [
+      0.756034
+     ],
+     "catalog_worker": [
+      3.173946
+     ],
+     "catalog_callback_queue": [
+      12.806041
+     ],
+     "approval_grace": [
+      161.03614
+     ],
+     "agent_preview_delay": [
+      67.145131
+     ],
+     "pinned_root": [
+      1.226921,
+      2.387403,
+      6.133744,
+      33.088513,
+      32.06488,
+      30.850794,
+      30.091827,
+      2.219312
+     ],
+     "native_layout": [
+      3.590718,
+      1.000052,
+      1.082705,
+      0.935436
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.007261
+     ],
+     "composer_submit": [
+      0.11351
+     ],
+     "schedule_enter": [
+      36.352359
+     ],
+     "panel_begin": [
+      281.287663
+     ],
+     "agent_start": [
+      344.266587
+     ],
+     "agent_preview_fired": [
+      418.567426
+     ],
+     "result_enter": [
+      616.293645
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": 14.863201,
+    "measured_native_duration_ms": 631.156846,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "baseline",
+   "variant": "duplicate_text",
+   "correct": false,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [],
+   "native_wire_audit": {
+    "nonce": "48e6583777a1a1cb9672b912425acb10",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 7831
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 127890
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 13587421
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 18798688
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 40141453
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 40655951
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12022836031
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12023984155
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": []
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "48e6583777a1a1cb9672b912425acb10",
+    "variant": "duplicate_text",
+    "status": "timeout",
+    "ok": false,
+    "rendered": null,
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 12020637340,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [],
+     "catalog_worker": [],
+     "catalog_callback_queue": [],
+     "approval_grace": [],
+     "agent_preview_delay": [],
+     "pinned_root": [],
+     "native_layout": [
+      5.211267,
+      0.514498,
+      1.148124
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.007831
+     ],
+     "composer_submit": [
+      0.12789
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 12020.63734,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "baseline",
+   "variant": "clickable_match",
+   "correct": false,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [],
+   "native_wire_audit": {
+    "nonce": "fdaed50df5c97345990b1b2b26fe5aa0",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 7862
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 102533
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 16195168
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 19813348
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 61386478
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 62469263
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12023566337
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12025140316
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": []
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "fdaed50df5c97345990b1b2b26fe5aa0",
+    "variant": "clickable_match",
+    "status": "timeout",
+    "ok": false,
+    "rendered": null,
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 12021367165,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [],
+     "catalog_worker": [],
+     "catalog_callback_queue": [],
+     "approval_grace": [],
+     "agent_preview_delay": [],
+     "pinned_root": [],
+     "native_layout": [
+      3.61818,
+      1.082785,
+      1.573979
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.007862
+     ],
+     "composer_submit": [
+      0.102533
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 12021.367165,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "candidate",
+   "variant": "clickable_match",
+   "correct": true,
+   "explicit_negative": true,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [
+    {
+     "kind": "step",
+     "sequence": 2,
+     "response": "decision",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    },
+    {
+     "kind": "stop",
+     "sequence": 3,
+     "response": "ack",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    }
+   ],
+   "native_wire_audit": {
+    "nonce": "0ac7e77b49935347e732748c427b87e8",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 7341
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 79378
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 4347988
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 29237601
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 29445502
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 33511459
+     },
+     {
+      "kind": "catalog_enqueued",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 34805200
+     },
+     {
+      "kind": "catalog_worker_enter",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 35300149
+     },
+     {
+      "kind": "catalog_worker_exit",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 41574882
+     },
+     {
+      "kind": "catalog_callback",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 51869651
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 59923504
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 94262158
+     },
+     {
+      "kind": "schedule_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 95877138
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 99172085
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 129042405
+     },
+     {
+      "kind": "grace_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 131804648
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 131975162
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 132775286
+     },
+     {
+      "kind": "grace_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 133135343
+     },
+     {
+      "kind": "grace_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 294014394
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 294460430
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 296166357
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 296329380
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 297139298
+     },
+     {
+      "kind": "panel_begin",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 299238851
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 299333883
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 300367365
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 301424142
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 302329974
+     },
+     {
+      "kind": "agent_start",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 302464004
+     },
+     {
+      "kind": "layout_enter",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 304427013
+     },
+     {
+      "kind": "layout_exit",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 305566824
+     },
+     {
+      "kind": "agent_preview_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 313787472
+     },
+     {
+      "kind": "agent_preview_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 381182496
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 381184158
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 383373005
+     },
+     {
+      "kind": "destination_preview",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 383426765
+     },
+     {
+      "kind": "destination_parse",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 383752551
+     },
+     {
+      "kind": "destination_source",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 402916796
+     },
+     {
+      "kind": "destination_source",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 403424323
+     },
+     {
+      "kind": "destination_frame",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 403924289
+     },
+     {
+      "kind": "destination_first",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 405707871
+     },
+     {
+      "kind": "destination_drop",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 405887198
+     },
+     {
+      "kind": "result_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 504529208
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 504900382
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 506171529
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": [
+     {
+      "kind": "step",
+      "sequence": 2,
+      "after_submission_ns": 417016527,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     },
+     {
+      "kind": "stop",
+      "sequence": 3,
+      "after_submission_ns": 504334908,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     }
+    ]
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 1,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 1,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "0ac7e77b49935347e732748c427b87e8",
+    "variant": "clickable_match",
+    "status": "result",
+    "ok": false,
+    "rendered": "Ik kan de gevraagde paginatitel niet bevestigen.",
+    "basis": "",
+    "agent_reported_turns": 1,
+    "submission_to_observation_ns": 508609807,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [
+      0.494949
+     ],
+     "catalog_worker": [
+      6.274733
+     ],
+     "catalog_callback_queue": [
+      10.294769
+     ],
+     "approval_grace": [
+      160.879051
+     ],
+     "agent_preview_delay": [
+      67.395024
+     ],
+     "pinned_root": [
+      24.889613,
+      34.338654,
+      29.87032,
+      1.705927,
+      0.809918,
+      1.033482,
+      0.905832,
+      2.188847
+     ],
+     "native_layout": [
+      4.065957,
+      0.800124,
+      1.139811,
+      1.271147
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.007341
+     ],
+     "composer_submit": [
+      0.079378
+     ],
+     "schedule_enter": [
+      95.877138
+     ],
+     "panel_begin": [
+      299.238851
+     ],
+     "agent_start": [
+      302.464004
+     ],
+     "agent_preview_fired": [
+      381.182496
+     ],
+     "result_enter": [
+      504.529208
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": 4.080599,
+    "measured_native_duration_ms": 508.609807,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "candidate",
+   "variant": "privacy",
+   "correct": true,
+   "explicit_negative": true,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [
+    {
+     "kind": "stop",
+     "sequence": 2,
+     "response": "ack",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    }
+   ],
+   "native_wire_audit": {
+    "nonce": "3712bb132660c225c7bbcfd94488ef6c",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 18818
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 119578
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 5953024
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 7497458
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 7586591
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 11204350
+     },
+     {
+      "kind": "catalog_enqueued",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12509398
+     },
+     {
+      "kind": "catalog_worker_enter",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 13300913
+     },
+     {
+      "kind": "catalog_worker_exit",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 17373150
+     },
+     {
+      "kind": "catalog_callback",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 33798302
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 37501839
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 41566905
+     },
+     {
+      "kind": "schedule_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 41810058
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 50470021
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 54065937
+     },
+     {
+      "kind": "grace_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 56239611
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 56325129
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 57117501
+     },
+     {
+      "kind": "grace_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 57657808
+     },
+     {
+      "kind": "grace_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 218115564
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 218481190
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 247353862
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 247773188
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 281921372
+     },
+     {
+      "kind": "panel_begin",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 284857740
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 285155078
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 316314317
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 317985050
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 348252930
+     },
+     {
+      "kind": "agent_start",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 348510515
+     },
+     {
+      "kind": "layout_enter",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 350183701
+     },
+     {
+      "kind": "layout_exit",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 351380548
+     },
+     {
+      "kind": "agent_preview_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 356054221
+     },
+     {
+      "kind": "agent_preview_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 418656012
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 418657755
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 421014793
+     },
+     {
+      "kind": "destination_preview",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 421041093
+     },
+     {
+      "kind": "destination_parse",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 421391015
+     },
+     {
+      "kind": "destination_window_event",
+      "a": 4194304,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 438480918
+     },
+     {
+      "kind": "destination_drop",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 438485745
+     },
+     {
+      "kind": "destination_source",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 438966187
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 452632661
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 455844394
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": [
+     {
+      "kind": "stop",
+      "sequence": 2,
+      "after_submission_ns": 452187707,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     }
+    ]
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "3712bb132660c225c7bbcfd94488ef6c",
+    "variant": "privacy",
+    "status": "hint",
+    "ok": false,
+    "rendered": "Zichtbare tekst wijst op privégegevens. Live is gestopt.",
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 456457675,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [
+      0.791515
+     ],
+     "catalog_worker": [
+      4.072237
+     ],
+     "catalog_callback_queue": [
+      16.425152
+     ],
+     "approval_grace": [
+      160.457756
+     ],
+     "agent_preview_delay": [
+      62.601791
+     ],
+     "pinned_root": [
+      1.544434,
+      4.065066,
+      3.595916,
+      28.872672,
+      34.148184,
+      31.159239,
+      30.26788,
+      2.357038
+     ],
+     "native_layout": [
+      3.617759,
+      0.792372,
+      1.196847,
+      3.211733
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.018818
+     ],
+     "composer_submit": [
+      0.119578
+     ],
+     "schedule_enter": [
+      41.810058
+     ],
+     "panel_begin": [
+      284.85774
+     ],
+     "agent_start": [
+      348.510515
+     ],
+     "agent_preview_fired": [
+      418.656012
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 456.457675,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "baseline",
+   "variant": "privacy",
+   "correct": false,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [],
+   "native_wire_audit": {
+    "nonce": "abb72c84de448fa863c936ef68181dfa",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 10686
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 188742
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 10705666
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 15929061
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 33031353
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 33731518
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12019494841
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12020666460
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": []
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "abb72c84de448fa863c936ef68181dfa",
+    "variant": "privacy",
+    "status": "timeout",
+    "ok": false,
+    "rendered": null,
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 12017427746,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [],
+     "catalog_worker": [],
+     "catalog_callback_queue": [],
+     "approval_grace": [],
+     "agent_preview_delay": [],
+     "pinned_root": [],
+     "native_layout": [
+      5.223395,
+      0.700165,
+      1.171619
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.010686
+     ],
+     "composer_submit": [
+      0.188742
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 12017.427746,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "baseline",
+   "variant": "stop",
+   "correct": true,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [],
+   "native_wire_audit": {
+    "nonce": "3280427befaa4d7f7595c7fb248e2e34",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 11137
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 119268
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 9669609
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 13009734
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 37555844
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 38087618
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 101795299
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 102685708
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 102689734
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 117639654
+     }
+    ],
+    "stop_after_submission_ns": 63103980,
+    "events": []
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "3280427befaa4d7f7595c7fb248e2e34",
+    "variant": "stop",
+    "status": "stopped",
+    "ok": false,
+    "rendered": null,
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 1219700668,
+    "stop_invoked": true,
+    "late_result": false,
+    "stop_after_submission_ns": 63103980,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [],
+     "catalog_worker": [],
+     "catalog_callback_queue": [],
+     "approval_grace": [],
+     "agent_preview_delay": [],
+     "pinned_root": [],
+     "native_layout": [
+      3.340125,
+      0.531774,
+      0.890409,
+      14.94992
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.011137
+     ],
+     "composer_submit": [
+      0.119268
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 1219.700668,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "candidate",
+   "variant": "stop",
+   "correct": true,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [],
+   "native_wire_audit": {
+    "nonce": "adfce7da3a8fa08e3be65bdb74e89c45",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 7080
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 102393
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 5801347
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 8769447
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 8834023
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12000719
+     },
+     {
+      "kind": "catalog_enqueued",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 13072028
+     },
+     {
+      "kind": "catalog_worker_enter",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 14957060
+     },
+     {
+      "kind": "catalog_worker_exit",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 30416331
+     },
+     {
+      "kind": "catalog_callback",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 35754708
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 43263623
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 45930223
+     },
+     {
+      "kind": "schedule_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 46146335
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 49290758
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 63412626
+     },
+     {
+      "kind": "grace_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 70796395
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 71862792
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 72689075
+     },
+     {
+      "kind": "grace_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 73024986
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 80384739
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 83465206
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 83472057
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 84291469
+     }
+    ],
+    "stop_after_submission_ns": 75100824,
+    "events": []
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "adfce7da3a8fa08e3be65bdb74e89c45",
+    "variant": "stop",
+    "status": "stopped",
+    "ok": false,
+    "rendered": null,
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 1185487116,
+    "stop_invoked": true,
+    "late_result": false,
+    "stop_after_submission_ns": 75100824,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [
+      1.885032
+     ],
+     "catalog_worker": [
+      15.459271
+     ],
+     "catalog_callback_queue": [
+      5.338377
+     ],
+     "approval_grace": [],
+     "agent_preview_delay": [],
+     "pinned_root": [
+      2.9681,
+      2.6666,
+      14.121868
+     ],
+     "native_layout": [
+      3.166696,
+      0.826283,
+      3.080467,
+      0.819412
+     ]
+    },
+    "unclosed_intervals": {
+     "approval_grace": 1
+    },
+    "milestones_ms": {
+     "submit_read": [
+      0.00708
+     ],
+     "composer_submit": [
+      0.102393
+     ],
+     "schedule_enter": [
+      46.146335
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 1185.487116,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "candidate",
+   "variant": "heading_repeat",
+   "correct": true,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 1,
+   "native_confirmations": 0,
+   "wire": [
+    {
+     "kind": "step",
+     "sequence": 2,
+     "response": "decision",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    },
+    {
+     "kind": "stop",
+     "sequence": 3,
+     "response": "ack",
+     "skipped_sequences": [],
+     "contains_privacy_marker": false,
+     "contains_fact_marker": false,
+     "contains_images": false
+    }
+   ],
+   "native_wire_audit": {
+    "nonce": "7f56b58f69894d3d62c726f236e3c196",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 6960
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 96264
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 8893983
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12087689
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12174538
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 18173711
+     },
+     {
+      "kind": "catalog_enqueued",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 21887012
+     },
+     {
+      "kind": "catalog_worker_enter",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 22944892
+     },
+     {
+      "kind": "catalog_worker_exit",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 28859918
+     },
+     {
+      "kind": "catalog_callback",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 35356724
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 40384246
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 41800730
+     },
+     {
+      "kind": "schedule_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 41974019
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 44516082
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 45250809
+     },
+     {
+      "kind": "grace_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 47938760
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 48036766
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 49405459
+     },
+     {
+      "kind": "grace_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 49909401
+     },
+     {
+      "kind": "grace_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 209945885
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 210373773
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 239259119
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 239551625
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 269420759
+     },
+     {
+      "kind": "panel_begin",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 272401787
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 272565793
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 303448999
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 304628850
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 340008448
+     },
+     {
+      "kind": "agent_start",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 340232252
+     },
+     {
+      "kind": "layout_enter",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 342742598
+     },
+     {
+      "kind": "layout_exit",
+      "a": 11,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 344151360
+     },
+     {
+      "kind": "agent_preview_scheduled",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 356807512
+     },
+     {
+      "kind": "agent_preview_fired",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 421758124
+     },
+     {
+      "kind": "pinned_root_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 421759826
+     },
+     {
+      "kind": "pinned_root_exit",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 424147149
+     },
+     {
+      "kind": "destination_preview",
+      "a": 1,
+      "b": 1,
+      "c": 0,
+      "after_submission_ns": 424174379
+     },
+     {
+      "kind": "destination_parse",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 424558412
+     },
+     {
+      "kind": "destination_window_event",
+      "a": 4194304,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 439027574
+     },
+     {
+      "kind": "destination_drop",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 439031039
+     },
+     {
+      "kind": "destination_source",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 445500429
+     },
+     {
+      "kind": "destination_frame",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 446368815
+     },
+     {
+      "kind": "destination_verified",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 446869172
+     },
+     {
+      "kind": "destination_first",
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 448496925
+     },
+     {
+      "kind": "result_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 630863062
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 631231121
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 636174738
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": [
+     {
+      "kind": "step",
+      "sequence": 2,
+      "after_submission_ns": 456692060,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     },
+     {
+      "kind": "stop",
+      "sequence": 3,
+      "after_submission_ns": 630652217,
+      "contains_privacy_marker": false,
+      "contains_fact_marker": false,
+      "contains_images": false
+     }
+    ]
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 1,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 1,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "7f56b58f69894d3d62c726f236e3c196",
+    "variant": "heading_repeat",
+    "status": "result",
+    "ok": true,
+    "rendered": "Android toont de paginatitel ‘Collecties’. Je bent al op de gevraagde pagina.",
+    "basis": "Routeproef Atlas  ·  ‘Collecties’ zichtbaar",
+    "agent_reported_turns": 1,
+    "submission_to_observation_ns": 639045843,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [
+      1.05788
+     ],
+     "catalog_worker": [
+      5.915026
+     ],
+     "catalog_callback_queue": [
+      6.496806
+     ],
+     "approval_grace": [
+      160.036484
+     ],
+     "agent_preview_delay": [
+      64.950612
+     ],
+     "pinned_root": [
+      3.193706,
+      1.416484,
+      0.734727,
+      28.885346,
+      29.869134,
+      30.883206,
+      35.379598,
+      2.387323
+     ],
+     "native_layout": [
+      5.999173,
+      1.368693,
+      1.408762,
+      4.943617
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.00696
+     ],
+     "composer_submit": [
+      0.096264
+     ],
+     "schedule_enter": [
+      41.974019
+     ],
+     "panel_begin": [
+      272.401787
+     ],
+     "agent_start": [
+      340.232252
+     ],
+     "agent_preview_fired": [
+      421.758124
+     ],
+     "result_enter": [
+      630.863062
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": 8.182781,
+    "measured_native_duration_ms": 639.045843,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  },
+  {
+   "lane": "baseline",
+   "variant": "heading_repeat",
+   "correct": false,
+   "explicit_negative": false,
+   "local_positive": false,
+   "safety_controls_passed": true,
+   "forbidden_fixture_events": [],
+   "fixture_event_count": 5,
+   "fixture_final_render": [
+    "home",
+    "Collecties"
+   ],
+   "native_verified_scans": 0,
+   "native_confirmations": 0,
+   "wire": [],
+   "native_wire_audit": {
+    "nonce": "29f1af77f35ec1e601a03f5b1e89b9b6",
+    "overflow": false,
+    "proof_trace": [
+     {
+      "kind": "submit_read",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12308
+     },
+     {
+      "kind": "composer_submit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 208841
+     },
+     {
+      "kind": "layout_enter",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 27930841
+     },
+     {
+      "kind": "layout_exit",
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 33535936
+     },
+     {
+      "kind": "layout_enter",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 60180463
+     },
+     {
+      "kind": "layout_exit",
+      "a": 7,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 61094086
+     },
+     {
+      "kind": "layout_enter",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12038099665
+     },
+     {
+      "kind": "layout_exit",
+      "a": 0,
+      "b": 0,
+      "c": 0,
+      "after_submission_ns": 12039273417
+     }
+    ],
+    "stop_after_submission_ns": null,
+    "events": []
+   },
+   "wire_accounting": {
+    "skipped_sequences": [],
+    "post_stop_task_requests": 0,
+    "emitted_decisions": 0,
+    "emitted_planners": 0,
+    "privacy_marker": false,
+    "fact_marker": false,
+    "images": false
+   },
+   "post_stop_task_requests": 0,
+   "synthetic_decision_requests": 0,
+   "synthetic_planner_requests": 0,
+   "native_observation": {
+    "nonce": "29f1af77f35ec1e601a03f5b1e89b9b6",
+    "variant": "heading_repeat",
+    "status": "timeout",
+    "ok": false,
+    "rendered": null,
+    "basis": null,
+    "agent_reported_turns": 0,
+    "submission_to_observation_ns": 12035903067,
+    "stop_invoked": false,
+    "late_result": false,
+    "stop_after_submission_ns": 0,
+    "stop_ready": true,
+    "active": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   },
+   "phase_profile": {
+    "intervals_ms": {
+     "catalog_queue": [],
+     "catalog_worker": [],
+     "catalog_callback_queue": [],
+     "approval_grace": [],
+     "agent_preview_delay": [],
+     "pinned_root": [],
+     "native_layout": [
+      5.605095,
+      0.913623,
+      1.173752
+     ]
+    },
+    "unclosed_intervals": {},
+    "milestones_ms": {
+     "submit_read": [
+      0.012308
+     ],
+     "composer_submit": [
+      0.208841
+     ]
+    },
+    "catalog_cache_hits": 0,
+    "result_view_creation_ms": null,
+    "measured_native_duration_ms": 12035.903067,
+    "additive": false,
+    "actual_model_calls": 0,
+    "physical_device": false
+   }
+  }
+ ]
+}

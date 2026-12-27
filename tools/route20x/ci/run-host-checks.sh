@@ -27,6 +27,7 @@ java -cp "$tmp/transfer-classes" route20x.RouteTransferTest > "$tmp/transfer-one
 java -cp "$tmp/transfer-classes" route20x.RouteTransferTest > "$tmp/transfer-two.json"
 cmp "$tmp/transfer-one.json" "$tmp/transfer-two.json"
 cat "$tmp/transfer-one.json"
+python3 tools/route20x/heading-routes/compare_heading_routes.py
 
 echo '=== Android isolated source compile checks ==='
 sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}

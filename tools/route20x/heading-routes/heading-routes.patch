@@ -1,0 +1,180 @@
+--- a/tools/route20x/java/RouteKernel.java
++++ b/tools/route20x/java/RouteKernel.java
+@@ -60,12 +60,21 @@
+     static final class Frame {
+         final Scope scope;
+         final Object generation;
+-        final int window, tick, shape;
+-        final boolean trusted, plain, evidence;
++        final int window, tick, shape, heading;
++        final boolean trusted, plain, evidence, headingBound;
+         private final int[] controls;
+         Frame(Scope scope,Object generation,int window,int tick,int[] controls,
+               boolean plain,boolean evidence,boolean permitted,boolean readOnly) {
++            this(scope,generation,window,tick,controls,plain,evidence,permitted,readOnly,0,false);
++        }
++        // Only a trusted adapter's uniquely checked, closed native heading
++        // may supply a nonzero discriminator. Missing/ambiguous proof in
++        // heading-bound mode is an unavailable frame, not legacy fallback.
++        Frame(Scope scope,Object generation,int window,int tick,int[] controls,
++              boolean plain,boolean evidence,boolean permitted,boolean readOnly,
++              int verifiedHeading,boolean headingRequired) {
+             this.scope=scope; this.generation=generation; this.window=window; this.tick=tick;
++            headingBound=headingRequired;
+             this.plain=plain; this.evidence=evidence;
+             trusted=scope!=null && generation!=null && window>=0 && tick>0 && permitted && readOnly;
+             this.controls=controls==null || controls.length>16 ? new int[0] : controls.clone();
+@@ -77,7 +86,8 @@
+                     mask|=b;
+                 }
+             }
+-            this.shape=shape(mask)?mask:0;
++            heading=headingBound&&code(verifiedHeading)&&(mask&bit(verifiedHeading))==0?verifiedHeading:0;
++            this.shape=shape(mask)&&(!headingBound||heading!=0)?mask:0;
+         }
+         int index(int action) {
+             if ((shape&bit(action))==0) return 0;
+@@ -85,29 +95,33 @@
+             return 0;
+         }
+         boolean sameSource(Frame other) {
+-            return other!=null && shape!=0 && other.shape==shape && generation==other.generation
++            return other!=null && shape!=0 && other.shape==shape && heading==other.heading
++                && headingBound==other.headingBound && generation==other.generation
+                 && scope.equals(other.scope) && window==other.window && tick==other.tick;
+         }
+         boolean nextTo(Frame before) {
+             return trusted && before!=null && before.trusted && generation==before.generation
+-                && scope.equals(before.scope) && window==before.window && before.tick<Integer.MAX_VALUE
++                && scope.equals(before.scope) && window==before.window && (evidence||headingBound==before.headingBound)
++                && before.tick<Integer.MAX_VALUE
+                 && tick==before.tick+1;
+         }
+     }
+ 
+     static final class Step {
+-        final int shape, action, marker;
+-        Step(int shape,int action,int marker) {
++        final int shape, action, marker, heading;
++        Step(int shape,int action,int marker) {this(shape,action,marker,0);}
++        Step(int shape,int action,int marker,int heading) {
+             if (!shape(shape) || !code(action) || !code(marker) || action==marker
+-                || (shape&bit(action))==0 || (shape&bit(marker))==0) throw new IllegalArgumentException("step");
+-            this.shape=shape; this.action=action; this.marker=marker;
++                || (shape&bit(action))==0 || (shape&bit(marker))==0 ||
++                (heading!=0&&(!code(heading)||(shape&bit(heading))!=0))) throw new IllegalArgumentException("step");
++            this.shape=shape; this.action=action; this.marker=marker; this.heading=heading;
+         }
+         public boolean equals(Object other) {
+             if (!(other instanceof Step)) return false;
+             Step s=(Step)other;
+-            return shape==s.shape && action==s.action && marker==s.marker;
++            return shape==s.shape && action==s.action && marker==s.marker && heading==s.heading;
+         }
+-        public int hashCode() { return (shape*31+action)*31+marker; }
++        public int hashCode() { return ((shape*31+action)*31+marker)*31+heading; }
+     }
+ 
+     static final class Witness {
+@@ -144,14 +158,14 @@
+     }
+     static final class Key {
+         final Intent intent;
+-        final int shape;
+-        Key(Intent intent,int shape) { this.intent=intent; this.shape=shape; }
++        final int shape,heading;
++        Key(Intent intent,int shape,int heading) { this.intent=intent; this.shape=shape; this.heading=heading; }
+         public boolean equals(Object other) {
+             if (!(other instanceof Key)) return false;
+             Key k=(Key)other;
+-            return shape==k.shape && intent.equals(k.intent);
++            return shape==k.shape && heading==k.heading && intent.equals(k.intent);
+         }
+-        public int hashCode() { return intent.hashCode()*31+shape; }
++        public int hashCode() { return (intent.hashCode()*31+shape)*31+heading; }
+     }
+     static final class Suffix {
+         final Stored entry;
+@@ -222,7 +236,7 @@
+             for (Stored entry:entries) {
+                 Witness w=entry.witness;
+                 for (int i=0;i<w.size();i++) {
+-                    Key key=new Key(w.intent,w.at(i).shape);
++                    Key key=new Key(w.intent,w.at(i).shape,w.at(i).heading);
+                     List<Suffix> group=building.get(key);
+                     if (group==null) { group=new ArrayList<Suffix>(); building.put(key,group); }
+                     group.add(new Suffix(entry,i));
+@@ -243,7 +257,8 @@
+                 if (w.equals(witness)) {
+                     entries.set(i,new Stored(witness,now)); rebuild(); return true;
+                 }
+-                if (w.intent.equals(witness.intent) && w.at(0).shape==witness.at(0).shape) same++;
++                if (w.intent.equals(witness.intent) && w.at(0).shape==witness.at(0).shape
++                        && w.at(0).heading==witness.at(0).heading) same++;
+             }
+             if (same>=MAX_VARIANTS || entries.size()>=CAP) { rebuild(); return false; }
+             entries.add(new Stored(witness,now)); rebuild(); return true;
+@@ -251,7 +266,7 @@
+         List<Suffix> lookup(Intent intent,Frame current,long now) {
+             if (!enabled || intent==null || current==null || current.shape==0
+                 || !intent.scope.equals(current.scope)) return Collections.emptyList();
+-            Group source=index.get(new Key(intent,current.shape));
++            Group source=index.get(new Key(intent,current.shape,current.heading));
+             return source==null?Collections.<Suffix>emptyList():source.live(now);
+         }
+         // Cross-intent transfer is not a new learned witness. It reuses
+@@ -261,14 +276,14 @@
+         List<Suffix> transfer(Intent intent,Frame current,long now) {
+             if (!enabled || intent==null || current==null || current.shape==0
+                 || !intent.scope.equals(current.scope) || current.index(intent.target)>0
+-                || index.containsKey(new Key(intent,current.shape))) return Collections.emptyList();
++                || index.containsKey(new Key(intent,current.shape,current.heading))) return Collections.emptyList();
+             Suffix unique=null;
+             for (Stored entry:entries) {
+                 Witness known=entry.witness;
+                 if (!entry.live(now) || !known.intent.scope.equals(intent.scope)
+                     || known.intent.target==intent.target) continue;
+                 for (int i=0;i<known.size();i++) {
+-                    if (known.at(i).shape!=current.shape) continue;
++                    if (known.at(i).shape!=current.shape || known.at(i).heading!=current.heading) continue;
+                     List<Step> path=new ArrayList<Step>(MAX_TRANSFER_STEPS);
+                     for (int j=i;j<known.size() && path.size()<MAX_TRANSFER_STEPS;j++) {
+                         Step observed=known.at(j);
+@@ -280,7 +295,7 @@
+                         // actually observed distinct landmark. Never invent
+                         // a marker or continue past this screen.
+                         if (path.isEmpty() || observed.marker==intent.target) break;
+-                        path.add(new Step(observed.shape,intent.target,observed.marker));
++                        path.add(new Step(observed.shape,intent.target,observed.marker,observed.heading));
+                         try {
+                             Suffix candidate=new Suffix(new Stored(new Witness(intent,path),entry.seen),0);
+                             if (unique!=null && !unique.samePath(candidate)) return Collections.emptyList();
+@@ -301,7 +316,8 @@
+             for (Stored entry:entries) {
+                 if (!entry.live(now) || !entry.witness.intent.equals(intent)) continue;
+                 for (int i=0;i<entry.witness.size();i++)
+-                    if (entry.witness.at(i).shape==current.shape) found.add(new Suffix(entry,i));
++                    if (entry.witness.at(i).shape==current.shape && entry.witness.at(i).heading==current.heading)
++                        found.add(new Suffix(entry,i));
+             }
+             return Group.choose(found);
+         }
+@@ -419,7 +435,7 @@
+                     training=null; return false;
+                 }
+             }
+-            s.path.add(new Step(s.frame.shape,receipt.action,marker));
++            s.path.add(new Step(s.frame.shape,receipt.action,marker,s.frame.heading));
+             s.ticks.add(s.frame.tick); s.frame=after;
+             return true;
+         }
+@@ -454,7 +470,8 @@
+                 int i=Integer.numberOfTrailingZeros(bits);
+                 int bit=1<<i;bits&=bits-1;
+                 Suffix s=task.routes.get(i);
+-                if (s.entry.live(now) && task.position<s.size() && s.at(task.position).shape==task.frame.shape) found|=bit;
++                if (s.entry.live(now) && task.position<s.size() && s.at(task.position).shape==task.frame.shape
++                        && s.at(task.position).heading==task.frame.heading) found|=bit;
+             }
+             return found;
+         }
