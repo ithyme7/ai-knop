@@ -170,6 +170,8 @@ PENDING = DEC+2
 # serialize prompts, screen strings, package names, responses or images.
 TEST=DEC+3
 TIMING=DEC+4
+ARITHMETIC=DEC+5
+GRID_LIMITS=(96,96,6,12,96,32,32,32,1)
 ERROR_NAMES=('onbekend','scherm of volgorde ongeldig','modelprotocol afgewezen',
              'ongeldig voorstel na herstel','model of looptijd','verbinding met Android',
              'verwerking mislukt')
@@ -236,6 +238,10 @@ def row_ok(r):
             if (not picture or added>labels or moved>r[12] or (picture==1 and (added or lost or moved)) or
                     revisit and (picture!=2 or added or lost or moved)):return False
         return all(valid(n,h) for n,h in zip(r,TEST_LIMITS)) and r[16]<=r[12] and r[7]<=r[6]<=r[5]
+    if type(r) is list and len(r)==4+len(GRID_LIMITS) and r[2]==ARITHMETIC:
+        return (vector(r,len(r)) and r[1]<=2 and 0<r[3]<=STEP_LIMIT and
+                all(x<=limit for x,limit in zip(r[4:],GRID_LIMITS)) and 0<r[5]<=r[4] and
+                r[6]>0 and r[8]<=r[5] and 0<sum(r[9:12])<=32)
     if type(r) is list and len(r)==8 and r[2]==TIMING:
         return (vector(r,8) and r[1]<=2 and 0<r[3]<=STEP_LIMIT and
                 0<sum(r[4:7])<=r[7])
@@ -344,7 +350,7 @@ class Store:
             for path in self.files(clean=not on):
                 d=read(path)
                 if not checked(d):continue
-                rows=[r for r in d['rows'] if r[2] not in (TEST,TIMING)]
+                rows=[r for r in d['rows'] if r[2] not in (TEST,TIMING,ARITHMETIC)]
                 if len(rows)<len(d['rows']):
                     d['events']-=len(d['rows'])-len(rows)
                     d['rows']=rows if len(rows)<=CAP else rows[:FIRST]+rows[-TAIL:]
@@ -472,6 +478,10 @@ class Trace:
             self.slot=num(slot,2)
             if not rows or rows[-1][2]!=43:self.event([self.point,self.slot,PENDING])
             self.flush(d['tick']==1)
+    def arithmetic(self,elapsed,values):
+        if (self.d is not None and self.generation is not None and self.testing and
+                valid(elapsed) and vector(values,len(GRID_LIMITS)) and self.store.testing(self.generation)):
+            self.event([min(MAX,self.point+elapsed),self.slot,ARITHMETIC,self.d['tick'],*values])
     def timing(self,elapsed,nanoseconds):
         if (self.d is None or self.generation is None or not self.testing or not valid(elapsed) or
                 type(nanoseconds) is not list or len(nanoseconds)!=3 or not self.d['tick'] or
@@ -656,6 +666,10 @@ def detail(row):
         if change==2:text+=' · vorige stap onzeker'
         if change==3:text+=' · bijsturing'
         return '%d %s · %s · %s'%(n,'lokaal' if local else 'model',text,secs(ms))
+    if kind==ARITHMETIC:
+        return ('%d rekentabel · %d rijen, %d na samenvoegen, %d kolommen, %d filters, %d over · '
+                '%d tellingen, %d sommen, %d cellen%s')%(
+            *row[3:12],' · ook getallen van model' if row[12] else '')
     if kind==TIMING:
         return '%d Codex · opstart %d ms · schrijven %d ms · antwoord ophalen %d ms · overig %d ms'%(
             row[3],*row[4:7],row[7]-sum(row[4:7]))
@@ -817,7 +831,7 @@ def test_report(store,short):
     for d in records:
         if not any(r[2]==TEST for r in d['rows']):continue
         if not short:return show(d,True)
-        rows=[detail(r) for r in d['rows'] if r[2] in (TEST,TIMING,DEC,ERROR)]
+        rows=[detail(r) for r in d['rows'] if r[2] in (TEST,TIMING,ARITHMETIC,DEC,ERROR)]
         return [label(d),*verdict(d),*rows[-4:],'Alle stappen in Termux met ai logs test.']
     if store.testing(store.enabled_generation()):return ['Testlog aan. Nog geen gekoppelde test gemeten.']
     return ['Nog geen test gemeten. Typ ‘testlog aan’ en geef een opdracht in de balk.']

@@ -173,7 +173,7 @@ naast deze velden. De telefoon vult ze in. Verzin geen ontbrekende waarden of be
 _CELL=re.compile(r'-?(?:0|[1-9][0-9]{0,8})')
 _RULE=re.compile(r'([1-6])\s*(<=|>=|=|<|>)\s*(-?(?:0|[1-9][0-9]{0,8}))')
 _SLOT=re.compile(r'\[\[(n|(?:som|[1-9][0-9]?):[1-6])\]\]')
-def calculate(grids,template):
+def calculate(grids,template,stats=None):
     """No expression evaluation, model-provided code, file access or retained rows."""
     import operator
     def need(condition):
@@ -202,6 +202,7 @@ def calculate(grids,template):
                 continue
             index[token]=row
         rows.append(row)
+    distinct=len(rows)
     ops={'<':operator.lt,'>':operator.gt,'=':operator.eq,'<=':operator.le,'>=':operator.ge}
     for rule in filters:
         need(type(rule) is str and len(rule)<=24)
@@ -230,4 +231,11 @@ def calculate(grids,template):
         return str(record[c])
     answer,count=_SLOT.subn(replace,template)
     need(1<=count<=32 and '[[' not in answer and ']]' not in answer and len(answer)<=650)
+    if stats is not None:
+        # A trace can distinguish omitted rows from an unused result, but
+        # never reconstruct a source cell, cutoff or answer from this list.
+        kinds=[m[1] for m in _SLOT.finditer(template)]
+        stats[:]=[len(entries),distinct,width,len(filters),len(rows),kinds.count('n'),
+                  sum(k.startswith('som:') for k in kinds),sum(k[0].isdecimal() for k in kinds),
+                  int(any(c.isdecimal() for c in _SLOT.sub('',template)))]
     return answer

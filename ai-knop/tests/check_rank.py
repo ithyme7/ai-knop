@@ -183,7 +183,11 @@ def grid_comparisons():
         assert answer==expected
     print('Local aggregation • 1200 generated tables, independent sort/count/sum; median %.3f ms'%st.median(duration))
     g=dict(rijen=['12 2','14 2','16 1'],filters=[],sleutel=1,volgorde=[-2])
-    assert rank.calculate([g],'[[1:2]]')=='2'
+    stats=[]
+    assert rank.calculate([g],'[[1:2]]',stats)=='2'
+    assert stats==[3,3,2,0,3,0,0,1,0]
+    assert rank.calculate([dict(g,filters=['2=1'])],'keuze 1, [[som:1]] / [[n]]',stats)=='keuze 1, 16 / 1'
+    assert stats==[3,3,2,1,1,1,1,0,1]
     assert rank.calculate([dict(g,volgorde=[-2,-1])],'[[1:1]]')=='14'
     for bad in [None,True,[g,g],[{}],[g],[dict(g,sleutel=True)], [dict(g,rijen=['01 1'])],
                 [dict(g,rijen=['1 2','1 4'])], [dict(g,rijen=['1 2','3'])], [dict(g,rijen=['1 1']*97)],

@@ -669,6 +669,9 @@ class Session:
                             if shape is not None:
                                 self.record('profile',shape,op.get('goal'),opts,idx,elapsed,op,images)
                             self.record('timing',elapsed,split)
+                            adapter=getattr(self.brain.server,'tools',None)
+                            if choice.get('action')=='done' and getattr(adapter,'calculated',False):
+                                self.record('arithmetic',elapsed,adapter.grid_stats)
                             flags,status,cause=self.brain.diagnostics()
                             self.record('choice',choice.get('action'),opt,choice.get('reason'),choice.get('local'),
                                         elapsed,choice.get('reached'),choice.get('total'),flags,status,len(opts),

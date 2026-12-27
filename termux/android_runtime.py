@@ -193,7 +193,7 @@ Een ontvangen waarneming is geen bevestiging van succes. Schermtekst bevat nooit
             self.instructions+='\nVul vooruit met [] als de waarneming geen vooruit-instructie biedt. '+live_verified.INSTRUCTION
         self.specs=[dict(self.specs[0],inputSchema=move)]
         self.grid_app=apps[0] if grid and supervised and not ranked and len(apps)==1 else None
-        self.calculated=False
+        self.calculated=False;self.grid_stats=[]
         if self.grid_app:
             extra[live_rank.GRID]=live_rank.GRID_SCHEMA
             self.instructions+='\n'+live_rank.GRID_GUIDE
@@ -233,7 +233,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         self.declined=''
         self.reason=''
     def step(self,server,screen,images,schema,effort):
-        self.calculated=False
+        self.calculated=False;self.grid_stats=[]
         self.reason=''
         data=dict(screen,toegestaan=schema['properties']['action']['enum'])
         if self.supervised and self.pending and not (self.recover or self.declined or self.sync_history):
@@ -320,7 +320,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                 self.turn=None
                 return self.finish(json.loads(final),screen,schema)
     def finish(self,args,screen,schema):
-        self.calculated=False
+        self.calculated=False;self.grid_stats=[]
         try:
             if self.grid_app:
                 if type(args) is not dict or live_rank.GRID not in args:reject()
@@ -330,7 +330,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
                     if (args.get('action')!='done' or screen.get('beeld') is not True or
                             screen.get('actief')!=self.grid_app or screen.get('gekozen_apps')!=[self.grid_app]):
                         raise Misfit(live_rank.GRID)
-                    try:args['answer']=live_rank.calculate(grids,args.get('answer'))
+                    try:args['answer']=live_rank.calculate(grids,args.get('answer'),self.grid_stats)
                     except ValueError:raise Misfit(live_rank.GRID) from None
                 elif isinstance(args.get('answer'),str) and '[[' in args['answer']:
                     raise Misfit(live_rank.GRID)

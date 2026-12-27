@@ -199,6 +199,13 @@ def test_phase_timing():
         a=t.Trace(Path(h))
         assert a.store.test_mode(True)
         a.take(74,[[0,0,1],[9,0,43]],1,0)
+        numbers=[23,21,3,2,7,1,0,1,0]
+        a.arithmetic(20,numbers)
+        grid=a.d['rows'][-1]
+        assert grid[2]==t.ARITHMETIC and '7 over' in t.detail(grid)
+        for bad in ([100]+numbers[1:],numbers[:-1]+[canary],numbers[:4]+[22]+numbers[5:],numbers[:5]+[0]*4):
+            a.arithmetic(20,bad)
+        assert sum(r[2]==t.ARITHMETIC for r in a.d['rows'])==1
         a.timing(21,costs)
         r=a.d['rows'][-1]
         assert r[2:]==[t.TIMING,1,7,0,11,21] and t.row_ok(r)
@@ -213,7 +220,7 @@ def test_phase_timing():
         a.stop(74,[[250,0,40]],'gestopt',0,[],[])
         assert any(row[2]==t.TIMING for d in a.store.recent()[1] for row in d['rows'])
         a.store.clear_tests()
-        assert not any(row[2]==t.TIMING for d in a.store.recent()[1] for row in d['rows'])
+        assert not any(row[2] in (t.TIMING,t.ARITHMETIC) for d in a.store.recent()[1] for row in d['rows'])
     print('Timing • nested boot, cancellation, retry scope, bounds, opt out and erasure')
 
 def test_window_comparison():
