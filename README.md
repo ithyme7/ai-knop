@@ -4,6 +4,12 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Eindcontrole in 10.7
+
+Als het scherm net tijdens het afronden verandert, kan Codex bij een eenvoudige navigatie- of leestaak de bestemming opnieuw beoordelen. De eerdere tik blijft geregistreerd. De nieuwe beoordeling moet het actuele beeld als bewijs geven. Een afwijkend menu kan ook een korter vervolg krijgen. Bij het starten van een directe tekstopdracht kan Jarvis de al voorbereide verbinding meenemen.
+
+[Resultaten, grenzen en herhaalbare proeven](tools/HERCONTROLE.md)
+
 ## Gecontroleerd vooruit navigeren in 10.6
 
 Bij een eenvoudig tussenmenu kan Codex tegelijk twee mogelijke vervolgstappen voorstellen. Android vergelijkt de knop en een tweede herkenningspunt op elk nieuw scherm. Direct voor de tik controleert de app beide opnieuw. Verandert het menu of verschijnt er inhoud, dan vervalt de rest van het voorstel en krijgt Codex het huidige scherm terug. STOP en de keuze voor directe bediening blijven gelden.
