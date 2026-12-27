@@ -39,3 +39,8 @@ class SegmentTests(unittest.TestCase):
         self.assertEqual(segments(path+(Nav.MORE,)),())
         self.assertEqual(segments(path[:1]),())
         self.assertEqual(len(segments(path[:2])),1)
+
+    def test_malformed_learning_rows_rejected_without_exception(self):
+        for rows in (None,[],((0,PATH[0]),(1,PATH[1])),((True,PATH[0]),(2,PATH[1])),((2,'text'),(8,PATH[1])),((2,),)):
+            self.assertEqual(derive(rows),());self.assertIsNone(segment_for(rows))
+        with self.assertRaises(ValueError):Segment(None,(),())

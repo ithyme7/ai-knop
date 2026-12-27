@@ -1,13 +1,17 @@
 """Derive bounded contiguous segments from one independently verified task."""
 from .segment import Segment
-from learned_routes.vocabulary import Nav, includes
+from learned_routes.vocabulary import Nav, includes,valid_mask
 
 MAX_TASK_ACTIONS=12
 MAX_BATCH=2*MAX_TASK_ACTIONS-3
 
 
+def well_formed(rows):
+    return type(rows) is tuple and all(type(r) is tuple and len(r)==2 and valid_mask(r[0]) and type(r[1]) is Nav and includes(r[0],r[1]) for r in rows)
+
+
 def segment_for(rows):
-    if len(rows) not in (2,3):return None
+    if not well_formed(rows) or len(rows) not in (2,3):return None
     shapes=tuple(s for s,_ in rows);actions=tuple(a for _,a in rows)
     markers=[]
     for first,second in zip(shapes,shapes[1:]):
@@ -20,7 +24,7 @@ def segment_for(rows):
 
 def derive(rows):
     """No graph stitching: each returned path is a slice of this task only."""
-    if not 2<=len(rows)<=MAX_TASK_ACTIONS:return ()
+    if not well_formed(rows) or not 2<=len(rows)<=MAX_TASK_ACTIONS:return ()
     if len({s for s,_ in rows})!=len(rows):return ()
     found=[]
     for i in range(len(rows)-1):

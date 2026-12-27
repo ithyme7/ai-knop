@@ -10,9 +10,10 @@ class Segment:
     markers: tuple[Nav, ...]
 
     def __post_init__(self):
+        if any(type(v) is not tuple for v in (self.shapes,self.actions,self.markers)):
+            raise ValueError('invalid structural tuple')
         n=len(self.shapes)
-        if (type(self.shapes) is not tuple or type(self.actions) is not tuple or type(self.markers) is not tuple
-                or n not in (2,3) or len(self.actions)!=n or len(self.markers)!=n-1
+        if (n not in (2,3) or len(self.actions)!=n or len(self.markers)!=n-1
                 or not all(valid_mask(s) for s in self.shapes) or len(set(self.shapes))!=n
                 or not all(type(a) is Nav for a in (*self.actions,*self.markers))
                 or len(set(self.actions))!=n or set(self.actions)&set(self.markers)):
