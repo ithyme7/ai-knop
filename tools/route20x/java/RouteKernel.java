@@ -8,7 +8,7 @@ package route20x;
 import java.util.*;
 
 final class RouteKernel {
-    static final int CAP = 64, MAX_STEPS = 12, MAX_VARIANTS = 4;
+    static final int CAP = 64, MAX_STEPS = 12, MAX_VARIANTS = 4, MAX_TRANSFER_STEPS = 4;
     static final long TTL_MS = 7L * 24 * 3600 * 1000, TASK_MS = 120000;
     static final int FALLBACK = 0, CONTINUE = 1, VERIFY = 2;
 
@@ -254,6 +254,44 @@ final class RouteKernel {
             Group source=index.get(new Key(intent,current.shape));
             return source==null?Collections.<Suffix>emptyList():source.live(now);
         }
+        // Cross-intent transfer is not a new learned witness. It reuses
+        // only a bounded prefix of an independently completed prior task.
+        // The last action is the explicitly requested, previously visible
+        // destination. It still needs a fresh actual check and terminal proof.
+        List<Suffix> transfer(Intent intent,Frame current,long now) {
+            if (!enabled || intent==null || current==null || current.shape==0
+                || !intent.scope.equals(current.scope) || current.index(intent.target)>0
+                || index.containsKey(new Key(intent,current.shape))) return Collections.emptyList();
+            Suffix unique=null;
+            for (Stored entry:entries) {
+                Witness known=entry.witness;
+                if (!entry.live(now) || !known.intent.scope.equals(intent.scope)
+                    || known.intent.target==intent.target) continue;
+                for (int i=0;i<known.size();i++) {
+                    if (known.at(i).shape!=current.shape) continue;
+                    List<Step> path=new ArrayList<Step>(MAX_TRANSFER_STEPS);
+                    for (int j=i;j<known.size() && path.size()<MAX_TRANSFER_STEPS;j++) {
+                        Step observed=known.at(j);
+                        if ((observed.shape&bit(intent.target))==0) {
+                            path.add(observed);
+                            continue;
+                        }
+                        // The target first became visible here. Preserve the
+                        // actually observed distinct landmark. Never invent
+                        // a marker or continue past this screen.
+                        if (path.isEmpty() || observed.marker==intent.target) break;
+                        path.add(new Step(observed.shape,intent.target,observed.marker));
+                        try {
+                            Suffix candidate=new Suffix(new Stored(new Witness(intent,path),entry.seen),0);
+                            if (unique!=null && !unique.samePath(candidate)) return Collections.emptyList();
+                            if (unique==null || candidate.entry.seen>unique.entry.seen) unique=candidate;
+                        } catch (IllegalArgumentException unsafe) { return Collections.emptyList(); }
+                        break;
+                    }
+                }
+            }
+            return unique==null?Collections.<Suffix>emptyList():Collections.singletonList(unique);
+        }
         // Matched linear implementation for the isolated JVM benchmark.
         // Same scope, shape, expiry, suffix and ambiguity rules.
         List<Suffix> linear(Intent intent,Frame current,long now) {
@@ -315,6 +353,8 @@ final class RouteKernel {
         final Object token=new Object();
         private final Intent intent;
         private final long started, revision;
+        // Diagnostic classification only. Never published as a learned fact.
+        final boolean transferred;
         // The group is immutable and bounded by MAX_VARIANTS. Prune with a
         // per-task bitmask: no list construction during prepare/dispatch/
         // observe. Pruned variants never re-enter this task.
@@ -324,8 +364,8 @@ final class RouteKernel {
         private int position;
         private Permit pending;
         private Receipt awaiting;
-        private Task(Intent intent,Frame frame,List<Suffix> routes,long started,long revision) {
-            this.intent=intent; this.frame=frame; this.routes=routes;
+        private Task(Intent intent,Frame frame,List<Suffix> routes,long started,long revision,boolean transferred) {
+            this.intent=intent; this.frame=frame; this.routes=routes;this.transferred=transferred;
             this.remainingMask=(1<<routes.size())-1;
             this.started=started; this.revision=revision;
         }
@@ -393,13 +433,19 @@ final class RouteKernel {
             try { return memory.save(new Witness(s.intent,s.path),clock.now()); }
             catch (IllegalArgumentException ex) { return false; }
         }
-        synchronized Task begin(Intent intent,Frame frame) {
+        synchronized Task begin(Intent intent,Frame frame) {return begin(intent,frame,false);}
+        synchronized Task begin(Intent intent,Frame frame,boolean allowTransfer) {
             if (dispatching) return null;
             stop();
             if (!startOK(intent,frame)) return null;
             List<Suffix> routes=memory.lookup(intent,frame,clock.now());
+            boolean transferred=false;
+            if (routes.isEmpty() && allowTransfer) {
+                routes=memory.transfer(intent,frame,clock.now());
+                transferred=!routes.isEmpty();
+            }
             if (routes.isEmpty()) return null;
-            active=new Task(intent,frame,routes,clock.now(),memory.revision); return active;
+            active=new Task(intent,frame,routes,clock.now(),memory.revision,transferred); return active;
         }
         private int matching(Task task) {
             int bits=task.remainingMask,found=0;
@@ -457,7 +503,13 @@ final class RouteKernel {
             if (receipt==null || task.awaiting!=receipt || after==null || !after.nextTo(receipt.source) || !after.plain
                 || (task.remainingMask=matching(task))==0) { active=null; return FALLBACK; }
             task.awaiting=null; task.frame=after; task.position++;
-            if (after.evidence) { active=null; return VERIFY; } // never declare success here
+            if (after.evidence) {
+                active=null;
+                // A transferred prefix did not previously verify the new
+                // terminal action. Only its actual requested action can
+                // reach the independent verifier, never an intermediate.
+                return task.transferred && receipt.action!=task.intent.target ? FALLBACK:VERIFY;
+            } // never declare success here
             // Irreversibly narrow variants only using the actual frame.
             if (after.shape==0 || (task.remainingMask=matching(task))==0) { active=null; return FALLBACK; }
             return CONTINUE;

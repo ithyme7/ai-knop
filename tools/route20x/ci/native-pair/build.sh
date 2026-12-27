@@ -19,6 +19,53 @@ src="$tmp/scanner-source/ai-knop"
 for part in exact-read exact-entry exact-retry exact-pair; do
     (cd "$tmp/scanner-source"; git apply --check "$root/tools/route20x/$part/$part.patch"; git apply "$root/tools/route20x/$part/$part.patch")
 done
+python3 - "$src/LiveScreen.java" <<'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1]);s=p.read_text()
+def replace(before,after):
+    global s
+    assert s.count(before)==1, before
+    s=s.replace(before,after)
+replace('    boolean exactUnstable;','    boolean exactUnstable;\n    int pairProofFailure,pairProofSources;\n    long pairProofRefreshNs;')
+replace('''        if(p==null)return;
+        long end=SystemClock.uptimeMillis()+200;
+        try{
+            for(int i=0;i<p.sources.size();i++){''','''        if(p==null)return;
+        long traceStart=SystemClock.elapsedRealtimeNanos();
+        pairProofSources=p.sources.size();
+        long end=SystemClock.uptimeMillis()+200;
+        try{
+            for(int i=0;i<p.sources.size();i++){''')
+replace('''                if(Thread.currentThread().isInterrupted()||SystemClock.uptimeMillis()>end){exactUnstable=true;return;}
+                ReadSource source=p.sources.get(i);''','''                if(Thread.currentThread().isInterrupted()||SystemClock.uptimeMillis()>end){pairProofFailure=1;exactUnstable=true;return;}
+                ReadSource source=p.sources.get(i);''')
+replace('''                if(!n.refresh()){exactUnstable=true;return;}
+                Rect box=position(n);''','''                if(!n.refresh()){pairProofFailure=2;exactUnstable=true;return;}
+                Rect box=position(n);''')
+replace('''                    if(!source.peer.refresh()||!source.parent.refresh()){
+                        exactUnstable=true;return;
+                    }''','''                    if(!source.peer.refresh()||!source.parent.refresh()){
+                        pairProofFailure=3;exactUnstable=true;return;
+                    }''')
+replace('''                            source.peer.getText(),source.peer.getContentDescription()))){
+                        exactUnstable=true;return;
+                    }''','''                            source.peer.getText(),source.peer.getContentDescription()))){
+                        pairProofFailure=4;exactUnstable=true;return;
+                    }''')
+replace('''                    !p.values.get(i).equals(exactRequest.valueOf(i,n.getText(),n.getContentDescription()))){
+                    exactUnstable=true;return;
+                }''','''                    !p.values.get(i).equals(exactRequest.valueOf(i,n.getText(),n.getContentDescription()))){
+                    pairProofFailure=5;exactUnstable=true;return;
+                }''')
+replace('''            if(SystemClock.uptimeMillis()>end){exactUnstable=true;return;}
+            exactVerified=p;
+        }catch(RuntimeException changed){exactUnstable=true;}''','''            if(SystemClock.uptimeMillis()>end){pairProofFailure=6;exactUnstable=true;return;}
+            exactVerified=p;
+        }catch(RuntimeException changed){pairProofFailure=7;exactUnstable=true;}
+        finally{pairProofRefreshNs=SystemClock.elapsedRealtimeNanos()-traceStart;}''')
+p.write_text(s)
+PY
 for name in Companion.java LivePanel.java; do
     sed -i -e 's/new InputFilter\[\]/new android.text.InputFilter[]/g' -e 's/new InputFilter.LengthFilter/new android.text.InputFilter.LengthFilter/g' "$src/$name"
 done

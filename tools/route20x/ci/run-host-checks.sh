@@ -20,6 +20,14 @@ node tools/route20x/corpus/renderer.mjs 42 case-0060 1234567890abcdef1234567890a
 node tools/route20x/corpus/floor.mjs 42 > "$tmp/floor.json"
 PYTHONPATH="$root/tools" python3 "$root/tools/route20x/ci/binding_check.py" "$tmp/corpus.json" "$tmp/binding.json" "$tmp/atlas.json" "$tmp/floor.json"
 
+echo '=== Pure Java cross-intent learned-prefix controls ==='
+mkdir "$tmp/transfer-classes"
+javac -encoding UTF-8 -source 8 -target 8 -d "$tmp/transfer-classes" tools/route20x/java/RouteKernel.java tools/route20x/java/RouteTransferTest.java
+java -cp "$tmp/transfer-classes" route20x.RouteTransferTest > "$tmp/transfer-one.json"
+java -cp "$tmp/transfer-classes" route20x.RouteTransferTest > "$tmp/transfer-two.json"
+cmp "$tmp/transfer-one.json" "$tmp/transfer-two.json"
+cat "$tmp/transfer-one.json"
+
 echo '=== Android isolated source compile checks ==='
 sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
 jar="$sdk/platforms/android-35/android.jar"

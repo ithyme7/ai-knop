@@ -101,6 +101,9 @@ public final class RouteScannerSmoke extends Controls {
             JSONObject result=new JSONObject().put("nonce",nonce).put("phase",phase)
                 .put("lane",lane).put("profile",s==null?JSONObject.NULL:s.profile())
                 .put("available",s!=null&&s.exactAvailable()).put("unstable",s!=null&&s.exactUnstable)
+                .put("proof_source_count",s==null?0:s.pairProofSources)
+                .put("proof_refresh_ns",s==null?0:s.pairProofRefreshNs)
+                .put("proof_failure_code",s==null?0:s.pairProofFailure)
                 .put("answer",answer==null?JSONObject.NULL:answer)
                 .put("error",error==null?JSONObject.NULL:error).put("scan_elapsed_ns",elapsed)
                 .put("actual_model_calls",0).put("jarvis_task_runs",0).put("physical_device",false);

@@ -29,6 +29,9 @@ final class RouteKernelBridge {
     static String label(int code){return StructuralRows.label(code);}
 
     private final RouteKernel.Owner owner=new RouteKernel.Owner(SystemClock::elapsedRealtime);
+    private final boolean allowTransfer;
+    RouteKernelBridge(){this(false);}
+    RouteKernelBridge(boolean allowTransfer){this.allowTransfer=allowTransfer;}
     private Phone.Entry app;
     private RouteKernel.Intent intent;
     private ScopeProof scopeProof;
@@ -108,7 +111,7 @@ final class RouteKernelBridge {
         Capture first=frame(initial,tick);
         if (first==null) { stop();return OFF; }
         current=initial;
-        task=owner.begin(intent,first.frame);
+        task=owner.begin(intent,first.frame,allowTransfer);
         if (task!=null) { mode=REPLAY;return REPLAY; }
         training=owner.beginTraining(intent,first.frame);
         if (training==null) { stop();return OFF; }
@@ -118,6 +121,7 @@ final class RouteKernelBridge {
     /** Bind callbacks to this exact bridge task, not just package/window. */
     Object lease(){return generation;}
     int mode(){return mode;}
+    boolean transferring(){return task!=null&&task.transferred;}
     private boolean owns(Object lease){return lease!=null&&generation==lease&&mode!=OFF;}
 
     /** Offer a normal 10.6 verified Decision with a separate landmark. */
@@ -130,7 +134,8 @@ final class RouteKernelBridge {
         if (permit==null) { stop();return null; }
         int action=before.hit(before.frame.index(permit.actionCode())),marker=before.hit(before.frame.index(permit.markerCode()));
         if (action<=0 || marker<=0 || action==marker) { stop();return null; }
-        Live.Decision d=new Live.Decision("choose",action,0,0,"","Ik volg de bevestigde menuroute.",true);
+        Live.Decision d=new Live.Decision("choose",action,0,0,"",transferring()?
+            "Ik controleer een eerder geziene route naar deze knop.":"Ik volg de bevestigde menuroute.",true);
         d.verified=true;d.markerIndex=marker;
         if (!d.allowed(currentGoal,screen.options,false,screen.vision)) { stop();return null; }
         pending=new Proposal(d,permit,screen);return pending;

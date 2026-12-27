@@ -103,6 +103,25 @@ def cases(emu):
             expected_if_positive=expected if variant=='single' or lane=='semantic' and variant in ('linked','mixed') else None,
             journal_kinds=[e['kind'] for e in journal])
         print(json.dumps(row,ensure_ascii=False),flush=True);rows.append(row)
+    # Declared repetitions, not retries of a failed control. All original
+    # rows remain in the report and still must pass. Stable foreground
+    # proof is separate from freshly rendered fixture timing.
+    for index in range(2):
+        fixture_nonce=secrets.token_hex(16)
+        expected=fixture(emu,'linked',fixture_nonce,version,str(int(count)+index+1))
+        for repeat in range(3):
+            scan_nonce=secrets.token_hex(16)
+            first=request(emu,scan_nonce,'first','semantic')
+            second=request(emu,scan_nonce,'second','semantic')
+            journal=[json.loads(line) for line in emu.journal('a').splitlines()]
+            if any(e['trial']!=fixture_nonce or e['seq']!=i+1 for i,e in enumerate(journal)):
+                raise AssertionError('wrong repeated fixture journal')
+            ok=grade('semantic','linked',first,second,expected,journal)
+            row=dict(lane='semantic',variant='linked_repetition',fixture_index=index,
+                stratum='fresh_fixture' if repeat==0 else 'stable_foreground',repeat=repeat,
+                passed=ok,first=first,second=second,expected_if_positive=expected,
+                journal_kinds=[e['kind'] for e in journal])
+            print(json.dumps(row,ensure_ascii=False),flush=True);rows.append(row)
     positive=[r for r in rows if r['expected_if_positive'] is not None]
     print(json.dumps(dict(measurement='native emulator semantic-label scanner component',
         controls=len(rows),passed=sum(r['passed'] for r in rows),positive_proofs=sum(r['passed'] for r in positive),
