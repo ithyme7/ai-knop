@@ -29,7 +29,7 @@ def main():
         manifest=recipe.source_inputs(candidate);assert manifest['sha256']==CANDIDATE
         classes=work/'host-test';classes.mkdir()
         original=HERE.parent/'literal-prefix-memory/LiteralPrefixMemoryTest.java'
-        run('javac','-encoding','UTF-8','--release','8','-d',classes,candidate/'LiteralPrefixMemory.java',original,HERE/'LiteralPrefixSuffixTest.java')
+        run('javac','-encoding','UTF-8','--release','11','-d',classes,candidate/'LiteralPrefixMemory.java',original,HERE/'LiteralPrefixSuffixTest.java')
         for test in ('LiteralPrefixMemoryTest','LiteralPrefixSuffixTest'):run('java','-cp',classes,'nl.lokaal.aiknop.'+test)
         result=recipe.build_apk(candidate,work/'full-build',a.sdk.resolve(),output)
         print(json.dumps(dict(measurement='Full uninstrumented suffix replay APK build',source_sha256=manifest['sha256'],
