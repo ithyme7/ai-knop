@@ -40,6 +40,7 @@ python3 tools/route20x/exact-entry/compare_exact_entry.py "$root" --android-jar 
 python3 tools/route20x/exact-scan/compare_exact_scan.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-retry/compare_exact_retry.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-pair/compare_exact_pair.py "$root" --android-jar "$jar"
+python3 tools/route20x/current-destination/compare_current_destination.py "$root" --android-jar "$jar"
 
 echo '=== Frozen portable regression suite against layered patch ==='
 mkdir "$tmp/checkout" "$tmp/shim"
