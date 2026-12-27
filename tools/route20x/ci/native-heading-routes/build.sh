@@ -27,6 +27,7 @@ for lane in shape heading; do
     sed 's/^package route20x;/package nl.lokaal.aiknop;/' "$work/tools/route20x/java/RouteKernel.java" > "$src/RouteKernel.java"
     cp tools/route20x/android/RouteKernelBridge.java tools/route20x/android/StructuralRows.java tools/route20x/ci/native-route/FixtureScope.java "$src/"
     (cd "$work"; git apply --check "$root/tools/route20x/heading-routes/android-heading.patch"; git apply "$root/tools/route20x/heading-routes/android-heading.patch")
+    (cd "$work"; git apply --check "$root/tools/route20x/heading-retry/heading-retry.patch"; git apply "$root/tools/route20x/heading-retry/heading-retry.patch")
     for name in Companion.java LivePanel.java; do
         sed -i -e 's/new InputFilter\[\]/new android.text.InputFilter[]/g' -e 's/new InputFilter.LengthFilter/new android.text.InputFilter.LengthFilter/g' "$src/$name"
     done
@@ -100,6 +101,21 @@ if sys.argv[2] in ('shape','heading'):
                     if(mask!=0)TaskWireAudit.note("heading_invalidated",s.structuralHeading(),mask,0);
                 }
                 if(captureHeading&&(headingEvents''')
+    replace_one('''        if(recovery==RouteHeadingRecovery.NONE)return false;
+        if(recovery==RouteHeadingRecovery.INITIAL)experimentInitialRetryUsed=true;''',
+                '''        if(recovery==RouteHeadingRecovery.NONE)return false;
+        TaskWireAudit.note("heading_retry_armed",recovery,0,0);
+        if(recovery==RouteHeadingRecovery.INITIAL)experimentInitialRetryUsed=true;''')
+    replace_one('''            if(!eligible||c.window(false,pkg,true)==null){
+                abandonExperiment();experimentTried=true;reread();return;
+            }
+            observe(); // independently refresh and traverse the entire current native tree''',
+                '''            if(!eligible||c.window(false,pkg,true)==null){
+                TaskWireAudit.note("heading_retry_aborted",recovery,0,0);
+                abandonExperiment();experimentTried=true;reread();return;
+            }
+            TaskWireAudit.note("heading_retry_resumed",recovery,0,0);
+            observe(); // independently refresh and traverse the entire current native tree''')
     replace_one('''                if(incomplete>0)signal(RunSignals.PART_OK);''',
                 '''                if(captureHeading)TaskWireAudit.note("heading_scan",s.structuralHeading(),0,0);
                 if(incomplete>0)signal(RunSignals.PART_OK);''')
