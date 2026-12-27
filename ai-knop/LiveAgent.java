@@ -427,8 +427,8 @@ final class LiveAgent {
                 int max=cause==RunSignals.PART_SIZE?2:cause==RunSignals.PART_TIME?2:RECHECK.length;
                 if(transientPage&&checking&&privacyRetry(err,false))return;
                 if(transientPage&&!checking&&incomplete<max&&!lab){
-                    if(pendingDecision&&validateAgain!=null&&incomplete<2&&pathStep&&path!=null&&
-                       routeScope()&&!hintStep&&(cause==RunSignals.PART_NULL||cause==RunSignals.PART_CHANGED)){
+                    if(pendingDecision&&validateAgain!=null&&incomplete<2&&
+                       routeScope()&&(cause==RunSignals.PART_NULL||cause==RunSignals.PART_CHANGED)){
                         // No action has been reserved. Recheck the *same*
                         // original anchor, never a recovered screen index.
                         int ms=RECHECK[incomplete++];
@@ -1342,8 +1342,18 @@ final class LiveAgent {
     private void executeChecked(LiveScreen before,LiveScreen.Hit expected,Live.Decision d,
                                 boolean granted,LiveScreen anchor,int redraws){
         if(!sameWindow(before)){retry();return;}
-        Runnable validateAgain=pathStep&&path!=null&&routeScope()&&!hintStep&&quickButton(before,expected,d)?
-            ()->executeChecked(before,expected,d,granted,anchor,redraws):null;
+        // Retain only an unissued structural choice. No visual/model proof,
+        // consented review, text, click receipt or scrolling is reusable.
+        boolean exactNav=routeScope()&&!run.vision&&!granted&&!d.verified&&!d.browse&&prior==null&&
+            !run.reading&&before.plainPage()&&!before.loadingCaption()&&!Live.player(expected.option.label)&&
+            before.stableButtonIndex(before,d,run.goal)==d.index;
+        boolean compiled=pathStep&&path!=null&&routeScope()&&!hintStep&&quickButton(before,expected,d);
+        final Live.Run owner=run;final int tag=owner.tag(),tick=owner.tick,count=owner.count();
+        Runnable validateAgain=compiled||exactNav?()->{
+            if(!valid(owner,tag)||owner.tick!=tick||owner.count()!=count)return;
+            if(!routeScope()||!sameWindow(anchor)){retry();return;}
+            executeChecked(before,expected,d,granted,anchor,redraws);
+        }:null;
         inspect(true,validateAgain,(after,notUsed)->{
             if(after==null||!sameWindow(after)||!after.masks.equals(before.masks)){
                 retry();return;
