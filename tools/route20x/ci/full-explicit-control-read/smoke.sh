@@ -77,7 +77,7 @@ echo '=== Exact unmodified 10.6 baseline vs isolated explicit-control read candi
 mkdir "$tmp/full-study"
 python3 tools/route20x/explicit-control-read/build.py . --sdk "$sdk" --baseline-output "$tmp/full-study/command-unsigned.apk" --output "$tmp/full-study/command-wait-unsigned.apk"
 echo "5dbd0c122ea6325db148f71d97182e1606559dd751dbaa601205552cfb03d44c  $tmp/full-study/command-unsigned.apk" | sha256sum -c
-echo "0dba80b9434cbae8d6500027701ba62b9ca97f5d6fcff00595c9688d9ac5  $tmp/full-study/command-wait-unsigned.apk" | sha256sum -c
+echo "0dba80b9434cbae8d6500027701ba62b9ca97f5d6fcff00595c9688d9ac5536e  $tmp/full-study/command-wait-unsigned.apk" | sha256sum -c
 mkdir "$tmp/frozen-fixture"
 git archive e5a468f42417fe57c8a0094a47a43920ec05a06b tools/route20x/corpus/android | tar -xf - -C "$tmp/frozen-fixture"
 cp -R "$tmp/frozen-fixture/tools/route20x/corpus/android" "$tmp/pair-fixture-source"
