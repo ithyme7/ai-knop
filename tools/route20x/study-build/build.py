@@ -217,7 +217,17 @@ def main():
         for side in ('a','b'):
             filename='routeproef-'+side+'-unsigned.apk'
             shutil.copyfile(fixture_out/filename,stage/filename)
-            fixtures[side]={'file':filename,'sha256':sha(stage/filename)}
+            # The runtime scope requires a positive immutable install version.
+            # Reject an invalid fixture here, before any study deployment.
+            pkg={'a':'nl.routeproef.atlas','b':'nl.routeproef.kompas'}[side]
+            fixture_badging=run((bt/'aapt','dump','badging',stage/filename),capture=True).decode('utf-8')
+            require(f"package: name='{pkg}' versionCode='1' versionName='1.0'" in fixture_badging,
+                    'synthetic fixture ID or positive install version differs')
+            fixture_permissions=run((bt/'aapt','dump','permissions',stage/filename),capture=True).decode('utf-8').splitlines()
+            require(not any(line.strip().startswith('uses-permission:') for line in fixture_permissions),
+                    'synthetic fixture requests unexpected permissions')
+            fixtures[side]={'file':filename,'sha256':sha(stage/filename),
+                            'package':pkg,'version_code':1,'version_name':'1.0'}
         manifest=dict(schema=1,measurement='full unsigned paired study build only',
             pinned_baseline=BASELINE,candidate_recipe_commit=commit,active_candidate_scope='two same-signed synthetic fixtures only',
             sdk_api=35,build_tools='35.0.0',sdk_jar_sha256=sha(jar),
