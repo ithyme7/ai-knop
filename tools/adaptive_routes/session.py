@@ -50,13 +50,13 @@ class AdaptiveSession:
         self.replanning=True;self._disable('replan')
 
     @serialized
-    def hints(self):
+    def hints(self,target=None):
         # Identity of the Ticket, not just its code or tick, binds the reply.
         if (not self.valid() or self.dispatching or self.chain is not None or self.pending is not None
                 or not self.current.shape or self.ledger.sealed):return None
         if self.issued_tick==self.current.tick:return self.ticket
         self.issued_tick=self.current.tick
-        offer=Offer.build(self.store.lookup(self.current.scope,self.current.shape,self.current_time(),self.epoch))
+        offer=Offer.build(self.store.lookup(self.current.scope,self.current.shape,self.current_time(),self.epoch),target)
         self.ticket=Ticket(self.current.tick,self.current.generation,offer)
         return self.ticket
 

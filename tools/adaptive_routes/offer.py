@@ -20,9 +20,9 @@ class Offer:
     entries: tuple
 
     @classmethod
-    def build(cls,entries):
+    def build(cls,entries,target=None):
         selected=[]
-        for entry in rank(entries):
+        for entry in rank(entries,target):
             tentative=cls(tuple(selected+[(f's{len(selected)+1}',entry.segment)]))
             if len(tentative.summary())<=BUDGET:selected.append(tentative.entries[-1])
             if len(selected)==2:break
