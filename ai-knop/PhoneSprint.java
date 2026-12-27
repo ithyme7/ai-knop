@@ -24,7 +24,7 @@ final class PhoneSprint {
     private final Main owner;
     private final DeviceCheck host;
     private final Handler ui=new Handler(Looper.getMainLooper());
-    private final boolean cards,profile,baseline,dense;
+    private final boolean cards,profile,baseline,dense,buttons;
     private final String section;
     final int count;
     private final ReceiptClock checkTime=new ReceiptClock();
@@ -45,10 +45,10 @@ final class PhoneSprint {
         this.owner=owner;host=check;
         // A/B modes compare identical routes and guards. Only the timer
         // changes. The original two request formats keep their nine fields.
-        profile=mode>=4;baseline=mode>=7;dense=mode==6||mode==9;
+        buttons=mode==24;profile=mode>=4;baseline=mode>=7&&!buttons;dense=mode==6||mode==9;
         section=host.comparing()?(mode-3)+"/3 · ":"";
-        cards=mode==3||mode==5||mode==8||dense;
-        count=cards?CARDS:COUNT;rows=new long[count][profile?13:9];
+        cards=buttons||mode==3||mode==5||mode==8||dense;
+        count=buttons?50:cards?CARDS:COUNT;rows=new long[count][profile?13:9];
         String pkg=owner.getPackageName();
         apps=new Phone.Entry[]{new Phone.Entry("Proef","Proef",pkg,".Main")};
         StringBuilder goal=new StringBuilder("Jarvis, druk eerst op ").append(expected(0));
@@ -58,7 +58,7 @@ final class PhoneSprint {
         path=cards?null:ReflexPath.compile(run.goal,apps[0]);
     }
     private String expected(int page){return cards?"Boslandschap "+(page+1):page>=COUNT?"Help":ROUTE[page%ROUTE.length];}
-    private String progress(){return section+(dense?"Lange lijst":cards?"Resultaatkaarten":"Snelheidsproef")+"   ·   "+page+" / "+count;}
+    private String progress(){return section+(buttons?"Resultaatknoppen":dense?"Lange lijst":cards?"Resultaatkaarten":"Snelheidsproef")+"   ·   "+page+" / "+count;}
     private int locate(LiveScreen s,int i){
         if(!cards)return s.navigation(expected(i));
         int index=0;
@@ -75,9 +75,15 @@ final class PhoneSprint {
         int index=locate(s,i);
         if(index<1||!s.plainPage())return -1;
         LiveScreen.Hit h=s.hits.get(index-1);
+        if(buttons)return c.direct()&&s.duplicates(h)==1&&s.resultButton(h)?index:-1;
         // Same gate as normal browsing. This fixture requires a grouped card
         // and must fail if it would need a per-step confirmation.
         return h.kind==PhoneUI.PAGE&&s.canBrowse(h,true)&&!s.canBrowse(h,false)?index:-1;
+    }
+    private boolean still(LiveScreen s,LiveScreen.Hit h){
+        if(!buttons)return s.stillContent(h,true);
+        return c.direct()&&s.duplicates(h)==1&&s.resultButton(h)&&
+            PhoneUI.resultButton(h.control,h.origin,h.option.label);
     }
     private boolean retryBeforeTap(int i){
         if(armed>=0||i!=page||i!=at||!focus()||!expected(i).contentEquals(button.getText())||restarts>=3)return false;
@@ -87,7 +93,7 @@ final class PhoneSprint {
     private boolean focus(){
         return !closed&&host.sprinting()&&panel!=null&&panel.isShowing()&&!owner.isFinishing()&&
             !owner.isDestroyed()&&panel.getWindow().getDecorView().hasWindowFocus()&&
-            c==Controls.instance&&c.stopReady()&&SystemClock.elapsedRealtime()<ends;
+            c==Controls.instance&&c.stopReady()&&(!buttons||c.mode==Controls.IDLE&&c.direct())&&SystemClock.elapsedRealtime()<ends;
     }
     void event(AccessibilityEvent e){if(!closed)checkTime.event(e);}
     int seen(){return page;}
@@ -109,7 +115,7 @@ final class PhoneSprint {
         title=new TextView(owner);title.setTextColor(Main.MINT);title.setTextSize(20);
         title.setText(progress());body.addView(title);
         TextView desc=new TextView(owner);desc.setTextColor(Color.WHITE);desc.setTextSize(16);
-        desc.setText(cards?"Ik test of de foto en de titel één resultaat vormen. Alles blijft op dit toestel.":
+        desc.setText(buttons?"Ik test 50 tikken in dit venster. Met STOP breek je de reeks af.":cards?"Ik test of de foto en de titel één resultaat vormen. Alles blijft op dit toestel.":
             "Ik meet alleen de proefknop in dit venster. Alles blijft op dit toestel.");
         desc.setPadding(0,pad,0,pad);body.addView(desc);
         if(cards){
@@ -118,7 +124,23 @@ final class PhoneSprint {
             LinearLayout container=new LinearLayout(owner);
             container.setOrientation(LinearLayout.VERTICAL);
             container.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            if(buttons){list.setClickable(false);container.setClickable(false);}
             for(int j=0;j<(dense?32:4);j++){
+                if(buttons){
+                    Button item=new Button(owner);item.setAllCaps(false);
+                    item.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+                    item.setOnTouchListener((v,e)->{
+                        if(e.getActionMasked()==MotionEvent.ACTION_DOWN&&!closed)host.close("stop");
+                        return true;
+                    });
+                    container.addView(item,-1,4*pad);
+                    if(j==0){target=button=item;}
+                    else{
+                        item.setText("Strandgezicht "+j);
+                        item.setOnClickListener(v->host.close("wrong_card"));
+                    }
+                    continue;
+                }
                 LinearLayout card=new LinearLayout(owner);
                 card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
                 card.setGravity(Gravity.CENTER_VERTICAL);card.setBackgroundColor(j%2==0?0xff172c3c:0xff162033);
@@ -186,7 +208,7 @@ final class PhoneSprint {
                     if(stage==2){
                         int idx=locate(s,i);
                         if(page!=i||idx<=0||!s.fresh(s.hits.get(idx-1))||
-                           !own(s.hits.get(idx-1))||cards&&!s.stillContent(s.hits.get(idx-1),true)||previous.key().equals(s.key())){
+                           !own(s.hits.get(idx-1))||cards&&!still(s,s.hits.get(idx-1))||previous.key().equals(s.key())){
                             if(++retries<=8){ui.postDelayed(()->scan(2,previous,null),retries<3?18:54);return;}
                             host.close("no_effect");return;
                         }
@@ -220,7 +242,7 @@ final class PhoneSprint {
                         if(!retryBeforeTap(i))host.close("stale");return;
                     }
                     LiveScreen.Hit hit=s.hits.get(idx-1);
-                    if(!hit.same(selected)||!s.fresh(hit)||!own(hit)||s.duplicates(hit)!=1||cards&&!s.stillContent(hit,true)){
+                    if(!hit.same(selected)||!s.fresh(hit)||!own(hit)||s.duplicates(hit)!=1||cards&&!still(s,hit)){
                         if(!retryBeforeTap(i))host.close("guard");return;
                     }
                     if(!c.clearTarget(hit.box,false)||!focus()||c.window(false,s.pkg,true)==null||
@@ -258,8 +280,8 @@ final class PhoneSprint {
             h.box.contains(p[0]+button.getWidth()/2,p[1]+button.getHeight()/2)&&
             h.option.label.contentEquals(button.getText())&&h.control.getWindowId()==window&&
             apps[0].pkg.contentEquals(h.control.getPackageName())&&
-            (cards?"android.widget.LinearLayout":"android.widget.Button").equals(h.control.getClassName())&&
-            (!cards||!h.control.equals(h.origin)&&h.origin.getWindowId()==window&&
+            (cards&&!buttons?"android.widget.LinearLayout":"android.widget.Button").equals(h.control.getClassName())&&
+            (buttons?h.control.equals(h.origin):!cards||!h.control.equals(h.origin)&&h.origin.getWindowId()==window&&
              "android.widget.TextView".equals(h.origin.getClassName())&&apps[0].pkg.contentEquals(h.origin.getPackageName()));
     }
 }

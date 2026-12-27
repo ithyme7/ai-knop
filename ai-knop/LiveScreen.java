@@ -701,6 +701,9 @@ final class LiveScreen {
         return vision&&!watch&&!demo&&("review".equals(h.option.type)||"named".equals(h.option.type))&&
             (h.kind==PhoneUI.LIST||task&&h.kind==PhoneUI.PAGE)&&duplicates(h)==1;
     }
+    boolean resultButton(Hit h){
+        return h.resultButton&&plainPage()&&!loadingCaption()&&masks.isEmpty();
+    }
     boolean stillContent(Hit h,boolean task){
         return canBrowse(h,task)&&h.kind==PhoneUI.contentKind(h.control,h.origin,h.option.label,task);
     }

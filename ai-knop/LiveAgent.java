@@ -130,8 +130,7 @@ final class LiveAgent {
             case "compose":return oneTask&&draftApp==index&&!createdNote&&TextCommand.compose(h.option.label)!=null;
             case "write":return oneTask&&draftApp==index&&screen.drafting;
             case "named":case "review":
-                if(h.resultButton&&run.task&&routeScope()&&screen.plainPage()&&!screen.loadingCaption()&&
-                   screen.masks.isEmpty()&&DirectAccess.ordinary(apps[index])&&
+                if(run.task&&routeScope()&&screen.resultButton(h)&&DirectAccess.ordinary(apps[index])&&
                    (run.vision||"named".equals(h.option.type)))return true;
                 return h.control!=null&&(!h.caption.isEmpty()||!h.description.isEmpty())&&h.captionMatches(h.control)&&
                     (h.caption.isEmpty()||h.caption.equalsIgnoreCase(h.option.label))&&
