@@ -73,7 +73,21 @@ if [ ! -f "$sdk/system-images/android-35/google_apis/x86_64/system.img" ]; then
 fi
 test -f "$sdk/system-images/android-35/google_apis/x86_64/system.img"
 echo '=== Build and sign ephemeral synthetic fixture APKs ==='
-if [ "${1:-fixtures}" = route ] || [ "${1:-fixtures}" = transfer ] || [ "${1:-fixtures}" = destination ]; then
+if [ "${1:-fixtures}" = combined ]; then
+    # The shared temporary fixture's title is marked as an
+    # accessibility heading. This is native semantics, not a supplied oracle.
+    cp -R tools/route20x/corpus/android "$tmp/pair-fixture-source"
+    python3 tools/route20x/ci/native-pair/prepare_fixture.py "$tmp/pair-fixture-source/FixtureActivity.java"
+    python3 - "$tmp/pair-fixture-source/FixtureActivity.java" <<'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1]);s=p.read_text()
+old='TextView header=text(title,23);header.setId(allocate(page.id+".title"));root.addView(header);'
+assert s.count(old)==1
+p.write_text(s.replace(old,old.replace('root.addView(header);','header.setAccessibilityHeading(true);root.addView(header);')))
+PY
+    sh "$tmp/pair-fixture-source/build-fixtures.sh" "$sdk" 35.0.0 "$tmp/apks"
+elif [ "${1:-fixtures}" = route ] || [ "${1:-fixtures}" = transfer ] || [ "${1:-fixtures}" = destination ]; then
     # Only the route diagnostic's temporary fixture title is marked as an
     # accessibility heading. This is native semantics, not a supplied oracle.
     cp -R tools/route20x/corpus/android "$tmp/route-fixture-source"
@@ -158,6 +172,11 @@ case "${1:-fixtures}" in
     echo '=== Native already-visible destination proof scanner ==='
     bash tools/route20x/ci/native-destination/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/native-destination/probe.py "$adb" "$serial" "$avd" "$tmp/scanner.apk"
+    ;;
+  combined)
+    echo '=== Native mixed read and route session, no actual model ==='
+    bash tools/route20x/ci/native-combined/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-combined/probe.py "$adb" "$serial" "$avd" "$tmp/combined-baseline.apk" "$tmp/combined-combined.apk" "$tmp/combined-peer.apk"
     ;;
   transfer)
     echo '=== Native cross-intent verified prefix transfer, no actual model ==='

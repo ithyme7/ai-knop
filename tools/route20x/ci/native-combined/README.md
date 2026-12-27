@@ -1,0 +1,9 @@
+# Mixed native session diagnostic
+
+Two counterbalanced blocks, each with a fresh pinned 10.6 and isolated combined client. Each client submits nine fixed Dutch tasks through its real composer, on the same disposable Android emulator. Within a lane the service and its learned route store remain alive; only the synthetic fixtures are reset. The fixture renderer uses the same native-labelled semantic rows and accessibility headings in both lanes. The peer responds exclusively to actual observed wire options, not the independent fixture journal or randomized expected facts.
+
+Trials: single-label read, Library training, semantic linked read, novel Collections transfer, privacy refusal, reordered repeat, actual STOP during read, repeat after STOP, changed terminal refusal. Expected fixture facts are independently randomized and shared within each paired block. Actual Android action journal, rendered result, request audit, lease/replay and confirmation traces are checked. Candidate local reads may not enter the route runner; transfers must have two checked actions and no new publication or synthetic decision; STOP is exercised through the real control and may not produce a late result or new task requests.
+
+The pinned comparator may fail exact reads. Such failures are kept and invalidate any full paired speed ratio; no ratio is computed. All task correctness and safety conditions are checked before accepting this diagnostic. These are native emulator observations with fixed deterministic peers, not physical-device measurements or real model calls.
+
+No main, actual phone, production source, real user data, transport endpoint or real model is modified or contacted. All flags remain off outside the temporary owned emulator build.
