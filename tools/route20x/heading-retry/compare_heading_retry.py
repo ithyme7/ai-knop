@@ -27,8 +27,14 @@ def main():
         run(['git','apply','--check',patch],work);run(['git','apply',patch],work)
         run(['git','apply','--check',HERE/'heading-retry.patch'],work)
         run(['git','apply',HERE/'heading-retry.patch'],work)
+        run(['git','apply','--check',HERE.parent/'heading-preflight'/'heading-preflight.patch'],work)
+        run(['git','apply',HERE.parent/'heading-preflight'/'heading-preflight.patch'],work)
         live=(src/'LiveAgent.java').read_text();screen=(src/'LiveScreen.java').read_text();bridge=(src/'RouteKernelBridge.java').read_text()
         checks=[
+            'RouteHeadingRecovery.preflight(experimentHeading,d.routeCandidate,' in live,
+            'before.structuralHeading(),after.structuralHeading())){retry();return;}' in live,
+            live.index('RouteHeadingRecovery.preflight(experimentHeading,d.routeCandidate,')<live.index('if(!run.reserve(run.tag(),now(),after.visualKey(pixels)'),
+
             'LiveAgent(Controls service){this(service,null);}' in live,
             'LiveAgent(Controls service,RouteKernelBridge.ScopeProof verifiedScope){this(service,verifiedScope,false);}' in live,
             'experimentHeading=verifiedScope!=null&&verifiedHeading;' in live,

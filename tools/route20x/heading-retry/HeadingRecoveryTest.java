@@ -21,6 +21,11 @@ final class HeadingRecoveryTest {
         check(RouteHeadingRecovery.select(false,true,false,false,Integer.MAX_VALUE,Integer.MIN_VALUE,Integer.MIN_VALUE,0,0,-1)==0,"content wrap");
         check(RouteHeadingRecovery.select(true,false,false,false,-1,-1,-1,0,1,1)==0,"invalid content");
         check(RouteHeadingRecovery.select(false,true,false,false,0,1,1,-1,-1,-1)==0,"invalid window");
+        for(int bits=0;bits<4;bits++)for(int before=-1;before<=32;before++)for(int after=-1;after<=32;after++){
+            boolean bound=(bits&1)!=0,candidate=(bits&2)!=0;
+            check(RouteHeadingRecovery.preflight(bound,candidate,before,after)==
+                (!bound||!candidate||(before>0&&after==before)),"never reserve a heading replay from invalid evidence");
+        }
         System.out.println("{\"heading_recovery_controls\":"+checks+"}");
     }
 }

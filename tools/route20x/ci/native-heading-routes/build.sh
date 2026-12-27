@@ -28,6 +28,7 @@ for lane in shape heading; do
     cp tools/route20x/android/RouteKernelBridge.java tools/route20x/android/StructuralRows.java tools/route20x/ci/native-route/FixtureScope.java "$src/"
     (cd "$work"; git apply --check "$root/tools/route20x/heading-routes/android-heading.patch"; git apply "$root/tools/route20x/heading-routes/android-heading.patch")
     (cd "$work"; git apply --check "$root/tools/route20x/heading-retry/heading-retry.patch"; git apply "$root/tools/route20x/heading-retry/heading-retry.patch")
+    (cd "$work"; git apply --check "$root/tools/route20x/heading-preflight/heading-preflight.patch"; git apply "$root/tools/route20x/heading-preflight/heading-preflight.patch")
     for name in Companion.java LivePanel.java; do
         sed -i -e 's/new InputFilter\[\]/new android.text.InputFilter[]/g' -e 's/new InputFilter.LengthFilter/new android.text.InputFilter.LengthFilter/g' "$src/$name"
     done
@@ -119,6 +120,11 @@ if sys.argv[2] in ('shape','heading'):
     replace_one('''                if(incomplete>0)signal(RunSignals.PART_OK);''',
                 '''                if(captureHeading)TaskWireAudit.note("heading_scan",s.structuralHeading(),0,0);
                 if(incomplete>0)signal(RunSignals.PART_OK);''')
+    replace_one('''                before.structuralHeading(),after.structuralHeading())){retry();return;}''',
+                '''                before.structuralHeading(),after.structuralHeading())){
+                TaskWireAudit.note("heading_preflight_reject",before.structuralHeading(),after.structuralHeading(),run.count());
+                retry();return;
+            }''')
     p.write_text(s)
     # Test-only closed title projection. 10.6 emits routeTitles only for
     # goal-mentioned labels, so the fixed peer otherwise cannot distinguish
