@@ -61,3 +61,10 @@ class DispatchTests(unittest.TestCase):
             if not p.cancelled:taps.append(1)
             return bool(taps)
         self.assertFalse(run.dispatch(screens[1],actuator));self.assertEqual(taps,[])
+
+    def test_receipt_field_cannot_be_filled_without_take(self):
+        run,screens=first_burst(self.s)
+        def actuator(p):
+            with self.assertRaises(AttributeError):p.frame=screens[1]
+            return True
+        self.assertFalse(run.dispatch(screens[1],actuator))
