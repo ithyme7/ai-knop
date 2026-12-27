@@ -14,7 +14,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'native-task'))
 from smoke import Emulator,CORPUS,PKGS
 from handshake import await_link,raw_file,PEER,CLIENT,FILE
 from protocol import OFFSET,SLOT,decode
-from peer import ReadOnlyPeer
+from pair_peer import PairReadPeer
 from phase_report import phase_summary
 
 SERVICE=CLIENT+'/nl.lokaal.aiknop.RouteTaskProbe'
@@ -91,7 +91,7 @@ def run_one(emu,lane,apk,peer_apk,variant,version,count):
         out=emu.call('shell','am','start','-W','-n',PEER+'/nl.routeproef.peer.PeerActivity')
         if 'Status: ok' not in out:raise RuntimeError('task peer did not start')
         session,frame,req=await_link(emu)
-        peer=ReadOnlyPeer(session.key,session.expires)
+        peer=PairReadPeer(session.key,session.expires)
         response(emu,peer.receive(frame))
         if not wait_private(emu,'task-linked.json',15).get('linked'):raise RuntimeError('actual native link not ready')
         emu.start('a');time.sleep(1)
