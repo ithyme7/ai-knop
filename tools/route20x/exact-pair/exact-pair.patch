@@ -1,0 +1,277 @@
+--- a/ai-knop/ExactViewportRead.java
++++ b/ai-knop/ExactViewportRead.java
+@@ -29,8 +29,30 @@
+     }
+     private static String key(String value){return value.toLowerCase(Locale.ROOT);}
+     static final class Request {
+-        final List<String> labels;
+-        private Request(List<String> labels){this.labels=Collections.unmodifiableList(new ArrayList<>(labels));}
++        final List<String> labels;
++        final boolean nativePairs;
++        private Request(List<String> labels,boolean nativePairs){
++            this.labels=Collections.unmodifiableList(new ArrayList<>(labels));this.nativePairs=nativePairs;
++        }
++        private boolean sameDescription(CharSequence text,CharSequence desc){
++            return desc==null||desc.length()==0||desc.length()<=120&&text.toString().equals(desc.toString());
++        }
++        int bareLabel(CharSequence text,CharSequence desc){
++            if(!nativePairs||text==null||text.length()>40||!sameDescription(text,desc)||
++                !Assistant.clean(text.toString(),40)||!text.toString().equals(text.toString().trim()))return -1;
++            for(int i=0;i<labels.size();i++)if(labels.get(i).equalsIgnoreCase(text.toString()))return i;
++            return -1;
++        }
++        String pairValue(int index,CharSequence label,CharSequence labelDescription,
++                         CharSequence value,CharSequence valueDescription){
++            if(index<0||index>=labels.size()||bareLabel(label,labelDescription)!=index||
++                value==null||value.length()==0||value.length()>70||!sameDescription(value,valueDescription)||
++                !Assistant.clean(value.toString(),70)||!value.toString().equals(value.toString().trim())||
++                !Live.canShare(value.toString())||!GoalInput.allowed(value.toString()))return null;
++            // This normalization is only for reusing the original closed
++            // value grammar. Both actual native nodes are proved separately.
++            return valueOf(index,label.toString()+": "+value,null);
++        }
+         int labelOf(CharSequence text){
+             if(text==null||text.length()==0)return -1;
+             // Only inspect a short prefix. An overlong but recognisable
+@@ -61,8 +83,9 @@
+             return form.matcher(value).matches()&&Live.canShare(raw)&&GoalInput.allowed(raw)&&Live.canShare(value)?value:null;
+         }
+     }
+-    static Request parse(String goal){
+-        if(!Assistant.clean(goal,350)||!goal.equals(goal.trim())||!GoalInput.allowed(goal)||Live.restricted(goal)||
++    static Request parse(String goal){return parse(goal,false);}
++    static Request parse(String goal,boolean nativePairs){
++        if(!Assistant.clean(goal,350)||!goal.equals(goal.trim())||!GoalInput.allowed(goal)||Live.restricted(goal)||
+             GoalInput.consequence(goal)||Live.guideOnly(goal))return null;
+         Matcher command=COMMAND.matcher(goal);
+         if(!command.matches())return null;
+@@ -91,7 +114,7 @@
+             if(pos==tail.length())return null;
+         }
+         if(labels.isEmpty()||plural!=(labels.size()>1)||plural&&!afterAnd)return null;
+-        return new Request(labels);
++        return new Request(labels,nativePairs);
+     }
+     static final class Proof<T> {
+         final Request request;
+@@ -138,8 +161,18 @@
+             if(value==null){invalid=true;return;}
+             values.set(t,value);sources.set(t,source);
+         }
+-        Proof<T> prove(){
+-            if(invalid||values.contains(null))return null;
++        void seePair(CharSequence label,CharSequence labelDescription,CharSequence value,
++                     CharSequence valueDescription,boolean eligible,T source){
++            if(invalid)return;
++            int i=request.bareLabel(label,labelDescription);
++            if(i<0||seen[i]||!eligible||source==null){invalid=true;return;}
++            seen[i]=true;
++            String v=request.pairValue(i,label,labelDescription,value,valueDescription);
++            if(v==null){invalid=true;return;}
++            values.set(i,v);sources.set(i,source);
++        }
++        Proof<T> prove(){
++            if(invalid||values.contains(null))return null;
+             return new Proof<>(request,values,sources);
+         }
+     }
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -18,7 +18,7 @@
+     private final Controls c;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private final ReceiptClock receiptClock=new ReceiptClock();
+-    private final boolean experimentalExactRead;
++    private final boolean experimentalExactRead,experimentalExactPairs;
+     private ExactViewportRead.Request exactRead;
+     private int exactWindow=-1;
+     private boolean exactTried;
+@@ -205,9 +205,13 @@
+        AccessibilityEvent.TYPE_VIEW_SCROLLED|AccessibilityEvent.TYPE_VIEW_CLICKED;
+     LiveAgent(Controls service){this(service,false);}
+     // Constructor-only isolated experiment, never a model or screen option.
+-    LiveAgent(Controls service,boolean experimentalExactRead){
+-        c=service;this.experimentalExactRead=experimentalExactRead;
+-    }
++    LiveAgent(Controls service,boolean experimentalExactRead){
++        this(service,experimentalExactRead,false);
++    }
++    LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs){
++        c=service;this.experimentalExactRead=experimentalExactRead;
++        this.experimentalExactPairs=experimentalExactRead&&experimentalExactPairs;
++    }
+     boolean exactReadsEnabled(){return experimentalExactRead;}
+     // Called only by the explicit current-screen entry, after the existing
+     // approved task/navigation start. Keep its original window until the
+@@ -298,7 +302,7 @@
+             if(fast!=null){dispatchFast();return;}
+             if(experimentalExactRead&&routeScope()&&prior==null&&!spoken&&!run.reading&&run.task&&
+                run.scroll==null&&apps.length==1&&DirectAccess.ordinary(apps[0])&&apps[0].pkg.equals(c.targetPackage)){
+-                exactRead=ExactViewportRead.parse(run.goal);
++                exactRead=ExactViewportRead.parse(run.goal,experimentalExactPairs);
+                 if(exactRead!=null)exactWindow=c.targetId;
+             }
+             if(run.reading){
+@@ -475,8 +479,8 @@
+         }
+         // Fresh request identity and two new full observations. Existing
+         // root/source refresh, privacy traversal and event checks remain.
+-        exactRead=ExactViewportRead.parse(run.goal);
+-        exactRetryBounds=null;exactTried=false;
++        exactRead=ExactViewportRead.parse(run.goal,experimentalExactPairs);
++        exactRetryBounds=null;exactTried=false;
+         if(exactRead==null){dropExactRead();return false;}
+         delay(APP,35,this::observe);return true;
+     }
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -251,17 +251,89 @@
+     private ExactViewportRead.Proof<ReadSource> exactVerified;
+     int exactEvents=-1,exactGeneration=-1;
+     boolean exactUnstable;
+-    private static final class ReadSource {
+-        final AccessibilityNodeInfo node;
+-        final Rect box;
+-        ReadSource(AccessibilityNodeInfo node,Rect box){this.node=node;this.box=new Rect(box);}
+-        public boolean equals(Object other){
+-            if(!(other instanceof ReadSource))return false;
+-            ReadSource s=(ReadSource)other;
+-            return node.equals(s.node)&&box.equals(s.box);
+-        }
+-        public int hashCode(){return 31*node.hashCode()+box.hashCode();}
+-    }
++    private static final class ReadSource {
++        final AccessibilityNodeInfo node,peer,parent;
++        final Rect box,peerBox,parentBox;
++        ReadSource(AccessibilityNodeInfo node,Rect box){this(node,box,null,null,null,null);}
++        ReadSource(AccessibilityNodeInfo node,Rect box,AccessibilityNodeInfo peer,Rect peerBox,
++                   AccessibilityNodeInfo parent,Rect parentBox){
++            this.node=node;this.box=new Rect(box);this.peer=peer;this.peerBox=peerBox==null?null:new Rect(peerBox);
++            this.parent=parent;this.parentBox=parentBox==null?null:new Rect(parentBox);
++        }
++        public boolean equals(Object other){
++            if(!(other instanceof ReadSource))return false;
++            ReadSource s=(ReadSource)other;
++            return node.equals(s.node)&&box.equals(s.box)&&Objects.equals(peer,s.peer)&&
++                Objects.equals(peerBox,s.peerBox)&&Objects.equals(parent,s.parent)&&Objects.equals(parentBox,s.parentBox);
++        }
++        public int hashCode(){return Objects.hash(node,box,peer,peerBox,parent,parentBox);}
++    }
++    private static final class PendingPair {
++        final int index;
++        final AccessibilityNodeInfo label,peer;
++        final Rect box;
++        PendingPair(int index,AccessibilityNodeInfo label,Rect box,AccessibilityNodeInfo peer){
++            this.index=index;this.label=label;this.box=new Rect(box);this.peer=peer;
++        }
++    }
++    // Only allocated for explicitly enabled paired-label proof, at most six.
++    // The value must subsequently be visited in the ordinary full tree.
++    private ArrayList<PendingPair> pendingPairs;
++    private static boolean empty(CharSequence s){return s==null||s.length()==0;}
++    private ReadSource pairSource(AccessibilityNodeInfo label,Rect labelBox,AccessibilityNodeInfo value,Rect valueBox){
++        if(!exactNode(label,labelBox)||!exactNode(value,valueBox)||label.equals(value)||
++            !"android.widget.TextView".contentEquals(label.getClassName())||
++            !"android.widget.TextView".contentEquals(value.getClassName())||
++            Rect.intersects(labelBox,valueBox))return null;
++        AccessibilityNodeInfo link=label.getLabelFor(),back=value.getLabeledBy();
++        if(!own(link)||!own(back)||!link.equals(value)||!back.equals(label))return null;
++        AccessibilityNodeInfo parent=label.getParent(),other=value.getParent();
++        if(!own(parent)||!own(other)||!parent.equals(other)||
++            !"android.widget.LinearLayout".contentEquals(parent.getClassName())||
++            !parent.isVisibleToUser()||!parent.isEnabled()||secret(parent)||parent.isEditable()||
++            parent.isClickable()||parent.isCheckable()||parent.isScrollable()||
++            !empty(parent.getText())||!empty(parent.getContentDescription())||!empty(parent.getHintText())||
++            parent.getChildCount()!=2)return null;
++        Rect p=position(parent);
++        if(p==null||!bounds.contains(p)||!p.contains(labelBox)||!p.contains(valueBox))return null;
++        AccessibilityNodeInfo first=parent.getChild(0),second=parent.getChild(1);
++        // No proximity inference: one explicit mutual labelFor/labeledBy
++        // relation, one two-child native row, same window and package.
++        if(!own(first)||!own(second)||!first.equals(label)||!second.equals(value))return null;
++        return new ReadSource(label,labelBox,value,valueBox,parent,p);
++    }
++    private boolean pairText(AccessibilityNodeInfo node,Rect box,CharSequence text,CharSequence desc){
++        if(!exactRequest.nativePairs)return false;
++        try{
++            if(pendingPairs!=null){
++                PendingPair match=null;
++                for(PendingPair item:pendingPairs)if(item.peer.equals(node)){
++                    if(match!=null){exactFrame.invalidate();return true;}match=item;
++                }
++                if(match!=null){
++                    pendingPairs.remove(match);
++                    ReadSource source=pairSource(match.label,match.box,node,box);
++                    exactFrame.seePair(match.label.getText(),match.label.getContentDescription(),text,desc,
++                        source!=null,source);
++                    return true;
++                }
++            }
++            int label=exactRequest.bareLabel(text,desc);
++            if(label<0)return false; // original duplicate/invalid single-node path
++            if(!exactNode(node,box)){exactFrame.invalidate();return true;}
++            AccessibilityNodeInfo link=node.getLabelFor();
++            if(!own(link)||link.equals(node)||!link.isVisibleToUser()){
++                exactFrame.invalidate();return true;
++            }
++            if(pendingPairs==null)pendingPairs=new ArrayList<>();
++            for(PendingPair item:pendingPairs)if(item.index==label||item.peer.equals(link)){
++                exactFrame.invalidate();return true;
++            }
++            if(pendingPairs.size()>=exactRequest.labels.size()){exactFrame.invalidate();return true;}
++            pendingPairs.add(new PendingPair(label,node,box,link));
++            return true;
++        }catch(RuntimeException refused){exactFrame.invalidate();return true;}
++    }
+     private boolean exactNode(AccessibilityNodeInfo node,Rect box){
+         CharSequence hint=node.getHintText();
+         return own(node)&&box!=null&&bounds.contains(box)&&node.isVisibleToUser()&&node.isEnabled()&&
+@@ -271,8 +343,9 @@
+     }
+     private void exactText(AccessibilityNodeInfo node,Rect box){
+         if(exactFrame==null)return;
+-        CharSequence text=node.getText(),desc=node.getContentDescription();
+-        if(exactRequest.labelOf(text)<0&&exactRequest.labelOf(desc)<0)return;
++        CharSequence text=node.getText(),desc=node.getContentDescription();
++        if(pairText(node,box,text,desc))return;
++        if(exactRequest.labelOf(text)<0&&exactRequest.labelOf(desc)<0)return;
+         boolean eligible=exactNode(node,box);
+         exactFrame.see(text,desc,eligible,eligible?new ReadSource(node,box):null);
+     }
+@@ -281,8 +354,9 @@
+     // obtain a fresh ordinary observation, not reuse the original frame.
+     private void verifyExact(){
+         if(exactFrame==null)return;
+-        ExactViewportRead.Proof<ReadSource> p=plainPage()&&!loadingCaption()&&!web&&!drafting&&masks.isEmpty()?exactFrame.prove():null;
+-        exactFrame=null;
++        ExactViewportRead.Proof<ReadSource> p=plainPage()&&!loadingCaption()&&!web&&!drafting&&masks.isEmpty()&&
++            (pendingPairs==null||pendingPairs.isEmpty())?exactFrame.prove():null;
++        pendingPairs=null;exactFrame=null;
+         if(p==null)return;
+         long end=SystemClock.uptimeMillis()+200;
+         try{
+@@ -292,10 +366,20 @@
+                 AccessibilityNodeInfo n=source.node;
+                 if(!n.refresh()){exactUnstable=true;return;}
+                 Rect box=position(n);
+-                if(!exactNode(n,box)||!source.box.equals(box)||
+-                    !p.values.get(i).equals(exactRequest.valueOf(i,n.getText(),n.getContentDescription()))){
+-                    exactUnstable=true;return;
+-                }
++                if(source.peer!=null){
++                    if(!source.peer.refresh()||!source.parent.refresh()){
++                        exactUnstable=true;return;
++                    }
++                    ReadSource current=pairSource(n,box,source.peer,position(source.peer));
++                    if(!source.equals(current)||
++                       !p.values.get(i).equals(exactRequest.pairValue(i,n.getText(),n.getContentDescription(),
++                            source.peer.getText(),source.peer.getContentDescription()))){
++                        exactUnstable=true;return;
++                    }
++                }else if(!exactNode(n,box)||!source.box.equals(box)||
++                    !p.values.get(i).equals(exactRequest.valueOf(i,n.getText(),n.getContentDescription()))){
++                    exactUnstable=true;return;
++                }
+             }
+             if(SystemClock.uptimeMillis()>end){exactUnstable=true;return;}
+             exactVerified=p;

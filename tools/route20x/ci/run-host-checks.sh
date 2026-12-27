@@ -31,11 +31,12 @@ python3 tools/route20x/exact-read/compare_exact_read.py "$root" --android-jar "$
 python3 tools/route20x/exact-entry/compare_exact_entry.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-scan/compare_exact_scan.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-retry/compare_exact_retry.py "$root" --android-jar "$jar"
+python3 tools/route20x/exact-pair/compare_exact_pair.py "$root" --android-jar "$jar"
 
 echo '=== Frozen portable regression suite against layered patch ==='
 mkdir "$tmp/checkout" "$tmp/shim"
 git archive "$baseline" ai-knop termux tools | tar -xf - -C "$tmp/checkout"
-for patch in exact-read/exact-read.patch exact-entry/exact-entry.patch exact-retry/exact-retry.patch; do
+for patch in exact-read/exact-read.patch exact-entry/exact-entry.patch exact-retry/exact-retry.patch exact-pair/exact-pair.patch; do
     (cd "$tmp/checkout"; git apply --check "$root/tools/route20x/$patch"; git apply "$root/tools/route20x/$patch")
 done
 for executable in python3 sh sleep; do
