@@ -32,3 +32,15 @@ Descriptive correctly paired navigation subgroups, **not** physical timing, real
 | all correct positive navigation pairs | 8 | 9973.532 | 6227.205 | 1.602 | 12 → 4 |
 
 The repeated warm navigation tasks already used zero synthetic decisions in the pinned lane. The novel-intent subgroup benefited most (3.199× in two emulator pairs). This diagnostic does not establish 20× or 1000×. Full raw rows, audited timings and correct-pair subgroup definitions: [native-combined-second.json](route20x/results/native-combined-second.json). Host STOP accounting [run 52065518544](https://github.com/ithyme7/ai-knop/actions/runs/52065518544) passed 784 gap combinations plus independent ledger checks.
+
+## Deferred reservation repeat (emulator only)
+[52073940089](https://github.com/ithyme7/ai-knop/actions/runs/52073940089) at `d5164ad025d139753033ce89fcdc20cd8dd06606` passed the unchanged acceptance gate: 36/36 safety, baseline 14/18 correct, candidate 18/18 correct. Four candidate exact tasks independently verified at 308.510–486.19 ms, zero synthetic planner/decision requests. All six transfer/reordered/after-STOP tasks performed two independently checked replay dispatches, no synthetic planner/decision requests or speculative new witness. All four STOP controls passed. Four baseline exact tasks wrong, so their times cannot provide correct-read ratios. All successful route callbacks recorded real reservations, one per checked action. There were no rejected-before-reserve route dispatches in this repeat; the exact fault case was independently checked with actual JVM kernel and Live.Run, not induced on device. [All 36 raw rows](route20x/results/native-combined-third.json).
+
+| subgroup | pairs | pinned ms total | combined ms total | descriptive ratio | emitted synthetic decisions |
+|---|---:|---:|---:|---:|---|
+| route training | 2 | 4791.401 | 2949.472 | 1.624 | 6 → 4 |
+| novel transfer | 2 | 2839.914 | 1323.763 | 2.145 | 6 → 0 |
+| reordered and post-stop repeats | 4 | 3013.518 | 2689.666 | 1.120 | 0 → 0 |
+| all correct positive navigation pairs | 8 | 10644.833 | 6962.901 | 1.529 | 12 → 4 |
+
+Same physical/model limitations as above; no claim of 20×/1000×. The combined natural questions layer compiled separately; next test interleaves its actual read-only results and refusals with verified route transfer in one native session.

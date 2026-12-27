@@ -73,7 +73,7 @@ if [ ! -f "$sdk/system-images/android-35/google_apis/x86_64/system.img" ]; then
 fi
 test -f "$sdk/system-images/android-35/google_apis/x86_64/system.img"
 echo '=== Build and sign ephemeral synthetic fixture APKs ==='
-if [ "${1:-fixtures}" = combined ]; then
+if [ "${1:-fixtures}" = combined ] || [ "${1:-fixtures}" = combined-language ]; then
     # The shared temporary fixture's title is marked as an
     # accessibility heading. This is native semantics, not a supplied oracle.
     cp -R tools/route20x/corpus/android "$tmp/pair-fixture-source"
@@ -189,6 +189,12 @@ case "${1:-fixtures}" in
     python3 tools/route20x/ci/native-heading-routes/test_heading_peer.py
     bash tools/route20x/ci/native-heading-routes/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/native-heading-routes/probe.py "$adb" "$serial" "$avd" "$tmp/heading-routes-shape.apk" "$tmp/heading-routes-heading.apk" "$tmp/heading-routes-peer.apk"
+    ;;
+  combined-language)
+    echo '=== Native combined local-only questions and route replay, no actual model ==='
+    python3 tools/route20x/ci/native-combined-language/test_grade.py
+    bash tools/route20x/ci/native-combined-language/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-combined-language/probe.py "$adb" "$serial" "$avd" "$tmp/combined-language-strict.apk" "$tmp/combined-language-natural.apk" "$tmp/combined-language-peer.apk"
     ;;
   combined)
     echo '=== Native mixed read and route session, no actual model ==='
