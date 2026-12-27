@@ -4,6 +4,22 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Browseronderzoek in 11.1
+
+Bij een browseropdracht met de melding over openbare zoektermen geeft **Deel + start** toestemming voor die ene taak. Codex maakt eerst maximaal drie zoektermen uit de opdracht zelf. Deze losse sessie krijgt geen scherm, applijst of eerdere gesprekken. Daarna bepaalt Codex aan de hand van de gedeelde vensterbeelden welke bron hij wil lezen en wanneer hij moet scrollen. De browser verwerkt de zoekopdracht met zijn eigen zoekmachine.
+
+Android bindt de extra zoektermen aan één geselecteerde, ondersteunde browser. Ze werken uitsluitend via de Android-zoekactie. Invoer in andere apps en in tekstvelden blijft beperkt tot de bestaande regels. Bij **Start zonder beeld** vervalt de extra zoekplanning. STOP tijdens het plannen annuleert ook een laat antwoord. Een nieuwe vraag krijgt geen zoektermen uit de vorige taak.
+
+Het lokale taaklog onderscheidt nu de knop **Start zonder beeld** van een start met alleen knoppen. Oudere logs tonen alleen of er beeld is verzonden. Opdrachten, zoektermen en scherminhoud worden niet in dit log bewaard.
+
+De proef hieronder gebruikt je Codex-tegoed en fictieve browserpagina’s. Ze controleert of Codex zelf een zoekterm kiest, naar een tweede scherm scrolt en drie prijzen onder een strikte grens vindt. Bij twee proeven op hetzelfde toestel duurde dat 17,52 en 16,19 seconden inclusief zoekplanning. Bij een open bestemming vroeg het model om het eiland. In een eerdere proef zonder scrolmogelijkheid bleef de derde prijs buiten beeld en kwam er geen volledige uitkomst. Deze proef meet geen laadtijden van echte sites.
+
+```sh
+python tools/browser_trial.py --live --style 1
+python tools/browser_trial.py --live --style 2
+python tools/browser_trial.py --live --broad
+```
+
 ## Schermherstel in 11.0
 
 Bij snel veranderende schermen kan Jarvis eerder kijken of een menu klaar is. Ontbreekt er nog een onderdeel, dan blijft de geplande herstelpoging beschikbaar. Een vervroegde controle mag een al uitgevoerde tik nooit herhalen.

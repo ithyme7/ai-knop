@@ -22,6 +22,8 @@ final class LiveAgent {
     // A grant belongs to one run object, not to an app, a link or the
     // instructions sent to the model. The same run can cross app boundaries.
     private Live.Run approvedTask;
+    private BrowserSearch.Plan webPlan;
+    private boolean withoutImageButton;
     private ReflexPath path;
     private boolean pathStep,hintStep;
     private MenuMemory menus;
@@ -82,13 +84,20 @@ final class LiveAgent {
     // Only the foreground Start action can supply the task grant. A typed
     // shortcut, a reply from Termux and a new follow-up never inherit it.
     void startTask(String goal,Phone.Entry[] approved,boolean vision,boolean read,Live.Prior context){
+        startTask(goal,approved,vision,read,context,null,false);
+    }
+    void startTask(String goal,Phone.Entry[] approved,boolean vision,boolean read,Live.Prior context,BrowserSearch.Plan plan,boolean explicitNoImage){
         if(active())return;
+        if(plan!=null&&(!vision||context!=null||plan.index!=BrowserSearch.destination(Arrays.asList(approved))||
+            !plan.goal.equals(goal)||!plan.browser.equals(approved[plan.index].pkg))){
+            c.cancel("Het zoekplan past niet bij deze opdracht.");return;
+        }
         if(calm||!c.direct()||!DirectAccess.task(goal,Arrays.asList(approved))){
             c.cancel("Controleer de gekozen apps opnieuw.");return;
         }
         start(goal,approved,false,vision,read,false,null,context);
         if(!active())return;
-        approvedTask=run;
+        approvedTask=run;webPlan=plan;withoutImageButton=explicitNoImage&&!vision;
         if(context==null&&apps.length==1)path=ReflexPath.compile(goal,apps[0]);
         draftApp=DirectAccess.draftTarget(goal,Arrays.asList(apps));
         directNav=context==null;
@@ -245,7 +254,7 @@ final class LiveAgent {
                 c.cancel("Deze opdracht is veranderd. Controleer het doel opnieuw.");return;
             }
         }
-        approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+        approvedTask=null;webPlan=null;withoutImageButton=false;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
         apps=approved.clone();index=0;lab=demo;spoken=read;report="";autoInspect=openedSearch=typedSearch=false;
         loadSpins=transitionChecks=0;pageJob=null;
@@ -511,6 +520,10 @@ final class LiveAgent {
         if(!active())return;
         summary=progress+msg;c.second.setText(phase);
         c.liveStatus((run.vision?"BEELD":"LIVE")+"  ·  "+summary);
+    }
+    private boolean plannedSearch(String pkg,Live.Decision decision){
+        return webPlan!=null&&scope()&&run.vision&&prior==null&&questions==0&&!decision.local&&
+            webPlan.permits(run.goal,pkg,index,decision.value);
     }
     private boolean beginSearch(){
         // For multiple sources the planner binds each term to its app.
@@ -1019,6 +1032,13 @@ final class LiveAgent {
             boolean instant=!r.vision&&!r.watch&&!calm&&(!lab||LiveLab.quick()||LiveLab.detouring());
             JSONObject payload=screen.payload(r,apps,last,this::likelyReview).put("instant",instant);
             if(r.task)payload.put("task",true);
+            if(withoutImageButton&&tick==1)payload.put("withoutImageButton",true);
+            if(webPlan!=null){
+                if(!scope()||!r.vision||prior!=null){c.cancel("De browseropdracht is gewijzigd.");return;}
+                JSONArray terms=new JSONArray();
+                for(String term:webPlan.terms)terms.put(term);
+                payload.put("browserPlan",new JSONObject().put("app",webPlan.index).put("terms",terms));
+            }
             if(r.task&&routeScope()&&prior==null){
                 // Local identity only: the Python verifier never forwards it
                 // to Codex or uses it as a coordinate or action permission.
@@ -1087,7 +1107,7 @@ final class LiveAgent {
                 if(r.reading&&(!readingAllowed()||!decision.action.matches("choose|wait|ask|done"))){
                     signal(RunSignals.GUARD);signal(RunSignals.READ_ONLY);finish("De leesopdracht is onderbroken.",false);return;
                 }
-                if(!decision.allowed(r.goal,screen.options,r.watch,r.vision)){signal(RunSignals.GUARD);signal(RunSignals.INVALID_STEP);pause("Ik kan deze stap niet veilig uitvoeren.");return;}
+                if(!decision.allowed(r.goal,screen.options,r.watch,r.vision,plannedSearch(screen.pkg,decision))){signal(RunSignals.GUARD);signal(RunSignals.INVALID_STEP);pause("Ik kan deze stap niet veilig uitvoeren.");return;}
                 if(!sameWindow(screen)){retry();return;}
                 // Verify a terminal answer and visual guidance too. Navigating
                 // actions are scanned again just before dispatch in execute().
@@ -1438,7 +1458,7 @@ final class LiveAgent {
             LiveScreen.Hit h=after.hits.get(resolved-1);
             Live.Decision checked=resolved==d.index?d:
                 new Live.Decision("choose",resolved,0,0,"",d.text,d.local);
-            if(!h.same(expected)||!after.fresh(h)||!checked.allowed(run.goal,after.options,run.watch,run.vision)){
+            if(!h.same(expected)||!after.fresh(h)||!checked.allowed(run.goal,after.options,run.watch,run.vision,plannedSearch(after.pkg,checked))){
                 retry();return;
             }
             if(pathStep&&(!routeScope()||path==null||!after.plainPage()||
@@ -1554,7 +1574,7 @@ final class LiveAgent {
                     Bundle b=new Bundle();b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,d.value);
                     success=h.control.performAction(h.action,b);break;
                 case "search":
-                    if(!Live.maySearch(run.goal,d.value))break;
+                    if(!Live.maySearch(run.goal,d.value)&&!plannedSearch(after.pkg,d))break;
                     Intent i=LiveScreen.searchIntent(after.pkg,d.value);
                     ResolveInfo r=c.getPackageManager().resolveActivity(i,PackageManager.MATCH_DEFAULT_ONLY);
                     if(r==null||r.activityInfo==null||!r.activityInfo.exported||!after.pkg.equals(r.activityInfo.packageName))break;
@@ -1777,7 +1797,7 @@ final class LiveAgent {
         if(lab&&(report.isEmpty()||report.equals("verlopen")))LiveLab.stopped();
         if(report.equals("venster"))signal(RunSignals.WINDOW);
         if(report.equals("verlopen"))signal(RunSignals.DEADLINE);
-        int count=run.count();run.stop();run=null;approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+        int count=run.count();run.stop();run=null;approvedTask=null;webPlan=null;withoutImageButton=false;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
         clearWork();events(false);
         question=clarification=checkedFact="";interpreted=false;
         if(cursor!=null)cursor.close();cursor=null;

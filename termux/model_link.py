@@ -86,6 +86,8 @@ Als de gebruiker iets op de telefoon gedaan wil krijgen, kun je een taak aan de 
 Kies maximaal drie apps op naam, in volgorde, zonder pakketcodes. Geef de voorkeur aan een door de gebruiker
 genoemde app. Voor een taak in het al geopende venster mag je 'Huidige app' kiezen. Je hebt geen applijst.
 Gebruik vision=true als visueel beoordelen, gewone app-inhoud, onbekende knoppen of meerdere schermen nodig zijn.
+Bij onderzoek via een browser of websites kies je een browser, bijvoorbeeld Chrome, en vision=true om de bronnen te kunnen lezen.
+Gebruik het oorspronkelijke doel als opdracht. Verzin geen zoekresultaten en geef het werk niet terug aan de gebruiker.
 De telefoon kan na toestemming kijken, navigeren, scrollen, zoeken, tekst invoegen en het effect controleren.
 Beschrijf in een korte zin het gewenste resultaat, niet een rij tikken. Geen verzonnen uitvoering of resultaat.
 Vraag alleen door als essentiële informatie ontbreekt. Doe geen voorstellen voor betalingen, toestemming, accounts,
@@ -592,7 +594,13 @@ class Session:
                 return
             if kind=='advice':
                 self.previous=None
-                from goal_advice import propose
+                from goal_advice import propose,public_queries
+                if self.client>=71 and op.get('publicQueries') is True and set(op)=={'v','key','seq','kind','goal','publicQueries'}:
+                    try:terms=public_queries(op.get('goal'),self.cancelled)
+                    except live_brain.Interrupted:return
+                    if not self.cancelled():
+                        self.reply('advice',answer='Zoekplan gecontroleerd.',apps=[],vision=False,publicQueries=terms)
+                    return
                 if self.client<15 or set(op)!={'v','key','seq','kind','goal'}:
                     raise LinkError('Voor dit voorstel is AI-knop 5.5 nodig.')
                 try:advice=propose(op.get('goal'),self.cancelled)
@@ -627,6 +635,7 @@ class Session:
                 shape=op.pop('testShape',None)
                 started=time.monotonic()
                 self.previous=None
+                if 'browserPlan' in op and self.client<71:raise LinkError('Werk AI-knop bij voor browseronderzoek.')
                 if self.client<10:raise LinkError('Voor Live is AI-knop 5.0 nodig.')
                 if self.client<13 and ('prior' in op or 'seen' in op):raise LinkError('Voor een vervolg is AI-knop 5.3 nodig.')
                 if self.client<14 and isinstance(op.get('options'),list) and any(
@@ -649,6 +658,7 @@ class Session:
                     elapsed=int((time.monotonic()-started)*1000)
                     if self.trace is not None:
                         try:
+                            from live_trace import image_start
                             opts=op.get('options',[])
                             idx=choice.get('index',0)
                             opt=opts[idx-1].get('type') if type(idx) is int and 1<=idx<=len(opts) else ''
@@ -658,7 +668,8 @@ class Session:
                             self.record('choice',choice.get('action'),opt,choice.get('reason'),choice.get('local'),
                                         elapsed,choice.get('reached'),choice.get('total'),flags,status,len(opts),
                                         op.get('vision'),cause,
-                                        self.brain.scan_diagnostic(opt) if hasattr(self.brain,'scan_diagnostic') else '')
+                                        self.brain.scan_diagnostic(opt) if hasattr(self.brain,'scan_diagnostic') else '',
+                                        image_start(op) if self.client>=71 and op.get('tick')==1 else 0)
                         except Exception:self.trace=None
                     if choice.get('tick')==1 and not choice.get('local'):
                         age=getattr(self.brain.server,'prepared_ms',0)

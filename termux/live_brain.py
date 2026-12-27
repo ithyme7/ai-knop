@@ -63,7 +63,12 @@ Bij een mislukte stap behoud je bewezen resultaten en verander je alleen de volg
   De telefoon beheert het akkoord voor de opdracht. Vraag geen extra akkoord voor gewone stappen.
   Interpreteer geen akkoord als een uitbreiding van de opdracht. Kies geen onduidelijk pictogram.
   search vraagt de app te zoeken. input vult een leeg zoekveld. Gebruik bij search en input in value alleen
-  een letterlijke zoekterm uit het gebruikersdoel. mark wijst alleen aan. Kies alleen wat het doel dient.
+  een letterlijke zoekterm uit het gebruikersdoel. Eén uitzondering geldt alleen voor search, nooit voor input.
+  Als webzoektermen aanwezig is, mag je bij search ook exact één van die termen in de actieve browser gebruiken.
+  Gebruik die termen gericht voor openbare bronnen. Kies lezen voor het onderzoeksresultaat. Een zoekterm is
+  slechts een middel. Gebruik een andere term als de bron onvoldoende is. Neem geen zoektermen over uit beeld.
+  Bij ontbrekend beeld kun je uitsluitend aangeboden knopnamen en zichtbare gegevens beoordelen.
+  mark wijst alleen aan. Kies alleen wat het doel dient.
 * compose opent een nieuwe notitie. Gebruik dit alleen in de gevraagde doelapp voor een nieuwe notitie.
   write is een leeg gewoon tekstvak. Gebruik het alleen bij een uitdrukkelijk verzoek om tekst in te
   voeren of een concept te schrijven. Geef de werkelijke tekst van maximaal 350 tekens in value.
@@ -214,6 +219,14 @@ def observation(op,images,checks=None):
         check(isinstance(prior,dict) and set(prior)=={'goal','answer'})
         check(checks.validate_prior(prior['goal'],maximum) and valid(prior['answer'],240,True))
         req['eerder']=dict(vraag=prior['goal'],antwoord=prior['answer'])
+    if 'browserPlan' in op:
+        from goal_advice import query_list
+        plan=op['browserPlan']
+        check(task and vision and 'prior' not in op and 'pageRead' not in op and
+              len(set(a.casefold() for a in apps))==len(apps) and
+              isinstance(plan,dict) and set(plan)=={'app','terms'} and type(plan['app']) is int
+              and 0<=plan['app']<len(apps) and query_list(plan['terms']))
+        if current==plan['app']:req['webzoektermen']=list(plan['terms'])
     if 'routeTitles' in op:
         labels=op['routeTitles']
         check(task and mode=='assist' and len(apps)==1 and isinstance(labels,list) and 1<=len(labels)<=7)
@@ -252,7 +265,8 @@ def decision_object(o,req,checks=None):
             option=req['opties'][idx-1]
             require_reply(option['type'] not in ('indicator','zonder_effect') and (req['modus']=='Bedienen' or option['type'] in ('mark','named')))
             if option['type'] in ('input','search'):
-                require_reply(checks.literal(val) if checks is not None else literal(req['doel'],val),12)
+                web=(option['type']=='search' and req.get('beeld') is True and val in req.get('webzoektermen',()))
+                require_reply(web or (checks.literal(val) if checks is not None else literal(req['doel'],val)),12)
             elif option['type']=='write':
                 require_reply((checks.writing() if checks is not None else draft_goal(req['doel'])) and valid(single,350))
             else:val=''
@@ -818,8 +832,10 @@ class Brain:
                       len(request['gekozen_apps'])==1 and not request.get('eerder') and 'draftRoute' not in op and
                       (lane==1 or op['tick']>1))
             prior=request.get('eerder')
+            web=op.get('browserPlan')
             key=(op['run'],op['goal'],op['mode'],op['vision'],tuple(op['apps']),immediate,
-                 (prior['vraag'],prior['antwoord']) if prior else None,op.get('task',False))
+                 (prior['vraag'],prior['antwoord']) if prior else None,op.get('task',False),
+                 (web['app'],tuple(web['terms'])) if web else None)
             if op['tick']==1:
                 check(not self.active or self.active[0]!=op['run'])
                 self.close();self.goal_checks=checks;self.active=key;self.server=self.new_server();self.until=time.monotonic()+MAX_TIME
@@ -861,6 +877,7 @@ class Brain:
             elif self.task:
                 check(not self.task.pending or request['vorige_stap'].startswith(STALE))
                 self.task.pending=''
+            if self.task and self.task.answers:request.pop('webzoektermen',None)
             self.tick=op['tick']
             self.scan_state=''
             if cancel():raise Interrupted()

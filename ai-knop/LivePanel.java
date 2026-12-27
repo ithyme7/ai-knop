@@ -20,14 +20,14 @@ final class LivePanel {
     private String goal="",current="";
     private Live.Prior prior;
     private boolean vision,watch,read,calm,partial;
-    private boolean planning,advisedVision,quick,fromBar;
+    private boolean planning,advisedVision,quick,fromBar,withoutImageButton;
     private String proposal="",missing="";
     private int generation;
     LivePanel(Controls service){c=service;h=service.helper;}
     void clear(){
         generation++;if(lookup!=null)lookup.cancel(true);lookup=null;selected.clear();
         if(planning)ModelLink.stop();
-        planning=advisedVision=quick=fromBar=false;proposal=missing="";
+        withoutImageButton=planning=advisedVision=quick=fromBar=false;proposal=missing="";
         catalog=Collections.emptyList();prior=null;goal=current="";vision=watch=read=calm=partial=false;
     }
     void preview(String text,boolean observe){
@@ -198,11 +198,18 @@ final class LivePanel {
     // A recommendation is not consent. If images may be needed, offer
     // them at the start instead of interrupting halfway through the work.
     private boolean startProposal(int turn){
-        if(!fromBar||!c.allApps()||selected.isEmpty()||!missing.isEmpty())return false;
+        if(!fromBar||selected.isEmpty()||!missing.isEmpty())return false;
+        if(!c.allApps()&&!webCandidate())return false;
         return schedule(turn,true);
     }
     private boolean task(){
         return c.direct()&&!watch&&!calm&&missing.isEmpty()&&DirectAccess.task(goal,selected);
+    }
+    // A selected browser may need public sources even if the original
+    // suggestion did not set vision. Offer the scope, do not infer consent.
+    private boolean webCandidate(){
+        return fromBar&&prior==null&&!watch&&!calm&&!Live.thisPage(goal)&&!LiveFast.searchTask(goal)
+            &&!TextCommand.wantsDraft(goal)&&BrowserSearch.destination(selected)>=0;
     }
     private String taskSummary(){
         if(Live.ScrollGoal.parse(goal)!=null)return "Ik zoek de tekst door te scrollen. Ik open de regel niet. STOP breekt af.";
@@ -214,7 +221,8 @@ final class LivePanel {
             (target<0?"":" Ik mag in "+selected.get(target).label+" een leeg tekstvak invullen.")+
             (GoalInput.consequence(goal)?" Ik bereid het voor. De laatste bevestiging doe je zelf.":target<0?"":" Ik verstuur niets.")+" STOP breekt af.";
     }
-    private void consent(boolean images){
+    private void consent(boolean images){consent(images,false);}
+    private void consent(boolean images,boolean webOffer){
         int ticket=++generation;
         StringBuilder names=new StringBuilder();
         for(Phone.Entry app:selected){
@@ -222,11 +230,13 @@ final class LivePanel {
             names.append(app.label);
         }
         vision=images;
+        final boolean plan=images&&webCandidate()&&webOffer;
         LinearLayout a=h.card("Hele opdracht",images?"Deel + start":"Start",
-            ()->acceptTask(ticket,images),"Wijzig",this::edit);
+            ()->{if(plan)planSearch(ticket);else acceptTask(ticket,images);},"Wijzig",this::edit);
         h.text(a,goal,17,Color.WHITE);
         h.text(a,names.toString(),16,MINT);
         h.text(a,taskSummary(),15,LIGHT);
+        if(plan)h.text(a,"Codex mag voor deze opdracht openbare zoektermen maken uit je vraag. Je browser stuurt ze naar zijn zoekmachine.",14,MINT);
         h.text(a,images?"Codex krijgt je doel, appnamen, knoppen, resultaten en vensterbeelden. Ook privé-inhoud kan zichtbaar zijn.":
             "Codex krijgt je doel, appnamen, knoppen en resultaten. Geen schermbeelden.",14,images?0xffffd78c:LIGHT);
         LinearLayout row=h.row(a);
@@ -240,8 +250,32 @@ final class LivePanel {
                 });
                 h.text(a,"Onthouden geldt ook voor andere beeldtaken in deze app tot STOP, scherm uit of ontkoppelen.",14,LIGHT);
             }
-        }else if(images)h.button(row,"Start zonder beeld",false,()->acceptTask(ticket,false));
+        }else if(images)h.button(row,"Start zonder beeld",false,()->{
+            if(ticket!=generation||c.mode!=CARD||!c.stopReady()||!task())return;
+            withoutImageButton=true;acceptTask(ticket,false);
+        });
         h.button(row,"Opties",false,()->{if(ticket==generation)show();});
+    }
+    private void planSearch(int ticket){
+        if(ticket!=generation||c.mode!=CARD||!c.stopReady()||planning||!vision||!task()||!webCandidate())return;
+        int turn=++generation;
+        planning=true;
+        LinearLayout a=h.card("Codex kiest zoektermen","Even…",null,"Stop",()->c.cancel("Gestopt"));
+        h.text(a,"Alleen je opdracht wordt gebruikt. De browser is nog niet aangestuurd.",15,LIGHT);
+        ModelLink.advise(goal,true,(result,error)->{
+            if(turn!=generation||!planning)return;
+            planning=false;
+            if(c.mode!=CARD||!c.stopReady()||!task()||!vision||!webCandidate())return;
+            if(result==null||!LiveImage.available(c)){
+                c.cancel(error==null?"Het zoekplan is niet beschikbaar.":error);return;
+            }
+            BrowserSearch.Plan plan=BrowserSearch.Plan.from(goal,selected,result.publicQueries);
+            if(plan==null){acceptTask(turn,true);return;}
+            Phone.Entry[] apps=selected.toArray(new Phone.Entry[0]);
+            String text=goal;boolean audio=read;
+            c.live.calm(false);clear();
+            c.live.startTask(text,apps,true,audio,null,plan,false);
+        });
     }
     private void acceptTask(int ticket,boolean share){
         if(ticket!=generation||c.mode!=CARD||!c.stopReady())return;
@@ -253,6 +287,10 @@ final class LivePanel {
         DirectAccess access=ModelLink.approvals();
         if(fromBar&&prior==null&&task()&&ModelLink.live()&&local()==null){
             boolean multi=selected.size()>1;
+            boolean web=webCandidate()&&(suggested||Live.restricted(goal)||vision);
+            if(web&&LiveImage.available(c)){
+                consent(true,true);return true;
+            }
             boolean needsImage=vision||multi||!Live.thisPage(goal)&&LiveFast.searchTask(goal)||Live.currentResult(goal)||Live.readHere(goal)||
                 Live.restricted(goal)&&!GoalInput.consequence(goal)&&Live.multiStep(goal);
             boolean preapproved=needsImage&&access!=null&&c.allApps()&&
@@ -300,8 +338,9 @@ final class LivePanel {
         Live.Prior earlier=prior;
         boolean direct=local==null&&rememberable();
         boolean approvedView=local==null&&!whole&&share&&fromBar&&earlier==null&&task();
+        boolean explicit=withoutImageButton&&!share;
         c.live.calm(calm);clear();
-        if(whole)c.live.startTask(text,approved,share,audio,earlier);
+        if(whole)c.live.startTask(text,approved,share,audio,earlier,null,explicit);
         else if(approvedView)c.live.startNavigation(text,approved,audio);
         else if(direct)c.live.startApproved(text,approved,audio,imageIfNeeded);
         else c.live.start(text,approved,observe,share,audio,false,local,earlier);

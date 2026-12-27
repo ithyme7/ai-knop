@@ -42,6 +42,22 @@ with tempfile.NamedTemporaryFile() as temp:
         assert send('advice',goal=goal)['kind']=='busy'
         s.process(s.incoming())
         assert m.read_frame(s.fd,m.REPLY)['kind']=='ready'
+    with patch.object(a.PublicQueries,'structured',return_value='{"termen":["routes langs de kust"]}') as planner:
+        assert send('advice',goal=goal,publicQueries=True)['kind']=='error'
+        assert send('link',client=71)['kind']=='ready'
+        for extra in [dict(images=[]),dict(publicQueries=1),dict(prior='secret'),dict(apps=['A'])]:
+            assert send('advice',**dict(dict(goal=goal,publicQueries=True),**extra))['kind']=='error'
+        planner.assert_not_called()
+        s.previous={'vraag':'private'}
+        assert send('advice',goal=goal,publicQueries=True)['publicQueries']==['routes langs de kust']
+        assert s.previous is None and planner.call_args.args[:2]==({'doel':goal},[])
+        for bad in [['abc.com'],[''],['a b','a b'],['x@y.test'],['wachtwoord geheim'],['een',0],['abc']*4]:
+            planner.return_value=json.dumps(dict(termen=bad))
+            assert send('advice',goal=goal,publicQueries=True)['publicQueries']==[]
+    with patch.object(a.PublicQueries,'structured',side_effect=interrupt):
+        assert send('advice',goal=goal,publicQueries=True)['kind']=='busy'
+        s.process(s.incoming())
+        assert m.read_frame(s.fd,m.REPLY)['kind']=='ready'
     if '--real' in sys.argv:
         start=time.monotonic()
         out=send('advice',goal=goal)

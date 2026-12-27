@@ -11,7 +11,9 @@ Bij een opdracht met resultaatcontrole:
   welke route daarbij past en of de resultaten de vraag echt beantwoorden. Behandel een ontkende
   of voorwaardelijke handeling nooit als een verplichte stap. De telefoon controleert de uitvoering.
   Bij meerdere apps of zoekacties geef je per zoekactie een doel met soort zoeken, de exacte app
-  en in resultaat uitsluitend de letterlijke zoekterm uit de opdracht. Gebruik een apart leesdoel
+  en in resultaat uitsluitend de letterlijke zoekterm uit de opdracht. Zelf gekozen browserzoektermen
+  zijn geen afzonderlijke opdrachten. Gebruik voor openbaar onderzoek alleen het gevraagde leesdoel
+  en controleer de bronnen op de pagina, niet in de zoekbalk. Gebruik een apart leesdoel
   voor de gevraagde vergelijking of interpretatie. Controleer bij bewijs ook de inhoud zelf.
   Bij bewijscontrole zie je welke verwijzing technisch ongeldig was. Herstel het ontbrekende deel.
 - Maak voor de eerste keuze in doelen een korte checklist van één tot zes concrete, toetsbare

@@ -15,7 +15,7 @@ final class GoalInput {
     private static final Pattern OWNER=Pattern.compile("(?iu)\\b(?:mijn|m'n|m’n|onze?|jouw|uw|my|your|our|hun|zijn|haar)\\b");
     private static final Pattern VALUE=Pattern.compile("(?iu)\\b(?:sk-[a-zA-Z0-9_-]{16,}|(?:bearer|token|password|passcode|wachtwoord|pincode|otp|api[ _-]?key)\\s*[:=]\\s*\\S+)|\\b(?:code|pin|otp)\\s+\\d{3,}\\b");
     private static final Pattern NEXT=Pattern.compile("(?iu)^ *(?:$|[.,?!;]|\\b(?:en|of|maar|and|or|but|te|worden|gebruiken|bekijken|openen|lezen)\\b)");
-    private static boolean containsPrivateData(String text){
+    static boolean containsPrivateData(String text){
         if(IDENTIFIER.matcher(text).find()||VALUE.matcher(text).find())return true;
         Matcher words=SECRET.matcher(text),breaks=BREAK.matcher(text);
         int start=0;

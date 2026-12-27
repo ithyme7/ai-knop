@@ -291,6 +291,9 @@ final class Live {
             this.action=action;this.index=index;this.x=x;this.y=y;this.value=value;this.text=text;
         }
         boolean allowed(String goal,List<Choice> options,boolean watch,boolean vision){
+            return allowed(goal,options,watch,vision,false);
+        }
+        boolean allowed(String goal,List<Choice> options,boolean watch,boolean vision,boolean plannedSearch){
             if(action==null||!Assistant.clean(text,650)||value==null)return false;
             if(action.equals("choose")){
                 if(index<1||index>options.size()||x!=0||y!=0)return false;
@@ -302,6 +305,7 @@ final class Live {
                 if("named".equals(item.type)&&!new LiveTargets(goal).includes(item.label))return false;
                 if("write".equals(item.type))return !watch&&TextCommand.proposal(goal,value);
                 if("compose".equals(item.type))return !watch&&TextCommand.wantsDraft(goal)&&value.isEmpty();
+                if(plannedSearch&&vision&&!watch&&!local&&"search".equals(item.type)&&BrowserSearch.safe(value))return true;
                 return ("input".equals(item.type)||"search".equals(item.type))?maySearch(goal,value):value.isEmpty();
             }
             if(verified||index!=0||!value.isEmpty())return false;

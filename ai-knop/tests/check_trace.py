@@ -366,3 +366,16 @@ if __name__=='__main__':
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
     privacy_signals();run();test_session();reading_trace();long_test();storage();contention();cli()
+    with tempfile.TemporaryDirectory() as h:
+        for i,op in enumerate(({},dict(withoutImageButton=True),dict(vision=True),
+                 dict(vision=True,browserPlan=canary),dict(canInspect=True)),1):
+            t1=t.Trace(Path(h));t1.take(71,[[0,0,1],[9,0,43]],1,0)
+            t1.choice('wait','','herstel',False,1200,0,1,32,1,2,op.get('vision',False),12,'',t.image_start(op))
+            t1.take(71,[[1211,0,14],[1230,0,6],[1290,0,43]],2,0)
+            t1.choice('ask','','route',False,1500,0,1,32,1,2,op.get('vision',False),2)
+            t1.stop(71,[[2800,0,40]],'vastgelopen',1,[],[])
+            job=t1.store.recent()[1][0]
+            text=' '.join(t.verdict(job))
+            assert t.IMAGE_START[i] in text and 'Zoekterm afgewezen' in text and 'Onderweg' in text,text
+            clean(h)
+    print('OK • distinction between unavailable evidence and explicit no-image button')

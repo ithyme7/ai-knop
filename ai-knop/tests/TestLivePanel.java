@@ -23,6 +23,12 @@ class ModelLink {
     static boolean canAdvise(){return true;}
     static void stop(){stops++;}
     static void advise(String goal,Callback cb){pending=cb;sent=goal;}
+    static void advise(String goal,boolean web,Callback cb){assert web;pending=cb;sent=goal;}
+    static void returnWeb(String... terms){
+        LinkFrame.Result result=new LinkFrame.Result("Plan",Collections.emptyList(),false);
+        result.publicQueries=Arrays.asList(terms);
+        pending.done(result,null);
+    }
     static void returnPlan(String... names){pending.done(new LinkFrame.Result("Kijk naar de opties.",Arrays.asList(names),true),null);}
 }
 class LiveScreen {static boolean searchable(Controls c,String pkg,String q){return true;}}
@@ -46,6 +52,11 @@ class Controls {
         routes++;start(goal,apps,false,true,read,false,null,null);
     }
     int grants;
+    BrowserSearch.Plan webPlan;
+    boolean withoutImageButton;
+    void startTask(String goal,Phone.Entry[] apps,boolean image,boolean audio,Live.Prior earlier,BrowserSearch.Plan web,boolean explicitNoImage){
+        startTask(goal,apps,image,audio,earlier);webPlan=web;withoutImageButton=explicitNoImage;
+    }
     void startTask(String goal,Phone.Entry[] apps,boolean image,boolean audio,Live.Prior earlier){
         grants++;start(goal,apps,false,image,audio,false,null,earlier);
     }
@@ -193,6 +204,28 @@ public class TestLivePanel {
         assert !DirectAccess.quick("",Moves.parse("tik op Zoeken 2x"));
         assert !DirectAccess.quick("",Moves.parse("tik 5"));
         assert !DirectAccess.quick("",Moves.parse("veeg naar links"));
+        c=new Controls();p=c.panel;c.all=true;
+        String research="Onderzoek met mijn browser welke dagtochten mogelijk zijn voor €80.";
+        LinkFrame.Result browser=new LinkFrame.Result("Ik bekijk de bronnen.",Arrays.asList("Chrome"),false);
+        p.offer(research,browser);h=c.helper;
+        assert h.ui.containsKey("Deel + start")&&!h.ui.containsKey("Start")&&h.shown.contains("openbare zoektermen");
+        h.tap("Deel + start");assert c.runs==0&&research.equals(ModelLink.sent);
+        h.tap("Stop");ModelLink.returnWeb("wandelingen met gids");assert c.runs==0;
+        p.offer(research,browser);h.tap("Start zonder beeld");
+        assert !c.vision&&c.webPlan==null&&c.runs==1&&c.withoutImageButton;
+        p.offer(research,browser);h.tap("Deel + start");
+        ModelLink.returnWeb("dagtocht per trein","wandelingen met gids");
+        assert c.grants==2&&c.vision&&!c.withoutImageButton&&c.webPlan!=null&&c.approved[0]==PhoneApps.chrome;
+        assert c.webPlan.permits(research,PhoneApps.chrome.pkg,0,"dagtocht per trein");
+        assert !c.webPlan.permits(research,PhoneApps.maps.pkg,0,"dagtocht per trein");
+        assert !c.webPlan.permits(research,PhoneApps.chrome.pkg,1,"dagtocht per trein");
+        assert !c.webPlan.permits(query,PhoneApps.chrome.pkg,0,"dagtocht per trein");
+        assert !c.webPlan.permits(research,PhoneApps.chrome.pkg,0,"schermtekst");
+        assert BrowserSearch.Plan.from(research,Arrays.asList(PhoneApps.chrome),Arrays.asList("abc@example.org"))==null;
+        assert BrowserSearch.Plan.from(research,Arrays.asList(PhoneApps.maps),Arrays.asList("wandeling"))==null;
+        assert BrowserSearch.Plan.from(research,Arrays.asList(PhoneApps.chrome),Arrays.asList("betaling per uur",
+            "betaalde gids","wandelen betaald parkeren")).terms.size()==3;
+        assert BrowserSearch.Plan.from(research,Arrays.asList(PhoneApps.chrome),Arrays.asList("dit","DIT"))==null;
         c=new Controls();p=c.panel;c.all=true;
         int[] routed={0};Runnable fallback=()->routed[0]++;
         p.named("Open Maps en ga naar Instellingen",fallback);

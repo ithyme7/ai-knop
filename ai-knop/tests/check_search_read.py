@@ -188,7 +188,39 @@ def check_receipts():
         assert not downward_receipt(r,SimpleNamespace(trail=[prior,scroll]))
     print('Direct results, nine images in two groups, exact search proof and invalid receipt checks')
 
+def browser_scope():
+    from live_brain import observation,decision_object,InvalidReply,InvalidObservation
+    q='kustwandelingen met gids'
+    p=dict(app=0,terms=[q,'actuele wandelroutes'])
+    op=payload(goal='Onderzoek via mijn browser welke dagtochten mogelijk zijn.',browserPlan=p,
+               apps=['Chrome','Museum'],options=[search,field,back])
+    item=dict(action='choose',index=1,x=0,y=0,answer='Ik controleer een bron.',value=q)
+    r=observation(op,[frame(1)])
+    assert decision_object(item,r)['value']==q
+    for data,choice in [
+        (r,dict(item,index=2)),(r,dict(item,value='wat er op het scherm staat')),
+        (observation(dict(op,current=1),[frame(1)]),item),
+        (observation({k:v for k,v in op.items() if k!='browserPlan'},[frame(1)]),item)]:
+        try:decision_object(choice,data)
+        except InvalidReply as error:assert error.category==12
+        else:raise AssertionError('unbound search')
+    for extra in [dict(task=False),dict(vision=False),dict(prior=dict(goal='test',answer='')),
+                dict(apps=['Chrome','chrome']),dict(browserPlan=dict(p,app=True)),
+                dict(browserPlan=dict(p,terms=['hallo@voorbeeld.test'])),dict(browserPlan=dict(p,app=3))]:
+        try:observation(dict(op,**extra),[] if 'vision' in extra else [frame(1)])
+        except InvalidObservation:pass
+        else:raise AssertionError(extra)
+    b=Brain(Fallback)
+    assert step(b,op)['action']=='wait'
+    try:step(b,dict(op,tick=2,browserPlan=dict(p,terms=['anders'])))
+    except InvalidObservation:pass
+    else:raise AssertionError('plan changed')
+    assert not b.active
+    assert step(b,op,cancel=True) is None and not b.active
+    print('Browser scope, untrusted screen, private query, changed term, other app and STOP')
+
 if __name__=='__main__':
+    browser_scope()
     check_navigation()
     check_fallback()
     check_list()

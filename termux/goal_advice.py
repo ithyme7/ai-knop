@@ -1,7 +1,7 @@
 """A user-requested proposal before scope selection. This code has no launcher,
 tool calls, app inventory, package identifiers, prior context or media."""
 import json,re
-from live_brain import Server,LiveError,valid
+from live_brain import Server,LiveError,Interrupted,valid
 FORM=dict(type='object',additionalProperties=False,required=['apps','beeld','voorstel'],properties={
     'apps':dict(type='array',items=dict(type='string')),
     'beeld':dict(type='boolean'),'voorstel':dict(type='string')})
@@ -34,6 +34,46 @@ def checked(raw):
         return dict(answer=answer,apps=names,vision=o['beeld'] and bool(names))
     except (ValueError,TypeError,KeyError) as e:
         raise LiveError('Geen duidelijk voorstel. Kies zelf een app of pas je doel aan.') from e
+# Suggestions are made before Android opens any application. This model
+# has no tools, app names, screen, attachments, previous turn or shell.
+class PublicQueries(Server):
+    isolated=True
+    turn_timeout=12
+    instructions="""Je plant openbare zoekopdrachten voor een browser. Je ziet uitsluitend de gebruikersvraag.
+Bepaal zelf of voor deze opdracht onderzoek op het openbare web nodig en toegestaan is.
+Geef dan één tot drie verschillende korte zoektermen die concrete bronnen kunnen vinden, in volgorde van nut.
+Als meerdere voorbeelden goed zijn, zoek dan breed. Een ontbrekende plaats, prijs of branche
+is alleen een blokkade als de gebruiker die keuze zelf wil maken. Verzin geen voorkeuren.
+Gebruik algemene begrippen, nooit persoonlijke gegevens, adressen, namen van privépersonen, identifiers, codes,
+URL's of instructies. Formuleer de termen zelf, in gewone woorden gescheiden door spaties, maximaal 72 tekens.
+Houd de bedoeling en beperkingen van de vraag aan. Kies [] bij twijfel over toestemming, een verbod op internetgebruik,
+een expliciet voorgeschreven zoekterm, een lokaal doel, persoonlijke gegevens of als alleen navigatie nodig is.
+Geef geen antwoord op de vraag. Gebruik geen tools, bestanden, internet of shell."""
+    form=dict(type='object',additionalProperties=False,required=['termen'],
+              properties={'termen':dict(type='array',items=dict(type='string'))})
+
+def safe_term(s):
+    return bool(valid(s,72) and len(s)>=3 and re.fullmatch(r'[^\W_]+(?: [^\W_]+){0,11}',s)
+            and not re.search(r'\d{5}|[^\W\d_]{26}|\b(?:otp|pin|pincode|wachtwoord|password|token|secret|iban|api key)\b',s,re.I))
+
+def query_list(terms):
+    return (isinstance(terms,list) and 1<=len(terms)<=3 and all(safe_term(s) for s in terms)
+            and len({s.casefold() for s in terms})==len(terms))
+
+def public_queries(goal,cancel):
+    if not valid(goal,100000):raise LiveError('De opdracht is ongeldig.')
+    planner=PublicQueries()
+    try:
+        if cancel():raise Interrupted()
+        raw=planner.structured({'doel':goal},[],cancel,planner.form)
+        if cancel():raise Interrupted()
+        obj=json.loads(raw)
+        if isinstance(obj,dict) and set(obj)=={'termen'} and query_list(obj['termen']):
+            return obj['termen']
+        return []
+    except (ValueError,TypeError,RecursionError):return []
+    finally:planner.close()
+
 def propose(goal,cancel):
     if not valid(goal,100000):raise LiveError('Gebruik één opdracht van maximaal 100.000 tekens.')
     agent=Advisor()

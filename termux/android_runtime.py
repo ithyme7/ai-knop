@@ -221,7 +221,7 @@ Als er nog geen doelen in resultaatcontrole staan, stel de doelen vast bij je ee
         declined,self.declined=self.declined,''
         if declined:
             data['niet_uitgevoerd']={
-                'zoekterm':'Niets ingevuld. Kies uitsluitend een letterlijke zoekterm uit het oorspronkelijke doel.',
+                'zoekterm':'Niets ingevuld. Gebruik een letterlijke zoekterm uit het doel of bij search één exacte term uit webzoektermen als die lijst aanwezig is.',
                 'index':'Niets uitgevoerd. Gebruik voor choose een bestaande index groter dan nul op dit scherm.',
                 'inhoudsrij':'Niets geopend. Gebruik browse alleen voor een huidige optie met inhoud=true, met x en y nul.',
                 'antwoordlengte':'Niets uitgevoerd. Houd answer kort en concreet, maximaal 650 tekens.',

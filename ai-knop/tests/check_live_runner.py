@@ -274,6 +274,7 @@ if field:
         static void stop(){}
         interface Callback {void done(LinkFrame.Result result,String error);}
         static void advise(String goal,Callback cb){throw new AssertionError("Unnecessary planner");}
+        static void advise(String goal,boolean web,Callback cb){throw new AssertionError("Unnecessary web planner");}
     """)
     add(p+'PhoneApps',"""
         static java.util.List<Phone.Entry> local;

@@ -1969,9 +1969,46 @@ public class TestLiveRunner {
   }
   System.out.println("Model conditional navigation • "+(checks-n)+" checks");
  }
+ static void browserPlanTests(){
+    int before=checks;
+    Phone.Entry chrome=new Phone.Entry("Chrome","Chrome","com.android.chrome","Main");
+    String goal="Onderzoek met de browser wat er op de Waddeneilanden te doen is.";
+    String term="betaalde rondleidingen wadlopen";
+    BrowserSearch.Plan plan=BrowserSearch.Plan.from(goal,java.util.Arrays.asList(chrome),java.util.Arrays.asList(term));
+    expect(plan!=null);
+    for(String data:new String[]{"betaling bij de kassa","boek kopen","apps verwijderen handleiding",
+            "afspraak bevestigen uitleg","advertentie plaatsen advies","online betaald onderzoek"}){
+        expect(Live.restricted(data)&&BrowserSearch.safe(data));
+        expect(!Live.maySearch(goal,data));
+    }
+    for(String data:new String[]{"mail@example.org","AB12345678","pincode 1234","https://example.org",
+            "instellingen; stop","api key voorbeeld","sms code 1234","wachtwoord voorlopig"})
+        expect(!BrowserSearch.safe(data));
+    for(int n=0;n<5;n++){
+        reset();c.pm.search=true;c.targetPackage=c.root.pkg=chrome.pkg;
+        c.live.startTask(goal,new Phone.Entry[]{chrome},true,false,null,n==3?null:plan,false);
+        time(850);
+        expect(ModelLink.calls==1&&ModelLink.params.contains("browserPlan")== (n!=3));
+        if(n==4)c.cancel("STOP");
+        reply("choose",1,n==1?"tekst van de pagina":term);
+        if(n==2)c.cancel("STOP");
+        time(900);
+        expect(c.intents==(n==0?1:0));
+        if(n==0)expect(c.root.text.equals(term)&&ModelLink.calls==2);
+    }
+    reset();
+    Live.Decision choice=new Live.Decision("choose",1,0,0,term,"Zoeken");
+    for(String type:new String[]{"input","write","nav","search"}){
+        java.util.List<Live.Choice> options=java.util.Arrays.asList(new Live.Choice(type,"Zoeken","id"));
+        expect(!choice.allowed(goal,options,false,true));
+        expect(choice.allowed(goal,options,false,true,true)==type.equals("search"));
+    }
+    System.out.println("Browser query scope • "+(checks-before)+" checks, intent, changed term, no grant, STOP");
+ }
  public static void main(String[] args){
   if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}
   if(args.length==1&&args[0].equals("permutations")){menuPermutations();return;}
+  browserPlanTests();
   verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();

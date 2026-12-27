@@ -188,8 +188,15 @@ def test_detail(row):
     if index:text+=' · voorstel #%d%s'%(index,' '+T_ROLES[role] if role else '')
     return text
 
+IMAGE_START=('','gestart met alleen knoppen','knop ‘Start zonder beeld’ gebruikt',
+             'gestart met vensterbeeld','vensterbeeld en zoekplan van Codex','beeld later op te vragen')
+def image_start(op):
+    if op.get('vision') is True:return 4 if 'browserPlan' in op else 3
+    if op.get('withoutImageButton') is True:return 2
+    return 5 if op.get('canInspect') is True else 1
+
 ROW_LIMITS = (MAX,2,PENDING,STEP_LIMIT,1,len(ACTION)-1,len(OPTION)-1,
-              len(REASONS)-1,MAX,96,96,(1<<len(MISSING))-1,3,200,1,len(CAUSE)-1,len(SCAN)-1)
+              len(REASONS)-1,MAX,96,96,(1<<len(MISSING))-1,3,200,1,len(CAUSE)-1,len(SCAN)-1,len(IMAGE_START)-1)
 COUNTS = ('version','start','client','status','steps','tick','gate','kind','events','model',
           'local','retries','wait','late','changes','no_effect','reject','decision_ms','max_ms',
           'slowest','source','gaps','known','ms','touched')
@@ -215,8 +222,9 @@ def row_ok(r):
         return all(valid(n,h) for n,h in zip(r,TEST_LIMITS)) and r[16]<=r[12] and r[7]<=r[6]<=r[5]
     if type(r) is list and len(r)==4 and r[2]==ERROR:
         return vector(r,4) and r[1]<=2 and r[3]<len(ERROR_NAMES)
-    return (type(r) is list and len(r) in (3,len(ROW_LIMITS)-1,len(ROW_LIMITS)) and
+    return (type(r) is list and len(r) in (3,len(ROW_LIMITS)-2,len(ROW_LIMITS)-1,len(ROW_LIMITS)) and
             all(valid(n,h) for n,h in zip(r,ROW_LIMITS)) and
+            (len(r)<18 or r[3]==1 and r[17]>0 and (r[17] in (3,4))==bool(r[14])) and
             (r[2]==DEC)==(len(r)>3) and (0<r[2]<len(SIGNALS) or DEC<=r[2]<=PENDING))
 
 def checked(d):
@@ -443,7 +451,7 @@ class Trace:
             self.slot=num(slot,2)
             if not rows or rows[-1][2]!=43:self.event([self.point,self.slot,PENDING])
             self.flush(d['tick']==1)
-    def choice(self,action,option,reason,local,elapsed,reached,total,needs,receipt,available,visual,cause=0,scan=''):
+    def choice(self,action,option,reason,local,elapsed,reached,total,needs,receipt,available,visual,cause=0,scan='',start=0):
         if self.d is None or self.generation is None:return
         d=self.d
         act=code(action,ACTION)
@@ -453,7 +461,7 @@ class Trace:
         self.event([min(MAX,self.point+ms),self.slot,DEC,d['tick'],int(local is True),act,
                     code(option,OPTION),why,ms,num(reached,96),num(total,96),
                     num(needs,2047),num(receipt,3),num(available,200),int(visual is True),num(cause,len(CAUSE)-1)]+
-                   ([reading] if reading else []))
+                   ([reading,num(start,len(IMAGE_START)-1)] if start else [reading] if reading else []))
         if cause!=9:d['local' if local is True else 'model']+=1
         d['decision_ms']=min(MAX,d['decision_ms']+ms)
         if ms>d['max_ms']:d['slowest'],d['max_ms']=d['tick'],ms
@@ -589,7 +597,7 @@ def detail(row):
         if opt and act==1:text=KINDS[opt]
         if why:text+=' ('+REASONS[why]+')'
         if cause:text+=' · '+CAUSE[cause]
-        if len(row)==17 and row[16]:text+=' · '+SCAN_LABEL[row[16]]
+        if len(row)>=17 and row[16]:text+=' · '+SCAN_LABEL[row[16]]
         if yes or all_:text+=' · %d/%d'%(yes,all_)
         if change==2:text+=' · vorige stap onzeker'
         if change==3:text+=' · bijsturing'
@@ -602,6 +610,21 @@ def verdict(d):
     rows=d['rows']
     found=[]
     step=next((r for r in reversed(rows) if r[2]==DEC),None)
+    first=next((r for r in rows if r[2]==DEC and r[3]==1),None)
+    if first and len(first)==18 and first[17]:found.append('Beeld  ·  '+IMAGE_START[first[17]])
+    decisions=[r for r in rows if r[2]==DEC]
+    if issue(d) and decisions:
+        if not any(r[14] for r in decisions) and (not first or len(first)<18):
+            found.append('Geen vensterbeeld in de geregistreerde beslissingen.')
+        if any(r[15]==12 for r in decisions):
+            found.append('Zoekterm afgewezen vóór uitvoering.')
+        tail=[]
+        for r in reversed(decisions):
+            if r[5] not in (2,4) or tail and any(
+                r[0]<=event[0]<tail[-1][0] and event[2] in (5,6,7,9,10,11,12) for event in rows):break
+            tail.append(r)
+        if len(tail)>=2:
+            found.append('Laatste %d beslissingen zonder bedieningsactie  ·  %s'%(len(tail),secs(sum(r[8] for r in tail))))
     if step and issue(d) and step[11]:
         names=[name for k,name in enumerate(MISSING) if step[11]&(1<<k)]
         found.append('Nog open bij laatste beslissing  ·  '+', '.join(names))
@@ -609,7 +632,8 @@ def verdict(d):
     if error:found.append(detail(error))
     problem=next((r for r in reversed(rows) if r[2] in TROUBLE),None)
     if problem:
-        found.append(('Onderweg  ·  ' if d['status'] in SUCCESS else 'Laatste signaal  ·  ')+TROUBLE[problem[2]])
+        later=any(r[0]>problem[0] and r[2] in (5,6,7,9,10,11,12) for r in rows)
+        found.append(('Onderweg  ·  ' if later or d['status'] in SUCCESS else 'Laatste signaal  ·  ')+TROUBLE[problem[2]])
     cause=next((r[15] for r in reversed(rows) if r[2]==DEC and r[15]),0)
     if cause:found.append('Bijgestuurd  ·  '+CAUSE[cause])
     if d['source']:
@@ -705,7 +729,7 @@ def speed(d):
     elif d['model']:out.append(str(d['model'])+' modelkeuzes')
     elif d['known'] and not partial:out.append('Geen modelkeuzes')
     if d['local']:out.append(str(d['local'])+' lokale keuzes in Termux')
-    scans=[r[16] for r in rows if r[2]==DEC and len(r)==17 and r[16]]
+    scans=[r[16] for r in rows if r[2]==DEC and len(r)>=17 and r[16]]
     for k in sorted(set(scans),key=lambda j:(-scans.count(j),j)):
         out.append(str(scans.count(k))+'× '+SCAN_LABEL[k])
     if d['perf']:out.append('%d schermcontroles in %s'%(d['perf'][2],secs(d['perf'][3])))

@@ -61,7 +61,7 @@ final class LinkFrame {
     static final class Result {
         final String text, action, name;
         final Goal plan;
-        List<String> apps=Collections.emptyList();
+        List<String> apps=Collections.emptyList(),publicQueries=Collections.emptyList();
         boolean vision;
         int rows,font=17;
         Result(String response,List<String> suggested,boolean image){

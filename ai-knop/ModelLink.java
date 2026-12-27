@@ -382,13 +382,16 @@ final class ModelLink {
             link.waitForAnswer(link.seq,SystemClock.elapsedRealtime()+88000);
         }catch(Exception e){link.close(false);}
     }
-    static void advise(String goal,Callback reply){
+    static void advise(String goal,Callback reply){advise(goal,false,reply);}
+    static void advise(String goal,boolean web,Callback reply){
         if(!canAdvise()||!GoalInput.allowed(goal)){reply.done(null,"Geen voorstel beschikbaar.");return;}
         ModelLink c=current;
         if(c.listener!=null||c.step!=null||c.picture!=null||c.note!=null){reply.done(null,"Er loopt al een vraag.");return;}
         c.listener=reply;c.advising=true;c.planning=null;
         try{
-            c.write("advice",new JSONObject().put("goal",goal));
+            JSONObject req=new JSONObject().put("goal",goal);
+            if(web)req.put("publicQueries",true);
+            c.write("advice",req);
             c.waitForAnswer(c.seq,SystemClock.elapsedRealtime()+35000);
         }catch(Exception e){c.close(false);}
     }
@@ -414,6 +417,16 @@ final class ModelLink {
                         labels.add(items.getString(i));
                     }
                     result=new LinkFrame.Result(answer,labels,obj.getBoolean("vision"));
+                    if(obj.has("publicQueries")){
+                        JSONArray terms=obj.getJSONArray("publicQueries");
+                        if(terms.length()>3||!labels.isEmpty()||obj.getBoolean("vision"))throw new IOException();
+                        List<String> proposed=new ArrayList<>();
+                        for(int i=0;i<terms.length();i++){
+                            if(!(terms.get(i) instanceof String))throw new IOException();
+                            proposed.add(terms.getString(i));
+                        }
+                        result.publicQueries=Collections.unmodifiableList(proposed);
+                    }
                 }else if("answer".equals(kind)){
                     if(id==historySeq)testLog=obj.optInt("testlog")==1;
                     if(planning==null){
