@@ -1,0 +1,71 @@
+--- a/ai-knop/LivePanel.java
++++ b/ai-knop/LivePanel.java
+@@ -13,6 +13,7 @@
+  * selected app names and the reviewed settings belong to a live task. */
+ final class LivePanel {
+     private final Controls c;private final Companion h;
++    private final boolean experimentalCatalogOverlap;
+     private static final int LIGHT=0xffc7dae3;
+     private final List<Phone.Entry> selected=new ArrayList<>();
+     private List<Phone.Entry> catalog=Collections.emptyList();
+@@ -24,7 +25,10 @@
+     private int exactWindow=-1;
+     private String proposal="",missing="";
+     private int generation;
+-    LivePanel(Controls service){c=service;h=service.helper;}
++    LivePanel(Controls service){this(service,false);}
++    LivePanel(Controls service,boolean experimentalCatalogOverlap){
++        c=service;h=service.helper;this.experimentalCatalogOverlap=experimentalCatalogOverlap;
++    }
+     void clear(){
+         generation++;if(lookup!=null)lookup.cancel(true);lookup=null;selected.clear();
+         if(planning)ModelLink.stop();
+@@ -126,6 +130,21 @@
+             h.text(a,local,16,LIGHT);h.copyButton(a,local);return;
+         }
+         int turn=generation;
++        if(CatalogOverlapGate.start(experimentalCatalogOverlap,exactCurrent,quick,c.direct(),
++                ModelLink.live(),c.stopReady(),c.closing)){
++            // The identical full eligible catalogue query, only moved
++            // ahead of UI preparation after the explicit submission.
++            // PhoneApps always posts its callback to the main looper. It
++            // cannot apply the selection before this owner returns.
++            try{
++                load(turn,null);
++                c.preparing("Even kijken…");
++                if(CatalogOverlapGate.cancel(turn==generation,c.mode==VERIFY,c.stopReady(),c.closing))clear();
++            }catch(RuntimeException refused){
++                if(turn==generation){clear();c.cancel("Controleer het scherm en probeer opnieuw.");}
++            }
++            return;
++        }
+         if(quick)c.preparing("Even kijken…");
+         else{
+             LinearLayout loading=h.card("Kies je apps","Even…",null,"Sluit",()->c.cancel(null));
+@@ -143,7 +162,7 @@
+     }
+     private void load(int turn,String exact){
+         lookup=PhoneApps.available(c,exact,items->{
+-            if(turn!=generation||c.mode!=(quick?VERIFY:CARD)||!c.stopReady())return;
++            if(turn!=generation||c.mode!=(quick?VERIFY:CARD)||!c.stopReady()||c.closing)return;
+             boolean list=Live.thisPage(goal);
+             if(exact!=null&&!watch&&!list&&(items.size()!=1||LiveFast.parse(goal,items.get(0))==null)){
+                 load(turn,null);return;
+--- /dev/null
++++ b/ai-knop/CatalogOverlapGate.java
+@@ -0,0 +1,15 @@
++package nl.lokaal.aiknop;
++
++/** Timing-only gate: app approval and live scope are unchanged.
++ * No query is moved ahead of a fresh explicit submission. */
++final class CatalogOverlapGate {
++    static boolean start(boolean enabled,boolean exactCurrent,boolean quick,boolean direct,
++                         boolean linked,boolean ready,boolean closing){
++        return enabled&&exactCurrent&&quick&&direct&&linked&&ready&&!closing;
++    }
++    // A changed generation already owns a different lookup; never cancel it.
++    static boolean cancel(boolean sameGeneration,boolean prepared,boolean ready,boolean closing){
++        return sameGeneration&&(!prepared||!ready||closing);
++    }
++    private CatalogOverlapGate(){}
++}
