@@ -1,0 +1,269 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -22,6 +22,9 @@
+     // absent by default; no new preference, permission or background action.
+     private final RouteKernelBridge experiment;
+     private final RouteKernelBridge.ScopeProof experimentScope;
++    private final boolean experimentHeading;
++    private boolean experimentHeadingGoal;
++    private long experimentWindowEpoch;
+     private boolean experimentTried,experimentAwaiting;
+     private Object experimentLease;
+     private RouteKernelBridge.Proposal experimentProposal;
+@@ -203,9 +206,11 @@
+     private static final int EXTRA=AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED|
+        AccessibilityEvent.TYPE_VIEW_SCROLLED|AccessibilityEvent.TYPE_VIEW_CLICKED;
+     LiveAgent(Controls service){this(service,null);}
+-    LiveAgent(Controls service,RouteKernelBridge.ScopeProof verifiedScope){
++    LiveAgent(Controls service,RouteKernelBridge.ScopeProof verifiedScope){this(service,verifiedScope,false);}
++    LiveAgent(Controls service,RouteKernelBridge.ScopeProof verifiedScope,boolean verifiedHeading){
+         c=service;experimentScope=verifiedScope;
+-        experiment=verifiedScope==null?null:new RouteKernelBridge();
++        experimentHeading=verifiedScope!=null&&verifiedHeading;
++        experiment=verifiedScope==null?null:new RouteKernelBridge(false,experimentHeading);
+     }
+     boolean active(){return run!=null;}
+     boolean paused(){return active()&&run.paused();}
+@@ -257,6 +262,11 @@
+         approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
+         apps=approved.clone();index=0;lab=demo;spoken=read;report="";autoInspect=openedSearch=typedSearch=false;
++        experimentHeadingGoal=false;
++        if(experimentHeading&&approved.length==1&&!demo&&!watch&&!vision){
++            try{ReflexPath requested=ReflexPath.compile(goal,approved[0]);
++                experimentHeadingGoal=requested!=null&&StructuralRows.code(requested.destination())!=0;}catch(RuntimeException refused){experimentHeadingGoal=false;}
++        }
+         loadSpins=transitionChecks=0;pageJob=null;
+         seeking=findAbandoned=jumpUsed=lastJump=false;findCount=scrollReads=0;findOrigin=null;
+         readOrigin=null;readWindow=-1;readTop=waitingAtService=false;
+@@ -415,10 +425,15 @@
+         if(scanning!=null)scanning.cancel(true);
+         final boolean checking=privacy!=null;
+         if(checking&&!privacyWindow())return;
+-        final int position=movement;phase(SCAN);
++        final int position=movement;
++        final boolean captureHeading=experimentHeadingGoal&&(!experimentTried||experimentLease!=null)&&
++            experimentPermitted()&&!r.vision&&!hasShared;
++        final int headingEvents=contentEvents;
++        final long headingWindows=experimentWindowEpoch;
++        phase(SCAN);
+         scrollPath.beforeScan(LiveScreen.worker);
+         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
+-        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,(s,err)->{
++        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,captureHeading,(s,err)->{
+             if(!valid(r,tag))return;
+             scanning=null;phase(CORE);scans++;
+             if(checking&&!privacyWindow())return;
+@@ -458,6 +473,9 @@
+             }
+             if(s!=null){
+                 s.movement=position;
++                if(captureHeading&&(headingEvents!=contentEvents||headingWindows!=experimentWindowEpoch||
++                        position!=movement||s.window!=c.targetId||!s.bounds.equals(c.targetBounds)||!s.pkg.equals(c.targetPackage)))
++                    s.invalidateRouteHeading();
+                 if(incomplete>0)signal(RunSignals.PART_OK);
+             }
+             if(checking&&!privacyReady(s))return;
+@@ -467,6 +485,8 @@
+     void event(AccessibilityEvent e){
+         if(!active()||run.paused())return;
+         int kind=e.getEventType();
++        if(experimentHeading&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
++            experimentWindowEpoch++;
+         if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
+             lastChange=now();contentEvents++;
+             receiptClock.event(e);pageClock.event(e);
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -130,6 +130,57 @@
+     private final Map<String,AccessibilityNodeInfo> controls=new HashMap<>();
+     private final Set<String> ambiguous=new HashSet<>();
+     private final Set<String> headings=new TreeSet<>();
++    // Only the opt-in route scan creates this ephemeral proof. No heading
++    // text, node, or coordinate enters the kernel or persistent memory.
++    private RouteHeadingIdentity.Frame<HeadingSource> routeHeadingFrame;
++    private int verifiedRouteHeading;
++    private static final class HeadingSource {
++        final AccessibilityNodeInfo node;
++        final Rect box;
++        HeadingSource(AccessibilityNodeInfo node,Rect box){this.node=node;this.box=new Rect(box);}
++    }
++    int structuralHeading(){return verifiedRouteHeading;}
++    void invalidateRouteHeading(){verifiedRouteHeading=0;}
++    private boolean passiveRouteHeading(AccessibilityNodeInfo node,Rect box){
++        if(!own(node)||box==null||!bounds.contains(box)||!node.isVisibleToUser()||!node.isEnabled()||
++            !node.isHeading()||secret(node)||node.isClickable()||node.isCheckable()||node.isEditable()||
++            node.isScrollable()||node.getClassName()==null||!"android.widget.TextView".contentEquals(node.getClassName())||
++            node.getChildCount()!=0)return false;
++        AccessibilityNodeInfo parent=node.getParent();
++        for(int i=0;parent!=null;i++,parent=parent.getParent()){
++            if(i>=16||!own(parent)||secret(parent)||parent.isClickable()||parent.isCheckable()||
++                parent.isEditable()||!parent.isVisibleToUser()||!parent.isEnabled())return false;
++        }
++        return true;
++    }
++    private void routeHeadingNode(AccessibilityNodeInfo node,Rect box){
++        if(routeHeadingFrame==null)return;
++        try{
++            CharSequence text=node.getText(),desc=node.getContentDescription();
++            boolean h=node.isHeading();
++            boolean eligible=h&&passiveRouteHeading(node,box);
++            routeHeadingFrame.see(text,desc,h,eligible,eligible?new HeadingSource(node,box):null);
++        }catch(RuntimeException refused){routeHeadingFrame.reject();}
++    }
++    private void verifyRouteHeading(){
++        if(routeHeadingFrame==null)return;
++        RouteHeadingIdentity.Proof<HeadingSource> proof=plainPage()&&!loadingCaption()&&!vision&&!web&&
++            !drafting&&!reading&&masks.isEmpty()?routeHeadingFrame.prove():null;
++        routeHeadingFrame=null;
++        if(proof==null)return;
++        String title=StructuralRows.label(proof.code);
++        if(!headings.contains(title)||navigation(title)!=0||controls.containsKey(title.toLowerCase(Locale.ROOT)))return;
++        HeadingSource source=proof.source;
++        long end=SystemClock.uptimeMillis()+200;
++        try{
++            if(!source.node.refresh())return;
++            Rect box=position(source.node);
++            if(!passiveRouteHeading(source.node,box)||!source.box.equals(box)||
++                !RouteHeadingIdentity.exact(proof.code,source.node.getText(),source.node.getContentDescription())||
++                SystemClock.uptimeMillis()>end)return;
++            verifiedRouteHeading=proof.code;
++        }catch(RuntimeException refused){verifiedRouteHeading=0;}
++    }
+     // Only exact, individually requested titles. Keep the rendered node,
+     // never a global map of arbitrary text or a result from another frame.
+     private final Map<String,AccessibilityNodeInfo> literalNodes=new HashMap<>();
+@@ -298,19 +349,24 @@
+         return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,false,cb);
+     }
+     static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,Callback cb){
++        return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,false,cb);
++    }
++    static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,boolean captureHeading,Callback cb){
+         AccessibilityNodeInfo root=c.window(!pinned,apps[index].pkg,true);
+         if(root==null){ui.post(()->cb.done(null,null));return null;}
+         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
+         scan.approved=granted&&run.vision&&!demo&&!run.watch;
++        if(captureHeading)scan.routeHeadingFrame=new RouteHeadingIdentity.Frame<>();
+         return worker.submit(()->{
+             try{
+-                if(misses>0||pinned){
++                if(misses>0||pinned||captureHeading){
+                     if(Build.VERSION.SDK_INT>=33)try{c.clearCachedSubtree(root);}catch(RuntimeException ignored){}
+                     if(!root.refresh())throw new Incomplete(MISSING);
+                 }
+                 scan.collect(root);
+                 if(Thread.currentThread().isInterrupted())return;
+                 scan.addGeneral(c,apps);
++                scan.verifyRouteHeading();
+                 if(Thread.currentThread().isInterrupted())return;
+                 ui.post(()->cb.done(scan,null));
+             }catch(Sensitive e){String reason=e.reason;ui.post(()->cb.done(null,reason));}
+@@ -432,6 +488,7 @@
+             if(SystemClock.uptimeMillis()>end)throw new Incomplete(TIMEOUT);
+             AccessibilityNodeInfo n=q.removeFirst();
+             if(!own(n)){
++                if(routeHeadingFrame!=null&&n.isVisibleToUser())routeHeadingFrame.reject();
+                 if(vision&&n.isVisibleToUser())throw new Sensitive(FOREIGN);
+                 continue;
+             }
+@@ -477,6 +534,7 @@
+                 continue;
+             }
+             if(Live.privateText(n.getText()))throw new Sensitive(TEXT);
++            routeHeadingNode(n,box);
+             // Once ruled out, skip further menu classification. The full
+             // privacy and content traversal always continues.
+             if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(n.getText())||!menuText(n.getContentDescription())))
+--- a/ai-knop/RouteKernelBridge.java
++++ b/ai-knop/RouteKernelBridge.java
+@@ -29,9 +29,10 @@
+     static String label(int code){return StructuralRows.label(code);}
+ 
+     private final RouteKernel.Owner owner=new RouteKernel.Owner(SystemClock::elapsedRealtime);
+-    private final boolean allowTransfer;
++    private final boolean allowTransfer,headingBound;
+     RouteKernelBridge(){this(false);}
+-    RouteKernelBridge(boolean allowTransfer){this.allowTransfer=allowTransfer;}
++    RouteKernelBridge(boolean allowTransfer){this(allowTransfer,false);}
++    RouteKernelBridge(boolean allowTransfer,boolean headingBound){this.allowTransfer=allowTransfer;this.headingBound=headingBound;}
+     private Phone.Entry app;
+     private RouteKernel.Intent intent;
+     private ScopeProof scopeProof;
+@@ -94,7 +95,9 @@
+         }
+         StructuralRows.Mapping mapping=StructuralRows.capture(rows);
+         if(mapping==null)return null;
+-        RouteKernel.Frame result=new RouteKernel.Frame(intent.scope,generation,window,position,mapping.codes(),true,false,true,true);
++        int heading=headingBound?screen.structuralHeading():0;
++        if(headingBound&&heading==0)return null;
++        RouteKernel.Frame result=new RouteKernel.Frame(intent.scope,generation,window,position,mapping.codes(),true,false,true,true,heading,headingBound);
+         return result.shape!=0?new Capture(result,mapping):null;
+     }
+ 
+@@ -200,7 +203,8 @@
+         // A terminal page heading is the existing ReflexPath open-page
+         // verifier, but only after the actual named destination action.
+         boolean evidence=lastAction==intent.target && !screen.loadingCaption()
+-                && screen.plainPage() && screen.heading(label(intent.target));
++                && screen.plainPage() && screen.heading(label(intent.target))
++                && (!headingBound||screen.structuralHeading()==intent.target);
+         Capture captured=evidence?null:frame(screen,next);
+         RouteKernel.Frame observed=evidence?new RouteKernel.Frame(intent.scope,generation,window,next,new int[0],
+                 true,true,true,true):captured==null?null:captured.frame;
+@@ -232,7 +236,8 @@
+         boolean learned=false;
+         if (mode==VERIFY && independentSuccess && observedEvidence!=null && finalEvidence==observedEvidence && pinned(observedEvidence)
+                 && observedEvidence.plainPage() && !observedEvidence.loadingCaption()
+-                && observedEvidence.heading(label(intent.target)) && proof!=null && training!=null)
++                && observedEvidence.heading(label(intent.target)) && (!headingBound||observedEvidence.structuralHeading()==intent.target)
++                && proof!=null && training!=null)
+             learned=owner.finishTraining(training,proof);
+         stop();
+         return learned;
+--- /dev/null
++++ b/ai-knop/RouteHeadingIdentity.java
+@@ -0,0 +1,43 @@
++package nl.lokaal.aiknop;
++
++/** Pure categorical proof from one complete freshly traversed native tree.
++ * No normalizing a candidate heading, no retained raw label or title.
++ * Caller must independently check actual node identity, privacy and bounds. */
++final class RouteHeadingIdentity {
++    private static int mentioned(CharSequence value){
++        if(value==null||value.length()==0||value.length()>100)return 0;
++        String text=value.toString().trim();
++        for(int i=1;i<=16;i++)if(StructuralRows.label(i).equalsIgnoreCase(text))return i;
++        return 0;
++    }
++    static boolean exact(int code,CharSequence text,CharSequence desc){
++        String canonical=StructuralRows.label(code);
++        return !canonical.isEmpty()&&text!=null&&canonical.contentEquals(text)&&
++            (desc==null||desc.length()==0||canonical.contentEquals(desc));
++    }
++    static final class Frame<T> {
++        private final byte[] mentions=new byte[17];
++        private boolean invalid,seen;
++        private int heading;
++        private T source;
++        void reject(){invalid=true;}
++        private void count(int code){if(code>0&&mentions[code]<2)mentions[code]++;}
++        void see(CharSequence text,CharSequence desc,boolean nativeHeading,boolean eligible,T item){
++            // Oversized visible text cannot be used to hide a trimmed
++            // duplicate structural title from this deliberately narrow lane.
++            if(text!=null&&text.length()>100||desc!=null&&desc.length()>100){reject();return;}
++            int a=mentioned(text),b=mentioned(desc);
++            count(a);if(b!=a)count(b);
++            if(!nativeHeading)return;
++            if(seen||!eligible||item==null||a==0||!exact(a,text,desc)){reject();return;}
++            seen=true;heading=a;source=item;
++        }
++        Proof<T> prove(){return invalid||!seen||mentions[heading]!=1?null:new Proof<>(heading,source);}
++    }
++    static final class Proof<T> {
++        final int code;
++        final T source;
++        Proof(int code,T source){this.code=code;this.source=source;}
++    }
++    private RouteHeadingIdentity(){}
++}

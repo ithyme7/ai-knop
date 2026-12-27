@@ -46,6 +46,7 @@ python3 tools/route20x/current-destination-entry/compare_current_destination_ent
 python3 tools/route20x/current-destination-retry/compare_current_destination_retry.py "$root" --android-jar "$jar"
 python3 tools/route20x/catalog-overlap/compare_catalog_overlap.py "$root" --android-jar "$jar"
 python3 tools/route20x/combined/compare_combined.py "$root" --android-jar "$jar"
+python3 tools/route20x/heading-routes/compare_android_heading.py "$root" --android-jar "$jar"
 
 echo '=== Frozen portable regression suite against layered patch ==='
 mkdir "$tmp/checkout" "$tmp/shim"
