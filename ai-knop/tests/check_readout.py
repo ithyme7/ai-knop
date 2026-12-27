@@ -95,6 +95,79 @@ class ContinuityTests(unittest.TestCase):
         self.assertEqual(p.forbidden,{1})
 
 
+class RecoveryIndexTests(unittest.TestCase):
+    def titles(self,n,title='Veld',app=0,**changes):
+        op=packet(n,app,goal='Vergelijk in Noord de vrije plaatsen bij Veld en bij Wijk of 009.',
+                  readout=[[0,10,940,80,1,'Dagelijks aanbod'],[30,100,820,170,0,title],
+                           [30,200,670,240,0,'Vrij '+str(90+n)]])
+        op.update(changes)
+        return observe(op)
+
+    def test_read_again_with_previous_reference(self):
+        plan=Objectives();plan.typed=True
+        plan.items=[dict(item(),resultaat='Veld'),dict(item(),resultaat='Wijk'),item('Zuid')]
+        plan.observe(self.titles(1))
+        plan.proofs=[1,0,0]
+        plan.forget_images()
+        self.assertEqual(plan.proofs,[0,0,0])
+        for n in range(2,48):
+            plan.observe(self.titles(n,('Wijk' if n==4 else 'Regionaal '+str(n))))
+            if n in (12,46):plan.forget_images()
+        old=state(plan,self.titles(47))['eerdere_leesregels']
+        pages={x['beurt']:x for x in old}
+        self.assertEqual(pages[1]['eerder_aangehaald_bij'],[1])
+        self.assertEqual(pages[4]['tekstoverlap_met_deeldoel'],[[2,[2]]])
+        self.assertEqual(pages[4]['tekstoverlap_met_opdracht'],[2])
+        self.assertNotIn('eerder_aangehaald_bij',pages[4])
+        self.assertNotIn('Vrij 94',repr(vars(plan.index)))
+        self.assertTrue(set(plan.index.hits)<=set(plan.excerpts))
+        with self.assertRaises(Incomplete):plan.accept(self.titles(47),dict(action='done',bewijs=[0,0,0]))
+        with self.assertRaises(Incomplete):plan.accept(self.titles(47),dict(action='done',bewijs=[1,4,4]))
+        self.assertFalse(plan.supports(item('Zuid'),4))
+        for kind in ('zoeken','openen','invoeren'):
+            self.assertFalse(plan.supports(item(kind=kind),4))
+
+    def test_invalidations_and_answer_change(self):
+        plan=Objectives();plan.typed=True
+        plan.items=[dict(item(),resultaat='Veld')]
+        plan.observe(self.titles(1));plan.proofs=[1]
+        plan.forget_images()
+        self.assertEqual(plan.index.cited,{1:1})
+        plan.observe(self.titles(2,last=STALE))
+        self.assertFalse(plan.index.cited)
+        self.assertNotIn(1,plan.excerpts)
+        plan.observe(self.titles(3,'009'))
+        plan.proofs=[3]
+        plan.forget_images()
+        self.assertEqual(plan.index.cited,{1:3})
+        plan.replan()
+        self.assertFalse(plan.index.cited)
+        plan.items=[dict(item(),resultaat='0090')]
+        plan.proofs=[0]
+        r=self.titles(4,'0090')
+        plan.observe(r)
+        saved=next(x for x in state(plan,r)['eerdere_leesregels'] if x['beurt']==3)
+        self.assertNotIn('eerder_aangehaald_bij',saved)
+        self.assertNotIn('tekstoverlap_met_deeldoel',saved)
+        self.assertEqual(saved['tekstoverlap_met_opdracht'],[2])
+
+    def test_no_hints_from_unavailable_page_or_wrong_app(self):
+        for changes in (dict(loading=True),dict(last=FIELD)):
+            plan=Objectives();plan.typed=True
+            plan.items=[item()];plan.proofs=[0]
+            plan.observe(self.titles(1,**changes))
+            plan.forget_images()
+            self.assertFalse(plan.excerpts or plan.index.cited)
+        plan=Objectives();plan.typed=True
+        plan.items=[dict(item(),resultaat='Veld')];plan.proofs=[0]
+        plan.observe(self.titles(1,app=1))
+        plan.forget_images()
+        plan.observe(self.titles(2))
+        old=state(plan,self.titles(2))['eerdere_leesregels'][0]
+        self.assertNotIn('tekstoverlap_met_deeldoel',old)
+        self.assertFalse(plan.supports(plan.items[0],1))
+
+
 class Replay(live.PhoneServer):
     calls=[]
     def structured(self,r,images,cancel,schema,effort='low'):

@@ -3,6 +3,7 @@ No stored gestures, screen pixels, prior sessions or executable plan text."""
 from __future__ import annotations
 import re,unicodedata
 from live_route import CANON
+from live_read_index import ReadIndex
 from live_progress import STALE,NO_EFFECT,REJECTED,PROOF,FIELD,UNKNOWN,search_proof
 
 INSTRUCTIONS="""
@@ -30,6 +31,11 @@ Bij een opdracht met resultaatcontrole:
   de zichtbare keuzen het bewijs. Vergelijk de labels zonder er één te activeren. Ga direct naar
   de volgende bron zodra de gevraagde opties zichtbaar zijn. Verander geen voorkeur voor een
   vergelijking. Als de gebruiker juist een instelling wil kiezen, controleer die keuze achteraf.
+- Lees bij een herstart eerst eerdere_leesregels opnieuw. 'eerder_aangehaald_bij' geeft de nummers
+  van de leesdoelen waarvoor toen dit scherm is aangehaald. tekstoverlap_met_deeldoel geeft paren
+  [doelnummer, regelnummers]. tekstoverlap_met_opdracht geeft regelnummers. Tel vanaf één.
+  Dit zijn vindplaatsen. Controleer zelf de relatie, getallen en eenheden. Als de tekst volstaat,
+  citeer de oorspronkelijke beurt bij bewijs. Open betekent dat de controle nog nodig is.
 - Houd eerder verzamelde geldige bewijzen vast, ook na wisselen van app. Baseer vergelijkingen op
   wat daadwerkelijk in elke app stond. Gebruik de overgebleven deeldoelen om een andere route te
   kiezen bij tegenvallers. Verander van aanpak, niet van opdracht. Keer alleen terug als dat nodig is.
@@ -67,6 +73,7 @@ class Objectives:
         # At most eight 768 UTF-16 unit excerpts. Scoped to one task,
         # independent of the model transport. Never keep a screenshot here.
         self.excerpts={}
+        self.index=ReadIndex()
         self.typed=False;self.reformat=False
         self.review_streak=0
         self.point_goal=None;self.point_allowed=None
@@ -76,6 +83,7 @@ class Objectives:
         # A reply is data for the original task. Never carry a forecast or
         # destination across a choice. Only fresh proof references may count.
         self.items=[];self.finish='';self.proofs=[];self.issues=[]
+        self.index=ReadIndex()
         self.last_finish=0
         self.corrected=self.reformat=self.bind_search=False
         self.review_streak=0
@@ -106,6 +114,7 @@ class Objectives:
             elif (self.typed and i in self.excerpts and not row.get('actie_niet_bevestigd')
                   and not row.get('laden') and not row.get('alleen_zoekveld')):
                 kept[i]={'app':row['app'],'zichtbaar':[],'alleen_leesregels':True}
+        self.index.before_disconnect(self.items,self.proofs,kept)
         self.proofs=[i if i in kept and not self.facts[i].get('vensterbeeld') else 0 for i in self.proofs]
         self.facts=kept
         self.excerpts={i:rows for i,rows in self.excerpts.items() if i in kept}
@@ -114,6 +123,8 @@ class Objectives:
         n=r['beurt']
         if (r.get('leesregels') and r.get('beeld') and not r.get('bezig_met_laden')
                 and not r['vorige_stap'].endswith(FIELD)):
+            if self.typed:self.index.using(r['doel'])
+            self.index.discard(n)
             self.excerpts[n]=tuple(tuple(row) for row in r['leesregels'])
         self._trim(n)
     def remember_group(self,r):
@@ -133,6 +144,7 @@ class Objectives:
             self.facts[i]={'app':row['app'],'zichtbaar':[],'alleen_leesregels':True}
             added=True
         if added:
+            self.index.using(r['doel'])
             self.excerpts=dict(sorted(self.excerpts.items()))
             self._trim(current)
     def _trim(self,n):
@@ -156,8 +168,16 @@ class Objectives:
             # last visit per app. Spend spare slots on distinct observations.
             pool=[i for i in self.excerpts if i!=n and i not in pinned]
             recent=set(last.values())
-            other=min(pool,key=lambda i:(i in recent,i not in redundant,i))
+            # Keep still-available reading references and diversify the
+            # remaining budget. Never displace explicit proof. In a tie,
+            # keep the starting view and the most recent other pages.
+            weights=self.index.priority(self.excerpts) if self.typed else {}
+            cited=set(self.index.cited.values())
+            first=min(self.excerpts)
+            other=min(pool,key=lambda i:(i in cited,i in recent,i not in redundant,
+                                          weights.get(i,0),i==first,i))
             del self.excerpts[other]
+            self.index.discard(other)
             if self.facts[other].get('alleen_leesregels'):del self.facts[other]
     def observe(self,r,include_text=True):
         n=r['beurt']
@@ -166,6 +186,7 @@ class Objectives:
         if r['vorige_stap'].startswith(STALE):
             self.facts.pop(n-1,None)
             self.excerpts.pop(n-1,None)
+            self.index.discard(n-1)
             self.proofs=[i if i in self.facts else 0 for i in self.proofs]
         names=[v['label'] for v in r['opties'] if v['type'] in ('nav','named','indicator') and v['label'] in CANON]
         names+=r.get('zichtbaar',[])
@@ -259,6 +280,9 @@ class Objectives:
         if self.excerpts:
             history=[dict(beurt=n,app=self.facts[n]['app'],regels=rows)
                      for n,rows in self.excerpts.items() if n<r['beurt']]
+            for page in history:
+                if self.facts[page['beurt']].get('alleen_leesregels'):
+                    self.index.annotate(page,self.items,self.proofs)
             if history:data['eerdere_leesregels']=history
         if self.issues:data['bewijscontrole']=self.issues
         if self.typed and self.items and not all(self.proofs):
