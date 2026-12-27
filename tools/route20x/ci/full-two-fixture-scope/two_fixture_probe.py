@@ -132,7 +132,7 @@ def main(emu,candidate,observer,peer):
     emu.guard();task.ui.users(emu)
     for pkg in (task.CLIENT,task.OBSERVER,task.PEER):task.ui.assert_absent(emu,pkg)
     if emu.call('shell','settings','get','secure','enabled_accessibility_services').strip() not in ('','null'):raise RuntimeError('unexpected preexisting accessibility service')
-    seed=secrets.randbelow(2147483648)
+    seed=2064825379 # exact first-held-out seed; observer-only correction, not a fresh sample
     corpus=json.loads(subprocess.check_output(['node',str(task.CORPUS/'corpus.mjs'),str(seed)],text=True,timeout=30))
     catalog={c['id']:c for c in corpus['evaluation']}
     print(json.dumps(dict(independent_synthetic_seed=seed,selected_ids=IDS,schedules=[order(0),order(1)])),flush=True)

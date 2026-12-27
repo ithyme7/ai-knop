@@ -104,7 +104,7 @@ for side in a b; do
     "$bt/aapt" dump badging "$tmp/$item.apk" | grep -F "package: name='$pkg' versionCode='1' versionName='1.0'"
     test "$("$bt/aapt" dump permissions "$tmp/$item.apk" | grep -c uses-permission || true)" = 0
 done
-bash tools/route20x/ci/native-named-admission/build-observer.sh "$sdk" "$tmp"
+bash tools/route20x/ci/full-two-fixture-scope/build-observer.sh "$sdk" "$tmp"
 bash tools/route20x/ci/full-study-task/build-peer.sh "$sdk" "$tmp/full-peer"
 keytool -genkeypair -keystore "$tmp/peer.p12" -storetype PKCS12 -storepass fixturetest -keypass fixturetest -alias peer -dname "CN=Disposable Synthetic File Peer" -keyalg RSA -keysize 2048 -validity 1
 "$bt/apksigner" sign --ks "$tmp/peer.p12" --ks-pass pass:fixturetest --key-pass pass:fixturetest --out "$tmp/peer.apk" "$tmp/full-peer/peer-unsigned.apk"

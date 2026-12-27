@@ -18,4 +18,6 @@ jobs:
           persist-credentials: false
       - name: Run exact named approval and STOP with independent visible UI and journal on owned AVD
         shell: bash
+        env:
+          ROUTE20X_STATUS_ORDER: reverse
         run: bash tools/route20x/ci/full-idempotent-status/presentation_smoke.sh

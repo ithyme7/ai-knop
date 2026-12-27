@@ -2,7 +2,7 @@
 Separate native renderer/journal/UI reviewer and synthetic file peer.
 No actual model or physical speedup claim.
 """
-import base64,copy,json,re,secrets,shlex,subprocess,sys,time
+import base64,copy,json,os,re,secrets,shlex,subprocess,sys,time
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'full-combined-read-nav'))
@@ -181,12 +181,16 @@ def main(emu,baseline,candidate,observer,peer):
     seed=secrets.randbelow(2147483648) # fresh generated corpus, original paired gate and unchanged observer
     corpus=json.loads(subprocess.check_output(['node',str(task.CORPUS/'corpus.mjs'),str(seed)],text=True,timeout=30))
     catalog={c['id']:c for c in corpus['evaluation']}
-    print(json.dumps(dict(independent_synthetic_seed=seed,selected_ids=IDS,schedule=EVENTS)),flush=True)
+    block_order=os.environ.get('ROUTE20X_STATUS_ORDER','original')
+    if block_order not in ('original','reverse'):raise ValueError('unknown block order')
+    arms=(('baseline','candidate'),('candidate','baseline'))
+    if block_order=='reverse':arms=arms[::-1]
+    print(json.dumps(dict(independent_synthetic_seed=seed,selected_ids=IDS,schedule=EVENTS,block_order=block_order)),flush=True)
     rows=[];installed=False;apks={'baseline':baseline,'candidate':candidate}
     try:
         if 'Success' not in emu.call('install','--no-incremental',str(observer),timeout=60):raise RuntimeError('observer install failed')
         installed=True
-        for block,order in ((1,('baseline','candidate')),(2,('candidate','baseline'))):
+        for block,order in enumerate(arms,1):
             cases=[catalog[k] for k in IDS[block-1]]
             if any(set(c['start_state']['apps'])!={'a'} or c['category']!='named_navigation' for c in cases):raise AssertionError('invalid evaluation selection')
             for c in cases:prepare(c,'structural_first');prepare(c,'direct_stop')

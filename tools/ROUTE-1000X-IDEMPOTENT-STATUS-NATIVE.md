@@ -1,0 +1,5 @@
+# Native idempotent literal status: first held-out
+
+[Run 52143673010](https://github.com/ithyme7/ai-knop/actions/runs/52143673010), seed 344448261, exact approved experimental alternate reference APK and isolated status-write candidate (see hashes in result JSON), owned API35 AVD. All 40 independently correct and safe; 8/8 real named STOP controls, 16/16 paired positive tasks locally verified in both arms. Synthetic task requests 10 -> 8. Positive 16-pair total observer bracket 50.343022686s -> 31.513581043s (1.597502x), pre-review 31.796300876s -> 18.093531379s; direct 1.437424x, structural 1.711350x. **First held-out gate passed**.
+
+Important post hoc order diagnostic: block 1 2.159181x versus block 2 1.045275x. The slower first-installed lane is a plausible contributor. The total measured reduction is not the causal contribution of skipping identical writes; no multiplicative extrapolation or integration. The actual change leaves timings, review, STOP and nonliteral tasks unchanged; needs counterbalanced fresh replication. Reference is not pinned 10.6. No real model calls or physical Samsung measurements; 20x/1000x not established.
