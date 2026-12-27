@@ -70,6 +70,7 @@ python3 tools/route20x/ci/native-pair/test_grade.py
 echo '=== Deterministic navigation peer and independent journal grading ==='
 python3 tools/route20x/ci/native-route/test_route_peer.py
 python3 tools/route20x/ci/native-route/test_grade.py
+python3 tools/route20x/ci/native-transfer/test_transfer.py
 
 echo '=== Unsigned synthetic file-protocol peer fixture (no install) ==='
 bash tools/route20x/ci/link-peer/android/build.sh "$sdk" "$tmp/link-peer"

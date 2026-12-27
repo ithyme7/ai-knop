@@ -73,7 +73,7 @@ if [ ! -f "$sdk/system-images/android-35/google_apis/x86_64/system.img" ]; then
 fi
 test -f "$sdk/system-images/android-35/google_apis/x86_64/system.img"
 echo '=== Build and sign ephemeral synthetic fixture APKs ==='
-if [ "${1:-fixtures}" = route ]; then
+if [ "${1:-fixtures}" = route ] || [ "${1:-fixtures}" = transfer ]; then
     # Only the route diagnostic's temporary fixture title is marked as an
     # accessibility heading. This is native semantics, not a supplied oracle.
     cp -R tools/route20x/corpus/android "$tmp/route-fixture-source"
@@ -143,6 +143,11 @@ case "${1:-fixtures}" in
     echo '=== Actual native semantic pair proof scanner component ==='
     bash tools/route20x/ci/native-pair/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/native-pair/probe.py "$adb" "$serial" "$avd" "$tmp/scanner.apk"
+    ;;
+  transfer)
+    echo '=== Native cross-intent verified prefix transfer, no actual model ==='
+    bash tools/route20x/ci/native-transfer/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-transfer/probe.py "$adb" "$serial" "$avd" "$tmp/transfer-strict.apk" "$tmp/transfer-transfer.apk" "$tmp/transfer-peer.apk"
     ;;
   *) echo 'Unknown isolated smoke mode' >&2; exit 2 ;;
 esac
