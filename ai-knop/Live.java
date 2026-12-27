@@ -39,8 +39,9 @@ final class Live {
         return text!=null&&PRIVATE.matcher(text.subSequence(0,Math.min(text.length(),MAX_GOAL))).find();
     }
     private static final Pattern BOOK_NOUN=Pattern.compile("(?iu)\\b(?:welk|dit|dat|een|het|mijn) boek\\b");
-    static boolean restricted(String s){
-        return !Assistant.clean(s,MAX_GOAL)||privateText(s)||
+    static boolean restricted(String s){return restricted(s,null);}
+    private static boolean restricted(String s,ScanText scan){
+        return !Assistant.clean(s,MAX_GOAL)||(scan==null?privateText(s):scan.privateText(s))||
             RISK.matcher(BOOK_NOUN.matcher(s).replaceAll("lectuur")).find();
     }
     static boolean canShare(String s){return Assistant.clean(s,88)&&!restricted(s);}
@@ -48,8 +49,7 @@ final class Live {
     // tested this exact normalized string. Never infer safety from a node,
     // prefix, hash, event, or a label that merely looks similar.
     static boolean canShare(String s,ScanText scan){
-        return Assistant.clean(s,88)&&!scan.privateText(s)&&
-            !RISK.matcher(BOOK_NOUN.matcher(s).replaceAll("lectuur")).find();
+        return Assistant.clean(s,88)&&!restricted(s,scan);
     }
     // ASCII is the common path on Android toolbars and WebViews. Keep the
     // original Unicode equalsIgnoreCase fallback (e.g. dotted I).

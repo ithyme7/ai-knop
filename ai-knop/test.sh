@@ -64,6 +64,10 @@ python tests/check_reliability_preference.py
 python tests/check_reconnect.py
 javac -cp classes -d tests tests/TestSignals.java
 java -ea -cp classes:tests nl.lokaal.aiknop.TestSignals
+javac -cp classes -d tests tests/TestPerception.java tests/TestRecoveryWake.java tests/TestRecoveryJourney.java
+java -ea -cp classes:tests nl.lokaal.aiknop.TestPerception
+java -ea -cp classes:tests nl.lokaal.aiknop.TestRecoveryWake
+java -ea -cp classes:tests nl.lokaal.aiknop.TestRecoveryJourney
 python tests/check_trace.py
 python tests/check_completion.py
 python tests/check_goal_scope.py
