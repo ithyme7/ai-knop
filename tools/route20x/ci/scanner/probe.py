@@ -17,12 +17,13 @@ SERVICE=SCAN+'/nl.lokaal.aiknop.RouteScannerSmoke'
 
 def private_json(emu,name,timeout=15):
     end=time.monotonic()+timeout
+    last=None
     while time.monotonic()<end:
         try:
             return json.loads(emu.call('shell','run-as',SCAN,'cat','files/'+name))
-        except (RuntimeError,json.JSONDecodeError):
-            time.sleep(.15)
-    raise RuntimeError('missing scanner private response: '+name)
+        except (RuntimeError,json.JSONDecodeError) as err:
+            last=err;time.sleep(.15)
+    raise RuntimeError('missing scanner private response: '+name+'; last='+str(last))
 
 def request(emu,nonce,phase,lane):
     emu.guard()
@@ -45,7 +46,7 @@ def install(emu,apk):
     enabled=emu.call('shell','settings','get','secure','accessibility_enabled').strip()
     if before not in ('','null') or enabled not in ('0','null',''):
         raise RuntimeError('refusing to alter an emulator with an existing accessibility service')
-    emu.call('install',str(apk),timeout=60)
+    emu.call('install','--no-incremental',str(apk),timeout=60)
     try:
         # A newly installed app may be in the stopped state until first launch.
         launch=emu.call('shell','am','start','-W','-n',SCAN+'/nl.lokaal.aiknop.RouteScannerInit')
@@ -55,6 +56,7 @@ def install(emu,apk):
         emu.guard()
         emu.call('shell','settings','put','secure','enabled_accessibility_services',SERVICE)
         emu.call('shell','settings','put','secure','accessibility_enabled','1')
+        print('Service requested:',emu.call('shell','settings','get','secure','enabled_accessibility_services').strip(),flush=True)
         try:
             if not private_json(emu,'scanner-ready.json',45).get('ready'):
                 raise RuntimeError('scanner overlay service not ready')
@@ -62,7 +64,7 @@ def install(emu,apk):
             # Owned synthetic emulator only. Narrow startup diagnostics, no
             # screen text, input payloads or real user account information.
             for cmd in (('shell','settings','get','secure','enabled_accessibility_services'),
-                        ('shell','dumpsys','accessibility'),('logcat','-d','-t','300')):
+                        ('shell','dumpsys','accessibility'),('shell','logcat','-d','-t','300')):
                 try:
                     output=emu.call(*cmd)
                     if cmd[1]=='settings':print('Enabled service:',output.strip(),flush=True)
@@ -76,13 +78,19 @@ def install(emu,apk):
         cases(emu,'local')
         paired(emu)
     finally:
-        emu.guard()
-        emu.call('shell','settings','delete','secure','enabled_accessibility_services')
-        if enabled=='0':
-            emu.call('shell','settings','put','secure','accessibility_enabled','0')
-        else:
-            emu.call('shell','settings','delete','secure','accessibility_enabled')
-        emu.call('uninstall',SCAN)
+        try:
+            emu.guard()
+            emu.call('shell','settings','delete','secure','enabled_accessibility_services')
+            if enabled=='0':
+                emu.call('shell','settings','put','secure','accessibility_enabled','0')
+            else:
+                emu.call('shell','settings','delete','secure','accessibility_enabled')
+            emu.call('uninstall',SCAN)
+        except RuntimeError as err:
+            # Never operate on a different device. Outer CI trap destroys
+            # the owned temporary AVD even when ADB has gone offline.
+            print('Scanner cleanup blocked by unavailable emulator:',err,flush=True)
+            if sys.exc_info()[0] is None:raise
 
 def cases(emu,lane):
     results=[]

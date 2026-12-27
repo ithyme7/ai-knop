@@ -21,6 +21,11 @@ kvm_acl=false
 serial=emulator-5556
 avd="route20x-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 cleanup(){
+    code=$?
+    if [ "$code" -ne 0 ] && [ -f "$tmp/emulator.log" ]; then
+        echo "=== Owned emulator runtime diagnostics (failure $code) ===" >&2
+        tail -80 "$tmp/emulator.log" >&2 || true
+    fi
     if [ "$owned" = true ]; then "$adb" -s "$serial" emu kill >/dev/null 2>&1 || true; fi
     if [ -n "$pid" ]; then kill "$pid" >/dev/null 2>&1 || true; fi
     if [ "$kvm_acl" = true ]; then sudo -n setfacl -x "u:$(id -u)" /dev/kvm >/dev/null 2>&1 || true; fi
@@ -76,7 +81,7 @@ for side in a b; do
 done
 printf 'no\n' | "$avdmanager" create avd --force -n "$avd" -k "$image" -p "$ANDROID_AVD_HOME/$avd.avd"
 echo '=== Start only the owned temporary emulator ==='
-"$emu" -avd "$avd" -port 5556 -accel on -no-window -no-audio -no-snapshot -wipe-data     -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2 > "$tmp/emulator.log" 2>&1 &
+"$emu" -avd "$avd" -port 5556 -accel on -no-window -no-audio -no-snapshot -wipe-data     -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$tmp/emulator.log" 2>&1 &
 pid=$!
 if ! timeout 180 "$adb" -s "$serial" wait-for-device; then tail -80 "$tmp/emulator.log" >&2; exit 2; fi
 for i in $(seq 1 90); do
@@ -89,7 +94,7 @@ test "$("$adb" -s "$serial" shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ||  
 test "$("$adb" devices | awk 'NR>1 && NF {print $1}')" = "$serial"
 owned=true
 "$adb" -s "$serial" shell wm dismiss-keyguard
-for side in a b; do "$adb" -s "$serial" install "$tmp/apks/fixture-$side.apk"; done
+for side in a b; do "$adb" -s "$serial" install --no-incremental "$tmp/apks/fixture-$side.apk"; done
 case "${1:-fixtures}" in
   fixtures)
     echo '=== Real emulator fixture smoke (not Jarvis, not physical device) ==='
