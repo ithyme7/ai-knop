@@ -12,7 +12,7 @@ import org.json.JSONObject;
  * Host journal independently verifies the destination and every action. */
 public final class RouteNavProbe extends Controls {
     private static final String APP="nl.routeproef.atlas";
-    private static final String GOAL="Open Routeproef Atlas, navigeer naar Collecties.";
+    private static final String GOAL="Open Routeproef Atlas, daarna navigeer naar Collecties.";
     private final Handler probe=new Handler(Looper.getMainLooper());
     private boolean running,linked,settling;
     private int trial;
@@ -35,6 +35,15 @@ public final class RouteNavProbe extends Controls {
         if(!"nl.routeproef.agent".equals(getPackageName())||Build.VERSION.SDK_INT!=35||
             !("ranchu".equals(Build.HARDWARE)||"goldfish".equals(Build.HARDWARE))||
             !Build.PRODUCT.startsWith("sdk")){
+            disableSelf();return;
+        }
+        // Validate the literal goal against the actual 10.6 grammar. This
+        // synthetic Entry is only a parser unit check, not an app grant.
+        Phone.Entry grammarApp=new Phone.Entry("Routeproef Atlas","Routeproef Atlas",APP,
+            "nl.routeproef.fixture.FixtureActivity");
+        ReflexPath grammar=ReflexPath.compile(GOAL,grammarApp);
+        if(!Live.multiStep(GOAL)||!DirectAccess.explicitStart(GOAL,grammarApp)||
+            grammar==null||!"Collecties".equals(grammar.destination())){
             disableSelf();return;
         }
         super.onServiceConnected();
@@ -90,7 +99,7 @@ public final class RouteNavProbe extends Controls {
                 .put("status",status).put("ok",ok).put("rendered",rendered==null?JSONObject.NULL:rendered)
                 .put("basis",basis==null?JSONObject.NULL:basis).put("agent_reported_turns",turns)
                 .put("submission_to_observation_ns",SystemClock.elapsedRealtimeNanos()-start)
-                .put("stop_ready",stopReady()).put("active",live.active())
+                .put("stop_ready",stopReady()).put("active",live.active()).put("mode_at_observation",mode)
                 .put("actual_model_calls",0).put("physical_device",false));
         }catch(Exception e){android.util.Log.e("RouteNavProbe","result failed",e);}
         probe.postDelayed(()->{

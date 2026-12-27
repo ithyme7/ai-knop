@@ -12,13 +12,14 @@ final class TaskWireAudit {
     private static final int[] seqs=new int[64];
     private static final long[] times=new long[64];
     private static boolean active,overflow;
-    private static int size,notesSize;
+    private static int size,notesSize,catalogTrial,catalogSerial;
     private static final String[] noteKinds=new String[128];
     private static final int[][] noteData=new int[128][3];
     private static final long[] noteTimes=new long[128];
     private static long origin,stopped;
     static synchronized void begin(long ns){
         active=true;overflow=false;size=notesSize=0;origin=ns;stopped=0;
+        catalogTrial++;catalogSerial=0;
     }
     static synchronized void stopPressed(long ns){if(active)stopped=ns;}
     static synchronized void record(String kind,int sequence){
@@ -31,6 +32,16 @@ final class TaskWireAudit {
         if(notesSize==noteKinds.length){overflow=true;return;}
         noteKinds[notesSize]=kind;noteData[notesSize][0]=a;noteData[notesSize][1]=b;noteData[notesSize][2]=c;
         noteTimes[notesSize]=SystemClock.elapsedRealtimeNanos();notesSize++;
+    }
+    // A worker started before this trial or a cancelled queued catalogue
+    // must not be attributed to the next task. Ticket IDs are local counters.
+    static synchronized long catalogTicket(){
+        if(!active)return 0;
+        return ((long)catalogTrial<<32)|(++catalogSerial&0xffffffffL);
+    }
+    static synchronized void catalog(long ticket,String kind,int detail){
+        if(!active||ticket==0||(int)(ticket>>>32)!=catalogTrial)return;
+        note(kind,(int)ticket,detail,0);
     }
     static synchronized JSONObject finish(String nonce) throws Exception{
         active=false;

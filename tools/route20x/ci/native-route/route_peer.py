@@ -3,7 +3,7 @@ It can select only a visible, unique, structural navigation option.
 This fixed policy is intentionally simpler than a real model.
 """
 from protocol import KEY,decode,encode,greeting
-GOAL="Open Routeproef Atlas, navigeer naar Collecties."
+GOAL="Open Routeproef Atlas, daarna navigeer naar Collecties."
 APP="Routeproef Atlas"
 UNAVAILABLE="Geen bruikbare structurele route in deze proef."
 PRIORITY=('Collecties','Bibliotheek','Menu')

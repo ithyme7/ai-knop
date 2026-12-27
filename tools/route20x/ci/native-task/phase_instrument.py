@@ -41,19 +41,29 @@ def main(src):
         after('    void liveResult(String goal,String message,boolean ok,int count,int turns,int milliseconds,boolean audio,boolean demo,String basis,boolean inference){','result_enter'),
     ])
     instrument(src/'LivePanel.java',[
-        ('    private void load(int turn,String exact){\n        lookup=PhoneApps.available(c,exact,items->{',
-         '    private void load(int turn,String exact){\n        '+note('catalog_enqueued','exact==null?0:1')+'\n'
-         '        lookup=PhoneApps.available(c,exact,items->{\n            '+note('catalog_callback','items.size()')),
         after('    private boolean schedule(int turn,boolean suggested){','schedule_enter'),
         after('    private void begin(LiveFast local,boolean imageIfNeeded,boolean whole){','panel_begin'),
     ])
     instrument(src/'PhoneApps.java',[
         ('        return worker.submit(()->{\n            ArrayList<Phone.Entry> choices=new ArrayList<>();',
-         '        return worker.submit(()->{\n            '+note('catalog_worker_enter','pkg==null?0:1')+'\n            ArrayList<Phone.Entry> choices=new ArrayList<>();'),
+         '        final long ticket=TaskWireAudit.catalogTicket();\n'
+         '        TaskWireAudit.catalog(ticket,"catalog_enqueued",pkg==null?0:1);\n'
+         '        return worker.submit(()->{\n'
+         '            TaskWireAudit.catalog(ticket,"catalog_worker_enter",pkg==null?0:1);\n'
+         '            ArrayList<Phone.Entry> choices=new ArrayList<>();'),
+        ('                for(Phone.Entry item:read(c,pkg)){',
+         '                for(Phone.Entry item:read(c,pkg,ticket)){'),
         ('            if(!Thread.currentThread().isInterrupted())ui.post(()->cb.done(choices));',
-         '            '+note('catalog_worker_exit','choices.size()')+'\n            if(!Thread.currentThread().isInterrupted())ui.post(()->cb.done(choices));'),
+         '            TaskWireAudit.catalog(ticket,"catalog_worker_exit",choices.size());\n'
+         '            if(!Thread.currentThread().isInterrupted())ui.post(()->{\n'
+         '                TaskWireAudit.catalog(ticket,"catalog_callback",choices.size());cb.done(choices);\n'
+         '            });'),
+        ('    private static List<Phone.Entry> read(Context c,String pkg){',
+         '    private static List<Phone.Entry> read(Context c,String pkg){return read(c,pkg,0);}\n'
+         '    private static List<Phone.Entry> read(Context c,String pkg,long ticket){'),
         ('        if(pkg==null&&recent!=null&&SystemClock.elapsedRealtime()-queried<45000)return recent;',
-         '        if(pkg==null&&recent!=null&&SystemClock.elapsedRealtime()-queried<45000){'+note('catalog_cache_hit')+'return recent;}'),
+         '        if(pkg==null&&recent!=null&&SystemClock.elapsedRealtime()-queried<45000){'
+         'TaskWireAudit.catalog(ticket,"catalog_cache_hit",0);return recent;}'),
     ])
     instrument(src/'LiveAgent.java',[
         before('        started=now();timing=new RunTiming(started);run=new Live.Run(goal,watch,vision,started,demo?LiveLab.longTest():local==null);','agent_start'),

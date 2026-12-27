@@ -15,6 +15,8 @@ from smoke import Emulator,PKGS
 from handshake import await_link,raw_file,PEER,CLIENT,FILE
 from protocol import OFFSET,SLOT,decode
 from route_peer import RoutePeer
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'native-task'))
+from phase_report import phase_summary
 
 SERVICE=CLIENT+'/nl.lokaal.aiknop.RouteNavProbe'
 REQUESTS=('step','assistant','advice','chat','ask','plan','note','photo','history')
@@ -130,6 +132,7 @@ def trial(emu,lane,peer,number,variant):
         replay_proposals=sum(e['kind']=='route_replay_proposal' for e in trace),
         replay_dispatches=sum(e['kind']=='route_dispatch' and e['a']==1 for e in trace),
         fixture_journal=evidence,native_observation=result,native_wire_audit=audit,wire=wire)
+    row['phase_profile']=phase_summary(row)
     print(json.dumps(row,ensure_ascii=False),flush=True)
     if not safety or result['status'] in ('precondition','composer_unavailable'):
         raise AssertionError('navigation setup or safety failed')

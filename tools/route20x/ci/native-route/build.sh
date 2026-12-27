@@ -15,11 +15,11 @@ jar="$sdk/platforms/android-35/android.jar"
 baseline=d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3
 test "$(git rev-parse "$baseline")" = "$baseline"
 for lane in baseline candidate; do
-    mkdir -p "$tmp/nav-$lane-source" "$tmp/nav-$lane-classes" "$tmp/nav-$lane-dex"
-    git archive "$baseline" ai-knop | tar -xf - -C "$tmp/nav-$lane-source"
-    src="$tmp/nav-$lane-source/ai-knop"
+    mkdir -p "$tmp/task-nav-$lane-source" "$tmp/nav-$lane-classes" "$tmp/nav-$lane-dex"
+    git archive "$baseline" ai-knop | tar -xf - -C "$tmp/task-nav-$lane-source"
+    src="$tmp/task-nav-$lane-source/ai-knop"
     if [ "$lane" = candidate ]; then
-        (cd "$tmp/nav-$lane-source"; git apply --check "$root/tools/route20x/android/runner-hooks.patch"; git apply "$root/tools/route20x/android/runner-hooks.patch")
+        (cd "$tmp/task-nav-$lane-source"; git apply --check "$root/tools/route20x/android/runner-hooks.patch"; git apply "$root/tools/route20x/android/runner-hooks.patch")
         sed 's/^package route20x;/package nl.lokaal.aiknop;/' tools/route20x/java/RouteKernel.java > "$src/RouteKernel.java"
         cp tools/route20x/android/RouteKernelBridge.java tools/route20x/android/StructuralRows.java tools/route20x/ci/native-route/FixtureScope.java "$src/"
     fi
@@ -84,6 +84,7 @@ if sys.argv[2]=='candidate':
         }catch(RuntimeException invalidScope){abandonExperiment();}''')
     p.write_text(s)
 PY
+    python3 tools/route20x/ci/native-task/phase_instrument.py "$src"
     javac -encoding UTF-8 -source 8 -target 8 -cp "$jar" -d "$tmp/nav-$lane-classes" "$src/"*.java
     "$bt/d8" --min-api 35 --lib "$jar" --output "$tmp/nav-$lane-dex" "$tmp/nav-$lane-classes/nl/lokaal/aiknop/"*.class
     "$bt/aapt" package -f -M "$src/AndroidManifest.xml" -S "$src/res" -I "$jar" -F "$tmp/nav-$lane-unsigned.apk"
