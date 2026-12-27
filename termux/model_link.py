@@ -649,7 +649,8 @@ class Session:
                 if 'pageRead' in op and self.client<46:raise LinkError('Werk AI-knop bij voor lange pagina’s.')
                 if self.client>=29 and type(op.get('tick')) is int and 1<=op['tick']<=live_brain.TASK_STEPS:
                     print('Live • beslissing '+str(op['tick']),flush=True)
-                choice=self.brain.step(dict(op,ahead=self.client>=16,longGoal=self.client>=29,fullBrief=self.client>=35),media(self.fd,op),self.cancelled)
+                images=media(self.fd,op)
+                choice=self.brain.step(dict(op,ahead=self.client>=16,longGoal=self.client>=29,fullBrief=self.client>=35),images,self.cancelled)
                 if choice is not None and not self.cancelled():
                     plan=getattr(self.brain.server,'objectives',None)
                     if self.client>=15 and plan and plan.items:
@@ -663,7 +664,7 @@ class Session:
                             idx=choice.get('index',0)
                             opt=opts[idx-1].get('type') if type(idx) is int and 1<=idx<=len(opts) else ''
                             if shape is not None:
-                                self.record('profile',shape,op.get('goal'),opts,idx,elapsed)
+                                self.record('profile',shape,op.get('goal'),opts,idx,elapsed,op,images)
                             flags,status,cause=self.brain.diagnostics()
                             self.record('choice',choice.get('action'),opt,choice.get('reason'),choice.get('local'),
                                         elapsed,choice.get('reached'),choice.get('total'),flags,status,len(opts),

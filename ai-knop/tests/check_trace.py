@@ -174,6 +174,44 @@ def reading_trace():
             assert any(label in t.detail(r) for r in events),label
         clean(h)
     print('Reading diagnostics • old rows, fixed numeric codes, unknown data discarded and correct timing')
+def test_window_comparison():
+    with tempfile.TemporaryDirectory() as h:
+        a=t.Trace(Path(h))
+        assert a.store.test_mode(True)
+        def one(tick,slot=0,vision=True,frame=b'frame A',x=0,label=canary,run='d'*32):
+            a.take(72,[[0,0,1],[9,0,43]] if tick==1 else [[tick*150,slot,43]],tick,slot)
+            opts=[dict(type='nav',label=canary,rect=[x,30,x+50,130]),dict(type='nav',label=label)]
+            op=dict(mode='assist',vision=vision,task=True,run=run,tick=tick,current=slot,
+                    seen=[canary],routeTitles=['Overzicht'])
+            a.profile([1800,102,40,1,1,8,1],canary,opts,1,50,op,[frame] if vision else [])
+            return a.d['rows'][-1]
+        assert one(1)[-6:]==[1,2,0,0,0,0]
+        same=one(2)
+        assert same[-6:]==[2,2,0,0,0,1] and t.row_ok(same)
+        assert 'beeld, labels en posities gelijk' in t.test_detail(same)
+        changed=one(3,frame=b'frame B',label='Andere titel')
+        assert changed[-6:]==[3,3,1,0,0,0] and t.row_ok(changed)
+        assert one(4,x=31,frame=b'frame B')[-6:]==[2,2,0,1,1,0]
+        assert one(5,slot=1)[-6:]==[1,2,0,0,0,0]
+        assert one(6,slot=1,run='a'*32)[-6:]==[1,2,0,0,0,0]
+        assert len(one(7,vision=False))==len(t.TEST_LIMITS) and a.scene is None
+        assert one(8)[-6:]==[1,2,0,0,0,0]
+        assert canary not in repr(a.scene) and 'frame A' not in repr(a.scene)
+        for forged in ([3,2,0,0,0,1],[2,1,2,0,0,0],[1,1,0,0,1,0],
+                       [2,3,0,0,9,0],[0,2,0,0,0,0],[2,2,0,0,0,True]):
+            assert not t.row_ok(same[:-6]+forged)
+        a.store.test_mode(False)
+        assert len(one(9))==len(t.TEST_LIMITS) and a.scene is None
+        a.store.test_mode(True)
+        assert one(10)[-6:]==[1,2,0,0,0,0]
+        a.stop(72,[[2000,0,40]],'gestopt',0,[],[])
+        assert a.scene is None
+        clean(h)
+        assert canary not in str(a.store.recent()) and 'frame A' not in str(a.store.recent())
+        a.store.clear_tests()
+        assert not any(row[2]==t.TEST for d in a.store.recent()[1] for row in d['rows'])
+    print('Window comparison • authorized frames, text changes, motion, scope, STOP, opt-out and no content in log')
+
 def test_session():
     with tempfile.TemporaryDirectory() as h,tempfile.TemporaryFile() as temp:
         s=link.Session(temp.fileno(),'9'*32)
@@ -365,7 +403,7 @@ if __name__=='__main__':
     source=(src/'ai-knop/RunSignals.java').read_text()
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
-    privacy_signals();run();test_session();reading_trace();long_test();storage();contention();cli()
+    privacy_signals();run();test_session();test_window_comparison();reading_trace();long_test();storage();contention();cli()
     with tempfile.TemporaryDirectory() as h:
         for i,op in enumerate(({},dict(withoutImageButton=True),dict(vision=True),
                  dict(vision=True,browserPlan=canary),dict(canInspect=True)),1):

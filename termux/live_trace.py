@@ -5,6 +5,7 @@ from local codebooks. The task itself does not depend on this optional module.
 """
 import contextlib
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -178,14 +179,23 @@ AIM_PATTERNS=tuple(re.compile(r'\b(?:'+w+r')\b',re.I) for w in AIMS)
 T_ROLES=('','knop','beeldknop','rij met tekst','inhoudsrij','leeg veld','veld met focus')
 # tick, goal categories, tree shape, offered actions and chosen element
 TEST_LIMITS=(MAX,2,TEST,STEP_LIMIT,127,8192,8192,8192,8192,8192,8192,1,32,32,32,32,32,6)
+# Optional same-task comparison. Only counts and enums survive a turn.
+SCENE_LIMITS=(3,45,45,45,32,1)
+VIEW=('','eerste beeld','zelfde beeld','beeld gewijzigd')
 def test_detail(row):
-    tick,mask,nodes,shown,buttons,lists,edit,ambig,web,offered,fields,scroll,contents,index,role=row[3:]
+    tick,mask,nodes,shown,buttons,lists,edit,ambig,web,offered,fields,scroll,contents,index,role=row[3:len(TEST_LIMITS)]
     goal=' + '.join(word for i,word in enumerate(INTENTS) if mask&(1<<i)) or 'overig'
     text='%d %s · %s · %d/%d zichtbaar · %d klikbaar · %d lijsten · %d velden'%(
         tick,goal,'WebView' if web else 'Android',shown,nodes,buttons,lists,edit)
     if ambig:text+=' · %d dubbele labels'%ambig
     text+=' · %d opties (%d invulbaar, %d scroll, %d inhoud)'%(offered,fields,scroll,contents)
     if index:text+=' · voorstel #%d%s'%(index,' '+T_ROLES[role] if role else '')
+    if len(row)>len(TEST_LIMITS):
+        picture,labels,added,lost,moved,revisit=row[len(TEST_LIMITS):]
+        if picture:text+=' · '+VIEW[picture]
+        text+=' · %d tekstlabels (+%d, −%d)'%(labels,added,lost)
+        if moved:text+=' · %d verschoven'%moved
+        if revisit:text+=' · beeld, labels en posities gelijk'
     return text
 
 IMAGE_START=('','gestart met alleen knoppen','knop ‘Start zonder beeld’ gebruikt',
@@ -218,7 +228,12 @@ def vector(seq, count):
     return type(seq) is list and len(seq)==count and all(valid(i) for i in seq)
 
 def row_ok(r):
-    if type(r) is list and len(r)==len(TEST_LIMITS) and r[2]==TEST:
+    if type(r) is list and len(r) in (len(TEST_LIMITS),len(TEST_LIMITS)+len(SCENE_LIMITS)) and r[2]==TEST:
+        if len(r)>len(TEST_LIMITS):
+            picture,labels,added,lost,moved,revisit=r[len(TEST_LIMITS):]
+            if not all(valid(n,h) for n,h in zip(r[len(TEST_LIMITS):],SCENE_LIMITS)):return False
+            if (not picture or added>labels or moved>r[12] or (picture==1 and (added or lost or moved)) or
+                    revisit and (picture!=2 or added or lost or moved)):return False
         return all(valid(n,h) for n,h in zip(r,TEST_LIMITS)) and r[16]<=r[12] and r[7]<=r[6]<=r[5]
     if type(r) is list and len(r)==4 and r[2]==ERROR:
         return vector(r,4) and r[1]<=2 and r[3]<len(ERROR_NAMES)
@@ -376,6 +391,7 @@ class Trace:
         self.generation=None
         self.point=0
         self.slot=0
+        self.scene=None
         self.flushed=-1.
         self.pending=[]
     def begin(self,client,start):
@@ -386,6 +402,7 @@ class Trace:
         self.generation=self.store.enabled_generation()
         self.testing=client>=59 and self.store.testing(self.generation)
         self.slot=self.point=0
+        self.scene=None
         self.flushed=-1.
     def flush(self,force=False,ending=False):
         if self.d is None or self.generation is None:return
@@ -473,7 +490,30 @@ class Trace:
         old=self.d['gate']
         self.d['gate']=gate
         self.flush(0<gate<5 or 0<old<5)
-    def profile(self,shape,goal,options,index,elapsed):
+    def compare_scene(self,op,images,options):
+        # Only Android's previously authorized and masked app window. Do not
+        # initiate capture, query a view, keep bytes or put labels in the log.
+        old,self.scene=self.scene,None
+        if (not op or op.get('vision') is not True or op.get('task') is not True or
+                op.get('mode')!='assist' or not images or len(images)!=1 or
+                type(op.get('run')) is not str or len(op['run'])!=32 or
+                op.get('current')!=self.slot or op.get('tick')!=self.d['tick'] or
+                not self.store.testing(self.generation)):return []
+        tick=self.d['tick']
+        def digest(raw):return hashlib.blake2s(raw,digest_size=16).digest()
+        scope=(digest(op['run'].encode()),self.slot)
+        key=digest(images[0])
+        names=[o['label'] for o in options]+list(op.get('seen',()))+list(op.get('routeTitles',()))
+        texts=frozenset(digest(t.encode()) for t in names if t)
+        controls=tuple((digest((o['type']+'\n'+o['label']).encode()),tuple(o.get('rect',()))) for o in options)
+        self.scene=(scope,tick,key,texts,controls)
+        if not old or old[0]!=scope or old[1]+1!=tick:return [1,len(texts),0,0,0,0]
+        _,_,last,prior,buttons=old
+        moved=sum(1 for token,rect in controls if rect and any(k==token and box for k,box in buttons)
+                  and (token,rect) not in buttons)
+        same=key==last and texts==prior and controls==buttons
+        return [2 if key==last else 3,len(texts),len(texts-prior),len(prior-texts),moved,int(same)]
+    def profile(self,shape,goal,options,index,elapsed,op=None,images=None):
         if self.d is None or self.generation is None or not self.testing or self.d['kind'] in (2,3):return
         if not (vector(shape,7) and shape[2]<=shape[1]<=shape[0]<=8192 and
                 isinstance(options,list) and len(options)<=32 and all(type(o) is dict for o in options)
@@ -484,14 +524,16 @@ class Trace:
         kinds=[o.get('type') for o in options]
         index=num(index,len(options))
         role=num(options[index-1].get('role'),6) if index else 0
+        extra=self.compare_scene(op,images,options)
         self.event([min(MAX,self.point+num(elapsed)),self.slot,TEST,self.d['tick'],mask,*shape,len(kinds),
                     kinds.count('input')+kinds.count('write'),kinds.count('scroll'),
-                    sum(o.get('content') is True for o in options),index,role])
+                    sum(o.get('content') is True for o in options),index,role,*extra])
     def error(self,stage=0,elapsed=0):
         if self.d is None or self.generation is None:return
         self.event([min(MAX,self.point+num(elapsed)),self.slot,ERROR,num(stage,len(ERROR_NAMES)-1)])
         self.flush(True)
     def end(self,reason):
+        self.scene=None
         if self.d is None:return
         try:
             self.d['status']=num(reason,len(REPORT)-1)
@@ -499,6 +541,7 @@ class Trace:
             self.flush(True,ending=True)
         finally:self.d=self.path=self.generation=None
     def stop(self,client,batch,report,count,perf,phases):
+        self.scene=None
         status=code(report,REPORT)
         if not status or not valid(count,100000):return
         self.take(client,batch,0,0,True)
