@@ -300,6 +300,10 @@ final class RouteKernel {
         private final Frame before;
         private final Step step;
         private Permit(Task task,Frame before,Step step) { this.task=task; this.before=before; this.step=step; }
+        // Closed navigation codes only. No raw frame, coordinates or node
+        // access. The Android adapter maps them using the actual final scan.
+        int actionCode() { return step.action; }
+        int markerCode() { return step.marker; }
     }
     static final class Task {
         final Object token=new Object();
