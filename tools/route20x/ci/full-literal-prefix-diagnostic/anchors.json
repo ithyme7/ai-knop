@@ -1,0 +1,108 @@
+{
+  "LiveAgent.java": [
+    [
+      "        if(prefixMemory!=null&&prefixSession!=null){\n            if(reject)",
+      "        if(prefixMemory!=null&&prefixSession!=null){\n            LiteralPrefixDiag.mark(reject?\"session_rejected\":\"session_aborted\");\n            if(reject)"
+    ],
+    [
+      "            abortPrefix(true);prefixStarted=true;return;\n        }\n        if(!prefixStarted){",
+      "            LiteralPrefixDiag.mark(context==null?\"observe_context_refused\":screen.literalPrefixShape==null?\"observe_shape_refused\":\"observe_epoch_refused\");\n            abortPrefix(true);prefixStarted=true;return;\n        }\n        if(!prefixStarted){"
+    ],
+    [
+      "            prefixSession=prefixMemory.begin(context.token,context.revision,run,run.goal,now(),true);",
+      "            prefixSession=prefixMemory.begin(context.token,context.revision,run,run.goal,now(),true);\n            LiteralPrefixDiag.mark(prefixSession==null?\"begin_refused\":\"begin_ok\");"
+    ],
+    [
+      "            screen.literalPrefixShape,now(),prefixSceneCurrent(screen)&&prefixSame(context))){\n            abortPrefix(true);\n        }\n    }",
+      "            screen.literalPrefixShape,now(),prefixSceneCurrent(screen)&&prefixSame(context))){\n            LiteralPrefixDiag.mark(\"memory_observe_refused\");abortPrefix(true);\n        }else if(prefixSession!=null)LiteralPrefixDiag.mark(\"memory_observe_ok\");\n    }"
+    ],
+    [
+      "        if(proposal==null)return false;\n        int choice=screen.navigation(proposal.label());",
+      "        if(proposal==null){LiteralPrefixDiag.mark(\"no_cached_offer\");return false;}\n        LiteralPrefixDiag.mark(\"cached_offer\");\n        int choice=screen.navigation(proposal.label());"
+    ],
+    [
+      "        prefixOffer=proposal;prefixDecision=d;respond(screen,d);return true;",
+      "        LiteralPrefixDiag.mark(\"offer_sent_to_original_dispatch\");\n        prefixOffer=proposal;prefixDecision=d;respond(screen,d);return true;"
+    ],
+    [
+      "            resolved!=decision.index||granted||!hit.same(expected)||after.duplicates(hit)!=1){\n            abortPrefix(true);return null;",
+      "            resolved!=decision.index||granted||!hit.same(expected)||after.duplicates(hit)!=1){\n            LiteralPrefixDiag.mark(\"preflight_refused\");abortPrefix(true);return null;"
+    ],
+    [
+      "                after.literalPrefixShape,now(),prefixSceneCurrent(after)&&prefixSame(context))){\n                abortPrefix(true);return null;\n            }",
+      "                after.literalPrefixShape,now(),prefixSceneCurrent(after)&&prefixSame(context))){\n                LiteralPrefixDiag.mark(\"claim_refused\");abortPrefix(true);return null;\n            }\n            LiteralPrefixDiag.mark(\"claim_ok\");"
+    ],
+    [
+      "        return new PrefixReceipt(context,run,c.gate.epoch(),run.tag(),after.window,movement,run.count(),run.turns(),",
+      "        LiteralPrefixDiag.mark(\"preflight_ready\");\n        return new PrefixReceipt(context,run,c.gate.epoch(),run.tag(),after.window,movement,run.count(),run.turns(),"
+    ],
+    [
+      "        if(!prefixReceiptCurrent(r,true)){abortPrefix(true);return;}",
+      "        if(!prefixReceiptCurrent(r,true)){LiteralPrefixDiag.mark(\"receipt_refused\");abortPrefix(true);return;}"
+    ],
+    [
+      "            if(accepted)prefixNamed=true;",
+      "            LiteralPrefixDiag.mark(accepted?\"named_receipt_ok\":\"named_receipt_refused\");\n            if(accepted)prefixNamed=true;"
+    ],
+    [
+      "                h.option.label,now(),true);\n        }\n        prefixOffer=null;prefixDecision=null;",
+      "                h.option.label,now(),true);\n            LiteralPrefixDiag.mark(accepted?(r.offer==null?\"training_receipt_ok\":\"replay_receipt_ok\"):\"structural_receipt_refused\");\n        }\n        prefixOffer=null;prefixDecision=null;"
+    ],
+    [
+      "            prefixMemory.publish(prefixSession,run,context.token,context.revision,terminal,now(),\n                literalFresh(verified)&&prefixSame(context),true);",
+      "            if(prefixMemory.publish(prefixSession,run,context.token,context.revision,terminal,now(),\n                literalFresh(verified)&&prefixSame(context),true))LiteralPrefixDiag.mark(\"publish_ok\");\n            else LiteralPrefixDiag.mark(\"publish_refused\");"
+    ]
+  ],
+  "LiveScreen.java": [
+    [
+      "                prefixFrame.invalidate();return;\n            }\n            int flags=",
+      "                LiteralPrefixDiag.mark(\"native_node_guard\");prefixFrame.invalidate();return;\n            }\n            int flags="
+    ],
+    [
+      "                if(!n.getActionList().contains(AccessibilityAction.ACTION_CLICK)){prefixFrame.invalidate();return;}",
+      "                if(!n.getActionList().contains(AccessibilityAction.ACTION_CLICK)){LiteralPrefixDiag.mark(\"native_click_refused\");prefixFrame.invalidate();return;}"
+    ],
+    [
+      "        }catch(RuntimeException refused){prefixFrame.invalidate();}",
+      "        }catch(RuntimeException refused){LiteralPrefixDiag.mark(\"native_exception\");prefixFrame.invalidate();}"
+    ],
+    [
+      "                !drafting&&!reading&&!watch&&masks.isEmpty()&&surfaces==0&&horizontalSurfaces==0&&repeatedNames.isEmpty());\n        }finally{prefixFrame=null;prefixMemory=null;}",
+      "                !drafting&&!reading&&!watch&&masks.isEmpty()&&surfaces==0&&horizontalSurfaces==0&&repeatedNames.isEmpty());\n            LiteralPrefixDiag.mark(literalPrefixShape==null?\"shape_refused\":\"shape_ok\");\n        }finally{prefixFrame=null;prefixMemory=null;}"
+    ],
+    [
+      "            if(!own(n)){\n                if(prefixFrame!=null)prefixFrame.invalidate();",
+      "            if(!own(n)){\n                if(prefixFrame!=null){LiteralPrefixDiag.mark(\"native_foreign\");prefixFrame.invalidate();}"
+    ],
+    [
+      "            if(!n.isVisibleToUser()){\n                if(prefixFrame!=null)prefixFrame.invalidate();",
+      "            if(!n.isVisibleToUser()){\n                if(prefixFrame!=null){LiteralPrefixDiag.mark(\"native_invisible\");prefixFrame.invalidate();}"
+    ]
+  ],
+  "LiteralPrefixShape.java": [
+    [
+      "               r<=l||b<=t||parent>=0&&!contains(boxes[parent],l,t,r,b)){\n                invalidate();return false;",
+      "               r<=l||b<=t||parent>=0&&!contains(boxes[parent],l,t,r,b)){\n                LiteralPrefixDiag.mark(\"shape_tree_guard\");invalidate();return false;"
+    ],
+    [
+      "                if(flags!=BASE+PASSIVE||children==0||label!=null&&!label.isEmpty()||desc!=null&&!desc.isEmpty()){\n                    invalidate();return false;",
+      "                if(flags!=BASE+PASSIVE||children==0||label!=null&&!label.isEmpty()||desc!=null&&!desc.isEmpty()){\n                    LiteralPrefixDiag.mark(\"shape_container_guard\");invalidate();return false;"
+    ],
+    [
+      "                if(flags!=required||children!=0||!validText(label)||desc!=null&&!desc.isEmpty()&&!label.equals(desc)){\n                    invalidate();return false;",
+      "                if(flags!=required||children!=0||!validText(label)||desc!=null&&!desc.isEmpty()&&!label.equals(desc)){\n                    LiteralPrefixDiag.mark(\"shape_leaf_guard\");invalidate();return false;"
+    ],
+    [
+      "                if(role==HEADING){if(++headings!=1){invalidate();return false;}}",
+      "                if(role==HEADING){if(++headings!=1){LiteralPrefixDiag.mark(\"shape_heading_guard\");invalidate();return false;}}"
+    ],
+    [
+      "                        if(normalized.equals(buttons[i])||l<old[2]&&r>old[0]&&t<old[3]&&b>old[1]){\n                            invalidate();return false;",
+      "                        if(normalized.equals(buttons[i])||l<old[2]&&r>old[0]&&t<old[3]&&b>old[1]){\n                            LiteralPrefixDiag.mark(\"shape_button_guard\");invalidate();return false;"
+    ],
+    [
+      "                if(invalid||!completeAndSafe||memory==null||count!=scheduled||count<3||containers==0||headings!=1||buttonCount==0)return null;",
+      "                if(invalid||!completeAndSafe||memory==null||count!=scheduled||count<3||containers==0||headings!=1||buttonCount==0){LiteralPrefixDiag.mark(\"shape_finish_guard\");return null;}"
+    ]
+  ]
+}
