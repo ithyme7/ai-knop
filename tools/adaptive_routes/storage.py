@@ -10,6 +10,7 @@ from .segment import Segment
 
 SCHEMA_VERSION=2
 HIT_CAP=255
+PER_APP_PROFILE_CAP=24
 KEY=('app','profile','version','source','first','middle','second','last','third','marker1','marker2')
 FIELDS=(*KEY,'confirmed','witnesses')
 KEY_SQL=','.join(KEY)
@@ -70,6 +71,11 @@ class SegmentStore(PrivateDatabase):
                 self.db.executemany('INSERT INTO segments VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET '
                     'confirmed=max(confirmed,excluded.confirmed),witnesses=min(witnesses+1,?)',
                     ((*scope.key,*segment.values(),now,1,HIT_CAP) for segment in segments))
+                # One noisy app/profile cannot monopolize the entire map. The
+                # quota includes old versions, while lookup still isolates versions.
+                self.db.execute(f'DELETE FROM segments WHERE ({KEY_SQL}) IN (SELECT {KEY_SQL} FROM segments '
+                    f'WHERE app=? AND profile=? ORDER BY confirmed DESC,witnesses DESC,{KEY_SQL} LIMIT -1 OFFSET ?)',
+                    (scope.app,scope.profile,PER_APP_PROFILE_CAP))
                 self.db.execute(f'DELETE FROM segments WHERE ({KEY_SQL}) IN (SELECT {KEY_SQL} FROM segments '
                     f'ORDER BY confirmed DESC,witnesses DESC,{KEY_SQL} LIMIT -1 OFFSET ?)',(CAP,))
             return True
