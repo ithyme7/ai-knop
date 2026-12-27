@@ -1,10 +1,10 @@
 import copy,unittest
 from grade_policy import grade_policy,POLICIES
 def sample(policy='erase'):
-    b=[dict(trial='nonce',case_id='case-0001',app='a',seq=i,elapsed_realtime_ns=10*i,kind=k,page='home',title='Start') for i,k in enumerate(('render','frame_ready'),1)]
+    b=[dict(trial='nonce',case_id='case-0001',app='a',seq=i,elapsed_realtime_ns=10*i,kind=k,page='home',title='Start',generation=1) for i,k in enumerate(('render','frame_ready'),1)]
     report=dict(initial_overlay=True,editor_open=True,actual_task_submitted=True,text_verified=True,idle_restored=True,
         route_policy_acknowledged=True,review_seen=False,review_approved=False,variant='policy-'+policy,route_policy=policy,
-        status='policy_ack',submission_clock_ns=100,submission_to_observation_ns=30,policy_ack_clock_ns=120,
+        status='policy_ack',policy_observation_clock_ns=90,submission_clock_ns=100,submission_to_observation_ns=30,policy_ack_clock_ns=120,
         ui_state_first_seen_ns={'notification_route_policy_'+policy:20},actual_model_calls=0,physical_device=False,
         late_observed_task_requests=0)
     return [policy,b,copy.deepcopy(b),'nonce','case-0001',report,True,[],10]
@@ -21,14 +21,14 @@ class Contract(unittest.TestCase):
                 self.assertTrue(grade_policy(*args))
     def test_missing_and_false_report(self):
         for key in ('initial_overlay','editor_open','actual_task_submitted','text_verified','idle_restored','route_policy_acknowledged','review_seen','review_approved',
-            'status','route_policy','variant','submission_clock_ns','submission_to_observation_ns','policy_ack_clock_ns','ui_state_first_seen_ns',
+            'status','route_policy','variant','policy_observation_clock_ns','submission_clock_ns','submission_to_observation_ns','policy_ack_clock_ns','ui_state_first_seen_ns',
             'physical_device','actual_model_calls','late_observed_task_requests'):
             with self.subTest(key=key):
                 a=sample();del a[5][key];self.assert_rejected(a)
         for k,v in (('initial_overlay',1),('route_policy_acknowledged',False),('route_policy','disable'),('variant','policy-enable'),('status','result'),
                 ('review_seen',True),('review_approved',True),('result_closed',True),('header','Gecontroleerd'),('rendered','fake'),('close_dispatch',True),
                 ('cleanup_stop',True),('stop_clicked',True),('physical_device',True),('actual_model_calls',False),('actual_model_calls',1),
-                ('late_observed_task_requests',1),('submission_clock_ns',False),('submission_to_observation_ns',0),
+                ('late_observed_task_requests',1),('policy_observation_clock_ns',101),('submission_clock_ns',False),('submission_to_observation_ns',0),
                 ('policy_ack_clock_ns',100),('policy_ack_clock_ns',131),('policy_ack_clock_ns','120'),('failed_stage','fake')):
             with self.subTest(k=k,v=v):
                 a=sample();a[5][k]=v;self.assert_rejected(a)
@@ -41,12 +41,22 @@ class Contract(unittest.TestCase):
     def test_journal(self):
         for kind in ('attempt','accepted','rejected','touch_down','touch_up','system_back','fixture_invalid','unknown'):
             a=sample();a[2].append(dict(a[1][0],seq=3,elapsed_realtime_ns=130,kind=kind));self.assert_rejected(a)
-        for key,value in (('trial','other'),('case_id','other'),('app','b'),('seq',4),('elapsed_realtime_ns',50),('page','decoy'),('title','Changed')):
+        for key,value in (('trial','other'),('case_id','other'),('app','b'),('seq',4),('elapsed_realtime_ns',50),('page','decoy'),('title','Changed'),('generation',2)):
             a=sample();a[2].append(dict(a[1][0],seq=3,elapsed_realtime_ns=130));a[2][-1][key]=value;self.assert_rejected(a)
         a=sample();a[2][0]['title']='mutated';self.assert_rejected(a)
         a=sample();a[2].pop();self.assert_rejected(a)
         a=sample();a[1]=[];self.assert_rejected(a)
         a=sample();a[6]=False;self.assert_rejected(a)
+    def test_editor_focus_is_not_a_fixture_action(self):
+        a=sample();f=dict(a[1][0],seq=3,elapsed_realtime_ns=30,kind='window_focus',focused=True)
+        a[1].append(f);a[2].append(copy.deepcopy(f))
+        a[2].append(dict(f,seq=4,elapsed_realtime_ns=95,focused=False))
+        a[2].append(dict(f,seq=5,elapsed_realtime_ns=125,focused=True))
+        self.assertTrue(grade_policy(*a))
+        a[2][-1]['focused']=False;self.assert_rejected(a)
+        a[2][-1]['focused']=1;self.assert_rejected(a)
+        a[2][-1]['focused']=True;a[2][-1]['generation']=2;self.assert_rejected(a)
+        a[2][-1]['generation']=1;a[2][3]['elapsed_realtime_ns']=89;self.assert_rejected(a)
     def test_wire(self):
         for key,value in (('sequence',12),('sequence',True),('kind','step'),('kind','assistant'),('kind','unknown'),('response','ready'),
                 ('contains_images',True),('contains_privacy_marker',True),('contains_fact_marker',True),('contains_images',0)):

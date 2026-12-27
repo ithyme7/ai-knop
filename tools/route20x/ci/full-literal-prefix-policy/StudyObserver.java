@@ -230,6 +230,7 @@ public final class StudyObserver extends Instrumentation {
             report.put("review_approved",false).put("review_seen",false);
             report.put("variant",variant);
             stage="open_editor";long opened=SystemClock.elapsedRealtimeNanos();
+            if(policy)report.put("policy_observation_clock_ns",opened);
             require(click(first),stage);
             AccessibilityNodeInfo field=waitFor(StudyObserver::editor,5000);
             require(field!=null,stage);report.put("editor_open",true);

@@ -28,11 +28,20 @@ def grade_policy(policy,before,after,nonce,case_id,report,finished,wire,previous
         render=next(e for e in reversed(before) if e['kind']=='render')
         ready=next(e for e in reversed(before) if e['kind']=='frame_ready')
         if render['page']!=ready['page'] or render['page']=='decoy':return False
+        generation=render['generation']
+        if not positive(generation) or ready['generation']!=generation:return False
         start=report['submission_clock_ns'];elapsed=report['submission_to_observation_ns'];ack=report['policy_ack_clock_ns']
-        if not all(map(positive,(start,elapsed,ack))) or not start<ack<=start+elapsed or times[len(before)-1]>start:return False
+        opened=report['policy_observation_clock_ns']
+        if not all(map(positive,(opened,start,elapsed,ack))) or not opened<=start<ack<=start+elapsed or times[len(before)-1]>opened:return False
+        focus=next((e['focused'] for e in reversed(before) if e['kind']=='window_focus' and e['page']==ready['page'] and e['generation']==generation),None)
+        last_focus=focus
         for e,t in zip(after[len(before):],times[len(before):]):
-            if t<start or e['kind'] not in ('render','frame_ready') or e['page']!=ready['page']:return False
+            if t<opened or e['kind'] not in ('render','frame_ready','window_focus') or e['page']!=ready['page'] or e['generation']!=generation:return False
             if e['kind']=='render' and e.get('title')!=render.get('title'):return False
+            if e['kind']=='window_focus':
+                if type(e['focused']) is not bool:return False
+                last_focus=e['focused']
+        if last_focus is not focus:return False
         if finished is not True or report['status']!='policy_ack' or report['route_policy']!=policy or report['variant']!='policy-'+policy:return False
         if any(report.get(k) is not True for k in REQUIRED_TRUE):return False
         if any(k in report and report[k] is not False for k in NO_UI):return False
