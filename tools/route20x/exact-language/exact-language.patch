@@ -1,0 +1,45 @@
+--- a/ai-knop/ExactViewportRead.java
++++ b/ai-knop/ExactViewportRead.java
+@@ -15,7 +15,10 @@
+         "Bestandsgrootte","Frequentie","Framerate","FPS","Geheugen","Opslag","Duration","Length","Width","Height","Distance",
+         "Temperature","Speed","Progress","File size","Frequency","Frame rate","Memory","Storage"};
+     private static final Set<String> VERSION=keys(VERSIONS),COUNT=keys(COUNTS),METRIC=keys(METRICS);
+-    private static final Pattern COMMAND=Pattern.compile("(?iu)^Lees op dit scherm de (waarde|waarden) bij (.+?)[.]?$");
++    private static final Pattern COMMAND=Pattern.compile("(?iu)^(?:Lees|Geef) op dit scherm de (waarde|waarden) bij (.+?)[.]?$");
++    // A natural question is eligible only when it explicitly asks for
++    // literal values at closed, quoted labels on the current viewport.
++    private static final Pattern QUESTION=Pattern.compile("(?iu)^Wat staat er (?:op dit scherm bij (.+?)|bij (.+?) op dit scherm)[?]?$");
+     // Match quote pairs explicitly. No mixed quote delimiters, partial clauses,
+     // arbitrary separators, text after the quote, or users' previous goals.
+     private static final Pattern QUOTED=Pattern.compile("(?:‘([^‘’]{1,40})’|“([^“”]{1,40})”|\"([^\"]{1,40})\"|'([^']{1,40})'|«([^«»]{1,40})»)");
+@@ -88,9 +91,17 @@
+         if(!Assistant.clean(goal,350)||!goal.equals(goal.trim())||!GoalInput.allowed(goal)||Live.restricted(goal)||
+             GoalInput.consequence(goal)||Live.guideOnly(goal))return null;
+         Matcher command=COMMAND.matcher(goal);
+-        if(!command.matches())return null;
+-        boolean plural=command.group(1).equalsIgnoreCase("waarden");
+-        String tail=command.group(2);
++        final int cardinality;
++        final String tail;
++        if(command.matches()){
++            cardinality=command.group(1).equalsIgnoreCase("waarden")?2:1;
++            tail=command.group(2);
++        }else{
++            Matcher question=QUESTION.matcher(goal);
++            if(!question.matches())return null;
++            cardinality=0; // the explicitly quoted label list sets the count
++            tail=question.group(1)==null?question.group(2):question.group(1);
++        }
+         // The terminal period belongs to the command, not the quoted label.
+         ArrayList<String> labels=new ArrayList<>();
+         HashSet<String> seen=new HashSet<>();
+@@ -113,7 +124,8 @@
+             else return null;
+             if(pos==tail.length())return null;
+         }
+-        if(labels.isEmpty()||plural!=(labels.size()>1)||plural&&!afterAnd)return null;
++        if(labels.isEmpty()||cardinality==1&&labels.size()!=1||cardinality==2&&labels.size()<2||
++            labels.size()>1&&!afterAnd)return null;
+         return new Request(labels,nativePairs);
+     }
+     static final class Proof<T> {
