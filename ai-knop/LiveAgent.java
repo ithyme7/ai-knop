@@ -160,6 +160,8 @@ final class LiveAgent {
     private Runnable watchJob,redraw,pageJob;
     private int loadSpins,transitionChecks;
     private final ObservationWake observationWake=new ObservationWake();
+    private final ObservationWake.Slot partialSlot=new ObservationWake.Slot(),
+        loadingSlot=new ObservationWake.Slot();
     private long redrawSince,redrawDue;
     private int redrawEvents;
     private long watchDue;
@@ -426,13 +428,22 @@ final class LiveAgent {
                 else if(LiveScreen.UNAVAILABLE.equals(err))signal(RunSignals.LOST_VIEW);
                 int max=PartialRecovery.limit(cause);
                 if(transientPage&&checking&&privacyRetry(err,false))return;
+                boolean recoverable=cause==RunSignals.PART_NULL||cause==RunSignals.PART_CHANGED;
+                int remaining=partialSlot.remaining(SystemClock.uptimeMillis());
+                if(transientPage&&!checking&&!lab&&recoverable&&remaining>0&&!pendingDecision){
+                    delay(RECOVERY,remaining,this::observe);return;
+                }
                 if(transientPage&&!checking&&incomplete<max&&!lab){
                     if(pendingDecision&&PartialRecovery.retain(cause,incomplete,routeScope(),validateAgain!=null)){
                         // No action has been reserved. Recheck the *same*
                         // original anchor, never a recovered screen index.
                         int ms=PartialRecovery.delay(incomplete++);
                         info("Controle","Ik controleer de knop opnieuw.");
-                        recoveryRead(ms,validateAgain);return;
+                        // Even a speculative preflight counts towards the
+                        // two allowed revalidations of a retained choice.
+                        if(remaining>0)delay(RECOVERY,remaining+ms,validateAgain);
+                        else probe(partialSlot,RECOVERY,ms,32,validateAgain);
+                        return;
                     }
                     if(pendingDecision){
                         dropPath();discardDecision();
@@ -440,10 +451,13 @@ final class LiveAgent {
                     }
                     int delay=PartialRecovery.delay(incomplete++);
                     info("Laden","Ik wacht tot de pagina klaar is.");
-                    recoveryRead(delay,this::observe);return;
+                    if(recoverable)probe(partialSlot,RECOVERY,delay+remaining,32,this::observe);
+                    else delay(RECOVERY,delay,this::observe);
+                    return;
                 }
                 report=transientPage?"onvolledig":"controle";c.cancel(err);return;
             }
+            partialSlot.clear();
             if(s!=null){
                 s.movement=position;s.observationRevision=revision;
                 if(incomplete>0)signal(RunSignals.PART_OK);
@@ -700,28 +714,44 @@ final class LiveAgent {
             finish("Zoekopdracht doorgegeven aan "+fast.app.label+". "+screen.evidence.describe(),false);
         });
     }
-    private void waitPage(int delay){waitObservation(APP,delay,65,this::observe);}
+    private void waitPage(int delay){waitObservation(APP,delay,65,this::observe,null);}
     // Only re-read or validate a not-yet-dispatched step. These callbacks
     // must never directly perform an action or accept a result on an event.
-    private void waitObservation(int state,int delay,int quiet,Runnable next){
+    private void waitObservation(int state,int delay,int quiet,Runnable next,ObservationWake.Slot slot){
         if(!active()||paused())return;
         if(pageJob!=null)ui.removeCallbacks(pageJob);
         Live.Run owner=run;int tag=owner.tag(),tick=owner.tick;
         phase(state);
-        observationWake.arm(c.targetId,apps[index].pkg,SystemClock.uptimeMillis(),delay,quiet);
+        long since=SystemClock.uptimeMillis();
+        observationWake.arm(c.targetId,apps[index].pkg,since,delay,slot==null?quiet:slot.arm(since,delay,quiet));
         pageJob=new Runnable(){
             public void run(){
                 if(pageJob!=this)return;
+                if(!valid(owner,tag)||owner.tick!=tick){
+                    if(pageJob==this){pageJob=null;observationWake.clear();}
+                    return;
+                }
+                int remaining=slot==null?0:observationWake.settle(SystemClock.uptimeMillis());
+                if(remaining>0){ui.postDelayed(this,remaining);return;}
                 pageJob=null;observationWake.clear();
-                if(!valid(owner,tag)||owner.tick!=tick)return;
                 phase(CORE);
                 try{next.run();}catch(RuntimeException e){c.cancel("Ik kan de nieuwe pagina niet controleren.");}
             }
         };
         ui.postDelayed(pageJob,delay);
     }
+    private void probe(ObservationWake.Slot slot,int state,int ms,int quiet,Runnable next){
+        if(routeScope()&&privacy==null)
+            waitObservation(state,ms,quiet,next,slot);
+        else delay(state,ms,next);
+    }
+    private boolean retryOnTime(ObservationWake.Slot slot){
+        int rest=slot.remaining(SystemClock.uptimeMillis());
+        if(rest==0)return false;
+        delay(APP,rest,this::observe);return true;
+    }
     private void recoveryRead(int delay,Runnable next){
-        if(routeScope()&&privacy==null)waitObservation(RECOVERY,delay,32,next);
+        if(routeScope()&&privacy==null)waitObservation(RECOVERY,delay,32,next,null);
         else delay(RECOVERY,delay,next);
     }
     private void observe(){observe(false);}
@@ -774,13 +804,17 @@ final class LiveAgent {
         }
         transitionChecks=0;
         if(run.task&&!calm&&!lab&&screen.loading()){
+            if(retryOnTime(loadingSlot))return;
             if(loadSpins<4){
                 if(loadSpins==0){signal(RunSignals.LOADING);info("Laden","Ik wacht op de pagina.");}
-                waitPage(new int[]{145,325,650,1120}[loadSpins++]);return;
+                int wait=new int[]{145,325,650,1120}[loadSpins++];
+                if(routeScope()&&privacy==null)probe(loadingSlot,APP,wait,65,this::observe);
+                else waitPage(wait);
+                return;
             }
             if(loadSpins==4){signal(RunSignals.BUSY);loadSpins++;}
         }else if(loadSpins!=0){
-            signal(RunSignals.LOADED);loadSpins=0;
+            loadingSlot.clear();signal(RunSignals.LOADED);loadSpins=0;
         }
         if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
             if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
@@ -805,8 +839,7 @@ final class LiveAgent {
                 (screen.options.isEmpty()||screen.options.size()==1&&"back".equals(screen.options.get(0).type))){
             if(loading<3){
                 info("Laden","Ik wacht op de app.");
-                if(routeScope())waitObservation(APP,new int[]{115,245,485}[loading++],32,this::observe);
-                else delay(APP,new int[]{115,245,485}[loading++],this::observe);return;
+                delay(APP,new int[]{115,245,485}[loading++],this::observe);return;
             }
             signal(RunSignals.EMPTY);
             if(!run.watch&&approvedTask!=run&&LiveImage.available(c)){requestImage("Android geeft hier geen knoppen door.");return;}
@@ -1706,6 +1739,7 @@ final class LiveAgent {
     private void clearWork(){
         privacy=null;sharedBounds=null;
         scrollPath.clear();readOrigin=null;
+        partialSlot.clear();loadingSlot.clear();
         receiptClock.cancel();observationWake.clear();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
         ui.removeCallbacksAndMessages(null);++scanGeneration;if(scanning!=null)scanning.cancel(true);scanning=null;
     }

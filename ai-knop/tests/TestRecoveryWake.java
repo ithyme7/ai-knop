@@ -31,6 +31,17 @@ public final class TestRecoveryWake {
             if(scope&&unissued&&(cause==RunSignals.PART_NULL||cause==RunSignals.PART_CHANGED)){eligible++;if(may)retained++;}
             require(PartialRecovery.limit(cause)==(cause==RunSignals.PART_SIZE||cause==RunSignals.PART_TIME?2:6));
         }
+        // New events should coalesce, but never move the original deadline.
+        ObservationWake wake=new ObservationWake();ObservationWake.Slot slot=new ObservationWake.Slot();
+        wake.arm(8,"app",1000,185,slot.arm(1000,185,32));
+        require(wake.event(8,"app",1020,1020)==32);
+        require(wake.event(8,"app",1050,1050)<0&&wake.settle(1052)==30);
+        require(wake.event(8,"other",1070,1070)<0&&wake.settle(1082)==0);
+        require(wake.event(8,"app",1183,1183)<0&&wake.settle(1183)==2&&wake.settle(1185)==0);
+        wake.clear();require(wake.settle(1183)==0);
+        require(slot.remaining(1184)==1&&slot.remaining(1184)==0);
+        require(slot.arm(1400,390,32)==72);
+        slot.clear();require(slot.remaining(1401)==0&&slot.arm(1500,85,32)==32);
         // Actual task ledger rejects duplicates, late replies and work after STOP.
         Live.Run run=new Live.Run("Open Menu",false,false,0,true);
         Live.Choice action=new Live.Choice("nav","Menu","menu");

@@ -254,6 +254,79 @@ public class TestLiveRunner {
   }
   System.out.println("Privacy recovery • "+(checks-n)+" checks, wait, stale, pending, clean pair, bounded retries, no stale dispatch, STOP");
  }
+ static void burstRecoveryTests(){
+    // Same 400 reveal schedules per class. Time only from publication of
+    // the real menu to the first model request. The clock and UI are fake.
+    for(int type=0;type<3;type++){
+        int[] latencies=new int[400];int n=0,passed=0,early=0,closed=0;
+        for(int period:new int[]{10,20,30,40,50,60,70,80,90,100,120,150,180,200,250,300,350,400,500,9999}){
+            for(int i=1;i<=20;i++){
+                int load=i*(type==0?190:type==1?45:110);
+                reset();ModelLink.signals.clear();
+                if(type==0)c.root.children.add(null);
+                if(type==2){AccessibilityNodeInfo spinner=add("Even geduld…",250);spinner.clickable=false;}
+                c.live.startTask("Toon het navigatiemenu",new Phone.Entry[]{reader},false,false,null);
+                for(int t=0;t<load;t+=10){
+                    if(t>0&&t%period==0)pageEvent(2,reader.pkg,0);
+                    time(Math.min(10,load-t));
+                }
+                boolean active=c.live.active();int calls=ModelLink.calls;
+                c.root.children.clear();AccessibilityNodeInfo target=add("Menu",320);
+                pageEvent(2,reader.pkg,0);
+                int dt=0;
+                while(ModelLink.calls==0&&c.live.active()&&dt<6000){time(5);dt+=5;}
+                time(6000);n++;
+                if(!active)closed++;
+                else if(calls!=0)early++;
+                else if(ModelLink.calls==1&&target.clicks==0&&LiveImage.calls==0&&
+                        ModelLink.params.contains("Menu"))latencies[passed++]=dt;
+            }
+        }
+        java.util.Arrays.sort(latencies,0,passed);
+        int p50=passed==0?-1:latencies[(passed-1)/2];
+        int p95=passed==0?-1:latencies[(95*passed-1)/100];
+        System.out.println("Burst "+type+" • ready "+passed+"/"+n+", early "+early+
+            ", closed "+closed+", median "+p50+" ms, p95 "+p95+" ms (virtual)");
+        expect(passed==n);
+    }
+ }
+ static void burstBoundaryTests(){
+    int from=checks;
+    // A redraw is never proof. Expiry must still end a permanently broken
+    // read, and late producer callbacks must never undo a user interruption.
+    for(String mode:new String[]{"stop","pause","lost","lock","private","permanent","late"}){
+        reset();ModelLink.signals.clear();c.root.children.add(null);
+        c.live.startTask("Toon het navigatiemenu",new Phone.Entry[]{reader},false,false,null);
+        time(210);expect(signal(RunSignals.PART_NULL));
+        for(int i=0;i<5;i++){pageEvent(2,reader.pkg,0);time(10);}
+        if(mode.equals("stop"))c.cancel("STOP");
+        if(mode.equals("pause"))c.live.primary();
+        if(mode.equals("lost"))ModelLink.connected=false;
+        if(mode.equals("lock"))c.visible=false;
+        if(mode.equals("late")||mode.equals("permanent")){
+            for(int i=0;i<700;i++){pageEvent(2,reader.pkg,0);time(10);}
+            expect(!c.live.active()&&c.drops<=12);
+        }
+        if(!mode.equals("permanent"))c.root.children.clear();
+        AccessibilityNodeInfo control=add("Menu",320);
+        if(mode.equals("private"))add("Anders",550).password=true;
+        pageEvent(2,reader.pkg,0);time(7000);
+        expect(ModelLink.calls==0&&control.clicks==0&&LiveImage.calls==0);
+    }
+    for(boolean stop:new boolean[]{false,true}){
+        reset();ModelLink.signals.clear();AccessibilityNodeInfo old=add("Menu",300);
+        old.change=()->{c.root.children.clear();c.root.children.add(null);};
+        c.live.startTask("Open Menu",new Phone.Entry[]{reader,other},false,false,null);
+        time(500);choose(1);
+        for(int i=0;i<100;i++){time(10);pageEvent(2,reader.pkg,0);}
+        expect(old.clicks==1&&ModelLink.calls==1&&signal(RunSignals.PART_NULL));
+        if(stop)c.cancel("STOP");
+        c.root.children.clear();AccessibilityNodeInfo next=add("Help",500);
+        pageEvent(2,reader.pkg,0);time(6000);
+        expect(ModelLink.calls==(stop?1:2)&&old.clicks==1&&next.clicks==0&&LiveImage.calls==0);
+    }
+    System.out.println("Burst boundaries • "+(checks-from)+" checks, STOP, pause, revoked, private, timeout and no repeat click");
+ }
  static void retainedDecisionTests(){
   int before=checks;
   for(String mode:new String[]{"event","fallback","wrong","old","twice","stop","pause","secret","duplicate","replacement","changed"}){
@@ -1905,7 +1978,7 @@ public class TestLiveRunner {
   recheckTerminal();
   privacyRecovery();
   loadTests();
-  recoveryTests();retainedDecisionTests();
+  recoveryTests();retainedDecisionTests();burstRecoveryTests();burstBoundaryTests();
   reset();
   AccessibilityNodeInfo a=add("Bibliotheek",350),b=new AccessibilityNodeInfo("Collecties",430);
   a.change=()->{c.root.children.clear();c.root.children.add(b);};
