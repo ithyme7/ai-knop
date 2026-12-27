@@ -1,6 +1,7 @@
 // Independent synthetic task specification. Generates no physical observations or signed plans.
 
 import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
 
 function buildCorpus(seed) {
   if(!Number.isInteger(seed)||seed<0||seed>2147483647)throw Error("observer seed must be 0..2147483647");
@@ -241,6 +242,8 @@ function selfTest(){
     deterministic_repeats:5,mutation_count:mutations.length,mutations_rejected:rejected,seeds:reports};
 }
 
+export { buildCorpus, canonical, bindingFor, auditCorpus, selfTest };
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
 const args = process.argv.slice(2);
 
 if (args.length === 1 && args[0] === "--self-test") { console.log(JSON.stringify(selfTest(), null, 2)); }
@@ -261,3 +264,5 @@ else {
 
 }
 
+
+}
