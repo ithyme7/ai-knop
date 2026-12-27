@@ -187,7 +187,7 @@ SCHEDULE={1:('single','linked','mixed','give','unlinked','privacy','missing','du
           2:('burst_one','burst_two')}
 POSITIVE=('single','linked','mixed','give','burst_one','burst_two')
 NEGATIVE=('unlinked','privacy','missing','duplicate','burst_three','burst_foreign')
-INJECTED={'burst_one':1,'burst_two':2,'burst_three':3,'burst_foreign':2,'burst_stop':2}
+INJECTED={'burst_one':0,'burst_two':1,'burst_three':2,'burst_foreign':1,'burst_stop':1}
 
 def burst_profile(trace):
     injected=[e for e in trace if e['kind']=='burst_injected']
@@ -208,7 +208,10 @@ def burst_profile(trace):
         raise AssertionError('fresh recovery ticket mismatched')
     if confirmations and resumed and confirmations[0]['after_submission_ns']<=resumed[0]['after_submission_ns']:
         raise AssertionError('confirmation predates retry')
-    return dict(injected=len(injected),foreign=sum(e['b'] for e in injected),
+    actual_trigger=bool(armed and any(e['kind']=='window_event' and e['a']==4194304 and e['b']==0 and e['c'] in (0,2) and
+        e['after_submission_ns']<=armed[0]['after_submission_ns'] for e in trace) and
+        (not injected or injected[0]['after_submission_ns']>=armed[0]['after_submission_ns']))
+    return dict(actual_trigger=actual_trigger,injected=len(injected),foreign=sum(e['b'] for e in injected),
         armed=len(armed),merged=len(merged),resumed=len(resumed),confirmed=len(confirmations))
 
 def validate_results(rows):
@@ -233,7 +236,7 @@ def validate_results(rows):
         if v in NEGATIVE or strict_expected_refusal:
             if not r['explicit_negative'] or confirmed or not parsed:raise AssertionError('negative lacks local rejection')
         if v in INJECTED:
-            if profile['armed']!=1:raise AssertionError('original retry not armed')
+            if profile['armed']!=1 or not profile['actual_trigger']:raise AssertionError('original real event retry not armed')
             wanted_merge=int(lane=='burst' and v in ('burst_two','burst_three','burst_stop'))
             wanted_resume=int(v=='burst_one' or lane=='burst' and v=='burst_two')
             if profile['merged']!=wanted_merge or profile['resumed']!=wanted_resume:

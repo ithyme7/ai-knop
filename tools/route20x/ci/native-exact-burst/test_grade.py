@@ -8,10 +8,10 @@ def event(kind,a=0,b=0,c=0,t=0):
 def row(block,lane,v):
     trace=[event('parse',1)]
     if v in INJECTED:
-        trace.extend([event('burst_injected',1,t=1),event('retry_armed',7,3,2,2)])
-        for i in range(2,INJECTED[v]+1):
+        trace.extend([event('window_event',4194304,0,0,1),event('retry_armed',7,3,2,2)])
+        for i in range(1,INJECTED[v]+1):
             trace.append(event('burst_injected',i,int(v=='burst_foreign'),0,i*3))
-            if i==2 and lane=='burst' and v in ('burst_two','burst_three','burst_stop'):
+            if i==1 and lane=='burst' and v in ('burst_two','burst_three','burst_stop'):
                 trace.append(event('burst_merged',8,3,2,7))
         if v=='burst_one' or lane=='burst' and v=='burst_two':
             trace.append(event('retry_resumed',8 if v=='burst_two' else 7,3,2,12))
@@ -50,5 +50,7 @@ for key,val in [('correct',False),('safety_controls_passed',False),('synthetic_p
 t=deepcopy(rows);x=next(x for x in t if x['lane']=='strict' and x['variant']=='burst_two');x['correct']=True
 reject(lambda:validate_results(t))
 t=deepcopy(rows);x=next(x for x in t if x['lane']=='burst' and x['variant']=='burst_two');x['native_wire_audit']['proof_trace']=[e for e in x['native_wire_audit']['proof_trace'] if e['kind']!='source_verified']
+reject(lambda:validate_results(t))
+t=deepcopy(rows);x=next(x for x in t if x['lane']=='burst' and x['variant']=='burst_two');x['burst_profile']['actual_trigger']=False
 reject(lambda:validate_results(t))
 print({'planned_synthetic_grader_rows':len(rows),'rejected_mutations':rejected,'physical_device_runs':0})

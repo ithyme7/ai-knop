@@ -49,15 +49,16 @@ public final class RouteTaskProbe extends Controls {
         probe.post(tick);
     }
     // Only the disposable owned-AVD probe invokes this synthetic notification
-    // using the actual event handler and same freshly approved fixture root.
+    // after the first actual OS window-list event arms the existing retry.
+    // Same freshly approved fixture root and actual event handler.
     // These are induced events, not claimed OS-delivered window changes.
     void injectBurst(LiveAgent agent){
         if(!running||injected||!variant.startsWith("burst_"))return;
         injected=true;
-        final int count="burst_one".equals(variant)?1:"burst_three".equals(variant)?3:2;
+        final int count="burst_one".equals(variant)?0:"burst_three".equals(variant)?2:1;
         for(int i=1;i<=count;i++){
             AccessibilityEvent e=AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOWS_CHANGED);
-            boolean foreign="burst_foreign".equals(variant)&&i==2;
+            boolean foreign="burst_foreign".equals(variant)&&i==1;
             if(foreign)e.setPackageName("nl.routeproef.unapproved");
             TaskWireAudit.note("burst_injected",i,foreign?1:0,e.getWindowId()==targetId?1:0);
             try{agent.event(e);}finally{e.recycle();}

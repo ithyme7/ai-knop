@@ -67,16 +67,6 @@ if sys.argv[2] in ('strict','burst'):
         global s
         assert s.count(before)==1, before
         s=s.replace(before,after)
-    replace_one('''            if(run.localExactOnly){
-                if(exactSubmittedWindow<0||!exactAllowed()){refuseExactQuestion();return;}
-                observe();return;
-            }''',
-        '''            if(run.localExactOnly){
-                if(exactSubmittedWindow<0||!exactAllowed()){refuseExactQuestion();return;}
-                if(c instanceof RouteTaskProbe)((RouteTaskProbe)c).injectBurst(this);
-                if(!active())return;
-                observe();return;
-            }''')
     replace_one('''            if(experimentalExactRead&&routeScope()&&prior==null&&!spoken&&!run.reading&&run.task&&''',
         '''            TaskWireAudit.note("preview",routeScope()?1:0,run.task?1:0,(run.reading?1:0)|(c.stopReady()?2:0));
             if(experimentalExactRead&&routeScope()&&prior==null&&!spoken&&!run.reading&&run.task&&''')
@@ -110,6 +100,13 @@ if sys.argv[2] in ('strict','burst'):
     replace_one('''        exactRetryUsed=true;exactRetryPending=true;exactGeneration++;''',
         '''        exactRetryUsed=true;exactRetryPending=true;exactGeneration++;
         TaskWireAudit.note("retry_armed",exactGeneration,contentEvents,movement);''')
+    replace_one('''        exactRetryBounds=new Rect(c.targetBounds);
+    }
+    private boolean retryExact(){''',
+        '''        exactRetryBounds=new Rect(c.targetBounds);
+        if(c instanceof RouteTaskProbe)((RouteTaskProbe)c).injectBurst(this);
+    }
+    private boolean retryExact(){''')
     replace_one('''                exactBurstMerged=true;exactGeneration++;''',
         '''                exactBurstMerged=true;exactGeneration++;
                 TaskWireAudit.note("burst_merged",exactGeneration,contentEvents,movement);''')
