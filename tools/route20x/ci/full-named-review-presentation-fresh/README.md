@@ -1,0 +1,3 @@
+# Fresh named review presentation replication
+
+Same exact experimental reference APK 90c92b66188b043755994a19652b8d6c2c5ffa4826e6e5e995533de6c2f7adbd and presentation APK 218b24651f45266b9cb1be7bfa57183824a505251d120c87b522a3268fc641c5 as passed disclosed-seed run 52141259576. Same original independent observer, named STOP gate, quoted argv, fixture arrangement, peer, schedule and grading, with newly generated secret seed disclosed by the run before the first task. No in-arm retry, no weakening, no hidden replacement of failed results, no real model or physical speed claim. See original failures and first corrected run report.
