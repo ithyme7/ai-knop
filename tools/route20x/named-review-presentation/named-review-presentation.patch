@@ -1,0 +1,64 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -788,6 +788,19 @@
+             screen.window==c.targetId&&screen.bounds.equals(c.targetBounds)&&screen.literalStop==c.gate.epoch()&&
+             screen.literalContent==contentEvents&&literalNamedAllowed();
+     }
++    // Only the already verified literal named review may be presented
++    // earlier. The review card, its approval ticket and post-approval
++    // fresh execution scan are exactly the original path.
++    private boolean earlyLiteralReview(LiveScreen screen,LiveScreen.Hit hit,Live.Decision decision){
++        // Bypass even the extra proof lookup for all ordinary manual reviews.
++        if(calm||!decision.local||!decision.literalReview||literalNamedPending!=decision)return false;
++        return LiteralReviewPresentation.early(!calm,decision.local&&decision.literalReview,
++            literalNamedPending==decision&&literalNamedTicket==null,
++            screen.literalNamedChoice==decision.index&&screen.duplicates(hit)==1&&"named".equals(hit.option.type)&&
++                literalDestination!=null&&literalDestination.title.equals(hit.option.label),
++            literalNamedCurrent(screen),screen.literalUnsafeWindows==literalUnsafeWindows&&screen.literalUnsafeContents==literalUnsafeContents,
++            literalDirect&&routeScope()&&!decision.browse&&!decision.verified&&!hit.option.closedReview,c.stopReady()&&!c.closing);
++    }
+     private boolean proposeLiteralNamed(LiveScreen screen){
+         if(literalNamedUsed||literalNamedPending!=null||literalNamedTicket!=null||literalRecoveryTicket!=null||
+             !literalNamedCurrent(screen)||screen.literalProof!=null)return false;
+@@ -1737,7 +1750,8 @@
+                 why==RunSignals.REVIEW_ICON?"De app geeft deze knop geen naam.":
+                 why==RunSignals.REVIEW_SCOPE?"Deze stap valt buiten je startkeuze.":
+                 "Ik kan niet vaststellen of deze knop alleen een pagina opent.";
+-            delay(PREVIEW,calm?720:350,()->{
++            boolean early=earlyLiteralReview(screen,selected,decision);
++            Runnable showReview=()->{
+                 if(!sameWindow(screen)){retry();return;}
+                 confirm=true;
+                 Live.Run approval=run;int tag=run.tag();long approvalEpoch=c.gate.epoch();
+@@ -1757,7 +1771,15 @@
+                     }
+                     info("Controle",note);delay(PREVIEW,calm?470:135,()->execute(screen,selected,decision));
+                 });
+-            });
++            };
++            if(early){
++                delay(PREVIEW,LiteralReviewPresentation.initial(calm,true),()->{
++                    // If the presentation proof changed, do not accelerate.
++                    // Fall back to the original minimum wait and review path.
++                    if(earlyLiteralReview(screen,selected,decision))showReview.run();
++                    else delay(PREVIEW,LiteralReviewPresentation.remainder(),showReview);
++                });
++            }else delay(PREVIEW,LiteralReviewPresentation.initial(calm,false),showReview);
+         }else {
+             boolean fastNav=lab?LiveLab.longTest()&&decision.local:c.direct()&&(granted||directNav||decision.local||browse||run.vision&&"nav".equals(selected.option.type));
+             boolean readScroll=run.vision&&run.task&&routeScope()&&"scroll".equals(selected.option.type);
+--- /dev/null
++++ b/ai-knop/LiteralReviewPresentation.java
+@@ -0,0 +1,12 @@
++package nl.lokaal.aiknop;
++
++/** A presentation-only decision: no approval or dispatch authority. */
++final class LiteralReviewPresentation {
++    static final int NORMAL_MS=350,CALM_MS=720,EARLY_MS=35;
++    static boolean early(boolean normal,boolean exactLocal,boolean pending,boolean unambiguous,
++                         boolean currentProof,boolean safeEvents,boolean ordinaryScope,boolean stopReady){
++        return normal&&exactLocal&&pending&&unambiguous&&currentProof&&safeEvents&&ordinaryScope&&stopReady;
++    }
++    static int initial(boolean calm,boolean eligible){return calm?CALM_MS:eligible?EARLY_MS:NORMAL_MS;}
++    static int remainder(){return NORMAL_MS-EARLY_MS;}
++}
