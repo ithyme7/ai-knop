@@ -1,0 +1,84 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -26,7 +26,7 @@
+     private Live.Decision prefixDecision;
+     private Object prefixLink;
+     private long prefixRevisionSeen=-1;
+-    private boolean prefixStarted,prefixNamed,prefixReobserveUsed;
++    private boolean prefixStarted,prefixNamed,prefixReobserveUsed,prefixNamedReobserveUsed;
+     private LiteralPrefixReobserve.Ticket prefixReobserve,prefixPreflightReplacement;
+     private boolean prefixPreflightReplacementUsed;
+     private static final class PrefixContext {
+@@ -311,7 +311,7 @@
+                 c.cancel("Deze opdracht is veranderd. Controleer het doel opnieuw.");return;
+             }
+         }
+-        abortPrefix(false);prefixStarted=false;prefixReobserveUsed=false;
++        abortPrefix(false);prefixStarted=false;prefixReobserveUsed=false;prefixNamedReobserveUsed=false;
+         literalDestination=null;literalAttempted=literalDirect=false;literalWindowEvents=0;
+         literalRecoveryTicket=null;literalRecoveryUsed=false;literalUnsafeWindows=literalUnsafeContents=0;
+         literalNamedUsed=false;literalNamedPending=null;literalNamedTicket=null;
+@@ -534,12 +534,24 @@
+             now(),c.gate.epoch(),run.tag(),c.targetId,movement,run.count(),run.turns(),literalWindowEvents,
+             contentEvents,literalUnsafeWindows,literalUnsafeContents,b.left,b.top,b.right,b.bottom);
+     }
++    // A second observation is only for the exact named target after a
++    // structural action. It is not a second generic route retry, or approval.
++    private boolean exactLateNamedButton(LiveScreen screen){
++        if(!literalNamedAllowed()||literalNamedUsed||literalNamedPending!=null||literalNamedTicket!=null||
++            screen==null||screen.literalProof!=null||screen.literalNamedChoice<1||
++            screen.literalNamedChoice>screen.hits.size())return false;
++        LiveScreen.Hit h=screen.hits.get(screen.literalNamedChoice-1);
++        return "named".equals(h.option.type)&&literalDestination.title.equals(h.option.label)&&screen.duplicates(h)==1;
++    }
+     private boolean retryPrefixScene(LiveScreen screen){
+-        if(prefixMemory==null||prefixNamed||prefixReobserveUsed||prefixReobserve!=null||
++        if(prefixMemory==null||prefixNamed||prefixReobserve!=null||
+             prefixStarted&&prefixSession==null||prefixOffer!=null||prefixDecision!=null||
+             literalNamedPending!=null||literalNamedTicket!=null||literalRecoveryTicket!=null||
+             screen==null||screen.literalPrefixShape==null||
+             screen.literalWindowEvents==literalWindowEvents&&screen.literalContent==contentEvents)return false;
++        boolean lateNamed=prefixReobserveUsed;
++        if(lateNamed&&!LiteralPrefixReobserve.lateNamedBudget(prefixReobserveUsed,prefixNamedReobserveUsed,
++            prefixSession!=null,run.count(),exactLateNamedButton(screen)))return false;
+         PrefixContext context=prefixContext();
+         if(context==null||!sameWindow(screen)||!literalAllowed()||screen.literalStop!=c.gate.epoch()||
+             screen.window!=c.targetId||screen.movement!=movement||!screen.bounds.equals(c.targetBounds)||
+@@ -548,13 +560,14 @@
+             screen.literalScanTime,screen.literalWindowEvents,screen.literalContent,
+             screen.literalUnsafeWindows,screen.literalUnsafeContents);
+         if(ticket==null)return false;
+-        prefixReobserveUsed=true;prefixReobserve=ticket;
++        if(lateNamed)prefixNamedReobserveUsed=true;else prefixReobserveUsed=true;
++        prefixReobserve=ticket;
+         // Do not update the overlay here: this is a fresh, quiet scan,
+         // not an additional status animation or programmatic action.
+-        delay(APP,LiteralProofRecovery.DELAY_MS,()->resumePrefixScene(ticket));
++        delay(APP,LiteralProofRecovery.DELAY_MS,()->resumePrefixScene(ticket,lateNamed));
+         return true;
+     }
+-    private void resumePrefixScene(LiteralPrefixReobserve.Ticket ticket){
++    private void resumePrefixScene(LiteralPrefixReobserve.Ticket ticket,boolean lateNamed){
+         if(prefixReobserve!=ticket)return;
+         PrefixContext context=prefixContext();
+         boolean root=context!=null&&literalAllowed()&&c.window(false,apps[index].pkg,true)!=null;
+@@ -567,6 +580,7 @@
+             if(prefixReobserve!=ticket)return;
+             PrefixContext current=prefixContext();
+             boolean eligible=prefixReobserve==ticket&&current!=null&&prefixSceneCurrent(fresh)&&
++                (!lateNamed||exactLateNamedButton(fresh))&&
+                 fresh.window==c.targetId&&fresh.movement==movement&&fresh.bounds.equals(c.targetBounds)&&fresh.pkg.equals(c.targetPackage);
+             boolean accepted=ticket.complete(prefixStamp(current),fresh==null?null:fresh.literalPrefixShape,eligible);
+             prefixReobserve=null;
+--- a/ai-knop/LiteralPrefixReobserve.java
++++ b/ai-knop/LiteralPrefixReobserve.java
+@@ -6,6 +6,9 @@
+  * independent fresh view and the original dispatch/approval/STOP gates. */
+ final class LiteralPrefixReobserve {
+     static final int MAX_COMPLETE_MS=500;
++    static boolean lateNamedBudget(boolean ordinaryUsed,boolean lateUsed,boolean session,int actions,boolean exactNamed){
++        return ordinaryUsed&&!lateUsed&&session&&actions>0&&exactNamed;
++    }
+     static final class Stamp {
+         private final Object owner,request,scope,session;
+         private final long revision,now,stop,windows,unsafeWindows,unsafeContents;
