@@ -1,0 +1,3 @@
+# Bounded prefix replacement categorical diagnosis
+
+Same exact portable reference, isolated full re-observation patch and otherwise identical recipe. 39 exact diagnostic anchors, with fixed queued/refused/scan started/accepted labels only. No raw text, scene digest, coordinates, exception details, new permit or event relaxation. The initial candidate is uninstrumented in the separate full paired comparison. This log-only diagnostic must first match the exact pre-instrumentation source identity and show an ordered replacement, before attributing a later observed ordinary dispatch or replay to it. Native oracle and actual user review/STOP still apply. No elapsed speed ratio, actual model call or physical device run.
