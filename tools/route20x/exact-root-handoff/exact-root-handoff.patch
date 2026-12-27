@@ -1,0 +1,102 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -18,7 +18,7 @@
+     private final Controls c;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private final ReceiptClock receiptClock=new ReceiptClock();
+-    private final boolean experimentalExactRead,experimentalExactPairs;
++    private final boolean experimentalExactRead,experimentalExactPairs,experimentalRootHandoff;
+     private ExactViewportRead.Request exactRead;
+     private int exactWindow=-1;
+     private boolean exactTried;
+@@ -95,11 +95,15 @@
+         if(!experimentalExactRead||active()||calm||!c.direct()||!c.stopReady()||
+            !ModelLink.live()||approved.length!=1||!DirectAccess.ordinary(approved[0])||
+            !DirectAccess.task(goal,Arrays.asList(approved))||!Live.readHere(goal)||
+-           ExactViewportRead.parse(goal)==null||expectedWindow<0||expectedWindow!=c.targetId||
+-           !approved[0].pkg.equals(c.targetPackage)||!c.startWindow()||
+-           expectedWindow!=c.targetId||!approved[0].pkg.equals(c.targetPackage)){
++           ExactViewportRead.parse(goal)==null||
++           !ExactRootHandoff.check(experimentalRootHandoff,
++               ()->expectedWindow>=0&&expectedWindow==c.targetId&&approved[0].pkg.equals(c.targetPackage),
++               c::startWindow)){
+             c.cancel("Oorspronkelijk scherm of akkoord ontbreekt. Gestopt.");return;
+         }
++        // The private start below still verifies the actual focused root
++        // synchronously before creating the run; no intervening action or
++        // model request. The binding then rechecks the original window.
+         start(goal,approved,false,false,false,false,null,null,true);
+         if(!active())return;
+         directNav=true;
+@@ -225,10 +229,15 @@
+         this(service,experimentalExactRead,false);
+     }
+     LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs){
++        this(service,experimentalExactRead,experimentalExactPairs,false);
++    }
++    LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs,boolean experimentalRootHandoff){
+         c=service;this.experimentalExactRead=experimentalExactRead;
+         this.experimentalExactPairs=experimentalExactRead&&experimentalExactPairs;
++        this.experimentalRootHandoff=experimentalExactRead&&experimentalRootHandoff;
+     }
+     boolean exactReadsEnabled(){return experimentalExactRead;}
++    boolean exactRootHandoffEnabled(){return experimentalRootHandoff;}
+     // Called only by the explicit current-screen entry, after the existing
+     // approved task/navigation start. Keep its original window until the
+     // delayed initial scan instead of deriving a new target from app text.
+--- a/ai-knop/LivePanel.java
++++ b/ai-knop/LivePanel.java
+@@ -47,10 +47,11 @@
+         if(!c.startWindow()){c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;}
+         preview(text,false,null,false,true,true);
+     }
++    private boolean exactIdentity(){
++        return ExactSubmissionGate.same(c.stopReady(),c.direct(),exactWindow,c.targetId,current.equals(c.targetPackage));
++    }
+     private boolean exactStart(){
+-        if(!exactCurrent)return true;
+-        return ExactSubmissionGate.same(c.stopReady(),c.direct(),exactWindow,c.targetId,current.equals(c.targetPackage))&&
+-            c.startWindow()&&ExactSubmissionGate.same(c.stopReady(),c.direct(),exactWindow,c.targetId,current.equals(c.targetPackage));
++        return !exactCurrent||ExactRootHandoff.check(false,this::exactIdentity,c::startWindow);
+     }
+     // No model round trip to select an app that the user has just named.
+     // An ambiguous start returns to the same composer for normal routing.
+@@ -320,7 +321,14 @@
+         begin(local,false,local==null&&task());
+     }
+     private void begin(LiveFast local,boolean imageIfNeeded,boolean whole){
+-        if(exactCurrent&&(selected.size()!=1||!current.equals(selected.get(0).pkg)||!exactStart())){
++        final boolean localQuestion=exactQuestion();
++        final boolean deferRoot=localQuestion&&c.live.exactRootHandoffEnabled();
++        // Only this synchronous handoff to the no-action, no-model local
++        // question may defer its redundant root validation. The private
++        // LiveAgent.start still validates the original focused root before
++        // constructing the run. Every earlier approval/grace gate remains.
++        if(exactCurrent&&(selected.size()!=1||!current.equals(selected.get(0).pkg)||
++            !ExactRootHandoff.check(deferRoot,this::exactIdentity,c::startWindow))){
+             c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
+         }
+         if(selected.isEmpty())return;
+@@ -328,7 +336,6 @@
+             c.cancel("Deze opdracht geldt alleen voor de geopende lijst.");return;
+         }
+         if(local==null&&!ModelLink.live()){show();return;}
+-        final boolean localQuestion=exactQuestion();
+         if(!watch&&Live.readHere(goal)&&!vision&&!localQuestion){
+             if(LiveImage.available(c)&&task()){consent(true);return;}
+             c.cancel("Voor deze pagina is vensterbeeld nodig. Ik heb geen beeld gedeeld.");return;
+--- /dev/null
++++ b/ai-knop/ExactRootHandoff.java
+@@ -0,0 +1,12 @@
++package nl.lokaal.aiknop;
++
++import java.util.function.BooleanSupplier;
++
++/** Provisional handoff only, not a proof or a grant. A deferred caller
++ * must immediately enter the original root-validating local-only start. */
++final class ExactRootHandoff {
++    static boolean check(boolean defer,BooleanSupplier identity,BooleanSupplier freshRoot){
++        return identity.getAsBoolean()&&(defer||freshRoot.getAsBoolean()&&identity.getAsBoolean());
++    }
++    private ExactRootHandoff(){}
++}
