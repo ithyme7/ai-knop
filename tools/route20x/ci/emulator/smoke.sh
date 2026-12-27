@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# GitHub-hosted ephemeral emulator ONLY. Never a real handset or user APK.
+set -euo pipefail
+test "${GITHUB_ACTIONS:-}" = true
+test "${GITHUB_REPOSITORY:-}" = ithyme7/ai-knop
+test "${GITHUB_REF:-}" = refs/heads/feat/route-20x
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
+adb="$sdk/platform-tools/adb"
+emu="$sdk/emulator/emulator"
+bt="$sdk/build-tools/35.0.0"
+test -x "$adb" && test -x "$emu" && test -x "$bt/apksigner"
+test -f "$sdk/platforms/android-35/android.jar"
+export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+tmp=$(mktemp -d)
+pid=
+owned=false
+serial=emulator-5556
+avd="route20x-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+cleanup(){
+    if [ "$owned" = true ]; then "$adb" -s "$serial" emu kill >/dev/null 2>&1 || true; fi
+    if [ -n "$pid" ]; then kill "$pid" >/dev/null 2>&1 || true; fi
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+export ANDROID_AVD_HOME="$tmp/avd" ANDROID_USER_HOME="$tmp/android-user"
+mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+"$adb" start-server
+if "$adb" devices | awk 'NR>1 && NF {found=1} END{exit !found}'; then
+    echo 'Refusing to run: another device is already attached.' >&2
+    exit 2
+fi
+echo '=== KVM availability ==='
+"$emu" -accel-check
+if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+    echo 'KVM is not accessible without changing runner privileges. No emulator run.' >&2
+    exit 2
+fi
+sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
+if [ ! -x "$sdkmanager" ]; then sdkmanager=$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -1); fi
+if [ ! -x "$avdmanager" ]; then avdmanager=$(find "$sdk/cmdline-tools" -type f -path '*/bin/avdmanager' | sort -V | tail -1); fi
+test -x "$sdkmanager" && test -x "$avdmanager"
+image='system-images;android-35;google_apis;x86_64'
+if [ ! -f "$sdk/system-images/android-35/google_apis/x86_64/system.img" ]; then
+    echo '=== Obtain official API 35 emulator system image using existing runner SDK licenses ==='
+    # No accepting additional licenses, no third-party image, no credentials.
+    timeout 420 "$sdkmanager" --sdk_root="$sdk" --install "$image" </dev/null
+fi
+test -f "$sdk/system-images/android-35/google_apis/x86_64/system.img"
+echo '=== Build and sign ephemeral synthetic fixture APKs ==='
+sh tools/route20x/corpus/android/build-fixtures.sh "$sdk" 35.0.0 "$tmp/apks"
+keytool -genkeypair -keystore "$tmp/throwaway.p12" -storetype PKCS12 -storepass fixturetest     -keypass fixturetest -alias fixture -dname "CN=Temporary Synthetic CI Fixture" -keyalg RSA -keysize 2048 -validity 1
+for side in a b; do
+    "$bt/apksigner" sign --ks "$tmp/throwaway.p12" --ks-pass pass:fixturetest --key-pass pass:fixturetest         --out "$tmp/apks/fixture-$side.apk" "$tmp/apks/routeproef-$side-unsigned.apk"
+    "$bt/apksigner" verify "$tmp/apks/fixture-$side.apk"
+done
+printf 'no\n' | "$avdmanager" create avd --force -n "$avd" -k "$image" -p "$ANDROID_AVD_HOME/$avd.avd"
+echo '=== Start only the owned temporary emulator ==='
+"$emu" -avd "$avd" -port 5556 -accel on -no-window -no-audio -no-snapshot -wipe-data     -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2 > "$tmp/emulator.log" 2>&1 &
+pid=$!
+if ! timeout 180 "$adb" -s "$serial" wait-for-device; then tail -80 "$tmp/emulator.log" >&2; exit 2; fi
+for i in $(seq 1 90); do
+    if [ "$("$adb" -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+    sleep 2
+done
+test "$("$adb" -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" = 1
+test "$("$adb" -s "$serial" emu avd name | head -1 | tr -d '\r')" = "$avd"
+test "$("$adb" -s "$serial" shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ||     test "$("$adb" -s "$serial" shell getprop ro.boot.qemu | tr -d '\r')" = 1
+test "$("$adb" devices | awk 'NR>1 && NF {print $1}')" = "$serial"
+owned=true
+"$adb" -s "$serial" shell wm dismiss-keyguard
+for side in a b; do "$adb" -s "$serial" install "$tmp/apks/fixture-$side.apk"; done
+echo '=== Real emulator fixture smoke (not Jarvis, not physical device) ==='
+python3 tools/route20x/ci/emulator/smoke.py "$adb" "$serial" "$avd" "$tmp"
