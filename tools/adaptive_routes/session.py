@@ -61,7 +61,9 @@ class AdaptiveSession:
 
     @serialized
     def choose(self,ticket,code,action):
-        if (not self.valid() or self.dispatching or self.ticket is None or ticket is not self.ticket
+        # A late reply cannot mutate a newer ticket or a selected burst.
+        if self.ticket is None or ticket is not self.ticket:return False
+        if (not self.valid() or self.dispatching
                 or self.pending is not None or self.chain is not None or ticket.tick!=self.current.tick
                 or ticket.generation is not self.current.generation):
             self._drop('stale_decision');return False
@@ -95,11 +97,14 @@ class AdaptiveSession:
     def local(self,fresh,actuator):
         with self.store.lock:
             chain=self.chain;s=self.current
-            if (not self.valid() or self.dispatching or self.pending is not None or chain is None
-                    or chain.stage==0 or type(fresh) is not Screen or fresh.generation is not s.generation
+            if not self.valid() or self.dispatching or self.pending is not None or chain is None or chain.stage==0:
+                self._drop('unavailable');return False
+            if (type(fresh) is not Screen or fresh.generation is not s.generation
                     or (fresh.scope,fresh.window,fresh.tick)!=(s.scope,s.window,s.tick)
                     or not fresh.shape or fresh.shape!=s.shape):
-                self._drop('freshness');return False
+                # Unsolicited changed frames have no causal receipt. Stop this
+                # candidate session rather than offering from a stale menu.
+                self._disable('freshness');return False
             path=chain.path
             if (path is None or fresh.shape!=path.shapes[chain.stage]
                     or not self.store.contains(s.scope,path,self.current_time(),self.epoch)):
