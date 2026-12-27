@@ -1,0 +1,332 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -26,7 +26,8 @@
+     private Live.Decision prefixDecision;
+     private Object prefixLink;
+     private long prefixRevisionSeen=-1;
+-    private boolean prefixStarted,prefixNamed;
++    private boolean prefixStarted,prefixNamed,prefixReobserveUsed;
++    private LiteralPrefixReobserve.Ticket prefixReobserve;
+     private static final class PrefixContext {
+         final Object token;final long revision;
+         PrefixContext(Object token,long revision){this.token=token;this.revision=revision;}
+@@ -309,7 +310,7 @@
+                 c.cancel("Deze opdracht is veranderd. Controleer het doel opnieuw.");return;
+             }
+         }
+-        abortPrefix(false);prefixStarted=false;
++        abortPrefix(false);prefixStarted=false;prefixReobserveUsed=false;
+         literalDestination=null;literalAttempted=literalDirect=false;literalWindowEvents=0;
+         literalRecoveryTicket=null;literalRecoveryUsed=false;literalUnsafeWindows=literalUnsafeContents=0;
+         literalNamedUsed=false;literalNamedPending=null;literalNamedTicket=null;
+@@ -482,14 +483,16 @@
+     boolean prefixEnabled(){return prefixMemory!=null;}
+     void prefixPolicyChanged(long revision){
+         if(prefixMemory==null||revision<=prefixRevisionSeen)return;
+-        prefixRevisionSeen=revision;prefixMemory.revoke();prefixSession=null;prefixOffer=null;prefixDecision=null;
++        boolean pending=prefixReobserve!=null;
++        prefixRevisionSeen=revision;prefixMemory.revoke();prefixSession=null;prefixOffer=null;prefixDecision=null;prefixReobserve=null;
+         prefixNamed=false;prefixStarted=active();
++        if(pending&&active())c.cancel("Routegeheugen gewijzigd. Gestopt.");
+     }
+     private void abortPrefix(boolean reject){
+         if(prefixMemory!=null&&prefixSession!=null){
+             if(reject)prefixMemory.reject(prefixSession);else prefixMemory.abort(prefixSession);
+         }
+-        prefixSession=null;prefixOffer=null;prefixDecision=null;prefixNamed=false;
++        prefixSession=null;prefixOffer=null;prefixDecision=null;prefixNamed=false;prefixReobserve=null;
+     }
+     private PrefixContext prefixContext(){
+         if(prefixMemory==null)return null;
+@@ -519,6 +522,57 @@
+         return p!=null&&current!=null&&p.token==current.token&&p.revision==current.revision&&
+             p.revision==MenuStore.prefixRevision();
+     }
++    // One replacement of a complete but epoch-stale provisional scene.
++    // No action/option/node crosses this timer. A current full scan plus
++    // exact ephemeral scene fingerprint is required; any further event,
++    // policy change, user takeover or STOP drops the experimental prefix.
++    private LiteralPrefixReobserve.Stamp prefixStamp(PrefixContext context){
++        if(context==null||!active()||context.revision!=MenuStore.prefixRevision()||c.targetBounds==null)return null;
++        Rect b=c.targetBounds;
++        return new LiteralPrefixReobserve.Stamp(run,literalDestination,context.token,prefixSession,context.revision,
++            now(),c.gate.epoch(),run.tag(),c.targetId,movement,run.count(),run.turns(),literalWindowEvents,
++            contentEvents,literalUnsafeWindows,literalUnsafeContents,b.left,b.top,b.right,b.bottom);
++    }
++    private boolean retryPrefixScene(LiveScreen screen){
++        if(prefixMemory==null||prefixNamed||prefixReobserveUsed||prefixReobserve!=null||
++            prefixStarted&&prefixSession==null||prefixOffer!=null||prefixDecision!=null||
++            literalNamedPending!=null||literalNamedTicket!=null||literalRecoveryTicket!=null||
++            screen==null||screen.literalPrefixShape==null||
++            screen.literalWindowEvents==literalWindowEvents&&screen.literalContent==contentEvents)return false;
++        PrefixContext context=prefixContext();
++        if(context==null||!sameWindow(screen)||!literalAllowed()||screen.literalStop!=c.gate.epoch()||
++            screen.window!=c.targetId||screen.movement!=movement||!screen.bounds.equals(c.targetBounds)||
++            !screen.pkg.equals(c.targetPackage))return false;
++        LiteralPrefixReobserve.Ticket ticket=LiteralPrefixReobserve.create(prefixStamp(context),screen.literalPrefixShape,
++            screen.literalScanTime,screen.literalWindowEvents,screen.literalContent,
++            screen.literalUnsafeWindows,screen.literalUnsafeContents);
++        if(ticket==null)return false;
++        prefixReobserveUsed=true;prefixReobserve=ticket;
++        // Do not update the overlay here: this is a fresh, quiet scan,
++        // not an additional status animation or programmatic action.
++        delay(APP,LiteralProofRecovery.DELAY_MS,()->resumePrefixScene(ticket));
++        return true;
++    }
++    private void resumePrefixScene(LiteralPrefixReobserve.Ticket ticket){
++        if(prefixReobserve!=ticket)return;
++        PrefixContext context=prefixContext();
++        boolean root=context!=null&&literalAllowed()&&c.window(false,apps[index].pkg,true)!=null;
++        if(prefixReobserve!=ticket||!ticket.start(prefixStamp(context),root)){
++            abortPrefix(true);prefixStarted=true;
++            if(active())observe();
++            return;
++        }
++        inspectLiteral((fresh,unused)->{
++            if(prefixReobserve!=ticket)return;
++            PrefixContext current=prefixContext();
++            boolean eligible=prefixReobserve==ticket&&current!=null&&prefixSceneCurrent(fresh)&&
++                fresh.window==c.targetId&&fresh.movement==movement&&fresh.bounds.equals(c.targetBounds)&&fresh.pkg.equals(c.targetPackage);
++            boolean accepted=ticket.complete(prefixStamp(current),fresh==null?null:fresh.literalPrefixShape,eligible);
++            prefixReobserve=null;
++            if(!accepted){abortPrefix(true);prefixStarted=true;}
++            if(active())observed(fresh);
++        });
++    }
+     private void observePrefix(LiveScreen screen){
+         if(prefixMemory==null||prefixNamed||prefixStarted&&prefixSession==null)return;
+         PrefixContext context=prefixContext();
+@@ -1052,7 +1106,7 @@
+     }
+     private void observe(){observe(false);}
+     private void observe(boolean redrawn){
+-        if(!active()||literalRecoveryTicket!=null||literalNamedPending!=null||literalNamedTicket!=null)return;
++        if(!active()||literalRecoveryTicket!=null||literalNamedPending!=null||literalNamedTicket!=null||prefixReobserve!=null)return;
+         if(fast!=null){if(fastIssued)verifyFast();else dispatchFast();return;}
+         if(run.turns()>=run.maxTurns){report="limiet";finish("Ik bereik het doel nog niet binnen de staplimiet.",false);return;}
+         if(arriving){
+@@ -1065,85 +1119,88 @@
+         int delay=redrawn&&(path!=null||now()-lastChange>=16)?0:Live.settleDelay(now()-lastChange,settle);
+         if(delay>0){settle++;delay(APP,delay,this::observe);return;}
+         if(!quiet)info("Kijken","Ik kijk naar "+apps[index].label+".");
+-        inspectLiteral((screen,unused)->{
+-            if(screen==null){
+-                if(++attempt<(changing?24:7)){delay(APP,Live.wakeDelay(attempt),this::observe);return;}
+-                report="venster";c.cancel("Ik zie de gekozen app niet meer. Live gestopt.");return;
+-            }
+-            if(!sameWindow(screen)){
+-                if(screen.movement!=movement&&scrollPath.pending()&&changing&&scrollReads++<4&&
+-                   screen.window==c.targetId&&screen.pkg.equals(apps[index].pkg)&&screen.bounds.equals(c.targetBounds)){
+-                    delay(APP,68,this::observe);return;
+-                }
+-                reread();return;
+-            }
+-            if(changing&&scrollPath.settling(SystemClock.uptimeMillis())&&scrollReads++<4){
+-                delay(APP,82,this::observe);return;
+-            }
+-            changing=false;attempt=settle=0;
+-            if(run.reading&&!readLocation(screen)){
+-                report="onvolledig";finish("De oorspronkelijke pagina is niet meer in beeld.",false);return;
+-            }
+-            // A navigation bar often survives while a browser replaces its
+-            // page. Give an explicit loading caption a short, interruptible
+-            // wait even if controls remain visible. Ignore playback bars.
+-            if(transitionChecks>0&&routeScope()&&!screen.loading()&&screen.loadingCaption()){
+-                signal(RunSignals.PAGE_BUSY);
+-                waitPage(transitionChecks--==2?135:315);return;
+-            }
+-            transitionChecks=0;
+-            if(run.task&&!calm&&!lab&&screen.loading()){
+-                if(loadSpins<4){
+-                    if(loadSpins==0){signal(RunSignals.LOADING);info("Laden","Ik wacht op de pagina.");}
+-                    waitPage(new int[]{145,325,650,1120}[loadSpins++]);return;
+-                }
+-                if(loadSpins==4){signal(RunSignals.BUSY);loadSpins++;}
+-            }else if(loadSpins!=0){
+-                signal(RunSignals.LOADED);loadSpins=0;
+-            }
+-            if(verifyLiteral(screen))return;
+-            observePrefix(screen);
+-            if(proposeLiteralNamed(screen))return;
+-            if(proposePrefix(screen))return;
+-            if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
+-                if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
+-                menus.observed(screen);
+-            }else menus=null;
+-            if(!run.reading&&(localFind(screen)||reflex(screen)||run.scroll==null&&localSearch(screen)))return;
+-            if(!hasShared&&run.task&&!query.isEmpty()&&!typedSearch&&!checkedQuery&&
+-                    screen.submittedField()!=null){
+-                if(fieldWait++==0){delay(APP,120,this::observe);return;}
+-                if(finishIntent(screen)){delay(APP,160,this::observe);return;}
++        inspectLiteral((screen,unused)->observed(screen));
++    }
++    private void observed(LiveScreen screen){
++        if(!active()||run.paused())return;
++        if(screen==null){
++            if(++attempt<(changing?24:7)){delay(APP,Live.wakeDelay(attempt),this::observe);return;}
++            report="venster";c.cancel("Ik zie de gekozen app niet meer. Live gestopt.");return;
++        }
++        if(!sameWindow(screen)){
++            if(screen.movement!=movement&&scrollPath.pending()&&changing&&scrollReads++<4&&
++               screen.window==c.targetId&&screen.pkg.equals(apps[index].pkg)&&screen.bounds.equals(c.targetBounds)){
++                delay(APP,68,this::observe);return;
+             }
+-            if(simpleSearch&&typedSearch&&!query.isEmpty()&&!hasShared){
+-                if(screen.evidence.state()>=LiveFast.Evidence.LABEL){
+-                    checkedFact="Zoekterm zichtbaar op de pagina";
+-                    finish("Gezocht naar ‘"+query+"’ in "+apps[index].label+". "+screen.evidence.describe(),true);
+-                    return;
+-                }
+-                if(loading<3){delay(APP,new int[]{90,165,310}[loading++],this::observe);return;}
++            reread();return;
++        }
++        if(changing&&scrollPath.settling(SystemClock.uptimeMillis())&&scrollReads++<4){
++            delay(APP,82,this::observe);return;
++        }
++        changing=false;attempt=settle=0;
++        if(run.reading&&!readLocation(screen)){
++            report="onvolledig";finish("De oorspronkelijke pagina is niet meer in beeld.",false);return;
++        }
++        // A navigation bar often survives while a browser replaces its
++        // page. Give an explicit loading caption a short, interruptible
++        // wait even if controls remain visible. Ignore playback bars.
++        if(transitionChecks>0&&routeScope()&&!screen.loading()&&screen.loadingCaption()){
++            signal(RunSignals.PAGE_BUSY);
++            waitPage(transitionChecks--==2?135:315);return;
++        }
++        transitionChecks=0;
++        if(run.task&&!calm&&!lab&&screen.loading()){
++            if(loadSpins<4){
++                if(loadSpins==0){signal(RunSignals.LOADING);info("Laden","Ik wacht op de pagina.");}
++                waitPage(new int[]{145,325,650,1120}[loadSpins++]);return;
+             }
+-            // Some apps publish a bare window before their first controls.
+-            if(!lab&&!run.vision&&!screen.loading()&&!hasShared&&screen.seenTargets.isEmpty()&&screen.evidence.state()==0&&
+-                    (screen.options.isEmpty()||screen.options.size()==1&&"back".equals(screen.options.get(0).type))){
+-                if(loading<3){
+-                    info("Laden","Ik wacht op de app.");
+-                    delay(APP,new int[]{115,245,485}[loading++],this::observe);return;
+-                }
+-                signal(RunSignals.EMPTY);
+-                if(!run.watch&&approvedTask!=run&&LiveImage.available(c)){requestImage("Android geeft hier geen knoppen door.");return;}
+-                finish(run.watch?Live.BLANK_WATCH:Live.BLANK,false);return;
++            if(loadSpins==4){signal(RunSignals.BUSY);loadSpins++;}
++        }else if(loadSpins!=0){
++            signal(RunSignals.LOADED);loadSpins=0;
++        }
++        if(verifyLiteral(screen))return;
++        if(retryPrefixScene(screen))return;
++        observePrefix(screen);
++        if(proposeLiteralNamed(screen))return;
++        if(proposePrefix(screen))return;
++        if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
++            if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
++            menus.observed(screen);
++        }else menus=null;
++        if(!run.reading&&(localFind(screen)||reflex(screen)||run.scroll==null&&localSearch(screen)))return;
++        if(!hasShared&&run.task&&!query.isEmpty()&&!typedSearch&&!checkedQuery&&
++                screen.submittedField()!=null){
++            if(fieldWait++==0){delay(APP,120,this::observe);return;}
++            if(finishIntent(screen)){delay(APP,160,this::observe);return;}
++        }
++        if(simpleSearch&&typedSearch&&!query.isEmpty()&&!hasShared){
++            if(screen.evidence.state()>=LiveFast.Evidence.LABEL){
++                checkedFact="Zoekterm zichtbaar op de pagina";
++                finish("Gezocht naar ‘"+query+"’ in "+apps[index].label+". "+screen.evidence.describe(),true);
++                return;
+             }
+-            loading=0;
+-            if(!hasShared&&autoInspect&&c.autoImage()&&!run.vision&&!query.isEmpty()&&
+-                    screen.seenTargets.isEmpty()&&LiveImage.available(c)){
+-                requestImage("Ik bekijk de resultaten om je opdracht af te maken.");return;
++            if(loading<3){delay(APP,new int[]{90,165,310}[loading++],this::observe);return;}
++        }
++        // Some apps publish a bare window before their first controls.
++        if(!lab&&!run.vision&&!screen.loading()&&!hasShared&&screen.seenTargets.isEmpty()&&screen.evidence.state()==0&&
++                (screen.options.isEmpty()||screen.options.size()==1&&"back".equals(screen.options.get(0).type))){
++            if(loading<3){
++                info("Laden","Ik wacht op de app.");
++                delay(APP,new int[]{115,245,485}[loading++],this::observe);return;
+             }
+-            if(!run.vision){submit(screen,null,null);return;}
+-            SharedObservation snapshot=new SharedObservation(screen);
+-            pair=snapshot;phase(IMAGE);
+-            LiveImage.take(c,screen.window,screen.bounds,screen.masks,snapshot::acquired,snapshot::encoded);
+-        });
++            signal(RunSignals.EMPTY);
++            if(!run.watch&&approvedTask!=run&&LiveImage.available(c)){requestImage("Android geeft hier geen knoppen door.");return;}
++            finish(run.watch?Live.BLANK_WATCH:Live.BLANK,false);return;
++        }
++        loading=0;
++        if(!hasShared&&autoInspect&&c.autoImage()&&!run.vision&&!query.isEmpty()&&
++                screen.seenTargets.isEmpty()&&LiveImage.available(c)){
++            requestImage("Ik bekijk de resultaten om je opdracht af te maken.");return;
++        }
++        if(!run.vision){submit(screen,null,null);return;}
++        SharedObservation snapshot=new SharedObservation(screen);
++        pair=snapshot;phase(IMAGE);
++        LiveImage.take(c,screen.window,screen.bounds,screen.masks,snapshot::acquired,snapshot::encoded);
+     }
+     // Both halves of this observation belong to the same window and task
+     // epoch. Validation starts only AFTER screenshot acquisition. Encoding
+--- /dev/null
++++ b/ai-knop/LiteralPrefixReobserve.java
+@@ -0,0 +1,58 @@
++package nl.lokaal.aiknop;
++
++/** One discarded prefix scene may be re-observed, never authorized by an
++ * event. The ticket retains only opaque identities, counters, geometry and
++ * the scan-local HMAC fingerprint. The caller still owes a complete,
++ * independent fresh view and the original dispatch/approval/STOP gates. */
++final class LiteralPrefixReobserve {
++    static final int MAX_COMPLETE_MS=500;
++    static final class Stamp {
++        private final Object owner,request,scope,session;
++        private final long revision,now,stop,windows,unsafeWindows,unsafeContents;
++        private final int tag,window,movement,actions,turns,contents,left,top,right,bottom;
++        Stamp(Object owner,Object request,Object scope,Object session,long revision,long now,long stop,int tag,int window,
++              int movement,int actions,int turns,long windows,int contents,long unsafeWindows,long unsafeContents,
++              int left,int top,int right,int bottom){
++            this.owner=owner;this.request=request;this.scope=scope;this.session=session;this.revision=revision;
++            this.now=now;this.stop=stop;this.tag=tag;this.window=window;this.movement=movement;
++            this.actions=actions;this.turns=turns;this.windows=windows;this.contents=contents;
++            this.unsafeWindows=unsafeWindows;this.unsafeContents=unsafeContents;
++            this.left=left;this.top=top;this.right=right;this.bottom=bottom;
++        }
++        private boolean valid(){
++            return owner!=null&&request!=null&&scope!=null&&revision>=0&&now>=0&&stop>=0&&tag>0&&window>=0&&movement>=0&&
++                actions>=0&&turns>=0&&windows>=0&&contents>=0&&unsafeWindows>=0&&unsafeContents>=0&&right>left&&bottom>top;
++        }
++        private boolean same(Stamp x){
++            return x!=null&&valid()&&x.valid()&&owner==x.owner&&request==x.request&&scope==x.scope&&session==x.session&&
++                revision==x.revision&&stop==x.stop&&tag==x.tag&&window==x.window&&movement==x.movement&&actions==x.actions&&turns==x.turns&&
++                windows==x.windows&&contents==x.contents&&unsafeWindows==x.unsafeWindows&&unsafeContents==x.unsafeContents&&
++                left==x.left&&top==x.top&&right==x.right&&bottom==x.bottom;
++        }
++    }
++    static Ticket create(Stamp current,LiteralPrefixMemory.Fingerprint scene,long scanStart,long scannedWindows,int scannedContents,
++                         long scannedUnsafeWindows,long scannedUnsafeContents){
++        if(current==null||!current.valid()||scene==null||
++            !LiteralProofRecovery.eligible(true,true,true,true,scanStart,current.now,scannedWindows,current.windows,
++                scannedContents,current.contents,scannedUnsafeWindows,current.unsafeWindows,scannedUnsafeContents,current.unsafeContents))return null;
++        return new Ticket(current,scene);
++    }
++    static final class Ticket {
++        private Stamp queued;
++        private LiteralPrefixMemory.Fingerprint expected;
++        private long started=-1;
++        private Ticket(Stamp s,LiteralPrefixMemory.Fingerprint f){queued=s;expected=f;}
++        boolean start(Stamp s,boolean sameRoot){
++            boolean ok=queued!=null&&started<0&&sameRoot&&queued.same(s)&&s.now>=queued.now&&
++                s.now-queued.now<=LiteralProofRecovery.MAX_QUEUE_MS;
++            if(!ok){clear();return false;}
++            started=s.now;return true;
++        }
++        boolean complete(Stamp s,LiteralPrefixMemory.Fingerprint fresh,boolean fullCurrentProof){
++            boolean ok=queued!=null&&started>=0&&fullCurrentProof&&queued.same(s)&&
++                s.now>=started&&s.now-queued.now<=MAX_COMPLETE_MS&&fresh!=null&&expected.equals(fresh);
++            clear();return ok;
++        }
++        private void clear(){queued=null;expected=null;started=-1;}
++    }
++}
