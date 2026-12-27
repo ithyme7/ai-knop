@@ -16,7 +16,9 @@ import live_trace
 TARGET = 20
 
 
-def phase_budget(records):
+def phase_budget(records,target=TARGET):
+    if type(target) is not int or target not in (20,1000):
+        raise ValueError('target must be 20 or 1000')
     if not records:
         raise ValueError('no trials')
     totals=[0]*12
@@ -33,20 +35,21 @@ def phase_budget(records):
         local+=d['local']
     elapsed=sum(totals)
     remaining=elapsed-totals[4]
-    target=elapsed/TARGET
+    budget=elapsed/target
     return dict(trials=len(records),recorded_total_ms=elapsed,
-                target_total_ms=target,phase_ms=dict(zip(live_trace.PHASE,totals)),
+                target_speedup=target,target_total_ms=budget,phase_ms=dict(zip(live_trace.PHASE,totals)),
                 model_decisions=models,local_decisions=local,
                 optimistic_nondecision_ms=remaining,
                 optimistic_speedup_if_decision_phase_zero=elapsed/remaining if remaining else None,
-                remaining_ms_over_target=max(0,remaining-target),
-                model_phase_alone_cannot_reach_target=remaining>target)
+                remaining_ms_over_target=max(0,remaining-budget),
+                model_phase_alone_cannot_reach_target=remaining>budget)
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cold',nargs='+',type=Path,required=True)
     parser.add_argument('--warm',nargs='+',type=Path,required=True)
+    parser.add_argument('--target',type=int,choices=(20,1000),default=TARGET)
     args=parser.parse_args()
     # Read only explicitly supplied local trace files using owner-only reader.
     identities=set()
@@ -61,7 +64,7 @@ def main():
             if identity in identities:raise ValueError('duplicate trace')
             identities.add(identity)
             records.append(live_trace.read(path))
-        groups[name]=phase_budget(records)
+        groups[name]=phase_budget(records,target=args.target)
     print(json.dumps(groups,sort_keys=True,indent=2))
 
 

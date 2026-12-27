@@ -17,6 +17,13 @@ class PhaseBudgetTests(unittest.TestCase):
         self.assertEqual(r['remaining_ms_over_target'],50)
         self.assertTrue(r['model_phase_alone_cannot_reach_target'])
 
+    def test_stretch_target_budget(self):
+        r=phase_budget([sample()],target=1000)
+        self.assertEqual(r['target_total_ms'],1)
+        self.assertEqual(r['remaining_ms_over_target'],99)
+        self.assertEqual(r['target_speedup'],1000)
+        self.assertTrue(r['model_phase_alone_cannot_reach_target'])
+
     def test_phase_not_same_as_api_latency(self):
         r=phase_budget([sample(1000,0)])
         self.assertIsNone(r['optimistic_speedup_if_decision_phase_zero'])

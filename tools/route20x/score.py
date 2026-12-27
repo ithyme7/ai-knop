@@ -15,10 +15,12 @@ def percentile(values, proportion):
     return values[max(0,math.ceil(len(values)*proportion)-1)]
 
 
-def score(manifest, baseline, candidate):
+def score(manifest, baseline, candidate, target=TARGET):
     """Validate pairing, outcomes and measurement provenance before scoring.
     Actual trace authenticity and correctness still require independent review.
     """
+    if type(target) is not int or target not in (20,1000):
+        raise ValueError('target must be 20 or 1000')
     if type(manifest) is not dict or set(manifest) != {'kind','device','model_config','baseline_commit','candidate_commit','tasks'}:
         raise ValueError('invalid manifest fields')
     if manifest['kind'] not in ('android','simulation') or not all(type(manifest[x]) is str and manifest[x] for x in ('device','model_config','baseline_commit','candidate_commit')):
@@ -73,8 +75,8 @@ def score(manifest, baseline, candidate):
     total=group(list(expected))
     eligible=(manifest['kind']=='android' and failures==0 and hazards==0
               and all(groups[g]['n']>=MIN_PER_GROUP and groups[g]['p95_after_ms']<=groups[g]['p95_before_ms'] for g in GROUPS))
-    return {'eligible_android_measurement':eligible,'target_met':eligible and total['speedup']>=TARGET,
-            'target_speedup':TARGET,'outcome_mismatches':failures,'hazard_count':hazards,'combined':total,'groups':groups}
+    return {'eligible_android_measurement':eligible,'target_met':eligible and total['speedup']>=target,
+            'target_speedup':target, 'milestone_20x_met':eligible and total['speedup']>=20,'outcome_mismatches':failures,'hazard_count':hazards,'combined':total,'groups':groups}
 
 
 def main():
@@ -82,8 +84,9 @@ def main():
     parser.add_argument('manifest',type=Path)
     parser.add_argument('baseline',type=Path)
     parser.add_argument('candidate',type=Path)
+    parser.add_argument('--target',type=int,choices=(20,1000),default=TARGET)
     a=parser.parse_args()
-    report=score(*(json.loads(p.read_text()) for p in (a.manifest,a.baseline,a.candidate)))
+    report=score(*(json.loads(p.read_text()) for p in (a.manifest,a.baseline,a.candidate)),target=a.target)
     print(json.dumps(report,indent=2,sort_keys=True))
     raise SystemExit(0 if report['target_met'] else 1)
 

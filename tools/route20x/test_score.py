@@ -16,6 +16,17 @@ class ScoreTests(unittest.TestCase):
         self.assertTrue(r['target_met'])
         self.assertEqual(r['combined']['speedup'],20)
 
+    def test_1000x_target_not_confused_with_20x(self):
+        m,b,c=self.fixture()
+        r=score(m,b,c,target=1000)
+        self.assertTrue(r['milestone_20x_met'])
+        self.assertFalse(r['target_met'])
+        for row in c:row['elapsed_ms']=2
+        self.assertTrue(score(m,b,c,target=1000)['target_met'])
+        m['kind']='simulation'
+        for row in b+c:row['kind']='simulation'
+        self.assertFalse(score(m,b,c,target=1000)['target_met'])
+
     def test_simulation_never_eligible(self):
         self.assertFalse(score(*self.fixture('simulation'))['target_met'])
 
