@@ -31,3 +31,15 @@ class OfferTests(unittest.TestCase):
         both=Chain.arm(offer.select('s1+s2',PATH[0]));other_frames=frames((PATH[0],Nav.OVERVIEW,PATH[2]))
         chain,state=both.advance(other_frames[1]);self.assertEqual(state,'armed');self.assertEqual(chain.path,other)
         self.assertEqual(len(chain.paths),1)
+
+    def test_exact_target_ranking_resists_popular_unrelated_paths(self):
+        a=segments((PATH[0],PATH[1],PATH[2]))[0]
+        b=segments((PATH[0],Nav.OVERVIEW,Nav.MAP))[0]
+        c=segments((PATH[0],Nav.EXPLORE,Nav.VIEW_ALL))[0]
+        entries=(Entry(a,NOW,50),Entry(b,NOW,40),Entry(c,NOW,1))
+        self.assertNotIn(c,[p for _,p in Offer.build(entries).entries])
+        targeted=Offer.build(entries,Nav.VIEW_ALL)
+        self.assertEqual(targeted.entries,(('s1',c),))
+        self.assertEqual(Offer.build(entries,'Bekijk alles').entries,())
+        self.assertEqual(Offer.build(entries,Nav.INFO).entries,())
+        self.assertIsNone(targeted.select('s1',PATH[1]))
