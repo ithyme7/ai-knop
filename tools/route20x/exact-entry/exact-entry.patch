@@ -168,7 +168,7 @@
          return c.direct()&&!watch&&!calm&&missing.isEmpty()&&DirectAccess.task(goal,selected);
      }
      private String taskSummary(){
-+        if(exactCurrent)return "Waar mogelijk controleer ik de waarden lokaal. Anders geldt de gewone Codex-route in deze app. STOP breekt af."
++        if(exactCurrent)return "Waar mogelijk controleer ik de waarden lokaal. Anders geldt de gewone Codex-route in deze app. STOP breekt af.";
          if(Live.ScrollGoal.parse(goal)!=null)return "Ik zoek de tekst door te scrollen. Ik open de regel niet. STOP breekt af.";
          if(Live.collection(goal))return "Ik bekijk de hele lijst als dat kan. Ik tik niets aan. STOP breekt af.";
          if(!Live.fullPage(goal)&&Live.pageQuestion(goal))return "Ik lees de geopende pagina. Ik mag hier scrollen, ik tik nergens op. STOP breekt af.";
