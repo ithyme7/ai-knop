@@ -1,0 +1,292 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -18,6 +18,7 @@
+     private final Controls c;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private final ReceiptClock receiptClock=new ReceiptClock();
++    private final ArrivalWake arrivalWake;
+     private Live.Run run;
+     // A grant belongs to one run object, not to an app, a link or the
+     // instructions sent to the model. The same run can cross app boundaries.
+@@ -193,7 +194,16 @@
+     private boolean seeking,findAbandoned,jumpUsed,lastJump;
+     private static final int EXTRA=AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED|
+        AccessibilityEvent.TYPE_VIEW_SCROLLED|AccessibilityEvent.TYPE_VIEW_CLICKED;
+-    LiveAgent(Controls service){c=service;}
++    LiveAgent(Controls service){this(service,false);}
++    // Constructor-only isolated experiment, not an Android request/model option.
++    LiveAgent(Controls service,boolean experimentalArrivalWake){
++        c=service;
++        arrivalWake=experimentalArrivalWake?new ArrivalWake(new ArrivalWake.Queue(){
++            public long now(){return SystemClock.uptimeMillis();}
++            public void postAt(Runnable work,long due){ui.postAtTime(work,due);}
++            public void remove(Runnable work){ui.removeCallbacks(work);}
++        }):null;
++    }
+     boolean active(){return run!=null;}
+     boolean paused(){return active()&&run.paused();}
+     boolean demo(){return active()&&lab;}
+@@ -453,6 +463,32 @@
+     void event(AccessibilityEvent e){
+         if(!active()||run.paused())return;
+         int kind=e.getEventType();
++        if(arrivalWake!=null&&arrivalWake.armed()&&arriving){
++            boolean state=kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED;
++            if(state||kind==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED||kind==AccessibilityEvent.TYPE_VIEW_SCROLLED||
++                    kind==AccessibilityEvent.TYPE_VIEW_CLICKED)
++                arrivalWake.changed(e.getPackageName(),e.getWindowId(),e.getEventTime(),state);
++        }
++        if(arrivalWake!=null&&arrivalWake.armed()&&arriving&&kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED){
++            final Live.Run owner=run;final int tag=owner.tag(),slot=index;
++            final String pkg=apps[index].pkg;
++            arrivalWake.event(e.getPackageName(),e.getWindowId(),e.getEventTime(),(window,bind)->{
++                if(!valid(owner,tag)||!arriving||index!=slot||fast!=null||run.turns()>=run.maxTurns||!routeScope()||c.mode!=LIVE||!c.stopReady())return false;
++                // Re-read the actual focused window and all existing guards.
++                // An unsuccessful speculative pin must not mutate target state.
++                try{return c.arrivalWindow(pkg,window,bind)!=null;}
++                catch(RuntimeException failure){c.cancel("Ik kan het volgende venster niet controleren.");return false;}
++            },()->{
++                if(!valid(owner,tag)||!arriving||index!=slot||!routeScope()||c.mode!=LIVE||!c.stopReady()){
++                    if(active())c.cancel("Het volgende venster is veranderd.");return;
++                }
++                phase(CORE);
++                // The read-only first sample already preceded this validated
++                // bind by the FULL original stabilization interval. Normal
++                // observe() enforces its own settling, scan and privacy gates.
++                try{arrived(true);}catch(RuntimeException failure){c.cancel("Ik kan het volgende scherm niet controleren.");}
++            });
++        }
+         if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
+             lastChange=now();contentEvents++;
+             receiptClock.event(e);pageClock.event(e);
+@@ -713,17 +749,38 @@
+         };
+         ui.postDelayed(pageJob,delay);
+     }
++    private void waitArrival(int delay){
++        if(arrivalWake==null||!arrivalWake.armed()){delay(APP,delay,this::observe);return;}
++        Live.Run owner=run;int tag=owner.tag();
++        phase(APP);
++        arrivalWake.waitFor(delay,()->{
++            if(!valid(owner,tag))return;
++            phase(CORE);
++            try{observe();}catch(RuntimeException e){c.cancel("Ik kan de stap niet meer controleren.");}
++        });
++    }
++    private int arrivalSettle(){return calm?330:run.vision?145:80;}
++    private void arrived(boolean settled){
++        if(arrivalWake!=null)arrivalWake.cancel();
++        arriving=false;changing=true;attempt=settle=0;
++        if(settled)observe();
++        else delay(APP,arrivalSettle(),this::observe);
++    }
+     private void observe(){observe(false);}
+     private void observe(boolean redrawn){
+         if(!active())return;
+         if(fast!=null){if(fastIssued)verifyFast();else dispatchFast();return;}
+         if(run.turns()>=run.maxTurns){report="limiet";finish("Ik bereik het doel nog niet binnen de staplimiet.",false);return;}
+         if(arriving){
+-            if(c.window(true,apps[index].pkg,true)==null){
+-                if(++attempt<24){delay(APP,Live.wakeDelay(attempt),this::observe);return;}
++            boolean measure=arrivalWake!=null&&arrivalWake.armed();
++            long started=measure?SystemClock.uptimeMillis():0;
++            AccessibilityNodeInfo arrived=c.window(true,apps[index].pkg,true);
++            if(measure)arrivalWake.notePoll(started);
++            if(arrived==null){
++                if(++attempt<24){waitArrival(Live.wakeDelay(attempt));return;}
+                 report="venster";c.cancel("Ik zie de gekozen app niet meer. Live gestopt.");return;
+             }
+-            arriving=false;changing=true;attempt=settle=0;delay(APP,calm?330:run.vision?145:80,this::observe);return;
++            arrived(false);return;
+         }
+         int delay=redrawn&&(path!=null||now()-lastChange>=16)?0:Live.settleDelay(now()-lastChange,settle);
+         if(delay>0){settle++;delay(APP,delay,this::observe);return;}
+@@ -1596,11 +1653,16 @@
+             c.cancel("Onbekende bestemming.");return;
+         }
+         query="";filledOnly=false;arriving=changing=true;attempt=0;index=next;
++        boolean wake=arrivalWake!=null&&routeScope()&&prior==null&&run.task&&!run.reading&&
++            !apps[next].pkg.equals(c.targetPackage);
++        if(arrivalWake!=null)arrivalWake.cancel();
++        long dispatched=wake?SystemClock.uptimeMillis():0;
+         if(!PhoneApps.start(c,apps[next])){signal(RunSignals.REJECT);c.cancel("De gekozen app is niet beschikbaar.");return;}
+         run.progressed(now());blockedMoves=recoveries=0;
+         signal(RunSignals.OPEN);transitionChecks=2;
+         info("Openen",apps[next].label);last="App geopend via het gekozen starticoon.";
+-        delay(APP,calm?540:70,this::observe);
++        if(wake)arrivalWake.begin(apps[next].pkg,dispatched,arrivalSettle());
++        waitArrival(calm?540:70);
+     }
+     void primary(){
+         if(!active()||now()<arm)return;
+@@ -1663,7 +1725,7 @@
+     private void clearWork(){
+         privacy=null;sharedBounds=null;
+         scrollPath.clear();readOrigin=null;
+-        receiptClock.cancel();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
++        receiptClock.cancel();if(arrivalWake!=null)arrivalWake.cancel();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
+         ui.removeCallbacksAndMessages(null);if(scanning!=null)scanning.cancel(true);scanning=null;
+     }
+     private void finish(String message,boolean ok){
+--- a/ai-knop/Controls.java
++++ b/ai-knop/Controls.java
+@@ -436,12 +436,23 @@
+  }
+  AccessibilityNodeInfo window(boolean pin){return window(pin,null,false);}
+  AccessibilityNodeInfo window(boolean pin,String expected,boolean allowKeyboard){
++  return window(pin,expected,allowKeyboard,-1,true);
++ }
++ // An event-triggered read is optional. Only bind the exact event window
++ // after all existing foreground and geometric checks succeed. A failed
++ // early read leaves the ordinary arrival poll's prior binding untouched.
++ AccessibilityNodeInfo arrivalWindow(String expected,int eventWindow,boolean bind){
++  if(expected==null||eventWindow<0)return null;
++  return window(true,expected,true,eventWindow,bind);
++ }
++ private AccessibilityNodeInfo window(boolean pin,String expected,boolean allowKeyboard,int eventWindow,boolean bind){
+   if(!stopReady())return null;
+   try{
+    for(AccessibilityWindowInfo w:getWindows()){
+     if(w.getType()==AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY)continue;
+     if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD){if(allowKeyboard)continue;return null;}
+     if(!w.isFocused() && !w.isActive())continue;
++    if(eventWindow>=0&&eventWindow!=w.getId())return null;
+     if(w.getType()!=AccessibilityWindowInfo.TYPE_APPLICATION || w.isInPictureInPictureMode()
+         || w.getDisplayId()!=Display.DEFAULT_DISPLAY)return null;
+     AccessibilityNodeInfo node=w.getRoot();
+@@ -452,16 +463,20 @@
+     if(focus!=null && focus.isPassword())return null;
+     Rect r=new Rect();w.getBoundsInScreen(r);
+     if(pin){
+-     targetPackage=pkg;targetId=w.getId();targetBounds.set(r);
++     if(eventWindow<0){targetPackage=pkg;targetId=w.getId();targetBounds.set(r);}
+      WindowMetrics metrics=wm.getCurrentWindowMetrics();
+      Insets in=metrics.getWindowInsets().getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+-     field.set(metrics.getBounds());field.inset(in.left,in.top,in.right,in.bottom);
++     Rect area=eventWindow<0?field:new Rect();
++     area.set(metrics.getBounds());area.inset(in.left,in.top,in.right,in.bottom);
+      // Reserve the execution bar even when this request began above an IME.
+-     if(liveBottom&&(mode==LIVE||mode==LIVE_PAUSE))field.bottom-=dp(97)+dock.ime;
+-     else field.top+=dp(mode==LIVE||mode==LIVE_PAUSE?97:56);
+-     if(!field.intersect(r))return null;
+-     field.inset(dp(14),dp(12));
+-     if(field.width()<dp(120)||field.height()<dp(120))return null;
++     if(liveBottom&&(mode==LIVE||mode==LIVE_PAUSE))area.bottom-=dp(97)+dock.ime;
++     else area.top+=dp(mode==LIVE||mode==LIVE_PAUSE?97:56);
++     if(!area.intersect(r))return null;
++     area.inset(dp(14),dp(12));
++     if(area.width()<dp(120)||area.height()<dp(120))return null;
++     if(eventWindow>=0&&bind){
++      targetPackage=pkg;targetId=w.getId();targetBounds.set(r);field.set(area);
++     }
+     }else if(targetId!=w.getId()||!pkg.equals(targetPackage)||!r.equals(targetBounds))return null;
+     return node;
+    }
+--- /dev/null
++++ b/ai-knop/ArrivalWake.java
+@@ -0,0 +1,105 @@
++package nl.lokaal.aiknop;
++
++/** UI-owner-only, one optional early foreground check pair for an accepted launch.
++ * Window events are wake hints, never receipt or authority to observe/tap.
++ * A failed early check pair preserves the original polling deadline and budget.
++ * No event source node or text is read, and no event is retained. */
++final class ArrivalWake {
++    interface Queue {
++        long now(); // uptime, the same time base as AccessibilityEvent and Handler
++        void postAt(Runnable work,long due);
++        void remove(Runnable work);
++    }
++    interface Probe { boolean check(int window,boolean bind); }
++    private static final long QUIET=20, MIN_GAIN=20, MAX_EXTRA_READ_COST=40;
++    private final Queue queue;
++    private String pkg;
++    private long launched,due,settle,sampledAt=-1;
++    private int sampledWindow=-1;
++    private boolean spent,costKnown;
++    private long readHighWater;
++    private Runnable fallback,early;
++    ArrivalWake(Queue queue){this.queue=queue;}
++    boolean armed(){return pkg!=null;}
++    void cancel(){
++        if(fallback!=null)queue.remove(fallback);
++        if(early!=null)queue.remove(early);
++        fallback=early=null;pkg=null;launched=due=settle=0;sampledAt=-1;sampledWindow=-1;spent=costKnown=false;readHighWater=0;
++    }
++    void begin(String approvedPackage,long dispatched,long settleMs){
++        cancel();
++        if(approvedPackage==null||approvedPackage.isEmpty()||dispatched<0||dispatched>queue.now()||settleMs<80||settleMs>330)return;
++        pkg=approvedPackage;launched=dispatched;settle=settleMs;
++    }
++    // Current-launch high-water estimate only. A slow or unknown local
++    // foreground RPC is reason to stick to the normal schedule. This is
++    // scheduling policy, not proof of readiness or a guaranteed cost bound.
++    void notePoll(long started){
++        if(!armed())return;
++        long cost=queue.now()-started;
++        costKnown=true;readHighWater=Math.max(readHighWater,cost<0?MAX_EXTRA_READ_COST+1:cost);
++    }
++    private boolean affordable(long fixed,int reads){
++        return costKnown&&readHighWater<=MAX_EXTRA_READ_COST&&due-queue.now()>=fixed+reads*readHighWater;
++    }
++    void waitFor(long delay,Runnable poll){
++        if(!armed()||fallback!=null||delay<=0)throw new IllegalStateException("Arrival polling state");
++        due=queue.now()+delay;
++        fallback=new Runnable(){
++            public void run(){
++                if(fallback!=this)return;
++                fallback=null;due=0;sampledAt=-1;sampledWindow=-1;
++                if(early!=null){queue.remove(early);early=null;}
++                poll.run();
++            }
++        };
++        queue.postAt(fallback,due);
++    }
++    // Nothing from an event is evidence. After the read-only sample, any
++    // foreground transition or sampled-window motion/content notification
++    // invalidates early confirmation. Keep the normal deadline untouched.
++    void changed(CharSequence source,int window,long eventTime,boolean state){
++        if(early==null||sampledAt<0||eventTime<sampledAt)return;
++        if(!state&&(window!=sampledWindow||source==null||!pkg.contentEquals(source)))return;
++        queue.remove(early);early=null;sampledAt=-1;sampledWindow=-1;
++    }
++    void event(CharSequence source,int window,long eventTime,Probe probe,Runnable ready){
++        long now=queue.now();
++        if(!armed()||spent||fallback==null||source==null||!pkg.contentEquals(source)
++                ||window<0||eventTime<launched||eventTime>now||!affordable(QUIET+settle+MIN_GAIN,2))return;
++        // A storm cannot extend the deadline or repeatedly query Android.
++        spent=true;
++        final Runnable original=fallback;
++        early=new Runnable(){
++            public void run(){
++                if(early!=this||fallback!=original)return;
++                early=null;
++                // A stalled main queue may already be at the normal deadline.
++                // Let the original poll run; don't do two foreground checks.
++                if(!affordable(settle+MIN_GAIN,2))return;
++                // The first sample is read-only. Do not bind a transient
++                // splash window just because an event happened to name it.
++                long started=queue.now();
++                boolean visible=probe.check(window,false);
++                if(fallback!=original||!armed())return;
++                notePoll(started);
++                if(!visible||!affordable(settle+MIN_GAIN,1))return;
++                sampledAt=queue.now();sampledWindow=window;
++                early=new Runnable(){
++                    public void run(){
++                        if(early!=this||fallback!=original)return;
++                        early=null;sampledAt=-1;sampledWindow=-1;
++                        if(!affordable(MIN_GAIN,1))return;
++                        boolean accepted=probe.check(window,true);
++                        // The probe may synchronously cancel the task.
++                        if(accepted&&fallback==original&&armed()){
++                            cancel();ready.run();
++                        }
++                    }
++                };
++                queue.postAt(early,sampledAt+settle);
++            }
++        };
++        queue.postAt(early,now+QUIET);
++    }
++}
