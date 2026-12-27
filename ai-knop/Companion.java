@@ -27,6 +27,7 @@ final class Companion {
     private final Handler tasks=new Handler(Looper.getMainLooper());
     private Runnable primary,secondary;
     private long earliest,speech,selection,revision;
+    private EditText voiceField;
     private Frames attachment;
     private List<String> selectedLabels=Collections.emptyList();
     private void drop(){
@@ -62,7 +63,7 @@ final class Companion {
         revision++;tasks.removeCallbacksAndMessages(null);
         cancelLookup();
         primary=secondary=null;
-        long id=speech;speech=0;Speak.dismiss(id);
+        voiceField=null;long id=speech;speech=0;Speak.dismiss(id);
         id=selection;selection=0;Pick.dismiss(id);drop();
         if(modelUsed)ModelLink.stop();
         modelUsed=follow=forceQuestion=liveInput=resultVisible=false;earlier=null;
@@ -75,7 +76,28 @@ final class Companion {
     void destroy(){
         if(reader!=null){reader.shutdown();reader=null;}
     }
-    boolean listening(long id){return id!=0&&id==speech&&c.mode==LISTEN&&!c.closing;}
+    boolean dictating(){return voiceField!=null;}
+    void endDictation(){
+        if(!dictating())return;
+        long id=speech;speech=0;voiceField=null;Speak.dismiss(id);
+    }
+    boolean listening(long id){
+        return id!=0&&id==speech&&!c.closing&&
+            (dictating()?c.mode==WRITE&&c.input==voiceField:c.mode==LISTEN);
+    }
+    private void dictated(String words){
+        EditText field=voiceField;voiceField=null;
+        if(c.mode!=WRITE||field==null||field!=c.input||!c.stopReady()||!c.unlocked())return;
+        String extra=words==null?"":words.trim();
+        if("stop".equalsIgnoreCase(extra)){c.stopNow();return;}
+        if(!extra.isEmpty()){
+            int n=field.length();
+            String space=n>0&&!Character.isWhitespace(field.getText().charAt(n-1))?" ":"";
+            if(extra.length()>Brief.MAX-n-space.length())c.hint(Brief.LENGTH);
+            else{field.append(space+extra);field.setSelection(field.length());}
+        }else if(words!=null)c.hint("Geen spraak herkend.");
+        focus(field);
+    }
     private boolean ownHome(){return c.getPackageName().equals(c.targetPackage)&&!Practice.ready;}
     void setHeader(String one,Runnable onOne,String two,Runnable onTwo){
         c.first.setText(one);c.second.setText(two);
@@ -208,8 +230,13 @@ final class Companion {
               .showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);},130);
     }
     void listen(){
-        if(!c.stopReady()||c.closing)return;
-        if(c.mode==LIVE||c.mode==LIVE_PAUSE){
+        if(!c.stopReady()||c.closing||speech!=0)return;
+        // A microphone in a populated editor is dictation. Keep the current
+        // text, inline thread and explicit choice intact, including on cancel.
+        boolean append=c.mode==WRITE&&c.input!=null&&
+            (c.input.length()>0||c.reply!=null||c.live.asking());
+        if(append)voiceField=c.input;
+        else if(c.mode==LIVE||c.mode==LIVE_PAUSE){
             if(c.mode==LIVE)c.live.pause("Spreek je wijziging in.");
             if(!c.live.paused())return;
         }else if(c.mode==TASK||c.mode==PAUSED){
@@ -223,16 +250,26 @@ final class Companion {
         else return;
         c.typed=true;hush();
         long id=speech=SystemClock.elapsedRealtimeNanos();
-        c.layout(LISTEN);
+        if(!append)c.layout(LISTEN);
         try{
             c.startActivity(new Intent(c,Speak.class).putExtra("speech",id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
-            tasks.postDelayed(()->{if(listening(id))c.cancel("Spraak gestopt");},50000);
-        }catch(RuntimeException e){speech=0;c.hint("Gebruik Vraag AI voor je vraag.");if(c.live.active())c.live.edit();else if(c.task.active())c.task.edit();else write();}
+            tasks.postDelayed(()->{
+                if(!listening(id))return;
+                if(dictating()){endDictation();c.hint("Spraak gestopt");}
+                else c.cancel("Spraak gestopt");
+            },50000);
+        }catch(RuntimeException e){
+            speech=0;
+            if(dictating()){dictated("");return;}
+            c.hint("Gebruik het tekstvak voor je vraag.");
+            if(c.live.active())c.live.edit();else if(c.task.active())c.task.edit();else write();
+        }
     }
     void recognized(long id,String speechText){
         if(!listening(id))return;
         speech=0;
+        if(dictating()){dictated(speechText);return;}
         if(speechText==null){c.cancel(null);return;}
         if("stop".equalsIgnoreCase(speechText.trim())){c.cancel("Gestopt");return;}
         if(!c.live.active()&&!c.task.active()&&!follow&&!Live.menuSequence(speechText)&&TextCommand.parse(speechText)!=null){

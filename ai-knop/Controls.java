@@ -332,6 +332,7 @@ public class Controls extends AccessibilityService {
   resetStop();
   if(next!=IDLE)tucked=false;
   if(input!=null){
+   helper.endDictation();
    getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
    if(input.getParent()==header)header.removeView(input);
    input.clearFocus();input=null;
@@ -514,7 +515,7 @@ public class Controls extends AccessibilityService {
  }
  void write(){helper.write();}
  void read(){
-  if(input==null||mode!=WRITE||!stopReady())return;
+  if(input==null||mode!=WRITE||!stopReady()||helper.dictating())return;
   if(!live.asking()&&Recording.command(this,input)){draft="";return;}
   draft=input.getText().toString().trim();
   if(!draft.isEmpty())sendGlow();
