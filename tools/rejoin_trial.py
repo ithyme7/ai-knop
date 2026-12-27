@@ -49,14 +49,23 @@ def grade(path, names, answer, expected):
     return [s.casefold() for s in found] == [v for k, n in expected for v in (k.casefold(), str(n))]
 
 
-def trial(seed, restart=True, text=True):
+def trial(seed, restart=True, text=True, native=False):
     rng = random.Random(seed+1)
     goal, pages, names, expected = example(seed)
     images = [render(title, rows, rng.randrange(4)) for title, rows, _ in pages]
     meta = dict(goal=goal, run=uuid.uuid4().hex, mode='assist', apps=['Gids'],
                 current=0, task=True, vision=True, fastView=True, ahead=True)
-    brain = live.Brain()
-    brain.wide_answers = True
+    timing = None
+    if native:
+        from readout_trial import pair
+        from trial_transport import InstalledSession
+        timing = pair(seed, repeats=10)
+        excerpts = timing.pop('pages')
+        brain = InstalledSession(timing['version'])
+    else:
+        excerpts = [p[2] for p in pages]
+        brain = live.Brain()
+        brain.wide_answers = True
     pos = 0
     answer = last = ''
     path = []
@@ -75,7 +84,7 @@ def trial(seed, restart=True, text=True):
             rng.shuffle(choices)
             packet = dict(meta, last=last, options=choices, tick=tick)
             if text:
-                packet['readout'] = pages[pos][2]
+                packet['readout'] = excerpts[pos]
             before = time.monotonic()
             result = brain.step(packet, [images[pos]], lambda: False)
             action = result['action']
@@ -91,7 +100,7 @@ def trial(seed, restart=True, text=True):
                 break
     finally:
         brain.close()
-    return dict(seed=seed, channel='synthetic screens with Codex', text=text, restart=restart,
+    return dict(seed=seed, channel='synthetic screens with Codex', native=timing, text=text, restart=restart,
                 rejoined=rejoined, goal=goal, expected=expected, answer=answer, path=path,
                 verified=grade(path, names, answer, expected) and (not restart or bool(rejoined)),
                 model_rounds=sum(1 for p in path if not p[4]),
@@ -102,10 +111,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', action='store_true', required=True)
     parser.add_argument('--seed', type=int)
+    parser.add_argument('--native', action='store_true',
+                        help='Use installed Android text pairing and a separate Termux packet session')
     parser.add_argument('--no-restart', action='store_true')
     parser.add_argument('--no-text', action='store_true')
     args = parser.parse_args()
     seed = args.seed if args.seed is not None else random.SystemRandom().getrandbits(32)
-    result = trial(seed, not args.no_restart, not args.no_text)
+    result = trial(seed, not args.no_restart, not args.no_text, args.native)
     print(json.dumps(result, ensure_ascii=False))
     raise SystemExit(0 if result['verified'] else 1)
