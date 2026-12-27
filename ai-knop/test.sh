@@ -14,8 +14,10 @@ java -cp classes:tests nl.lokaal.aiknop.TestAssistant
 java -cp classes:tests nl.lokaal.aiknop.TestPhone
 java -cp classes:tests nl.lokaal.aiknop.TestGoal
 java -cp classes:tests nl.lokaal.aiknop.TestLive
-javac -cp classes -d tests tests/TestDock.java tests/TestStopGate.java
+javac -cp classes -d tests tests/TestDock.java tests/TestStopGate.java tests/TestEdgeMotion.java
 java -cp classes:tests nl.lokaal.aiknop.TestDock
+java -ea -cp classes:tests nl.lokaal.aiknop.TestEdgeMotion
+python tests/check_edge_ui.py
 java -cp classes:tests nl.lokaal.aiknop.TestStopGate
 javac -cp classes -d tests tests/TestInputPair.java
 java -ea -cp classes:tests nl.lokaal.aiknop.TestInputPair

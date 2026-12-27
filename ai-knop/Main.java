@@ -62,7 +62,7 @@ public class Main extends Activity {
   startText=!returningLink&&b==null&&(Intent.ACTION_MAIN.equals(getIntent().getAction())&&
        getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)||ModelLink.ACTION.equals(getIntent().getAction())&&
        getIntent().getBooleanExtra("typ",false));
-  ScrollView page=new ScrollView(this);page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff111a30,NAVY,0xff121027}));
+  ScrollView page=new ScrollView(this);page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff10191f,NAVY,0xff090d10}));
   LinearLayout home=new LinearLayout(this);home.setOrientation(LinearLayout.VERTICAL);
   home.setOnApplyWindowInsetsListener((v,insets)->{
    Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
@@ -112,6 +112,14 @@ public class Main extends Activity {
    Toast.makeText(this,"Open Instellingen → Geavanceerde functies → Zijknop",Toast.LENGTH_LONG).show();
   });
   label("Kies bij Twee keer drukken de app AI-spraak. Druk tijdens een opdracht opnieuw dubbel om te stoppen. De vorige snelkoppeling wordt vervangen.",15,LIGHT);
+  heading("Interface");
+  SharedPreferences visual=getSharedPreferences("controls",MODE_PRIVATE);
+  Switch edge=toggle("Jarvis-randlicht en teksteffecten",visual.getBoolean("edgeLights",true));
+  edge.setOnCheckedChangeListener((v,on)->{
+   visual.edit().putBoolean("edgeLights",on).apply();
+   if(Controls.instance!=null)Controls.instance.refreshGlow();
+  });
+  label("Lichteffecten reageren alleen op je eigen AI-invoer. Spaarstand en uitgeschakelde Android-animaties maken het licht statisch.",15,LIGHT);
   heading("Schermopname");
   label("Typ ‘opname aan’ in de AI-balk om AI-knop vijf minuten zichtbaar te maken in je eigen schermopname. Ook je tekst is dan zichtbaar. STOP schermt AI-knop weer af. Stop de opname zelf in Samsung.",15,LIGHT);
   heading("Direct");

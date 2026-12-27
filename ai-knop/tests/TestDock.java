@@ -20,9 +20,23 @@ public class TestDock {
                     ok(bottom==top&&bottom-bar>=26*d);
                     ok(Dock.offset(safe,bar,h,5*d)==safe-bar);
                     ok(Dock.offset(safe,bar,0,5*d)==5*d);
+                    ok(!Dock.join(false,fromWindow,safe,bar)&&Dock.join(true,fromWindow,safe,bar));
+                    ok(!Dock.join(true,0,safe,bar));
+                    ok(!Dock.join(true,safe-1,safe,bar));
+                    ok(Dock.correction(8*d,0,d,20*d,bar,safe)==8*d);
+                    ok(Dock.correction(-8*d,0,d,20*d,bar,safe)==-8*d);
+                    ok(Dock.correction(25*d,0,d,20*d,bar,safe)==0);
+                    ok(Dock.correction(8*d,20*d,d,20*d,bar,safe)==0);
+                    ok(Dock.correction(-8*d,0,d,2*d,bar,safe)==0);
+                    for(int reply:new int[]{0,64*d,120*d}){
+                        int content=Math.min(bar+reply,safe-fromWindow);
+                        int y=Dock.editorTop(safe,fromWindow,content);
+                        ok(y>=0&&y+content==safe-fromWindow);
+                    }
+                    ok(Dock.keyboard(h,w,nav,top,h*4/5,w/2,docked,d)==0);
                     int width=w;
-                    int text=width-(46+82+16+(width-12*d<346*d?0:46))*d;
-                    ok(text>=164*d);
+                    int text=width-(46+46+70+18+(width-12*d<365*d?0:44))*d;
+                    ok(text>=140*d);
                 }
             }
         }

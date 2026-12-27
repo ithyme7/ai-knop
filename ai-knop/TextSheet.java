@@ -22,6 +22,7 @@ final class TextSheet extends Dialog {
     private final EditText field;
     private final Button enable;
     private final Neon.Key go;
+    private final EdgeBar bar;
     private final String thread=UUID.randomUUID().toString().replace("-","");
     private boolean waiting,owned;
     private final NoteComposer notes=new NoteComposer();
@@ -30,7 +31,7 @@ final class TextSheet extends Dialog {
     TextSheet(Main main){
         super(main,android.R.style.Theme_Material_Dialog_NoActionBar);home=main;
         Window win=getWindow();
-        win.addFlags(Recording.secure());win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        win.addFlags(FLAG_HARDWARE_ACCELERATED|Recording.secure());win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         win.setGravity(Gravity.BOTTOM);
         win.setSoftInputMode(SOFT_INPUT_ADJUST_RESIZE|SOFT_INPUT_STATE_ALWAYS_VISIBLE);
         LinearLayout outer=new LinearLayout(home);outer.setOrientation(LinearLayout.VERTICAL);
@@ -40,13 +41,13 @@ final class TextSheet extends Dialog {
         enable.setOnClickListener(v->home.settings());
         outer.addView(bubble,new LinearLayout.LayoutParams(MATCH_PARENT,0));
         outer.addView(enable,new LinearLayout.LayoutParams(MATCH_PARENT,d(50)));
-        LinearLayout bar=new LinearLayout(home);bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar=new EdgeBar(home);bar.setGravity(Gravity.CENTER_VERTICAL);bar.seam(true);
         bar.setBackground(Neon.strip(home));bar.setPadding(d(6),d(5),d(6),d(5));
         outer.addView(bar,new LinearLayout.LayoutParams(MATCH_PARENT,d(56)));
-        field=new EditText(home);field.setHint("Typ je opdracht…");field.setTextSize(16);
+        field=new GlowInput(home,bar::edit);field.setHint("Typ je opdracht…");field.setTextSize(16);
         field.setTextColor(Color.WHITE);field.setHintTextColor(Neon.FOG);
         field.setSingleLine(true);field.setPadding(d(12),0,d(8),0);
-        field.setBackground(Neon.surface(home,Neon.WELL,0,18));
+        field.setBackground(Neon.surface(home,0xff10191f,0xff25383e,15));
         TextActions.prepare(field);bubble.editWith(field);
         field.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
@@ -71,7 +72,7 @@ final class TextSheet extends Dialog {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(d(46),MATCH_PARENT);
         lp.setMargins(d(3),0,d(3),0);bar.addView(go,lp);
         Neon.Key stop=new Neon.Key(home);
-        stop.face(Neon.LABEL,"Stop en sluit",Neon.PINK,Neon.BLACK,0);stop.setText("■ STOP");
+        stop.face(Neon.LABEL,"Stop en sluit",0xff28171c,0xffffa6ac,0xff6e303c);stop.setText("■ STOP");
         stop.setGravity(Gravity.CENTER);stop.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         stop.setSingleLine();stop.setAutoSizeTextTypeUniformWithConfiguration(11,15,1,2);
         stop.setOnClickListener(v->{Recording.off();dismiss();});
@@ -81,12 +82,13 @@ final class TextSheet extends Dialog {
             }
             return true;
         });
-        bar.addView(stop,new LinearLayout.LayoutParams(d(82),MATCH_PARENT));
+        bar.addView(stop,new LinearLayout.LayoutParams(d(70),MATCH_PARENT));
         outer.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol)resize();});
         outer.setOnApplyWindowInsetsListener((v,i)->{v.post(this::resize);return i;});
         setContentView(outer);
         win.setLayout(MATCH_PARENT,WRAP_CONTENT);
         setOnShowListener(dialog->{
+            bar.active(true);
             Recording.attach(this);
             ModelLink.textHint(this,true);
             field.requestFocus();
@@ -94,6 +96,7 @@ final class TextSheet extends Dialog {
               .showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);});
         });
         setOnDismissListener(dialog->{
+            bar.active(false);
             ModelLink.textHint(this,false);
             Recording.detach(this);
             if(Controls.instance==null)Recording.off();
@@ -194,6 +197,7 @@ final class TextSheet extends Dialog {
         if(waiting){field.setError("Wacht even op het antwoord.");return;}
         if(!Assistant.clean(s,Live.MAX_GOAL)){bubble.show(s.isEmpty()?"Typ je opdracht.":GoalInput.localReason(s),0,16);return;}
         if(Controls.busy()){bubble.show("Er loopt al een opdracht.",0,16);return;}
+        bar.send();
         enable.setVisibility(View.GONE);
         boolean immediate=home.getSharedPreferences("controls",0).getBoolean("direct",true);
         if(immediate&&notes.handles(s)){

@@ -14,7 +14,7 @@ CHECKS = '''advice ahead availability completion context device_tools draft_rout
 followup goal_scope jarvis lifecycle limits live live_cancel long_input model_plan reliability_recovery reliability_cross_app reliability_evidence reliability_preference objectives opening outcome pages phone
 preference prompt_pipe rank reconnect replan return route runtime scan scroll search_read server_stream
 session speed supervisor targets trace traffic valid_text view_path visual_itinerary
-brief_cache goal_checks verified text_hint_source preparation scan_after idle shell shell_recovery'''.split()
+brief_cache goal_checks verified text_hint_source preparation scan_after idle shell shell_recovery edge_ui'''.split()
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

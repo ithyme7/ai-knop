@@ -25,7 +25,7 @@ public class Controls extends AccessibilityService {
  String waitingText(){return pending.peek(SystemClock.elapsedRealtime());}
  void idlePrompt(){
   if(first!=null&&mode==IDLE)first.setText(!waitingText().isEmpty()?"Voorstel":
-      tucked?"AI":dock.joined?"Typ je opdracht…":"Vraag AI");
+      "AI");
  }
  void clearPending(){
   pending.clear();expiry.removeCallbacksAndMessages(null);
@@ -52,6 +52,7 @@ public class Controls extends AccessibilityService {
  boolean liveBottom;
  static final int DARK=Neon.BLACK, MUTED=Neon.WELL, MINT=Neon.ICE;
  final KeyboardDock dock=new KeyboardDock(this);
+ final ScreenEdge edge=new ScreenEdge(this);
  final StopGate gate=new StopGate();
  TaskCursor pointer;
  final KeyPointer keys=new KeyPointer(this);
@@ -122,7 +123,8 @@ public class Controls extends AccessibilityService {
  final Rect field=new Rect(), targetBounds=new Rect();
  WindowManager wm;
  WindowManager.LayoutParams params;
- LinearLayout root,header;
+ LinearLayout root;
+ EdgeBar header;
  FrameLayout body;
  TextView first,second,stop,mic,ribbon;
  int barWidth;
@@ -147,7 +149,7 @@ public class Controls extends AccessibilityService {
    if(Intent.ACTION_SCREEN_OFF.equals(i.getAction()) || !unlocked()){
     Recording.off();
     ModelLink.forgetImages();
-    cancel(null); root.setVisibility(View.GONE);
+    cancel(null);edge.clear();root.setVisibility(View.GONE);
    }else{root.setVisibility(View.VISIBLE);dock.changed();}
   }
  };
@@ -197,14 +199,14 @@ public class Controls extends AccessibilityService {
   };
   root.setOrientation(LinearLayout.VERTICAL);
   root.setGravity(Gravity.CENTER_HORIZONTAL);
-  header=new LinearLayout(this);
+  header=new EdgeBar(this);
   header.setPadding(dp(5),dp(4),dp(5),dp(4));
   header.setBackground(Neon.frame(this));
   barWidth=Math.min(dp(348),Math.max(dp(240),wm.getCurrentWindowMetrics().getBounds().width()-dp(8)));
   root.addView(header,new LinearLayout.LayoutParams(barWidth,dp(56)));
   mic=key("Praat",MINT,DARK);mic.setContentDescription("Spreek een vraag of opdracht in");
   mic.setFilterTouchesWhenObscured(true);mic.setOnClickListener(v->helper.listen());
-  first=key("Vraag AI",MUTED,Color.WHITE);second=key("Meer",MUTED,Color.WHITE);
+  first=key("AI",MUTED,Color.WHITE);second=key("Meer",MUTED,Color.WHITE);
   stop=key("■ STOP",0xffbd142a,Color.WHITE);
   first.setFilterTouchesWhenObscured(true);
   second.setFilterTouchesWhenObscured(true);
@@ -269,7 +271,7 @@ public class Controls extends AccessibilityService {
   body=new FrameLayout(this);
   root.addView(body,new LinearLayout.LayoutParams(MATCH_PARENT,0,1f));
   params=new WindowManager.LayoutParams(barWidth,dp(56),TYPE_ACCESSIBILITY_OVERLAY,
-    FLAG_NOT_FOCUSABLE|FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
+    FLAG_NOT_FOCUSABLE|FLAG_NOT_TOUCH_MODAL|FLAG_HARDWARE_ACCELERATED,PixelFormat.TRANSLUCENT);
   params.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;
   styleHeader(IDLE);
   dock.attach();
@@ -302,10 +304,10 @@ public class Controls extends AccessibilityService {
      idle?Neon.WELL:MINT,idle?MINT:DARK,0);
   ((Neon.Key)second).face(idle||write?Neon.MORE:Neon.LABEL,idle?"Meer opties. Houd vast om de balk te verplaatsen.":write?"Meer opties":null,
      idle||write?DARK:MUTED,idle||write?Neon.FOG:Color.WHITE,0);
-  ((Neon.Key)stop).face(Neon.LABEL,"Stop alle acties",0xffff5276,0xff210414,0);
-  sizeKey(mic,46);sizeKey(first,write?46:0);sizeKey(second,idle||write?44:0);sizeKey(stop,82);
-  second.setVisibility(write&&barWidth<dp(346)||idle&&tucked?View.GONE:View.VISIBLE);
-  mic.setVisibility((idle&&!tucked)||next==TASK||next==PAUSED||next==LIVE||next==LIVE_PAUSE?
+  ((Neon.Key)stop).face(Neon.LABEL,"Stop alle acties",0xff28171c,0xffffa6ac,0xff6e303c);
+  sizeKey(mic,46);sizeKey(first,write?46:0);sizeKey(second,idle||write?44:0);sizeKey(stop,70);
+  second.setVisibility(write&&barWidth<dp(365)||idle&&tucked?View.GONE:View.VISIBLE);
+  mic.setVisibility((idle&&!tucked)||write||next==TASK||next==PAUSED||next==LIVE||next==LIVE_PAUSE?
     View.VISIBLE:View.GONE);
  }
  void liveStatus(String label){
@@ -347,7 +349,7 @@ public class Controls extends AccessibilityService {
   if(next==LISTEN||next==VERIFY){first.setText(next==LISTEN?"Luisteren…":"Even kijken…");second.setText("Annuleer");}
   body.removeAllViews();pad=null;
   boolean editing=next==WRITE||next==PICK_APPS;
-  params.flags=FLAG_NOT_TOUCH_MODAL | (editing?0:FLAG_NOT_FOCUSABLE) | (editing||next==CARD||liveBar?Recording.secure():0);
+  params.flags=FLAG_NOT_TOUCH_MODAL|FLAG_HARDWARE_ACCELERATED | (editing?0:FLAG_NOT_FOCUSABLE) | (editing||next==CARD||liveBar?Recording.secure():0);
   if(next==IDLE){idlePrompt();second.setText("Meer");}
   if(next==TASK){first.setText("Pauze");second.setText("Kijken…");}
   if(next==PAUSED){first.setText("Verder");second.setText("Wijzig");}
@@ -357,8 +359,13 @@ public class Controls extends AccessibilityService {
   if(next==REVIEW){canStart=SystemClock.uptimeMillis()+350;first.setText(command.isEmpty()?"Start · "+plan.size():"Start");second.setText("Wijzig");}
   if(next==WRITE){first.setText("Verder");second.setText("Wis");}
   if(next==DRAW){showCount();second.setText("Ongedaan");}
+  if(editing)dock.measure();
   dock.apply(true);dock.changed();
+  header.active(next!=IDLE);edge.mode();
  }
+ void typingGlow(){if(mode==WRITE&&!closing){header.edit();edge.edit();}}
+ void sendGlow(){if(mode==WRITE&&!closing){header.send();edge.send();}}
+ void refreshGlow(){if(!closing&&header!=null){header.refresh();edge.refresh();}}
  // This entry point has no caller-supplied steps. It can only act inside Practice.
  boolean startTrial(Practice owner){
   if(owner==null || !owner.inFront() || instance!=this || closing || busy()
@@ -510,6 +517,7 @@ public class Controls extends AccessibilityService {
   if(input==null||mode!=WRITE||!stopReady())return;
   if(!live.asking()&&Recording.command(this,input)){draft="";return;}
   draft=input.getText().toString().trim();
+  if(!draft.isEmpty())sendGlow();
   helper.submit(draft);
  }
  void draw(){
@@ -713,6 +721,7 @@ public class Controls extends AccessibilityService {
   Recording.off();
   closing=true;cancel(null);helper.destroy();mode=IDLE;
   if(registered){unregisterReceiver(screen);registered=false;}
+  edge.clear();
   if(root!=null)dock.close();
   feedback.removeCallbacksAndMessages(null);
   if(root!=null&&root.isAttachedToWindow())wm.removeViewImmediate(root);

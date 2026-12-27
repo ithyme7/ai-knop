@@ -5,11 +5,11 @@ import android.graphics.drawable.*;
 import android.content.res.ColorStateList;
 import android.widget.TextView;
 
-/** Static light edges and vector icons. No timers or animated background. */
+/** Native matte surfaces and vector icons. Transient edge effects live separately. */
 final class Neon {
-    static final int BLACK=0xff080b14, PANEL=0xff101322, WELL=0xff1a2035,
+    static final int BLACK=0xff080b0f, PANEL=0xff10171b, WELL=0xff17232a,
         ICE=0xff70fff1, BLUE=0xff56ddff, VIOLET=0xffaa86ff, FOG=0xffb7bfd7,
-        PINK=0xffff6484, LINE=0xff333c57;
+        PINK=0xffff6484, LINE=0xff293a42;
     static final int LABEL=0, MIC=1, MORE=2, GO=3, WAVE=4;
     static int dp(Context c,float d){return Math.round(c.getResources().getDisplayMetrics().density*d);}
     static GradientDrawable surface(Context c,int fill,int edge,float radius){
@@ -26,7 +26,7 @@ final class Neon {
     }
     static Drawable frame(Context c){
         GradientDrawable edge=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{ICE,0xff38caf4,0xff6174ec,VIOLET});
+            new int[]{0xff316b70,0xff38555b,0xff624539});
         edge.setCornerRadius(dp(c,25));
         LayerDrawable layers=new LayerDrawable(new Drawable[]{edge,surface(c,BLACK,0,24)});
         int n=Math.max(2,dp(c,1.3f));layers.setLayerInset(1,n,n,n,n);return layers;
@@ -36,10 +36,10 @@ final class Neon {
         float r=dp(c,15);
         float[] radii={r,r,r,r,0,0,0,0};
         GradientDrawable top=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{ICE,BLUE,VIOLET});
+                new int[]{0xff397e7d,0xff32575d,0xff824e36});
         top.setCornerRadii(radii);
         GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xff111827,0xff0a0c12});
+                new int[]{0xff131c21,0xff080b0f});
         panel.setCornerRadii(radii);
         LayerDrawable layers=new LayerDrawable(new Drawable[]{top,panel});
         layers.setLayerInset(1,0,Math.max(2,dp(c,1.4f)),0,0);
@@ -71,7 +71,7 @@ final class Neon {
             }else{
                 float[] h={3,8,13,6,9,3};
                 for(int i=0;i<6;i++){
-                    p.setColor(i<2?ICE:i<4?BLUE:VIOLET);
+                    p.setColor(i<2?ICE:i<4?BLUE:EdgeArt.AMBER);
                     int x=i*6-15;p.setStrokeWidth(3.8f);canvas.drawLine(x,-h[i],x,h[i],p);
                 }
             }
