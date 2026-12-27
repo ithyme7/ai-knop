@@ -187,7 +187,7 @@ final class DeviceCheck {
         }catch(Exception e){close("unavailable");}
     }
     boolean exerciseLine(String label,long... fields){
-        if(active!=this||board==null||phase<0||!label.matches("task|row|turn|score")||fields.length>14)return false;
+        if(active!=this||board==null||phase<0||!label.matches("task|layout|row|turn|moved|score")||fields.length>14)return false;
         StringBuilder text=new StringBuilder(label);
         for(long n:fields){
             if(n<0||n>99999999)return false;

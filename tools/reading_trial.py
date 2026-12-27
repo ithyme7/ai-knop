@@ -17,7 +17,7 @@ TOPICS = (("routes", "reistijd in minuten", "afstand in km"),
 
 
 def tag(version):
-    require(version >= 72, "AI-knop 11.2 vereist")
+    require(version >= 73, "AI-knop 11.3 vereist")
     return "AICHECKT "
 
 
@@ -26,7 +26,7 @@ def parse(data, header):
     if not data.endswith("\n"):
         return
     lines = data[len(header):].splitlines()
-    if not lines or lines[-1].split()[0] in ("active", "task", "row", "turn", "score"):
+    if not lines or lines[-1].partition(" ")[0] in ("active", "task", "layout", "row", "turn", "moved", "score"):
         return
     records = []
     previous_ms = 0
@@ -39,7 +39,7 @@ def parse(data, header):
         records.append((kind, list(map(int, numbers[:-2]))))
     end = records.pop()
     require(end[0] in ("verified", "failed", "power", "busy", "unavailable", "io", "stop",
-                       "motion", "timeout", "invalid", "stale", "incomplete") and not end[1])
+                       "motion", "bad_layout", "timeout", "invalid", "stale", "incomplete") and not end[1])
     summary = dict(channel="android-detached", status=end[0], success=False, elapsed_ms=ms)
     if not records:
         require(end[0] in ("busy", "stop", "io"))
@@ -56,7 +56,14 @@ def parse(data, header):
     name, metric, constraint = TOPICS[domain]
     summary.update(task=task[:6], topic=name, metric=metric, constraint=constraint,
                    screen=("off", "locked", "interactive")[screen], battery=battery, plugged=plugged, thermal=thermal)
-    if end[0] == "power":
+    height = 0
+    if records and records[0][0] == "layout":
+        layout = records.pop(0)[1]
+        require(len(layout) == 3 and layout[0:2] == [840, 840*n] and layout[2] <= 1)
+        height = layout[0]
+        summary.update(height=height, compact=bool(layout[2]))
+    require(height or end[0] in ("bad_layout", "io", "stop"))
+    if end[0] in ("power", "bad_layout"):
         require(not records)
         return summary
     rows = []
@@ -72,6 +79,7 @@ def parse(data, header):
     summary.update(expected=expected, rows=rows)
     turns = []
     page = visited = 0
+    moves = []
     while records and records[0][0] == "turn":
         turn = records.pop(0)[1]
         require(len(turn) == 7)
@@ -84,7 +92,12 @@ def parse(data, header):
         if action in (1, 2):
             page += 1 if action == 1 else -1
             require(0 <= page < n)
-    summary.update(turns=turns, model=sum(1-t[3] for t in turns), local=sum(t[3] for t in turns),
+            if height:
+                if not records and end[0] in ("motion", "stop", "io", "stale"):
+                    break
+                require(records and records.pop(0) == ("moved", [current, page, height*page]))
+                moves.append(height*page)
+    summary.update(moves=moves, turns=turns, model=sum(1-t[3] for t in turns), local=sum(t[3] for t in turns),
                    wait_ms=sum(t[4] for t in turns if not t[3]), coverage=visited)
     require(sum(t[4] for t in turns) <= ms)
     if end[0] not in ("verified", "failed"):

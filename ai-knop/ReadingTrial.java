@@ -29,7 +29,7 @@ final class ReadingTrial {
     private final RunTiming timing=new RunTiming(started);
     private final Live.Run run=new Live.Run(puzzle.goal,false,true,started,true);
     private final int style=new Random().nextInt(2);
-    private int page,visited,model,local,turns;
+    private int page,visited,model,turns,confirmed;
     private boolean closed,shared,success;
     private String previous="";
     private static long now(){return SystemClock.elapsedRealtime();}
@@ -37,11 +37,17 @@ final class ReadingTrial {
         owner=context;
         this.host=host;
         sheet=new ScrollView(owner);
+        sheet.setPadding(0,0,0,0);
         sheet.setVerticalScrollBarEnabled(false);
         sheet.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sheet.setSmoothScrollingEnabled(false);
         sheet.setBackgroundColor(PAPER[style]);
         View content=new View(owner){
+            // ScrollView asks for the natural child height with an
+            // UNSPECIFIED measure spec. A bare View otherwise has no rows.
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                setMeasuredDimension(WIDTH,HEIGHT*puzzle.pages);
+            }
             @Override protected void onDraw(Canvas canvas){
                 for(int p=0;p<puzzle.pages;p++){
                     canvas.save();canvas.translate(0,p*HEIGHT);
@@ -103,6 +109,12 @@ final class ReadingTrial {
         if(!host.exerciseLine("task",puzzle.topic,puzzle.limit,puzzle.rank,puzzle.maximum?1:0,
               puzzle.atLeast?1:0,puzzle.pages,style,screen,charge>=0&&charge<=100?charge:101,
               charging?1:0,thermal)){host.close("io");return;}
+        if(sheet.getHeight()!=HEIGHT||sheet.getChildAt(0).getHeight()!=HEIGHT*puzzle.pages||
+           sheet.getChildAt(0).getWidth()!=WIDTH||sheet.getChildAt(0).getTop()!=0||
+           sheet.isAttachedToWindow()||sheet.getScrollY()!=0){host.close("bad_layout");return;}
+        if(!host.exerciseLine("layout",sheet.getHeight(),sheet.getChildAt(0).getHeight(),puzzle.compact?1:0)){
+            host.close("io");return;
+        }
         if(thermal>=PowerManager.THERMAL_STATUS_SEVERE||!charging&&charge>=0&&charge<18){host.close("power");return;}
         for(int[] row:puzzle.rows)if(!host.exerciseLine("row",row[0],row[1],row[2])){host.close("io");return;}
         ui.postDelayed(()->{if(!closed)host.close("timeout");},81000);
@@ -140,7 +152,7 @@ final class ReadingTrial {
                         host.close("stale");return;
                     }
                     turns++;
-                    if(d.local)local++;else model++;
+                    if(!d.local)model++;
                     if(!d.allowed(run.goal,rows,false,true)){host.close("invalid");return;}
                     int kind="done".equals(d.action)?3:"wait".equals(d.action)?4:"ask".equals(d.action)?5:
                         !"choose".equals(d.action)?6:"Omlaag".equals(rows.get(d.index-1).label)?1:2;
@@ -164,7 +176,8 @@ final class ReadingTrial {
                     timing.enter(RunTiming.APP,now());
                     sheet.scrollTo(0,next*HEIGHT);
                     if(next<0||next>=puzzle.pages||sheet.getScrollY()!=next*HEIGHT){host.close("motion");return;}
-                    page=next;previous=kind==1?"Scroll omlaag":"Scroll omhoog";
+                    if(!host.exerciseLine("moved",here,next,sheet.getScrollY())){host.close("io");return;}
+                    confirmed++;page=next;previous=kind==1?"Scroll omlaag":"Scroll omhoog";
                     run.progressed(now());
                     ui.post(this::observe);
                 }catch(Exception e){host.close("invalid");}
@@ -178,7 +191,7 @@ final class ReadingTrial {
         if(shared&&ModelLink.ownsTrial(run.id)){
             long end=now();
             if(success)ModelLink.signal(end-started,0,RunSignals.ARRIVED);
-            ModelLink.measure(success?"proef-gelukt":"proef-gestopt",run.count(),end-started,model,turns,timing.values(end));
+            ModelLink.measure(success?"proef-gelukt":"proef-gestopt",confirmed,end-started,model,turns,timing.values(end));
         }
     }
 }

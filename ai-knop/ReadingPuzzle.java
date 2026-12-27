@@ -17,7 +17,7 @@ final class ReadingPuzzle {
     };
     static final int SIZE=4;
     final int topic,limit,pages,rank;
-    final boolean maximum,atLeast;
+    final boolean maximum,atLeast,compact;
     final int[][] rows;
     final String goal;
     final int[] answer;
@@ -46,11 +46,13 @@ final class ReadingPuzzle {
         Collections.sort(eligible,(a,b)->maximum?b[1]-a[1]:a[1]-b[1]);
         int[] best=eligible.get(rank-1);
         answer=new int[]{best[0],best[1],eligible.size()};
+        compact=r.nextBoolean();
         goal="Vergelijk de "+titles[0]+" op alle "+pages+" pagina’s. De grens voor de kolom ‘"+
              titles[2]+"’ is "+(atLeast?"minstens ":"hoogstens ")+limit+
              ". Rangschik wat voldoet op ‘"+titles[1]+"’, "+(maximum?"hoog naar laag":"laag naar hoog")+
              ". Geef van nummer "+rank+" in de ranglijst het ID en de waarde van ‘"+titles[1]+
-             "’, daarna het totale aantal dat aan de grens voldoet. Antwoord met alleen deze drie getallen in die volgorde.";
+             "’, daarna het totale aantal dat aan de grens voldoet. "+
+             (compact?"Antwoord met alleen deze drie getallen in die volgorde.":"Gebruik drie getallen in die volgorde als volledig antwoord.");
     }
     static int[] numbers(String raw){
         if(raw==null||raw.length()>180)return new int[0];
