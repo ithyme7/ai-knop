@@ -4,7 +4,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 def instrument(src):
     groups=json.loads((HERE/'anchors.json').read_text())
-    if set(groups)!={'LiveAgent.java','LiveScreen.java','LiteralPrefixShape.java'} or sum(map(len,groups.values()))!=25:
+    if set(groups)!={'LiveAgent.java','LiveScreen.java','LiteralPrefixShape.java'} or sum(map(len,groups.values()))!=23:
         raise ValueError('unexpected anchor set')
     for name,pairs in groups.items():
         f=src/name;s=f.read_text()
