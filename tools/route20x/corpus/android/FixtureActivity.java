@@ -157,7 +157,7 @@ public final class FixtureActivity extends Activity {
         cancelPending();final int tag=epoch;
         pending=()->{
             if(invalid||tag!=epoch)return;
-            pending=null;pendingKind="";
+            pending=null;
             if(!resumed){fail("background_during_pending");return;}
             if(journal==null||journal.failed){fail("journal_failure");return;}
             action.run();
