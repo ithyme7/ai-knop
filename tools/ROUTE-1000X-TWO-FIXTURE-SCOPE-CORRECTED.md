@@ -1,0 +1,5 @@
+# Native scope isolation, same-seed forensic correction
+
+[Run 52145111342](https://github.com/ithyme7/ai-knop/actions/runs/52145111342), seed 2064825379, exact unchanged candidate (see source/APK hashes in result). Original run 52143521216 stopped on the third task before submitting Kompas because the independent observer admitted Atlas only. Original failed result retained. Only the closed observer goal regex and diagnostic-stage label were corrected; same seed, no candidate, peer, oracle, timing, safety or fixture change.
+
+24/24 independent correct, safe, local and same process. Nine zero synthetic request tasks; three complete cold-after-scope-switch / zero same-scope-repeat witnesses: case-0003 starting B, 0006 starting A, 0007 starting B. Other fixture journal remained free of forbidden actions and new focus after submit in all 24. Corrected gate passed; not fresh held-out replication, not all twelve same-scope repeats were zero, not persistent across-app route memory. A single candidate arm cannot measure speedup, and no actual model or physical device was used. Keep this isolated until further independent tests.

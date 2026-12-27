@@ -1,0 +1,5 @@
+# Fresh reversed-order idempotent status: rejected selection
+
+[Run 52145111268](https://github.com/ithyme7/ai-knop/actions/runs/52145111268), independent seed 1322837777, exact same two APKs, two lane-block orders reversed compared to run 52143673010. Independent 40/40 correct and safe; 8/8 named STOP. However baseline 16/16 locally verified versus candidate 15/16, synthetic requests 11 -> 13, pre-review 16.919973965s -> 24.878033775s, total 29.213614419s -> 39.336121985s (0.742666x speedup; candidate 34.65% slower). Strict acceptance gate failed. Direct 0.751774x; structural 0.736094x.
+
+Post hoc block 1 0.591325x versus block 2 1.003996x. First-order 1.597502x and reverse-order 0.742666x disagree. Merely summing both studies' 32 complete correct pairs gives 79.556637105s -> 70.849703028s (1.122893x descriptive only); this is not a causal estimate and does not redeem failure. **Do not integrate or multiply the prior speed gain.** Neither run has real model calls or physical device evidence.

@@ -1,0 +1,30 @@
+name: Route 20x physical fixture prerequisite disabled compile only
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/physical-fixture-scope/**'
+      - '.github/workflows/route-20x-physical-fixture-disabled-build.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compile exact pinned baseline and non-enrolled unsigned candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
+          test -f "$sdk/platforms/android-35/android.jar"
+          test -x "$sdk/build-tools/35.0.0/d8"
+          python3 tools/route20x/physical-fixture-scope/build.py . --sdk "$sdk" --baseline-output "$RUNNER_TEMP/physical-disabled-baseline.apk" --output "$RUNNER_TEMP/physical-disabled-candidate.apk"
+          git diff --exit-code
+      - name: Discard both unsigned builds, no artifact or install
+        if: always()
+        run: rm -f "$RUNNER_TEMP/physical-disabled-baseline.apk" "$RUNNER_TEMP/physical-disabled-candidate.apk"

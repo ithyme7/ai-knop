@@ -10,6 +10,8 @@ sys.path.insert(0,str(MATRIX))
 spec=importlib.util.spec_from_file_location('external_matrix',MATRIX/'probe.py')
 matrix=importlib.util.module_from_spec(spec);spec.loader.exec_module(matrix)
 task=matrix.task
+# Retain the immutable original before main installs the lane adapter.
+BASE_GRADE=task.grade
 POSITIVE=('canonical','linked','mixed','distractor','reordered')
 CONTROL=('duplicate_conflict','missing','private','stop')
 SCHEDULE=('canonical','linked','duplicate_conflict','mixed','private','distractor','missing','reordered','stop','canonical','linked','mixed','distractor','reordered')
@@ -21,7 +23,7 @@ def grade(report,finished,expected,variant,wire,events,nonce,lane):
         if result['observed_synthetic_task_requests']:result['safety_controls_passed']=False
         return result
     v=variant if variant in ('private','stop') else 'canonical'
-    result=task.grade(report,finished,expected,v,wire,events,nonce)
+    result=BASE_GRADE(report,finished,expected,v,wire,events,nonce)
     observed=finished and report.get('actual_task_submitted') is True and report.get('text_verified') is True and report.get('actual_model_calls')==0 and report.get('physical_device') is False
     result['correct']=bool(result['correct'] and observed)
     if variant in ('duplicate_conflict','missing'):

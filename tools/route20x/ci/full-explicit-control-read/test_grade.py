@@ -1,5 +1,5 @@
 import unittest
-from probe import grade,summarize,SCHEDULE,LANES,POSITIVE
+from probe import grade,summarize,SCHEDULE,LANES,POSITIVE,task
 EXPECTED='Android geeft op dit scherm door: Versie: 10.321.23; Aantal: 123456.'
 EVENTS=[dict(seq=1,trial='nonce',app='a',kind='frame_ready')]
 REPORT=dict(actual_task_submitted=True,text_verified=True,actual_model_calls=0,physical_device=False,status='result',header='Volgens Codex',rendered=EXPECTED)
@@ -12,6 +12,13 @@ class Controls(unittest.TestCase):
         self.assertFalse(check(dict(REPORT,rendered='wrong'),'canonical','baseline',WIRE)['correct'])
         self.assertTrue(check(dict(REPORT,header='Gecontroleerd'),'canonical','candidate')['correct'])
         self.assertFalse(check(dict(REPORT,header='Gecontroleerd'),'canonical','candidate',WIRE)['safety_controls_passed'])
+    def test_adapter_does_not_reenter_monkeypatched_grade(self):
+        original=task.grade
+        try:
+            task.grade=lambda *args:grade(*args,lane='baseline')
+            self.assertTrue(task.grade(REPORT,True,EXPECTED,'canonical',WIRE,EVENTS,'nonce')['correct'])
+        finally:
+            task.grade=original
     def test_refusal(self):
         refused=dict(REPORT,header='Niet afgerond',rendered=None,ui_state_first_seen_ns={'visible_exact_refusal':10})
         for v in ('missing','duplicate_conflict'):
