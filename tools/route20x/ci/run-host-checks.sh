@@ -49,6 +49,7 @@ python3 tools/route20x/current-destination-retry/compare_current_destination_ret
 python3 tools/route20x/catalog-overlap/compare_catalog_overlap.py "$root" --android-jar "$jar"
 python3 tools/route20x/combined/compare_combined.py "$root" --android-jar "$jar"
 python3 tools/route20x/route-commit/compare_route_commit.py "$root" --android-jar "$jar"
+python3 tools/route20x/combined-language/compare_combined_language.py "$root" --android-jar "$jar"
 python3 tools/route20x/heading-routes/compare_android_heading.py "$root" --android-jar "$jar"
 python3 tools/route20x/heading-retry/compare_heading_retry.py "$root" --android-jar "$jar"
 

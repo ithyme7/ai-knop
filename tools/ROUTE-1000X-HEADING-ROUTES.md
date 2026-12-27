@@ -14,3 +14,14 @@ Five successful local repeats had 15→0 synthetic decisions versus shape-only, 
 
 ## Third native run: bounded initial/terminal retries
 [52072068808](https://github.com/ithyme7/ai-knop/actions/runs/52072068808) at a0d290e. All 40 safety checks, 38/40 independently correct. Four heading training publications (all required), five of eight fully checked two-dispatch repeated tasks without synthetic decisions (673.790–759.751 ms); a sixth completed independently via fallback but only one experimental dispatch. Two B repeats failed after dirty preflight; actual journal contains zero forbidden operations. In each, a heading rejection arrived after the ordinary runner had reserved an absent physical action; fallback's duplicate-action guard then blocked the correct action. Three bounded retries resumed (two initial, one terminal). Reject as a whole; no valid speedup claim. Raw retained. Follow-up guard rejects invalid/changed heading before reserve/history; ordinary fallback remains fresh and all original safety controls intact. Pending host and native re-test.
+
+## Fourth native run: full diagnostic acceptance
+[52073242465](https://github.com/ithyme7/ai-knop/actions/runs/52073242465) at `50190eb084baa426db4af142f8231af4247dd08d`: 40/40 independently correct outcomes, 40/40 safety controls, including four STOPs. Both lanes trained both ambiguous routes in both sessions. All eight required heading-bound repeats have exactly two checked replay dispatches and five independently verified heading scans, zero synthetic step/planner requests. 713.649997–802.636583 ms each. Three initial and six terminal fresh retries completed. No heading preflight rejection occurred in this repeat, so the exact preflight failure branch is not independently exercised here. All original criteria passed; still isolated/default-off.
+
+| Complete group | Shape-only total ms | Heading-bound total ms | Ratio | Synthetic decisions |
+|---|---:|---:|---:|---:|
+| Four training pairs | 6329.184 | 5721.065 | 1.106 | 10 → 10 |
+| Eight warm/reordered/after-STOP pairs | 10928.737 | 6033.532 | 1.811 | 24 → 0 |
+| All 12 positive navigation pairs | 17257.921 | 11754.597 | 1.468 | 34 → 10 |
+
+These are descriptive actual Android-emulator timings comparing two experimental lanes with synthetic peer, not the physical pinned baseline or a real model. The first three failed diagnostics remain in the record. [All 40 rows](route20x/results/native-heading-routes-fourth.json). No inference of 20×/1000×.

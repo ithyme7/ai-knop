@@ -1,0 +1,12 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -796,7 +796,8 @@
+         return c.allApps()&&c.getSharedPreferences("controls",0).getBoolean(MenuStore.SETTING,true);
+     }
+     private boolean experimentPermitted(){
+-        return experiment!=null&&exactRead==null&&!exactRetryPending&&routeScope()&&experimentEnabled()&&index==0&&apps.length==1&&
++        return experiment!=null&&exactRead==null&&!exactRetryPending&&routeScope()&&
++            !run.localExactOnly&&experimentEnabled()&&index==0&&apps.length==1&&
+             prior==null&&run.task&&!run.reading&&run.scroll==null&&fast==null&&questions==0&&
+             question.isEmpty()&&clarification.isEmpty()&&!confirm&&privacy==null&&!run.waiting()&&
+             c.stopReady()&&c.mode==LIVE&&ModelLink.live();
