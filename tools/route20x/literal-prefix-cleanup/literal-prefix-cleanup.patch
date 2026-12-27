@@ -1,0 +1,80 @@
+--- a/ai-knop/LiteralPrefixShape.java
++++ b/ai-knop/LiteralPrefixShape.java
+@@ -34,10 +34,14 @@
+             if(right<=left||bottom<=top||(long)right-left>10000||(long)bottom-top>10000)invalidate();
+             else data.append("shape1|").append(right-left).append('|').append(bottom-top).append('|');
+         }
++        boolean accepting(){return !invalid&&!finished;}
+         void invalidate(){
++            if(invalid)return;
+             invalid=true;
+             for(int i=0;i<data.length();i++)data.setCharAt(i,(char)0);
+             data.setLength(0);java.util.Arrays.fill(buttons,null);
++            java.util.Arrays.fill(expectedParents,0);java.util.Arrays.fill(buttonNodes,0);
++            for(int[] box:boxes)java.util.Arrays.fill(box,0);
+         }
+         private static boolean validText(String label){
+             if(label==null||label.length()==0||label.length()>MAX_TEXT||
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -149,7 +149,7 @@
+     // prefix identity. No wire option list, text cache, hidden child or
+     // guessed coordinates can substitute for this traversal.
+     private void prefixNode(AccessibilityNodeInfo n,Rect box,int parent,int children){
+-        if(prefixFrame==null)return;
++        if(prefixFrame==null||!prefixFrame.accepting())return;
+         try{
+             CharSequence txt=n.getText(),desc=n.getContentDescription();
+             int role=LiteralPrefixShape.role(n.getClassName()==null?null:n.getClassName().toString());
+@@ -160,8 +160,8 @@
+                 nonempty(n.getHintText())||nonempty(n.getError())||
+                 Build.VERSION.SDK_INT>=30&&nonempty(n.getStateDescription())||
+                 Build.VERSION.SDK_INT>=28&&nonempty(n.getPaneTitle())||
+-                nonempty(txt)&&(!Live.canShare(txt.toString())||txt.length()>88)||
+-                nonempty(desc)&&(!Live.canShare(desc.toString())||desc.length()>88)){
++                nonempty(txt)&&(txt.length()>88||!Live.canShare(txt.toString()))||
++                nonempty(desc)&&(desc.length()>88||!Live.canShare(desc.toString()))){
+                 prefixFrame.invalidate();return;
+             }
+             int flags=LiteralPrefixShape.OWN|LiteralPrefixShape.VISIBLE|LiteralPrefixShape.ENABLED|
+@@ -182,8 +182,12 @@
+         try{
+             literalPrefixShape=prefixFrame.finish(prefixMemory,plainPage()&&!loadingCaption()&&!vision&&!web&&
+                 !drafting&&!reading&&!watch&&masks.isEmpty()&&surfaces==0&&horizontalSurfaces==0&&repeatedNames.isEmpty());
+-        }finally{prefixFrame=null;prefixMemory=null;}
++        }finally{discardPrefixShape();}
+     }
++    private void discardPrefixShape(){
++        if(prefixFrame!=null)prefixFrame.invalidate();
++        prefixFrame=null;prefixMemory=null;
++    }
+     boolean exactPrefixButton(Hit h,String label){
+         if(literalPrefixShape==null||h==null||label==null||!"nav".equals(h.option.type)||
+             !label.equals(h.option.label)||!label.equals(Live.standard(label))||Live.player(label)||
+@@ -486,6 +490,7 @@
+             catch(Incomplete e){ui.post(()->cb.done(null,e.reason));}
+             catch(IllegalStateException e){ui.post(()->cb.done(null,PARTIAL));}
+             catch(RuntimeException e){ui.post(()->cb.done(null,UNAVAILABLE));}
++            finally{if(scan.prefixFrame!=null||scan.prefixMemory!=null)scan.discardPrefixShape();}
+         });
+     }
+     static final String MISSING="De app levert nog geen volledige pagina.";
+@@ -602,6 +607,7 @@
+             if(++count>limit)throw new Incomplete(LIMIT);
+             if(SystemClock.uptimeMillis()>end)throw new Incomplete(TIMEOUT);
+             AccessibilityNodeInfo n=q.removeFirst();
++            if(prefixParents!=null&&!prefixFrame.accepting()){prefixParents.clear();prefixParents=null;}
+             int prefixParent=prefixParents==null?-1:prefixParents.removeFirst();
+             if(!own(n)){
+                 if(prefixFrame!=null)prefixFrame.invalidate();
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -520,7 +520,7 @@
+             p.revision==MenuStore.prefixRevision();
+     }
+     private void observePrefix(LiveScreen screen){
+-        if(prefixMemory==null||prefixNamed)return;
++        if(prefixMemory==null||prefixNamed||prefixStarted&&prefixSession==null)return;
+         PrefixContext context=prefixContext();
+         if(context==null||!prefixSceneCurrent(screen)){
+             abortPrefix(true);prefixStarted=true;return;
