@@ -40,6 +40,17 @@ class Agent(live.PhoneServer):
 def go(b,k,n=10,**kw):return b.step(op(k,n,**kw),[frame(k)],lambda:False)
 for extra in (' Stop alvast.', ' Maximaal 1 scherm.', ' Pauzeer bij een foto.', ' Na één beweging.'):
     assert not scan.permitted(live.observation(op(1,goal=goal+extra),[frame(1)]))
+for output in ('Antwoord met alleen getallen.', 'Reageer alleen met de naam.', 'ANTWOORD ALLEEN MET JSON'):
+    question=goal+' '+output
+    request=live.observation(op(1,goal=question),[frame(1)])
+    assert scan.permitted(request) and request['doel']==question
+    for limit in (' Lees alleen de inleiding.', ' Stop bij de grens.', ' Scroll één keer.', ' Niet bewegen.'):
+        assert scan.motion_limited(goal+limit+' '+output)
+for clause in ('Antwoord alleen met wat in beeld is.', 'Antwoord met alleen de zichtbare inhoud.',
+               'Reageer met alleen de eerste rij.', 'Antwoord met alleen tekst en klik dan op Menu.',
+               'Antwoord alleen met een getal. Stop na één scherm.', 'Antwoord met alleen getallen en wacht.',
+               'Antwoord met alleen het totaal, zonder verder te scrollen.', 'Lees alleen paragraaf A.'):
+    assert scan.motion_limited(goal+' '+clause)
 # A requested read length is a ceiling. Check each observation and
 # return all confirmed views once, even when reaching the end early.
 for target,limit in scan.BOUNDS.items():
