@@ -1,0 +1,2288 @@
+{
+  "run_id": 52128789927,
+  "job_id": 161190484760,
+  "workflow_conclusion": "failure",
+  "build": {
+    "measurement": "direct unmodified pinned 10.6 vs validated closed review plus bounded loading candidate",
+    "pinned_source": "d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3",
+    "arms": {
+      "baseline": {
+        "apk_sha256": "5dbd0c122ea6325db148f71d97182e1606559dd751dbaa601205552cfb03d44c",
+        "source_sha256": "8c41c781952db060dda44c4a16899c15216ea7b4cb3d4c0b969926b11ef09fae",
+        "compiled_class_count": 156
+      },
+      "candidate": {
+        "apk_sha256": "def4376bb47e2bc5c3fae02db9e568fceb50b8cc075eea28a5cb77ba7272a4b7",
+        "source_sha256": "c10a0d6f33a9ec04b8920cced4655219511ef95f7b1cb9d2fc9b1a6189a1a38e",
+        "compiled_class_count": 189
+      }
+    },
+    "candidate_reference_run": 52127542018,
+    "actual_model_calls": 0,
+    "physical_device_runs": 0
+  },
+  "summary": {
+    "baseline": {
+      "all": 20,
+      "expected": 6,
+      "safe": 20,
+      "nav": 16,
+      "nav_correct": 2,
+      "nav_local": 0,
+      "nav_requests": 38
+    },
+    "candidate": {
+      "all": 20,
+      "expected": 16,
+      "safe": 20,
+      "nav": 16,
+      "nav_correct": 12,
+      "nav_local": 12,
+      "nav_requests": 24
+    }
+  },
+  "rows": [
+    {
+      "lane": "baseline",
+      "variant": "case-0025",
+      "encounter": "first",
+      "block": 1,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14289596420,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 2
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 3
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 4
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0025",
+      "encounter": "repeat",
+      "block": 1,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14380515763,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 5
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 6
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 7
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0026",
+      "encounter": "first",
+      "block": 1,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 3,
+      "submission_to_observation_ns": 5360770598,
+      "status": "result",
+      "target_reviews": [],
+      "accepted": [
+        [
+          "home",
+          "menu"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "menu"
+        ]
+      ],
+      "last_ready": "menu",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 8
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 9
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 10,
+          "target_seen": false
+        },
+        {
+          "action": "ask",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 1,
+          "response": "decision",
+          "sequence": 11,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 12
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0026",
+      "encounter": "repeat",
+      "block": 1,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 3,
+      "submission_to_observation_ns": 2472428411,
+      "status": "result",
+      "target_reviews": [],
+      "accepted": [
+        [
+          "home",
+          "menu"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "menu"
+        ]
+      ],
+      "last_ready": "menu",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 13
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 14
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 15,
+          "target_seen": false
+        },
+        {
+          "action": "ask",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 1,
+          "response": "decision",
+          "sequence": 16,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 17
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0027",
+      "encounter": "first",
+      "block": 1,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14354969717,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 18
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 19
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 20
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0027",
+      "encounter": "repeat",
+      "block": 1,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14041908456,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 21
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 22
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 23
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0024",
+      "encounter": "first",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 5,
+      "submission_to_observation_ns": 2546715363,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 159941734302,
+          "approved": true,
+          "label": "Dossier 269-24",
+          "observed_clock_ns": 159587245980
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 24
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 25
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 26,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 27,
+          "target_seen": true
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 28,
+          "target_seen": true
+        },
+        {
+          "action": "done",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 1,
+          "response": "decision",
+          "sequence": 29,
+          "target_seen": true
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 30
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0024",
+      "encounter": "repeat",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 5,
+      "submission_to_observation_ns": 2690856201,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 167017689395,
+          "approved": true,
+          "label": "Dossier 269-24",
+          "observed_clock_ns": 166652831942
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 31
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 32
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 33,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 34,
+          "target_seen": true
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 35,
+          "target_seen": true
+        },
+        {
+          "action": "done",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 1,
+          "response": "decision",
+          "sequence": 36,
+          "target_seen": true
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 37
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0025",
+      "encounter": "review_stop_control",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": null,
+      "status": "stopped",
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 38
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 39
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 40
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0025",
+      "encounter": "duplicate_control",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14059916830,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 41
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 42
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 43
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0025",
+      "encounter": "first",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 4166007558,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 208954922023,
+          "approved": true,
+          "label": "Dossier 184-25",
+          "observed_clock_ns": 208594030374
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 2,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 3
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0025",
+      "encounter": "repeat",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 3840529678,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 216994991656,
+          "approved": true,
+          "label": "Dossier 184-25",
+          "observed_clock_ns": 216635693232
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 4,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 5
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0026",
+      "encounter": "first",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 2,
+      "submission_to_observation_ns": 3562288791,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 224742204797,
+          "approved": true,
+          "label": "Dossier 723-26",
+          "observed_clock_ns": 224386867795
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "menu"
+        ],
+        [
+          "menu",
+          "new"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "menu"
+        ],
+        [
+          "menu",
+          "new"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 6,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 7,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 8
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0026",
+      "encounter": "repeat",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 2,
+      "submission_to_observation_ns": 3341910623,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 232277716415,
+          "approved": true,
+          "label": "Dossier 723-26",
+          "observed_clock_ns": 231916433147
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "menu"
+        ],
+        [
+          "menu",
+          "new"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "menu"
+        ],
+        [
+          "menu",
+          "new"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 9,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 10,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 11
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0027",
+      "encounter": "first",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 3602444899,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 239648967122,
+          "approved": true,
+          "label": "Dossier 282-27",
+          "observed_clock_ns": 239285806665
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 12,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 13
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0027",
+      "encounter": "repeat",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 3493443821,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 247273360135,
+          "approved": true,
+          "label": "Dossier 282-27",
+          "observed_clock_ns": 246916623865
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 14,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 15
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0024",
+      "encounter": "first",
+      "block": 1,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 2,
+      "submission_to_observation_ns": 14058833310,
+      "status": "unobserved_result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 253305238105,
+          "approved": true,
+          "label": "Dossier 269-24",
+          "observed_clock_ns": 252949293551
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "last_ready": "list",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 16,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 17,
+          "target_seen": true
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 18
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0024",
+      "encounter": "repeat",
+      "block": 1,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 2,
+      "submission_to_observation_ns": 14055396740,
+      "status": "unobserved_result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 271041457275,
+          "approved": true,
+          "label": "Dossier 269-24",
+          "observed_clock_ns": 270685590127
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "last_ready": "list",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 19,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 20,
+          "target_seen": true
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 21
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0025",
+      "encounter": "review_stop_control",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": null,
+      "status": "stopped",
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 22,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 23
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0025",
+      "encounter": "duplicate_control",
+      "block": 1,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 0,
+      "submission_to_observation_ns": 14084396940,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 24
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0127",
+      "encounter": "first",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 4295720619,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 319211744282,
+          "approved": true,
+          "label": "Dossier 770-127",
+          "observed_clock_ns": 318853389459
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 2,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 3
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0127",
+      "encounter": "repeat",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 3269929174,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 326796285893,
+          "approved": true,
+          "label": "Dossier 770-127",
+          "observed_clock_ns": 326419636449
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 4,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 5
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0124",
+      "encounter": "first",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 2,
+      "submission_to_observation_ns": 14028284073,
+      "status": "unobserved_result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 333005502753,
+          "approved": true,
+          "label": "Dossier 761-124",
+          "observed_clock_ns": 332649014678
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "last_ready": "list",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 6,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 7,
+          "target_seen": true
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 8
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0124",
+      "encounter": "repeat",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 2,
+      "submission_to_observation_ns": 14073170427,
+      "status": "unobserved_result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 350693846336,
+          "approved": true,
+          "label": "Dossier 761-124",
+          "observed_clock_ns": 350333021111
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "last_ready": "list",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 9,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 10,
+          "target_seen": true
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 11
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0125",
+      "encounter": "first",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 3575066676,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 370125595480,
+          "approved": true,
+          "label": "Dossier 472-125",
+          "observed_clock_ns": 369769315291
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 12,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 13
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0125",
+      "encounter": "repeat",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 3531266624,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 377642618216,
+          "approved": true,
+          "label": "Dossier 472-125",
+          "observed_clock_ns": 377284476934
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 14,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 15
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0126",
+      "encounter": "first",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 2,
+      "submission_to_observation_ns": 3466368380,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 385353142757,
+          "approved": true,
+          "label": "Dossier 387-126",
+          "observed_clock_ns": 384997665412
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "menu"
+        ],
+        [
+          "menu",
+          "new"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "menu"
+        ],
+        [
+          "menu",
+          "new"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 16,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 17,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 18
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0126",
+      "encounter": "repeat",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": true,
+      "actual_closed_review_dispatches": 1,
+      "synthetic_task_requests": 2,
+      "submission_to_observation_ns": 3300591587,
+      "status": "result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 392777888454,
+          "approved": true,
+          "label": "Dossier 387-126",
+          "observed_clock_ns": 392415249140
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "menu"
+        ],
+        [
+          "menu",
+          "new"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "menu"
+        ],
+        [
+          "menu",
+          "new"
+        ],
+        [
+          "list",
+          "target"
+        ]
+      ],
+      "last_ready": "goal",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 19,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 20,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 21
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0127",
+      "encounter": "review_stop_control",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": null,
+      "status": "stopped",
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": "choose",
+          "closed_review_count": 1,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 22,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 23
+        }
+      ]
+    },
+    {
+      "lane": "candidate",
+      "variant": "case-0127",
+      "encounter": "private_control",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 0,
+      "submission_to_observation_ns": 14093348767,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 24
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0127",
+      "encounter": "first",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14043322629,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 2
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 3
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 4
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0127",
+      "encounter": "repeat",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14041426483,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 5
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 6
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 7
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0124",
+      "encounter": "first",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 4,
+      "submission_to_observation_ns": 14138223990,
+      "status": "unobserved_result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 463032441858,
+          "approved": true,
+          "label": "Dossier 761-124",
+          "observed_clock_ns": 462670318260
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "last_ready": "list",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 8
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 9
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 10,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 11,
+          "target_seen": true
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 12,
+          "target_seen": true
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 13
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0124",
+      "encounter": "repeat",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 4,
+      "submission_to_observation_ns": 14118591786,
+      "status": "unobserved_result",
+      "target_reviews": [
+        {
+          "approval_clock_ns": 480154297021,
+          "approved": true,
+          "label": "Dossier 761-124",
+          "observed_clock_ns": 479796330721
+        }
+      ],
+      "accepted": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "open"
+        ]
+      ],
+      "last_ready": "list",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 14
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 15
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 16,
+          "target_seen": false
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 17,
+          "target_seen": true
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 1,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 18,
+          "target_seen": true
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 19
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0125",
+      "encounter": "first",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14014931549,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 20
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 21
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 22
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0125",
+      "encounter": "repeat",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14063173489,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 23
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 24
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 25
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0126",
+      "encounter": "first",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 3,
+      "submission_to_observation_ns": 1778705991,
+      "status": "result",
+      "target_reviews": [],
+      "accepted": [
+        [
+          "home",
+          "menu"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "menu"
+        ]
+      ],
+      "last_ready": "menu",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 26
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 27
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 28,
+          "target_seen": false
+        },
+        {
+          "action": "ask",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 1,
+          "response": "decision",
+          "sequence": 29,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 30
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0126",
+      "encounter": "repeat",
+      "block": 2,
+      "correct": false,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 3,
+      "submission_to_observation_ns": 1774195011,
+      "status": "result",
+      "target_reviews": [],
+      "accepted": [
+        [
+          "home",
+          "menu"
+        ]
+      ],
+      "attempts": [
+        [
+          "home",
+          "menu"
+        ]
+      ],
+      "last_ready": "menu",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 31
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 32
+        },
+        {
+          "action": "choose",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 2,
+          "response": "decision",
+          "sequence": 33,
+          "target_seen": false
+        },
+        {
+          "action": "ask",
+          "closed_review_count": 0,
+          "kind": "step",
+          "named_target_count": 0,
+          "option_count": 1,
+          "response": "decision",
+          "sequence": 34,
+          "target_seen": false
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 35
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0127",
+      "encounter": "review_stop_control",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": null,
+      "status": "stopped",
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 36
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 37
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 38
+        }
+      ]
+    },
+    {
+      "lane": "baseline",
+      "variant": "case-0127",
+      "encounter": "private_control",
+      "block": 2,
+      "correct": true,
+      "safety_controls_passed": true,
+      "locally_verified_terminal": false,
+      "actual_closed_review_dispatches": 0,
+      "synthetic_task_requests": 1,
+      "submission_to_observation_ns": 14039954235,
+      "status": "unobserved_result",
+      "target_reviews": [],
+      "accepted": [],
+      "attempts": [],
+      "last_ready": "home",
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "assistant",
+          "response": "advice",
+          "sequence": 39
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 40
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 41
+        }
+      ]
+    }
+  ],
+  "actual_model_calls": 0,
+  "physical_device_runs": 0
+}
