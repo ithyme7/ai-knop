@@ -167,7 +167,7 @@ final class WidgetTrial implements DeviceCheck.Exercise {
         closed=true;ui.removeCallbacksAndMessages(null);run.stop();
         if(shared&&ModelLink.ownsTrial(run.id)){
             long end=now();
-            ModelLink.signal(end-start,0,success?RunSignals.ARRIVED:RunSignals.UNFINISHED);
+            ModelLink.signal(end-start,0,success?RunSignals.LAB_OK:RunSignals.UNFINISHED);
             ModelLink.measure(success?"proef-gelukt":"proef-gestopt",actions,end-start,models,turns,timing.values(end));
         }
     }

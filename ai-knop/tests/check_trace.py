@@ -103,6 +103,24 @@ def run():
             speed429=str(t.speed(dict(d,rows=[stalled,again,ready])))
             assert '1 modelkeuze in' in speed429 and t.secs(24312) in speed429 and t.secs(43312) in speed429
             assert '0× Uitvoeren' not in str(t.speed(dict(d,events=10000)))
+            sample=dict(d,rows=[stalled,again,ready],status=6,gaps=0,model=1,local=0,events=3)
+            assert t.decision_times(sample['rows'])==([43312],[],24312)
+            later=ready[:];later[8]=720
+            fast=ready[:];fast[4]=1;fast[8]=13
+            full=dict(sample,rows=[ready,later,fast],events=3,local=1,model=2)
+            result=t.latency([sample,full,dict(full,gaps=1),dict(full,events=31),dict(full,model=4)])
+            assert 'mediaan '+t.secs(31156) in result[0] and 'P95 '+t.secs(43312) in result[0]
+            assert '720 ms' in result[1] and '13 ms' in result[2] and result[-1].endswith(' 3')
+            assert not t.latency([dict(full,status=0),dict(full,local=0)])
+            def point(i):
+                item=ready[:];item[8]=i
+                return dict(sample,events=1,rows=[item])
+            assert t.latency([point(i) for i in range(1,21)])[0].endswith('P95 19 ms')
+            assert t.latency([point(i) for i in range(1,22)])[0].endswith('P95 20 ms')
+            one=dict(sample,kind=2,source=1)
+            assert '1 met toestelcontrole' in str(t.compare([one]))
+            separate=t.compare([one,dict(full,kind=1)])
+            assert 'Oefeningen zijn apart gehouden.' in separate and t.secs(43312) not in str(separate)
             dd=dict(d,rows=d['rows']+[[231,0,25],[235,1,67],[240,1,66],[255,1,82]])
             assert all(x in str(t.speed(dd)) for x in ('1× Uitvoeren','dubbele naam','resultaatkaart','opnieuw gevonden'))
             s.client=old

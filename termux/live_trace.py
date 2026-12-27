@@ -767,6 +767,41 @@ def show(d,full=False):
     if len(rows)>0:lines+=['','Tijd in seconden. A, B en C gelden per taak.']
     if not full:lines.append('Alle stappen met ai logs 1')
     return lines
+def decision_times(rows):
+    """Fold continued waits into one decision. Never bill them as local work."""
+    model=[];local=[];held=total=0
+    for r in rows:
+        if r[2]!=DEC:continue
+        if r[15]==9:
+            held+=r[8];total+=r[8];continue
+        if r[4]:local.append(r[8])
+        else:model.append(r[8]+held)
+        held=0
+    return model,local,total
+
+def latency(tasks):
+    # The first decision often includes thread creation. Keep local work,
+    # first responses and further calls separate. The ring may have rolled
+    # over or missed a step. Only include complete sets of decision times.
+    first=[];later=[];local=[];omitted=0
+    for d in tasks:
+        if not d['status'] or d['gaps'] or d['events']>len(d['rows']):
+            omitted+=1;continue
+        calls,fast,_=decision_times(d['rows'])
+        if len(calls)!=d['model'] or len(fast)!=d['local']:
+            omitted+=1;continue
+        first.extend(calls[:1]);later.extend(calls[1:]);local.extend(fast)
+    lines=[]
+    for label,values in (('Eerste modelkeuze',first),('Volgende modelkeuzes',later),('Lokale keuzes',local)):
+        if not values:continue
+        values.sort()
+        n=len(values)
+        median=(values[n//2]+values[(n-1)//2]+1)//2
+        lines.append('%s  ·  %d×  ·  mediaan %s  ·  P95 %s'%(
+            label,n,secs(median),secs(values[(95*n-1)//100])))
+    if lines and omitted:lines.append('Onvolledige metingen buiten de tijden gehouden  ·  %d'%omitted)
+    return lines
+
 def compare(tasks):
     ordinary=[d for d in tasks if d['kind']!=2]
     base=ordinary or tasks
@@ -787,6 +822,7 @@ def compare(tasks):
         if sum(sums):
             for i in sorted(range(len(sums)),key=lambda i:-sums[i])[:3]:
                 if sums[i]:lines.append('%s  ·  %s  ·  %d%%'%(PHASE[i],secs(sums[i]),round(100*sums[i]/sum(sums))))
+    lines.extend(latency(base))
     for name,key in (('scherm gewijzigd vóór uitvoering','changes'),('geen zichtbaar effect','no_effect'),
                      ('actie geweigerd of geblokkeerd','reject'),('te laat','late'),('wachten','wait'),('herstelkeuze','retries')):
         n=sum(d[key] for d in base)
@@ -804,21 +840,13 @@ def speed(d):
     out=['AI-knop '+version(d['client'])+'  ·  '+label(d)]
     if d['known']:out.append(actions(d['steps']))
     if partial:out.append('Een deel van de meetgegevens ontbreekt')
-    # A busy turn can span several status checks. Attribute its waiting
-    # time to that one model decision, never to a local control.
     timed=[r for r in rows if r[2]==TIMING]
     if timed:
         # Pipe reads include transport, provider queueing and model work.
         # These are observed times, not an estimate of inference latency.
         out.append('Codex in %d gemeten rondes  ·  opstart %s  ·  schrijven %s  ·  antwoord ophalen %s'%(
             len(timed),*(secs(sum(r[i] for r in timed)) for i in (4,5,6))))
-    model=[];held=total=0
-    for r in rows:
-        if r[2]!=DEC:continue
-        if r[15]==9:
-            held+=r[8];total+=r[8];continue
-        if not r[4]:model.append(r[8]+held)
-        held=0
+    model,_,total=decision_times(rows)
     if total:out.append('Wachten op dezelfde Codex-aanvraag  '+secs(total))
     if model and len(model)<d['model']:
         out.append('%d modelkeuzes in totaal'%d['model'])
