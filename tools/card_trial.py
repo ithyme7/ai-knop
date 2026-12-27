@@ -44,7 +44,7 @@ class Catalog:
             for j,(label,_) in enumerate(values):
                 item(label, rows[1+2*j][:4], 1, 'detail', j)
             if self.pos>0:scroll(-1)
-            if self.pos<2:scroll(1)
+            if self.pos+1<len(self.pages):scroll(1)
             notes = readouts[self.pos]
         elif self.mode=='detail':
             title = 'Details'
