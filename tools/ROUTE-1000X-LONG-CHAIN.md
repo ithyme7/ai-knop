@@ -87,3 +87,9 @@ horizons or a narrowly guarded post-miss recovery in a later experiment, without
 discarding the baseline fail-closed behavior or allowing retries on ambiguous
 effects. The results are request counts, not seconds, and certify neither
 20× nor 1,000× end-to-end.
+
+**Follow-up:** the separately layered adaptive downgrade and ambiguity guard
+in `ROUTE-1000X-ADAPTIVE-CHAIN.md` corrected the request-count regression on
+this fixture set (177 → 149) and exposed/corrected 24 wrong-extra-prediction
+counterexamples against fixed six. The original fixed-six rejection above
+remains valid; neither patch is deployed.
