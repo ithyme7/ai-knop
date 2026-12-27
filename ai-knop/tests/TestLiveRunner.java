@@ -2233,6 +2233,33 @@ public class TestLiveRunner {
             controls+=bars;labels+=actual;
         }
     }
+    for(String role:new String[]{"android.webkit.WebView","android.widget.ListView","android.widget.ScrollView",
+                                  "androidx.recyclerview.widget.RecyclerView","test.Unknown"}){
+        for(boolean multiple:new boolean[]{false,true}){
+            reset();ModelLink.signals.clear();
+            AccessibilityNodeInfo pane=child(c.root,"",125);
+            pane.role=role;pane.scrollable=true;pane.canBack=true;pane.vertical=true;
+            AccessibilityNodeInfo title=child(pane,"Verhaal over tuinen",205);
+            title.clickable=true;
+            if(multiple){
+                AccessibilityNodeInfo extra=child(c.root,"",422);
+                extra.role="android.widget.ScrollView";extra.scrollable=true;extra.vertical=true;
+            }
+            c.live.startTask("Bekijk de resultaten in Reader",new Phone.Entry[]{reader},true,false,null);time(500);
+            expect(ModelLink.calls==1&&c.approval==null);
+            org.json.JSONArray rows=(org.json.JSONArray)ModelLink.packet.fields.get("options");
+            org.json.JSONArray areas=(org.json.JSONArray)ModelLink.packet.fields.get("regions");
+            int found=0;
+            for(int i=0;i<rows.size();i++){
+                org.json.JSONObject row=(org.json.JSONObject)rows.get(i);
+                if(!"scroll".equals(row.fields.get("type")))continue;
+                found++;
+                int zone=areas==null?0:(Integer)areas.get(i);
+                expect(zone==(multiple||role.equals("test.Unknown")?0:role.contains("WebView")?1:2));
+            }
+            expect(found==2&&title.clicks==0&&pane.swipes==0);
+        }
+    }
     for(String mode:new String[]{"ok","stop","shift","late","hidden","ambient","ask","plain","mask"}){
         reset();ModelLink.signals.clear();
         AccessibilityNodeInfo around=child(c.root,"Help",76);around.clickable=true;

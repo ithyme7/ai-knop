@@ -247,7 +247,8 @@ def observation(op,images,checks=None):
         for row,area in zip(rows,areas):
             check(type(area) is int and 0<=area<len(REGIONS))
             if area:
-                check(row['type'] in ('nav','named','review'))
+                check(row['type'] in ('nav','named','review') or
+                      (row['type']=='scroll' and row['label'] in ('Omlaag','Omhoog') and area in (1,2)))
                 groups.setdefault(REGIONS[area],[]).append(row['index'])
         if groups:req['gebieden']=groups
     if 'readout' in op:

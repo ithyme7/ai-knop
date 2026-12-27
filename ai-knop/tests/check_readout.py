@@ -185,7 +185,31 @@ class ReadoutTests(unittest.TestCase):
         mapped=observe(dict(op,regions=meta))
         self.assertEqual(mapped.pop('gebieden'),dict(werkbalk=[1],webpagina=[2,6],lijst=[4],buiten_webpagina=[5]))
         self.assertEqual(mapped,ordinary)
-        for bad in (None,{},[0]*7,[],[1]*6,[0,0,0,False,4,0],[1,1,0,'webpagina',0,0],[3,0,0,5,0,0]):
+        for zone in (1,2):
+            geometry=[3,1,zone,2,4,1]
+            planned=observe(dict(op,regions=geometry))
+            copy_before=copy.deepcopy(planned)
+            for reply in (False,True):
+                data=json.loads(runtime.parts(planned,[],reply)[0]['text'])
+                self.assertEqual(copy_before,planned)
+                self.assertNotIn('gebieden',data)
+                region_name='webpagina' if zone==1 else 'lijst'
+                self.assertEqual(data['leespositie']['meer_binnen_huidige_bron'],{region_name:['Omlaag']})
+                sectors=data['opties']
+                self.assertEqual(sectors['webpagina' if zone==1 else 'lijst']['bewegen_binnen_dit_deel'],
+                                 [ordinary['opties'][2]])
+                self.assertTrue(sectors['buiten_webpagina']['elementen'][0]['bevestiging'])
+                restored=sorted([row for group in sectors.values() for items in group.values()
+                                  for row in items],key=lambda r:r['index'])
+                self.assertEqual(ordinary['opties'],restored)
+                self.assertEqual(data['leesregels'],ordinary['leesregels'])
+        self.assertNotIn('leespositie',runtime.by_surface(observe(dict(op,regions=meta))))
+        self.assertIs(runtime.by_surface(ordinary),ordinary)
+        for mislabel in ('Links','Rechts','Niets'):
+            wrong=choices[:2]+[dict(type='scroll',label=mislabel)]+choices[3:]
+            with self.assertRaises(live.InvalidObservation):
+                observe(dict(op,options=wrong,regions=[3,1,1,2,4,1]))
+        for bad in (None,{},[0]*7,[],[3]*6,[4]*6,[0,0,0,False,4,0],[1,1,0,'webpagina',0,0],[3,0,0,5,0,0]):
             with self.assertRaises(live.InvalidObservation):observe(dict(op,regions=bad))
         with self.assertRaises(live.InvalidObservation):observe(packet(1,regions=[3]))
 

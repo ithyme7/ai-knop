@@ -34,7 +34,7 @@ class Catalog:
             targets.append((option, area, key, ordinal))
         def scroll(delta):
             label = 'Omlaag' if delta>0 else 'Omhoog'
-            targets.append((dict(type='scroll',label=label), 0, 'scroll', delta))
+            targets.append((dict(type='scroll',label=label), 1, 'scroll', delta))
         def back():
             targets.append((dict(type='back',label='Eén scherm terug'), 0, 'back', 0))
         if self.mode!='tabs':
@@ -113,7 +113,7 @@ def trial(seed, passive_only=False, native=False, restart=True):
                 rejoined = tick
             choices, image, rows = app.scene(readouts)
             op = dict(base, tick=tick, last=last, options=[t[0] for t in choices],
-                      regions=[t[1] for t in choices])
+                      regions=[0 if passive_only and t[2]=='scroll' else t[1] for t in choices])
             if rows:
                 op['readout'] = rows
             before = time.monotonic()
@@ -144,7 +144,7 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', action='store_true', required=True)
     parser.add_argument('--seed', type=int)
-    parser.add_argument('--passive-only', action='store_true')
+    parser.add_argument('--passive-only', action='store_true',help='Use 12.2 observations, without scrolling regions or link text')
     parser.add_argument('--native', action='store_true')
     parser.add_argument('--no-restart', action='store_true')
     args = parser.parse_args()

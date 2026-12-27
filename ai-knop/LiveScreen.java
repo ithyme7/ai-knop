@@ -483,7 +483,7 @@ final class LiveScreen {
         ArrayList<Hit> later=new ArrayList<>();
         Hit search=null;
         Hit draft=null,focused=null;int draftCount=0,focusCount=0;
-        AccessibilityNodeInfo scroll=null;long surface=0;
+        AccessibilityNodeInfo scroll=null;long surface=0;int scrollRegion=0;
         int count=0;
         while(!q.isEmpty()){
             if(Thread.currentThread().isInterrupted())return;
@@ -581,7 +581,7 @@ final class LiveScreen {
                 else{
                     surfaces++;
                     long size=(long)box.width()*box.height();
-                    if(size>surface){surface=size;scroll=n;}
+                    if(size>surface){surface=size;scroll=n;scrollRegion=region;}
                 }
             }
             // The complete tree and the privacy masks are still checked.
@@ -642,10 +642,12 @@ final class LiveScreen {
         if(scroll!=null){
             List<AccessibilityAction> a=scroll.getActionList();
             Rect area=position(scroll);
+            // Unknown or competing vertical surfaces stay unclassified.
+            int zone=surfaces==1&&(scrollRegion==WEB||scrollRegion==LIST)?scrollRegion:0;
             if(a.contains(AccessibilityAction.ACTION_SCROLL_FORWARD))
-                add(new Hit("scroll","Omlaag",scroll,area,index,ACTION_SCROLL_FORWARD));
+                add(new Hit("scroll","Omlaag",scroll,area,index,ACTION_SCROLL_FORWARD,scroll,false,zone));
             if(a.contains(AccessibilityAction.ACTION_SCROLL_BACKWARD))
-                add(new Hit("scroll","Omhoog",scroll,area,index,ACTION_SCROLL_BACKWARD));
+                add(new Hit("scroll","Omhoog",scroll,area,index,ACTION_SCROLL_BACKWARD,scroll,false,zone));
         }
         // Reserve space without changing the order of the retained rows.
         // This matters for requests referring to the first or last item.
