@@ -96,7 +96,7 @@ def on_device(select, read_result):
     # This applies to this activity only. Keep the original in-app checks.
     sp.run(["am", "start", "--user", "0", "--activity-no-animation",
             "-a", APP + ".MEET", "-n", APP + "/.Main",
-            *(["--ez", "eigenproef", "true"] if tag == "AICHECKT " else []), "--grant-read-uri-permission",
+            *(["--ez", "eigenproef", "true"] if tag in ("AICHECKT ", "AICHECKU ") else []), "--grant-read-uri-permission",
             "--grant-write-uri-permission", "-d", uri], check=True, timeout=14,
            stdin=sp.DEVNULL, capture_output=True)
     start = time.monotonic()

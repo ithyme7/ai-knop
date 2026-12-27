@@ -67,6 +67,7 @@ def check(args):
             raise SystemExit("Aliases.java is out of sync with termux/phone.py")
         run(sys.executable, "-B", str(ROOT / "tools" / "test_table_trial.py"))
         run(sys.executable, "-B", str(ROOT / "tools" / "test_reading_trial.py"))
+        run(sys.executable, "-B", str(ROOT / "tools" / "test_widget_trial.py"))
         run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_live.py"))
         run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_verified.py"))
         run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_horizon.py"))

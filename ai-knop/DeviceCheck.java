@@ -61,10 +61,10 @@ final class DeviceCheck {
                 byte[] read=new byte[expected.length];
                 if(fd==null||fd.getStatSize()!=read.length||!OsConstants.S_ISREG(Os.fstat(fd.getFileDescriptor()).st_mode)||
                    Os.pread(fd.getFileDescriptor(),read,0,read.length,0)!=read.length)return;
-                if(exercise!=(read[7]=='T'))return;
+                if(exercise!=(read[7]=='T'||read[7]=='U'))return;
                 boolean series=read[7]=='C',profile=read[7]=='H';
                 boolean input=read[7]=='I'||read[7]=='J';
-                boolean menus=read[7]>='M'&&read[7]<='T';
+                boolean menus=read[7]>='M'&&read[7]<='U';
                 int mode=menus?18+read[7]-'M':read[7]=='L'?17:read[7]=='K'?16:input?(read[7]=='I'?14:15):read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
                 if(mode<1||mode>9&&!input&&!menus&&read[7]!='L'&&read[7]!='K'&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
                 if(mode!=1)expected[7]=read[7];
@@ -172,22 +172,23 @@ final class DeviceCheck {
     private ScreenTrial blind;
     private PageTrial reader;
     private MenuTrial menu;
-    private ReadingTrial board;
+    interface Exercise {void start();void close();}
+    private Exercise board;
     private static boolean exerciseReady(){
         return ModelLink.testActive()&&ModelLink.trialReady()&&!Controls.busy();
     }
     private void exercise(){
-        if(mode!=25||active!=null||!exerciseReady()||owner.isFinishing()||owner.isDestroyed()||
+        if((mode!=25&&mode!=26)||active!=null||!exerciseReady()||owner.isFinishing()||owner.isDestroyed()||
            SystemClock.elapsedRealtime()-begin>4000){close("busy");return;}
         active=this;
         if(!record("active")){close("io");return;}
         try{
-            board=new ReadingTrial(owner,this);
+            board=mode==26?new WidgetTrial(owner,this):new ReadingTrial(owner,this);
             board.start();
         }catch(Exception e){close("unavailable");}
     }
     boolean exerciseLine(String label,long... fields){
-        if(active!=this||board==null||phase<0||!label.matches("task|layout|row|turn|moved|score")||fields.length>14)return false;
+        if(active!=this||board==null||phase<0||!label.matches(mode==26?"route|press|finish":"task|layout|row|turn|moved|score")||fields.length>14)return false;
         StringBuilder text=new StringBuilder(label);
         for(long n:fields){
             if(n<0||n>99999999)return false;

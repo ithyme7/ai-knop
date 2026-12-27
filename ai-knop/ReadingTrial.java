@@ -16,7 +16,7 @@ import org.json.*;
  * Android renders the generated sheet into a private image and verifies
  * each scroll position. Only those generated pages go to the usual link.
  */
-final class ReadingTrial {
+final class ReadingTrial implements DeviceCheck.Exercise {
     private static final int WIDTH=800,HEIGHT=840;
     private static final int[] INK={0xfff0f8ff,0xff121925};
     private static final int[] PAPER={0xff121925,0xfff4f8ff};
@@ -113,7 +113,7 @@ final class ReadingTrial {
             !sheet.isAttachedToWindow()&&now()-started<81000&&ModelLink.testActive()&&
             (!shared||ModelLink.ownsTrial(run.id))&&!Controls.busy();
     }
-    void start(){
+    public void start(){
         BatteryManager battery=owner.getSystemService(BatteryManager.class);
         PowerManager power=owner.getSystemService(PowerManager.class);
         KeyguardManager keyguard=owner.getSystemService(KeyguardManager.class);
@@ -157,6 +157,7 @@ final class ReadingTrial {
             if(!run.begin(run.tag(),now())){host.close("invalid");return;}
             int tick=run.tick,here=page;
             if(!shared){ModelLink.signal(0,0,RunSignals.LAB);shared=true;}
+            ModelLink.signal(now()-started,0,RunSignals.READ);
             timing.enter(RunTiming.DECISION,now());
             long sent=now();
             ModelLink.decide(data,frames,run.id,tick,(d,error)->{
@@ -193,6 +194,7 @@ final class ReadingTrial {
                     sheet.scrollTo(0,next*HEIGHT);
                     if(next<0||next>=puzzle.pages||sheet.getScrollY()!=next*HEIGHT){host.close("motion");return;}
                     if(!host.exerciseLine("moved",here,next,sheet.getScrollY())){host.close("io");return;}
+                    ModelLink.signal(now()-started,0,RunSignals.SCROLL);
                     confirmed++;page=next;previous=kind==1?"Scroll omlaag":"Scroll omhoog";
                     run.progressed(now());
                     ui.post(this::observe);
@@ -201,12 +203,12 @@ final class ReadingTrial {
         }catch(Exception e){host.close("invalid");}
         finally{if(frames!=null)frames.clear();}
     }
-    void close(){
+    public void close(){
         if(closed)return;
         closed=true;ui.removeCallbacksAndMessages(null);run.stop();
         if(shared&&ModelLink.ownsTrial(run.id)){
             long end=now();
-            if(success)ModelLink.signal(end-started,0,RunSignals.ARRIVED);
+            ModelLink.signal(end-started,0,success?RunSignals.ARRIVED:RunSignals.UNFINISHED);
             ModelLink.measure(success?"proef-gelukt":"proef-gestopt",confirmed,end-started,model,turns,timing.values(end));
         }
     }
