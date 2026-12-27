@@ -43,3 +43,8 @@ class OfferTests(unittest.TestCase):
         self.assertEqual(Offer.build(entries,'Bekijk alles').entries,())
         self.assertEqual(Offer.build(entries,Nav.INFO).entries,())
         self.assertIsNone(targeted.select('s1',PATH[1]))
+
+    def test_rank_rejects_mixed_sources_duplicate_and_oversized_batches(self):
+        a,_,b=segments()[:3];entry=Entry(a,NOW,1)
+        for malformed in ((entry,entry),(entry,Entry(b,NOW,1)),tuple(entry for _ in range(9)),[entry],(None,)):
+            self.assertEqual(rank(malformed),())
