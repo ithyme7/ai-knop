@@ -1,0 +1,21 @@
+name: Route 20x same-process combined lane isolation
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-combined-read-nav/cross_*'
+      - 'tools/route20x/ci/full-combined-read-nav/build_cross_observer.py'
+      - '.github/workflows/route-20x-full-combined-cross.yml'
+permissions:
+  contents: read
+jobs:
+  cross:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Alternate exact read and navigation on one owned synthetic AVD
+        run: bash tools/route20x/ci/full-combined-read-nav/cross_smoke.sh
