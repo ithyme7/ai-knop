@@ -2042,7 +2042,7 @@ public class TestLiveRunner {
     int start=checks;
     for(String mode:new String[]{"ok","hint","expire","still","secret","password","stop","switch",
        "differentWindow","sameBounds","scope","disconnected","off","lostLease","stillPrivate","mask",
-       "lateStop","lateSecret","normalPause","lateWindow","again","resumeStop","samePage","afterClick"}){
+       "lateStop","lateSecret","normalPause","lateWindow","again","resumeStop","samePage","afterClick","expiredSecret"}){
         reset();ModelLink.signals.clear();
         c.root.role="android.webkit.WebView";
         AccessibilityNodeInfo control=result("Wandelen tussen bomen",280);
@@ -2055,7 +2055,14 @@ public class TestLiveRunner {
             expect(ModelLink.tick==1&&!id.equals(ModelLink.lastId)&&control.clicks==0);
             continue;
         }
-        AccessibilityNodeInfo blocked=new AccessibilityNodeInfo("Inloggen",540);
+        AccessibilityNodeInfo blocked=new AccessibilityNodeInfo("Inloggen",540){
+            public boolean isPassword(){
+                if(mode.equals("expiredSecret")&&signal(RunSignals.VIEW_RECHECK)){
+                    Handler.t+=2900;return true;
+                }
+                return super.isPassword();
+            }
+        };
         blocked.parent=c.root;
         if(mode.matches("hint|afterClick")){blocked.text="";blocked.hint="Pincode";}
         if(mode.equals("mask")){blocked.editable=true;blocked.clipped=true;blocked.text="";}
@@ -2064,6 +2071,7 @@ public class TestLiveRunner {
         control.change=()->c.root.children.add(blocked);
         choose(1);time(4250);
         expect(control.clicks==1&&blocked.clicks==0&&ModelLink.calls==1&&LiveImage.calls==1);
+        if(mode.equals("expiredSecret")){expect(!c.live.active());continue;}
         if(mode.matches("secret|password|mask")){
             expect(!c.live.active());continue;
         }

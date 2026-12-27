@@ -441,7 +441,9 @@ final class LiveAgent {
         scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,(s,err)->{
             if(generation!=scanGeneration||!valid(r,tag))return;
             scanning=null;phase(CORE);scans++;
-            if(checking&&!privacyWindow())return;
+            // A rejection from this scan supersedes the older reason even
+            // when the recheck timer expired while traversing the window.
+            if(checking&&LiveScreen.privacyIssue(err)==0&&!privacyWindow())return;
             if(err!=null){
                 int cause=LiveScreen.issue(err),reason=LiveScreen.privacyIssue(err);
                 boolean transientPage=cause!=0;
