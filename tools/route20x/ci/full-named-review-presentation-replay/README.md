@@ -1,0 +1,3 @@
+# Same-seed presentation observer failure replay
+
+Original run 52138846716 stopped before candidate testing, at first direct named STOP on reference, missing independent instrumentation result. Replay exact seed 2030021659, identical signed source APK digests, fixture, observer source/digest, script action schedule, stop/approval behavior, grader and deadlines. Only change is fixed categorical classification if instrumentation output is missing or process fails, plus numerical journal event counts if available. No raw stdout/stderr, stack, screen or private values. Failure is still failure, no in-arm retry or skipped result. This is diagnostic replay of disclosed seed, not held-out acceptance.
