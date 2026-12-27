@@ -1,0 +1,21 @@
+name: Route 20x full native phase accounting replay
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-native-phase-accounting/**'
+      - '.github/workflows/route-20x-full-native-phase-accounting.yml'
+permissions:
+  contents: read
+jobs:
+  alternatives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Capture authorized fixture stop-frame numeric phase metrics with independent task oracle
+        shell: bash
+        run: bash tools/route20x/ci/full-native-phase-accounting/phase_smoke.sh
