@@ -53,6 +53,7 @@ python3 tools/route20x/literal-named-review/compare_literal_named_review.py "$ro
 python3 tools/route20x/literal-proof-recovery/compare_literal_proof_recovery.py "$root" --android-jar "$jar"
 python3 tools/route20x/closed-nav-review/compare_closed_nav_review.py "$root" --android-jar "$jar"
 python3 tools/route20x/literal-load-wait/compare_literal_load_wait.py "$root" --android-jar "$jar"
+python3 tools/route20x/literal-loading-recovery/compare_literal_loading_recovery.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination-entry/compare_current_destination_entry.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination-retry/compare_current_destination_retry.py "$root" --android-jar "$jar"
 python3 tools/route20x/catalog-overlap/compare_catalog_overlap.py "$root" --android-jar "$jar"
