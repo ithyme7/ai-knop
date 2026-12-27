@@ -4,6 +4,30 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Acties plannen met de Termux-koppeling van 11.1
+
+Codex kiest uit de acties van het actuele scherm. Ook wanneer de taak buiten een menu begint, kan Codex later maximaal zes tussenstappen voorstellen in een herkenbaar, leeg navigatiemenu. Jarvis zoekt per scherm de gekozen knop en een tweede herkenningspunt opnieuw op. Een oude positie is nooit voldoende. Als het venster wisselt, een knop dubbel voorkomt of de pagina al relevante inhoud toont, vervalt het vervolg en krijgt Codex de nieuwe waarneming. STOP wist het plan.
+
+Bij een geschikte leesopdracht kan Codex bepalen hoeveel opeenvolgende schermdelen het samen wil beoordelen. Jarvis controleert na iedere beweging of de pagina daadwerkelijk is doorgeschoven. Afhankelijk van de aanwezige bediening geldt een bovengrens van vier of acht bewegingen. De bestaande grenzen voor invoer, appkeuze, delen van beeld en eindcontrole blijven gelden.
+
+### Meting bij een menu dat pas later verschijnt
+
+Echt Codex, vijf nagebootste schermen op hetzelfde toestel, twee metingen per versie in de volgorde oud, nieuw, nieuw, oud. Elke proef begon buiten het menu en eindigde met een controle van de zichtbare categorie. Alle vier antwoorden klopten.
+
+| Termux-koppeling | Modelbeslissingen per proef | Tijden |
+| --- | --- | --- |
+| 11.1 bij `5c3a754` | 4 | 15,11 s en 16,25 s |
+| Met vervolgplan | 3 | 11,22 s en 9,76 s |
+
+Dit meet één korte route met wisselende modelwachttijden. De proef gebruikt geen externe apps. De zes vervolgposities zijn afzonderlijk getest met gesimuleerde beslissingen, alle 64 knopvolgordes en onderbrekingen op elke positie.
+
+De eerste opdracht test offline. De tweede gebruikt modeltegoed voor fictieve menu’s.
+
+```sh
+python tools/check_offline.py --only verified runtime scan scan_after search_read
+python tools/benchmark_menu_probe.py --live --late
+```
+
 ## Browseronderzoek in 11.1
 
 Bij een browseropdracht met de melding over openbare zoektermen geeft **Deel + start** toestemming voor die ene taak. Codex maakt eerst maximaal drie zoektermen uit de opdracht zelf. Deze losse sessie krijgt geen scherm, applijst of eerdere gesprekken. Daarna bepaalt Codex aan de hand van de gedeelde vensterbeelden welke bron hij wil lezen en wanneer hij moet scrollen. De browser verwerkt de zoekopdracht met zijn eigen zoekmachine.

@@ -19,15 +19,19 @@ class Probe(live.PhoneServer):
         print('MODEL',req['beurt'],p.get('action'),p.get('index'),p.get('na_openen','_'),p.get('vooruit',[]),round(time.monotonic()-t,2),flush=True)
         return result
 
-def one():
+def one(late=False):
     b=live.Brain(Probe)
     base=dict(run=secrets.token_hex(16),goal='Lees bij de boekenverzamelingen in Atlas welke rubriek zichtbaar is, Thema of Taal. Geef de naam in één woord.',apps=['Atlas'],mode='assist',vision=False,task=True,instant=True,ahead=True,lookaheadWindow=17)
     last='';t=time.monotonic();done=False
     try:
-        for i,label in enumerate(('Menu','Bibliotheek','Collecties',''),1):
-            opts=[nav(label),nav('Help')] if label else [nav("Help")]
+        path=('Menu','Bibliotheek','Collecties','')
+        if late:path=('Home',*path)
+        for i,label in enumerate(path,1):
+            opts=[nav(label),nav('Help')] if label else [nav('Help')]
+            if late and i==1:opts=[nav(label)]
             if i%2==0:opts.reverse()
             op=dict(base,current=0,tick=i,options=opts,last=last)
+            if late and i==1:op.update(lookaheadWindow=None)
             if not label:op.update(seen=['Taal'],lookaheadWindow=None)
             d=b.step(op,[],lambda:False)
             kind=d['action']
@@ -43,6 +47,6 @@ def one():
     return done
 
 if __name__=='__main__':
-    if sys.argv[1:] != ['--live']:
-        sys.exit('Use --live for real model requests on fictional menus.')
-    sys.exit(not one())
+    if sys.argv[1:] not in (['--live'],['--live','--late']):
+        sys.exit('Use --live for real model requests on fictional menus. Add --late to start outside the menu.')
+    sys.exit(not one('--late' in sys.argv))

@@ -540,7 +540,7 @@ class Server:
             if 'na_openen' not in form['properties']:
                 form['properties']['na_openen']=dict(type='string',enum=[''])
                 form['required'].append('na_openen')
-            form['properties']['na_openen']['enum'].append(live_scan.LABEL)
+            form['properties']['na_openen']['enum'].extend([live_scan.LABEL,*live_scan.BOUNDS])
         # A tool contract is fixed at thread creation. Do not send an extra
         # schema on ordinary tasks or try to extend an existing contract.
         chain=(self.chain_capable and self.allow_ahead and not self.chain_missed
@@ -605,8 +605,8 @@ class Server:
                 if self.chain_stats is not None:
                     self.chain_stats['armed']+=int(self.ahead is not None)
                     self.chain_stats['rejected']+=int(self.ahead is None)
-            elif scan and target==live_scan.LABEL:
-                self.group.arm(request,choice,goals)
+            elif scan and isinstance(target,str) and (target==live_scan.LABEL or target in live_scan.BOUNDS):
+                self.group.arm(request,choice,goals,target)
                 self.scan_gate='requested' if self.group.next else 'plan'
             elif returning and target in prior_list.options:
                 self.ahead=prior_list.stage(request,choice,target)
@@ -652,7 +652,10 @@ class Server:
             return self.read_turn(turn,final,ticket,waits)
         if self.agent and self.p is None and request.get('modus')=='Bedienen':
             from android_runtime import AndroidTurn
-            offer=self.chain_capable and live_verified.FIELD in schema['properties']
+            # Android may start on a non-menu and reach a plain menu later.
+            # Register the optional field once. Only a fresh eligible screen
+            # can actually offer it, arm it or resolve a single step.
+            offer=self.chain_capable and self.allow_ahead
             self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],self.ranking is not None,offer)
             if offer:
                 self.instructions=self.instructions.replace('Kies precies één volgende stap. Gebruik uitsluitend de mogelijkheden op DIT scherm.',
@@ -1037,7 +1040,7 @@ class Brain:
                 if result is None:
                     # Cancel the entire suffix. A changed menu gets a real
                     # decision on this observation. Do not request further
-                    # two-step predictions on this unreliable route.
+                    # chained predictions on this unreliable route.
                     self.server.chain_missed=True
                 # A failed or superseded chain cannot fall back to another prediction.
                 forecast=None

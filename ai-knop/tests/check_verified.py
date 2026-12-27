@@ -64,6 +64,49 @@ class Verified(unittest.TestCase):
         self.assertIsNone(self.b.server.ahead)
         self.fallback(self.step(4,[nav('Thema')],tap('Collecties')))
         self.assertEqual(self.b.server.calls,2)
+    def test_ordered_plan_rechecks_each_screen_and_cancels_remainder(self):
+        path=('Overzicht','Verkennen','Bibliotheek','Collecties','Meer','Informatie')
+        proposal=[dict(label=name,marker='Help') for name in path]
+        self.assertEqual(len(path),verified.MAX_FOLLOWUPS)
+        self.assertEqual(verified.parse(proposal+[dict(label='Info',marker='Help')]),())
+        class LongPlan(Model):
+            offer=staticmethod(lambda:proposal)
+        # All 64 placements. Previous positions have no meaning on the next page.
+        for mask in range(1<<len(path)):
+            self.begin(LongPlan)
+            previous='Menu'
+            for i,label in enumerate(path):
+                choices=[nav(label),nav('Help')]
+                swap=bool(mask&(1<<i))
+                if swap:choices.reverse()
+                self.local(self.step(i+2,choices,tap(previous)),1+int(swap))
+                previous=label
+            self.assertIsNone(self.b.server.ahead)
+            self.assertEqual(self.b.server.calls,1)
+            self.fallback(self.step(8,[nav('Help')],tap(previous)))
+            self.assertEqual(self.b.server.calls,2)
+        for failure in ('stop','marker','duplicates','window','stale','loading','content'):
+            for pos in range(len(path)):
+                self.begin(LongPlan,vision=True,fastView=True,instant=False)
+                previous='Menu'
+                for i,label in enumerate(path[:pos]):
+                    self.local(self.step(i+2,[nav(label),nav('Help')],tap(previous)),1)
+                    previous=label
+                server=self.b.server
+                options=[nav(path[pos]),nav('Info' if failure=='marker' else 'Help')]
+                if failure=='duplicates':options.append(options[0].copy())
+                if failure=='content':options.append(dict(type='review',label='Item'))
+                last=STALE if failure=='stale' else tap(previous)
+                response=self.step(pos+2,options,last,cancel=lambda:failure=='stop',
+                    loading=failure=='loading',lookaheadWindow=18 if failure=='window' else 17)
+                if failure=='stop':
+                    self.assertIsNone(response)
+                    self.assertIsNone(self.b.server)
+                    self.assertEqual(server.calls,1)
+                else:
+                    self.fallback(response)
+                    self.assertEqual(server.calls,2)
+                self.assertIsNone(server.ahead)
     def test_parser_is_atomic_and_bounded(self):
         self.assertEqual(len(verified.parse(forecast())),2)
         for malformed in (None,{},[],forecast()*2,[{'label':'Verzenden','marker':'Help'}],
@@ -312,6 +355,31 @@ class Verified(unittest.TestCase):
         self.assertNotIn(self.terminal_trial(other_action='choose')['action'],('choose','done'))
         self.assertIsNone(self.terminal_trial(cancel=lambda:True))
         self.assertIsNone(self.b.server)
+    def test_non_menu_start_can_still_plan_on_a_later_menu(self):
+        # Exercise the actual fixed tool schema, without opening Codex.
+        from unittest.mock import patch
+        req=live.observation(dict(BASE,tick=1,last='',lookaheadWindow=None,
+                                  options=[nav('Zoeken')]),[])
+        schema=live.response_schema(req)
+        server=live.PhoneServer()
+        self.addCleanup(server.close)
+        server.task=True
+        server.allow_ahead=server.chain_capable=True
+        with patch.object(server,'boot'),patch.object(AndroidTurn,'step',return_value='') as step:
+            server.structured(req,[],lambda:False,schema)
+            step.assert_called_once()
+        self.assertTrue(server.tools.lookahead)
+        self.assertNotIn(verified.FIELD,schema['properties'])
+        args=dict(DEFAULTS,beurt=1,action='choose',index=1,answer='Verder',vooruit=forecast())
+        first=json.loads(unpack(args,req,schema,True,True))
+        self.assertNotIn(verified.FIELD,first)
+        self.assertEqual(first['index'],1)
+        menu=dict(req,beurt=2,opties=[dict(index=1,type='nav',label='Menu')])
+        form=live.response_schema(menu)
+        form['properties'][verified.FIELD]=verified.SCHEMA
+        next_choice=json.loads(unpack(dict(args,beurt=2),menu,form,True,True))
+        self.assertEqual(next_choice[verified.FIELD],forecast())
+
     def test_runtime_contract_optional_forecast(self):
         transport=AndroidTurn(True,['Atlas'],lookahead=True)
         self.assertIn(verified.FIELD,transport.specs[0]['inputSchema']['properties'])

@@ -53,6 +53,19 @@ def unpack(args,screen,schema,moving,lookahead=False):
         # Drop only the optional prediction; the current action still needs normal validation.
         args=dict(args,na_openen='')
         forecast=[]
+    # A speculative target is independent of the current selection. If
+    # prediction is supported but the hint doesn't fit this screen, keep
+    # only a plain navigation choice. The primary action, receipt, scope
+    # and result fields still pass through all the normal checks below.
+    hint=args.get('na_openen')
+    if (moving and (lookahead or 'na_openen' in fields) and isinstance(hint,str) and hint
+            and hint not in fields.get('na_openen',{}).get('enum',())
+            and args['action']=='choose' and not args['value'] and type(args['index']) is int
+            and 1<=args['index']<=len(screen['opties'])):
+        selected=screen['opties'][args['index']-1]
+        if (selected['type'] in ('nav','scroll','back') and not selected.get('bevestiging')
+                and not selected.get('inhoud')):
+            args=dict(args,na_openen='')
     if args['action'] not in fields['action']['enum']:
         raise InvalidSelection('Deze actie is op dit scherm niet mogelijk.')
     if not isinstance(args['answer'],str):reject()
@@ -136,6 +149,8 @@ class AndroidTurn:
     instructions="""Je bestuurt één taak op een telefoon. Elke waarneming bevat een nummer in beurt.
 Voor elke vervolgstap gebruik je android_step precies één keer met de huidige beurt. Wacht op de nieuwe
 waarneming. Doe nooit twee aanroepen tegelijk. Gebruik alleen de toegestane acties van de huidige beurt.
+Jij bepaalt de route. opties is de actielijst van dit scherm. Elke index is alleen nu geldig.
+Geef vervolgstappen alleen als ze aangeboden zijn. Controleer daarna uitgevoerd en vorige_stap.
 Herhaal beurt exact, ook bij het eindantwoord. Kies index uit de huidige opties. Vul alle ongebruikte
 getallen met 0, teksten met een lege string, lijsten met []. na_openen alleen bij een vervolgstap.
 Als resultaatcontrole aanwezig is, geef bewijs bij elke stap. Vul doelen en eindplek alleen bij de eerste

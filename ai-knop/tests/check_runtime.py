@@ -122,6 +122,24 @@ multi=dict(plain,opties=[dict(plain['opties'][0],meerdere_regels=True)])
 assert json.loads(rt.unpack(writing,multi,live.response_schema(multi),True))['value']==writing['value']
 print('OK • three line breaks preserved only in a multiline editor, single-line retry without execution')
 
+# Only an optional continuation can be lost. Never synthesize a replacement
+# action, change the index, carry a stale parameter, or relax data/consent.
+with_hint=live.response_schema(obs)
+with_hint['properties']['na_openen']=dict(type='string',enum=['','Bibliotheek'])
+with_hint['required'].append('na_openen')
+stale_hint=dict(args,na_openen='Unknown')
+for option in ('nav','scroll','back'):
+    row=dict(obs,opties=[dict(index=1,type=option,label='Menu')])
+    original=json.loads(rt.unpack(stale_hint,row,with_hint,True))
+    assert original['na_openen']=='' and original['index']==1 and original['action']=='choose'
+    assert live.decode_reply(json.dumps({k:v for k,v in original.items() if k!='na_openen'}),row,schema)['index']==1
+for bad in (dict(stale_hint,beurt=2),dict(stale_hint,index=9),dict(stale_hint,value='untrusted'),
+            dict(stale_hint,y=2),dict(stale_hint,bewijs=[1]),dict(stale_hint,na_openen=23)):
+    rejected(lambda:rt.unpack(bad,obs,with_hint,True))
+for item in (dict(type='review'),dict(type='nav',bevestiging=True),dict(type='nav',inhoud=True),dict(type='search')):
+    rejected(lambda:rt.unpack(stale_hint,dict(obs,opties=[dict(index=1,label='X',**item)]),with_hint,True))
+print('OK • invalid optional hint never replaces a validated primary action')
+
 for field,value in [('na_openen','Overzicht'),('value','stale'),('bewijs',[20]),('y',8),('index',9)]:
     adapter=rt.AndroidTurn(True)
     test=Host(opened(tool),call(tool,dict(args,**{field:value})))

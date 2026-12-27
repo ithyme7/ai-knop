@@ -30,13 +30,32 @@ class Agent(live.PhoneServer):
         q=dict(action='choose' if down else 'done',index=down or 0,answer='Verder lezen' if down else 'De kortste is pad A.',
             bewijs=[0 if down else i],x=0,y=0)
         if self.click and len(imgs)>1:q.update(action='choose',index=nav,bewijs=[0])
-        if 'na_openen' in d:q['na_openen']=scan.LABEL if use else ''
+        if 'na_openen' in d:
+            target=getattr(self,'target',scan.LABEL) if use else ''
+            assert target in d['na_openen']['enum']
+            q['na_openen']=target
         if 'value' in d:q['value']=''
         if 'doelen' in d:q.update(doelen=[dict(soort=self.kind,app='Gids',resultaat='Bepaal kortste paar')],eindplek='')
         return json.dumps(q)
 def go(b,k,n=10,**kw):return b.step(op(k,n,**kw),[frame(k)],lambda:False)
 for extra in (' Stop alvast.', ' Maximaal 1 scherm.', ' Pauzeer bij een foto.', ' Na één beweging.'):
     assert not scan.permitted(live.observation(op(1,goal=goal+extra),[frame(1)]))
+# A requested read length is a ceiling. Check each observation and
+# return all confirmed views once, even when reaching the end early.
+for target,limit in scan.BOUNDS.items():
+    for chrome,end in ((False,14),(True,14),(False,3)):
+        agent=Agent();agent.target=target;b=live.Brain(lambda:agent)
+        try:
+            for i in range(1,end+1):
+                options=op(i,end)['options']
+                response=go(b,i,end,options=options if chrome else options[:-1])
+                assert response['action']==('done' if i==end else 'choose')
+            bound=min(limit,scan.MAX_VIEWS) if chrome else limit
+            assert len(agent.calls)==1+math.ceil((end-1)/bound)
+            assert all(len(batch)<=bound for batch in agent.calls)
+            assert [x for batch in agent.calls for x in batch]==[frame(i) for i in range(1,end+1)]
+            assert not any(any(m) for m in agent.memory)
+        finally:b.close()
 total=calls=0
 for n in range(2,30):
     agent=Agent();b=live.Brain(lambda:agent)

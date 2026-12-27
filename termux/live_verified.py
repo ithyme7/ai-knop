@@ -6,6 +6,7 @@ from live_route import conditions
 from live_progress import receipt, signature
 
 FIELD = 'vooruit'
+MAX_FOLLOWUPS = 6
 # A conservative subset of the existing navigation vocabulary. Preferences,
 # result rows and filters are not speculative targets.
 PAGES = tuple(x for x in live_ahead.PAGES if x not in ('Filters','Weergave','Details','Kaart','Tabbladen'))
@@ -18,7 +19,7 @@ SCHEMA = dict(type='array',items=dict(type='object',additionalProperties=False,
     required=['label','marker']))
 INSTRUCTION = (
     'Bij vooruit_instructie en choose in een tussenmenu: gebruik bij voorkeur vooruit, met na_openen="". '
-    'Plan maximaal twee volgende menukeuzes in volgorde, alleen binnen dezelfde app. '
+    f'Kies zelf de volgorde van maximaal {MAX_FOLLOWUPS} volgende menukeuzes binnen dezelfde app. '
     'Een label hoeft nog niet zichtbaar te zijn. Geef per stap een andere verwachte knop als marker. '
     'De telefoon vereist beide unieke knoppen en een nieuw leeg tussenmenu voor elke stap. '
     'Bij inhoud, eindresultaat, keuze, twijfel, scrollen of laden: []. Geen bewijs of eindbeslissing.'
@@ -28,11 +29,11 @@ def instruction(req):
     # Only public structural labels, never free text, node IDs or future pages.
     anchors=[name for name in PAGES if unique(req,name)]
     if len(anchors)<2:return INSTRUCTION
-    return ('Dit is een leeg navigatiemenu. Vul vooruit in voor een herkenbaar pad: eerst de brede '
-            'rubriek, daarna zo mogelijk de specifieke subrubriek. Geef alleen voorwaardelijke '
+    return (f'Leeg navigatiemenu. Vul vooruit in met maximaal {MAX_FOLLOWUPS} verwachte tussenstappen in volgorde. '
+            'Plan alleen het herkenbare deel van de route tot je iets moet lezen of beoordelen. Geef voorwaardelijke '
             'namen, nooit de huidige actie. Kies ook nog onzichtbare labels uit: '+', '.join(x for x in PAGES if x not in anchors)+'. '
-            'Kies voor BEIDE stappen dezelfde vaste marker uit '+', '.join(anchors)+'. '
-            'De knop waarop je nu tikt verdwijnt doorgaans, gebruik die dus niet als marker. '
+            'Kies één vaste marker uit '+', '.join(anchors)+'. Gebruik diezelfde marker in elke stap. '
+            'Laat de knop die je nu kiest buiten de markers, die verdwijnt doorgaans. '
             'Een ontbrekende knop geeft jou meteen de nieuwe waarneming. [] als er geen vervolgstap is.')
 
 @dataclass(frozen=True)
@@ -42,7 +43,7 @@ class Step:
 
 def parse(raw):
     """Reject the entire optional proposal, including its otherwise valid prefix."""
-    if not isinstance(raw,list) or not 1<=len(raw)<=2:return ()
+    if not isinstance(raw,list) or not 1<=len(raw)<=MAX_FOLLOWUPS:return ()
     steps=[]
     for item in raw:
         if not isinstance(item,dict) or set(item)!={'label','marker'}:return ()
@@ -160,7 +161,7 @@ class Chain:
         if not target or not marker:return None,None
         result=dict(action='choose',index=target['index'],x=0,y=0,value='',answer='Ik open ‘'+step.label+'’.',verified=True,markerIndex=marker['index'])
         remainder=None
-        if len(self.steps)==2:
+        if len(self.steps)>1:
             remainder=Chain(self.tick+1,self.app,self.window,receipt('nav',step.label,'',self.app),
                             signature(req),names(req),self.steps[1:],self.visited|{step.label})
         return result,remainder

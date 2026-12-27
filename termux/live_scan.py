@@ -11,8 +11,11 @@ from live_progress import confirmed,FIELD
 LABEL='Lees verder'
 MAX_VIEWS=4
 LONG_VIEWS=8
+# Model-selected ceilings, never a request to repeat blind gestures.
+BOUNDS={f'lees:{n}':n for n in range(2,LONG_VIEWS+1)}
 HINT=(' Bij een lees- of vergelijktaak op een lange pagina: kies Omlaag en vul na_openen met '
-      '"Lees verder" om enkele opeenvolgende schermdelen in één keer te lezen (hoogstens acht). '
+      '"Lees verder" voor automatisch groeperen of kies zelf een maximum van "lees:2" t/m "lees:8" '
+      '(aantal verschuivingen inclusief deze). Je krijgt de gecontroleerde beelden samen terug. '
       'Kies dit ook na zoeken of openen zodra die stappen bewezen zijn en je alleen nog hoeft te lezen. '
       'Gebruik dat als informatie verderop kan staan en er tussendoor niets aangetikt hoeft te worden. '
       'Laat dit leeg voor één stap, bij een stopvoorwaarde of een andere actie.')
@@ -130,12 +133,13 @@ class Group:
         return ''
     def offer(self,req,plan):
         return not self.barrier(req,plan)
-    def arm(self,req,choice,plan):
+    def arm(self,req,choice,plan,target=LABEL):
         self.clear()
-        if (self.offer(req,plan) and reading(plan) and choice['action']=='choose' and
+        if ((target==LABEL or target in BOUNDS) and self.offer(req,plan) and reading(plan) and choice['action']=='choose' and
             choice['index']==down(req) and not choice.get('value')):
             self.chrome=toolbar(req)
             if self.chrome is not None:self.limit=LONG_VIEWS
+            if target!=LABEL:self.limit=min(self.limit,BOUNDS[target])
             self.app=req['actief']
             self.start=req['beurt']
             self.next=self.start+1
@@ -151,7 +155,7 @@ class Group:
         if key in self.keys:
             self.clear();return None,None
         pos=down(req)
-        if self.limit==LONG_VIEWS and toolbar(req)!=self.chrome:self.limit=MAX_VIEWS
+        if self.limit>MAX_VIEWS and toolbar(req)!=self.chrome:self.limit=MAX_VIEWS
         if pos and len(self.captures)+1<self.limit:
             self.captures.append(bytearray(frame))
             self.keys.add(key)
