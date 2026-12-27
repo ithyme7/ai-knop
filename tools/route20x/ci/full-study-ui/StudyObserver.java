@@ -20,8 +20,10 @@ public final class StudyObserver extends Instrumentation {
     private static final String AGENT="nl.lokaal.aiknop";
     private static final String SAMPLE="Wat staat er op dit scherm bij ‘Versie’?";
     private UiAutomation ui;
+    private boolean readyOnly;
+    private int observedWindows,observedOverlays,observedAgentOverlays,observedNodes,observedMatches;
     private interface Match { boolean ok(AccessibilityNodeInfo node); }
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    @Override public void onCreate(Bundle args){super.onCreate(args);readyOnly=args!=null&&"ready".equals(args.getString("mode"));start();}
     private static String text(CharSequence s){return s==null?"":s.toString();}
     private static boolean owner(AccessibilityNodeInfo n){return AGENT.equals(text(n.getPackageName()));}
     private static boolean editor(AccessibilityNodeInfo n){
@@ -40,17 +42,22 @@ public final class StudyObserver extends Instrumentation {
     private AccessibilityNodeInfo find(Match match){
         List<AccessibilityWindowInfo> windows=ui.getWindows();
         if(windows==null||windows.size()>32)return null;
+        observedWindows=windows.size();observedOverlays=observedAgentOverlays=observedNodes=observedMatches=0;
         AccessibilityNodeInfo hit=null;
         int visited=0;
         for(AccessibilityWindowInfo w:windows){
             if(w==null||w.getType()!=AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY)continue;
+            observedOverlays++;
             AccessibilityNodeInfo root=w.getRoot();
             if(root==null||!owner(root))continue;
+            observedAgentOverlays++;
             ArrayDeque<AccessibilityNodeInfo> q=new ArrayDeque<>();q.add(root);
             while(!q.isEmpty()){
                 AccessibilityNodeInfo n=q.removeFirst();
+                observedNodes++;
                 if(++visited>512||!owner(n))return null;
                 if(n.isVisibleToUser()&&match.ok(n)){
+                    observedMatches++;
                     if(hit!=null)return null;
                     hit=n;
                 }
@@ -100,6 +107,7 @@ public final class StudyObserver extends Instrumentation {
             AccessibilityNodeInfo first=waitFor(StudyObserver::idle,5000);
             require(first!=null,stage);
             report.put("initial_overlay",true);
+            if(readyOnly){report.put("ready_only",true);code=Activity.RESULT_OK;return;}
             stage="open_editor";long opened=SystemClock.elapsedRealtimeNanos();
             require(click(first),stage);
             AccessibilityNodeInfo field=waitFor(StudyObserver::editor,5000);
@@ -124,7 +132,10 @@ public final class StudyObserver extends Instrumentation {
             report.put("actual_task_submitted",false).put("actual_model_calls",0).put("physical_device",false);
             code=Activity.RESULT_OK;
         }catch(Exception|LinkageError failure){
-            try{report.put("failed_stage",stage).put("error_class",failure.getClass().getSimpleName());}catch(Exception ignored){}
+            try{report.put("failed_stage",stage).put("error_class",failure.getClass().getSimpleName())
+                .put("window_count",observedWindows).put("overlay_count",observedOverlays)
+                .put("agent_overlay_count",observedAgentOverlays).put("node_count",observedNodes)
+                .put("match_count",observedMatches);}catch(Exception ignored){}
         }finally{
             result.putString("json",report.toString());
             finish(code,result);
