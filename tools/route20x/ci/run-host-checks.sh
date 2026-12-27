@@ -55,6 +55,7 @@ python3 tools/route20x/route-commit/compare_route_commit.py "$root" --android-ja
 python3 tools/route20x/route-receipt-wait/compare_route_receipt_wait.py "$root" --android-jar "$jar"
 python3 tools/route20x/combined-language/compare_combined_language.py "$root" --android-jar "$jar"
 python3 tools/route20x/composer-handoff/compare_composer_handoff.py "$root" --android-jar "$jar"
+python3 tools/route20x/exact-private-notice/compare_exact_private_notice.py "$root" --android-jar "$jar"
 python3 tools/route20x/heading-routes/compare_android_heading.py "$root" --android-jar "$jar"
 python3 tools/route20x/heading-retry/compare_heading_retry.py "$root" --android-jar "$jar"
 
