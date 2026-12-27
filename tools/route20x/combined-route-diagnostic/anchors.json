@@ -1,0 +1,228 @@
+{
+  "LiveAgent.java": [
+    [
+      "    private boolean retryLiteralProof(LiveScreen first,LiveScreen second){\n        if(!experimentalLiteralRecovery",
+      "    private boolean retryLiteralProof(LiveScreen first,LiveScreen second){\n        RouteStateDiag.mark(second==null?\"replacement_initial\":\"replacement_second\");\n        if(!experimentalLiteralRecovery"
+    ],
+    [
+      "(second==null&&literalAttempted)||(second!=null&&!literalAttempted))return false;",
+      "(second==null&&literalAttempted)||(second!=null&&!literalAttempted)){RouteStateDiag.mark(\"replacement_guard_refused\");return false;}"
+    ],
+    [
+      "!first.literalProof.same(second.literalProof)||!first.key().equals(second.key())))return false;",
+      "!first.literalProof.same(second.literalProof)||!first.key().equals(second.key()))){RouteStateDiag.mark(\"replacement_second_refused\");return false;}"
+    ],
+    [
+      "first.literalUnsafeWindows,literalUnsafeWindows,first.literalUnsafeContents,literalUnsafeContents)||last.window!=c.targetId||!last.bounds.equals(c.targetBounds))return false;",
+      "first.literalUnsafeWindows,literalUnsafeWindows,first.literalUnsafeContents,literalUnsafeContents)||last.window!=c.targetId||!last.bounds.equals(c.targetBounds)){RouteStateDiag.mark(\"replacement_event_refused\");return false;}"
+    ],
+    [
+      "        literalRecoveryUsed=true;literalAttempted=true;literalRecoveryTicket=ticket;",
+      "        literalRecoveryUsed=true;literalAttempted=true;literalRecoveryTicket=ticket;\n        RouteStateDiag.mark(\"replacement_scheduled\");"
+    ],
+    [
+      "        if(literalRecoveryTicket!=ticket)return;\n        literalRecoveryTicket=null;",
+      "        if(literalRecoveryTicket!=ticket){RouteStateDiag.mark(\"replacement_stale\");return;}\n        literalRecoveryTicket=null;"
+    ],
+    [
+      "if(!root){c.cancel(\"Het oorspronkelijke scherm is veranderd. Gestopt.\");return;}",
+      "if(!root){RouteStateDiag.mark(\"replacement_root_refused\");c.cancel(\"Het oorspronkelijke scherm is veranderd. Gestopt.\");return;}"
+    ],
+    [
+      "            literalDestination=null;observe();return;\n        }\n        literalAttempted=false;observe();",
+      "            RouteStateDiag.mark(\"replacement_ticket_refused\");\n            literalDestination=null;observe();return;\n        }\n        RouteStateDiag.mark(\"replacement_resumed\");\n        literalAttempted=false;observe();"
+    ],
+    [
+      "        if(literalAttempted||literalNamedPending!=null||literalNamedTicket!=null||!literalAllowed()||first.literalProof==null)return false;\n        if(!literalFresh(first))return retryLiteralProof(first,null);\n        literalAttempted=true;",
+      "        if(literalAttempted||literalNamedPending!=null||literalNamedTicket!=null||!literalAllowed()||first.literalProof==null){\n            if(literalDestination!=null)RouteStateDiag.mark(first.literalProof==null?\"terminal_no_proof\":\"terminal_initial_guard\");\n            return false;\n        }\n        if(!literalFresh(first)){RouteStateDiag.mark(\"initial_dirty\");return retryLiteralProof(first,null);}\n        RouteStateDiag.mark(\"initial_fresh\");\n        literalAttempted=true;"
+    ],
+    [
+      "                checkedFact=\"Paginatitel tweemaal lokaal gecontroleerd\";interpreted=false;",
+      "                RouteStateDiag.mark(literalRecoveryUsed?\"terminal_verified_after_replacement\":\"terminal_verified_without_replacement\");\n                checkedFact=\"Paginatitel tweemaal lokaal gecontroleerd\";interpreted=false;"
+    ],
+    [
+      "            // Otherwise use the original fresh fallback without either proof.\n            abortPrefix(true);literalDestination=null;observe();",
+      "            // Otherwise use the original fresh fallback without either proof.\n            RouteStateDiag.mark(\"terminal_fallback\");\n            abortPrefix(true);literalDestination=null;observe();"
+    ],
+    [
+      "        if(literalRecoveryTicket!=null){literalRecoveryTicket=null;literalDestination=null;literalAttempted=true;}",
+      "        if(literalRecoveryTicket!=null){RouteStateDiag.mark(\"replacement_refresh_cancelled\");literalRecoveryTicket=null;literalDestination=null;literalAttempted=true;}"
+    ],
+    [
+      "    private void clearWork(){\n        closedReviewTicket=null;clearLiteralLoading();\n        abortPrefix(false);prefixStarted=true;\n        literalRecoveryTicket=null;",
+      "    private void clearWork(){\n        closedReviewTicket=null;clearLiteralLoading();\n        abortPrefix(false);prefixStarted=true;\n        if(literalRecoveryTicket!=null)RouteStateDiag.mark(\"replacement_cancelled\");\n        literalRecoveryTicket=null;"
+    ],
+    [
+      "            if(literalDestination==request&&second!=null&&retryLiteralProof(first,second))return;",
+      "            if(second==null)RouteStateDiag.mark(\"second_missing\");\n            else if(second.literalProof==null)RouteStateDiag.mark(\"second_no_proof\");\n            else if(first.literalWindowEvents!=literalWindowEvents||second.literalWindowEvents!=literalWindowEvents)\n                RouteStateDiag.mark(\"second_window_epoch\");\n            else if(first.literalContent!=contentEvents||second.literalContent!=contentEvents)\n                RouteStateDiag.mark(\"second_content_epoch\");\n            else RouteStateDiag.mark(\"second_other_refusal\");\n            if(literalDestination==request&&second!=null&&retryLiteralProof(first,second))return;"
+    ],
+    [
+      "prefixRevisionSeen=revision;prefixMemory.revoke();",
+      "RouteStateDiag.mark(\"prefix_context_policy_reset\");prefixRevisionSeen=revision;prefixMemory.revoke();"
+    ],
+    [
+      "if(reject)prefixMemory.reject(prefixSession);else prefixMemory.abort(prefixSession);",
+      "RouteStateDiag.mark(reject?\"prefix_agent_reject\":\"prefix_agent_abort\");if(reject)prefixMemory.reject(prefixSession);else prefixMemory.abort(prefixSession);"
+    ],
+    [
+      "prefixMemory.revoke();prefixLink=link;abortPrefix(false);",
+      "RouteStateDiag.mark(\"prefix_context_link_reset\");prefixMemory.revoke();prefixLink=link;abortPrefix(false);"
+    ],
+    [
+      "!c.getSharedPreferences(\"controls\",Context.MODE_PRIVATE).getBoolean(MenuStore.SETTING,true)){\n            prefixMemory.revoke();abortPrefix(false);return null;",
+      "!c.getSharedPreferences(\"controls\",Context.MODE_PRIVATE).getBoolean(MenuStore.SETTING,true)){\n            RouteStateDiag.mark(\"prefix_context_settings_reset\");prefixMemory.revoke();abortPrefix(false);return null;"
+    ],
+    [
+      "if(token==null){prefixMemory.revoke();abortPrefix(false);return null;}",
+      "if(token==null){RouteStateDiag.mark(\"prefix_context_scope_reset\");prefixMemory.revoke();abortPrefix(false);return null;}"
+    ],
+    [
+      "prefixReobserveUsed=true;prefixReobserve=ticket;",
+      "prefixReobserveUsed=true;prefixReobserve=ticket;RouteStateDiag.mark(\"prefix_reobserve_scheduled\");"
+    ],
+    [
+      "if(prefixReobserve!=ticket||!ticket.start(prefixStamp(context),root)){\n            abortPrefix(true);",
+      "if(prefixReobserve!=ticket||!ticket.start(prefixStamp(context),root)){\n            RouteStateDiag.mark(\"prefix_reobserve_start_refused\");abortPrefix(true);"
+    ],
+    [
+      "if(!accepted){abortPrefix(true);prefixStarted=true;}\n            if(active())observed(fresh);",
+      "RouteStateDiag.mark(accepted?\"prefix_reobserve_complete\":\"prefix_reobserve_complete_refused\");if(!accepted){abortPrefix(true);prefixStarted=true;}\n            if(active())observed(fresh);"
+    ],
+    [
+      "if(context==null||!prefixSceneCurrent(screen)){\n            abortPrefix(true);prefixStarted=true;return;",
+      "if(context==null||!prefixSceneCurrent(screen)){\n            RouteStateDiag.mark(context==null?\"prefix_observe_context_missing\":screen==null||screen.literalPrefixShape==null?\"prefix_observe_shape_missing\":\"prefix_observe_epoch_stale\");\n            abortPrefix(true);prefixStarted=true;return;"
+    ],
+    [
+      "if(run.count()!=0||run.turns()!=0)return;\n            prefixSession=",
+      "if(run.count()!=0||run.turns()!=0){RouteStateDiag.mark(\"prefix_observe_late_start\");return;}\n            prefixSession="
+    ],
+    [
+      "if(choice<1||choice>screen.hits.size()){abortPrefix(true);return false;}",
+      "if(choice<1||choice>screen.hits.size()){RouteStateDiag.mark(\"prefix_proposal_selection_refused\");abortPrefix(true);return false;}"
+    ],
+    [
+      "!prefixSceneCurrent(screen)||!prefixSame(context)){abortPrefix(true);return false;}\n        Live.Decision d=",
+      "!prefixSceneCurrent(screen)||!prefixSame(context)){RouteStateDiag.mark(\"prefix_proposal_fresh_refused\");abortPrefix(true);return false;}\n        Live.Decision d="
+    ],
+    [
+      "if(!d.allowed(run.goal,screen.options,false,false)){abortPrefix(true);return false;}",
+      "if(!d.allowed(run.goal,screen.options,false,false)){RouteStateDiag.mark(\"prefix_proposal_policy_refused\");abortPrefix(true);return false;}"
+    ],
+    [
+      "if(!prefixReceiptCurrent(r,true)){abortPrefix(true);return;}",
+      "if(!prefixReceiptCurrent(r,true)){RouteStateDiag.mark(\"prefix_receipt_guard_refused\");abortPrefix(true);return;}"
+    ],
+    [
+      "if(prefixSession==null||!prefixNamed)return;\n        PrefixContext context=prefixContext();",
+      "if(prefixSession==null||!prefixNamed){RouteStateDiag.mark(\"prefix_terminal_no_session\");return;}\n        PrefixContext context=prefixContext();"
+    ],
+    [
+      "prefixMemory.publish(prefixSession,run,context.token,context.revision,terminal,now(),\n                literalFresh(verified)&&prefixSame(context),true);\n        }",
+      "RouteStateDiag.mark(\"prefix_terminal_publish_call\");prefixMemory.publish(prefixSession,run,context.token,context.revision,terminal,now(),\n                literalFresh(verified)&&prefixSame(context),true);\n        }else RouteStateDiag.mark(\"prefix_terminal_guard_refused\");"
+    ]
+  ],
+  "LiteralProofRecovery.java": [
+    [
+      "            owner=request=null;return allowed;",
+      "            if(!allowed){\n                if(now>=queued&&now-queued>MAX_QUEUE_MS)RouteStateDiag.mark(\"ticket_queue_expired\");\n                if(currentWindows!=windows)RouteStateDiag.mark(\"ticket_window_epoch\");\n                if(currentContents!=contents)RouteStateDiag.mark(\"ticket_content_epoch\");\n                if(badWindows!=unsafeWindows||badContents!=unsafeContents)RouteStateDiag.mark(\"ticket_unsafe_epoch\");\n                if(epoch!=stop||currentTag!=tag||r!=owner||q!=request||!scope||!root)RouteStateDiag.mark(\"ticket_scope_refused\");\n                if(currentWindow!=window||moved!=movement||count!=actions||modelTurns!=turns)RouteStateDiag.mark(\"ticket_motion_refused\");\n            }\n            owner=request=null;return allowed;"
+    ]
+  ],
+  "LiteralPrefixMemory.java": [
+    [
+      "if(eraseRoute&&s.replay!=null&&entries.get(s.goal)==s.replay)entries.remove(s.goal);",
+      "if(eraseRoute&&s.replay!=null&&entries.get(s.goal)==s.replay){RouteStateDiag.mark(\"memory_entry_erased\");entries.remove(s.goal);}"
+    ],
+    [
+      "void revoke(){\n        close(current,false);",
+      "void revoke(){\n        RouteStateDiag.mark(\"memory_revoked\");\n        close(current,false);"
+    ],
+    [
+      "if(now<0||now<last){revoke();return false;}",
+      "if(now<0||now<last){RouteStateDiag.mark(\"memory_clock_reset\");revoke();return false;}"
+    ],
+    [
+      "last=now;entries.entrySet().removeIf(x->!age(now,x.getValue().verified,TTL_MS));return true;",
+      "last=now;int before=entries.size();entries.entrySet().removeIf(x->!age(now,x.getValue().verified,TTL_MS));if(entries.size()!=before)RouteStateDiag.mark(\"memory_ttl_pruned\");return true;"
+    ],
+    [
+      "revoke();scope=trustedScope;revision=policyRevision;last=now;",
+      "RouteStateDiag.mark(\"memory_scope_reset\");revoke();scope=trustedScope;revision=policyRevision;last=now;"
+    ],
+    [
+      "current=new Session(owner,goal,now);return current;",
+      "current=new Session(owner,goal,now);RouteStateDiag.mark(\"memory_begin\");return current;"
+    ],
+    [
+      "if(!eligible||scope==null||scope!=trustedScope||revision!=policyRevision){revoke();return false;}",
+      "if(!eligible||scope==null||scope!=trustedScope||revision!=policyRevision){RouteStateDiag.mark(\"memory_guard_scope\");revoke();return false;}"
+    ],
+    [
+      "if(s==null||s!=current||s.invalid||owner!=s.owner)return false;",
+      "if(s==null||s!=current||s.invalid||owner!=s.owner){RouteStateDiag.mark(\"memory_guard_owner\");return false;}"
+    ],
+    [
+      "if(!age(now,s.start,RUN_MS)){close(s,true);return false;}",
+      "if(!age(now,s.start,RUN_MS)){RouteStateDiag.mark(\"memory_guard_run\");close(s,true);return false;}"
+    ],
+    [
+      "if(s.replay!=null&&entries.get(s.goal)!=s.replay){close(s,false);return false;}",
+      "if(s.replay!=null&&entries.get(s.goal)!=s.replay){RouteStateDiag.mark(\"memory_guard_expired\");close(s,false);return false;}"
+    ],
+    [
+      "if(!sceneKey(scene)||s.named||s.offer!=null){close(s,true);return false;}",
+      "if(!sceneKey(scene)||s.named||s.offer!=null){RouteStateDiag.mark(\"memory_scene_invalid\");close(s,true);return false;}"
+    ],
+    [
+      "if(e!=null&&e.steps[0].from.equals(scene))s.replay=e;",
+      "if(e==null)RouteStateDiag.mark(\"memory_initial_entry_miss\");\n            else if(e.steps[0].from.equals(scene)){s.replay=e;RouteStateDiag.mark(\"memory_initial_replay\");}\n            else RouteStateDiag.mark(\"memory_initial_scene_miss\");"
+    ],
+    [
+      "if(!scene.equals(s.observed)){close(s,true);return false;}",
+      "if(!scene.equals(s.observed)){RouteStateDiag.mark(\"memory_unexpected_scene\");close(s,true);return false;}"
+    ],
+    [
+      "if(scene.equals(s.observed)||visited(s,scene)||s.trace.size()>=MAX_STEPS){\n            close(s,true);return false;",
+      "if(scene.equals(s.observed)||visited(s,scene)||s.trace.size()>=MAX_STEPS){\n            RouteStateDiag.mark(\"memory_transition_invalid\");close(s,true);return false;"
+    ],
+    [
+      "if(i>=s.replay.steps.length||s.replay.steps[i].code!=s.code||!s.replay.steps[i].to.equals(scene)){\n                close(s,true);return false;",
+      "if(i>=s.replay.steps.length||s.replay.steps[i].code!=s.code||!s.replay.steps[i].to.equals(scene)){\n                RouteStateDiag.mark(\"memory_transition_mismatch\");close(s,true);return false;"
+    ],
+    [
+      "s.trace.add(new Step(s.observed,s.code,scene));s.observed=scene;s.code=-1;return true;",
+      "s.trace.add(new Step(s.observed,s.code,scene));s.observed=scene;s.code=-1;RouteStateDiag.mark(\"memory_transition_seen\");return true;"
+    ],
+    [
+      "return s.offer=new Offer(s,freshScene,step.code,s.trace.size(),now);",
+      "RouteStateDiag.mark(\"memory_offer\");return s.offer=new Offer(s,freshScene,step.code,s.trace.size(),now);"
+    ],
+    [
+      "!freshScene.equals(o.from)||o.step!=s.trace.size()||!age(now,o.issued,OFFER_MS)){\n            close(s,true);return false;",
+      "!freshScene.equals(o.from)||o.step!=s.trace.size()||!age(now,o.issued,OFFER_MS)){\n            RouteStateDiag.mark(\"memory_claim_refused\");close(s,true);return false;"
+    ],
+    [
+      "s.claimed=true;return true;",
+      "s.claimed=true;RouteStateDiag.mark(\"memory_claim_accepted\");return true;"
+    ],
+    [
+      "(replay?(o==null||o!=s.offer||!s.claimed||o.code!=code||!age(now,o.issued,OFFER_MS)):o!=null||s.offer!=null)){\n            close(s,true);return false;",
+      "(replay?(o==null||o!=s.offer||!s.claimed||o.code!=code||!age(now,o.issued,OFFER_MS)):o!=null||s.offer!=null)){\n            RouteStateDiag.mark(\"memory_receipt_refused\");close(s,true);return false;"
+    ],
+    [
+      "s.offer=null;s.claimed=false;s.code=code;return true;",
+      "s.offer=null;s.claimed=false;s.code=code;RouteStateDiag.mark(\"memory_receipt_accepted\");return true;"
+    ],
+    [
+      "s.replay!=null&&s.trace.size()!=s.replay.steps.length){close(s,true);return false;}",
+      "s.replay!=null&&s.trace.size()!=s.replay.steps.length){RouteStateDiag.mark(\"memory_named_refused\");close(s,true);return false;}"
+    ],
+    [
+      "s.named=true;return true;",
+      "s.named=true;RouteStateDiag.mark(\"memory_named_accepted\");return true;"
+    ],
+    [
+      "close(s,!ok);return ok;",
+      "RouteStateDiag.mark(ok?\"memory_published\":\"memory_publish_refused\");close(s,!ok);return ok;"
+    ]
+  ]
+}
