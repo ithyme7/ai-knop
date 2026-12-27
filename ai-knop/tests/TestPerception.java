@@ -69,6 +69,11 @@ public final class TestPerception {
             String raw=(i%2==0?"Resultaat ":"wachtwoord ")+i;
             if(scan.privateText(raw)!=Live.privateText(raw)||!scan.label(raw).equals(oldLabel(raw)))throw new AssertionError("overflow");
         }
+        // Normalization can reveal a private phrase absent in raw text.
+        for(String raw:new String[]{"log   in","sign\t in","recovery  phrase","private  key","pay  now"}){
+            scan.privateText(raw);
+            if(!scan.label(raw).equals(oldLabel(raw))||!scan.label(raw).isEmpty())throw new AssertionError("normalized private phrase");
+        }
         // Cache keys are exact strings, not hashes, case variants, prefixes,
         // mutable objects or positions. A late secret cannot reuse old proof.
         StringBuilder text=new StringBuilder("Menu");

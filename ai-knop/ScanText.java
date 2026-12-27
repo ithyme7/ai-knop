@@ -16,13 +16,15 @@ final class ScanText {
     private final Set<String> nonPrivate=new HashSet<>();
     private final Map<String,String> labels=new HashMap<>();
     private final Map<String,String> standard=new HashMap<>();
+    private String lastNonPrivate;
 
     boolean privateText(CharSequence text){
         if(text==null||text.length()==0)return false;
         if(text.length()>MAX)return Live.privateText(text);
         String s=text.toString();
-        if(nonPrivate.contains(s))return false;
+        if(s.equals(lastNonPrivate)||nonPrivate.contains(s)){lastNonPrivate=s;return false;}
         if(Live.privateText(s))return true; // do not retain a sensitive match
+        lastNonPrivate=s;
         if(nonPrivate.size()<CAP)nonPrivate.add(s);
         return false;
     }
@@ -33,13 +35,13 @@ final class ScanText {
         if(value!=null&&!value.isEmpty()&&map.size()<CAP)map.put(key,value);
         return value;
     }
-    static String labelUncached(String text){
+    private String classifyLabel(String text){
         String s=SPACES.matcher(text.trim()).replaceAll(" ");
-        return Live.canShare(s)?s:"";
+        return Live.canShare(s,this)?s:"";
     }
     String label(CharSequence text){
         if(text==null||text.length()==0||text.length()>MAX)return "";
-        return memo(labels,text.toString(),ScanText::labelUncached);
+        return memo(labels,text.toString(),this::classifyLabel);
     }
     String standard(String text){
         // Callers supply a label already accepted by the share classifier.

@@ -44,6 +44,13 @@ final class Live {
             RISK.matcher(BOOK_NOUN.matcher(s).replaceAll("lectuur")).find();
     }
     static boolean canShare(String s){return Assistant.clean(s,88)&&!restricted(s);}
+    // Same privacy and risk classifiers; the traversal may already have
+    // tested this exact normalized string. Never infer safety from a node,
+    // prefix, hash, event, or a label that merely looks similar.
+    static boolean canShare(String s,ScanText scan){
+        return Assistant.clean(s,88)&&!scan.privateText(s)&&
+            !RISK.matcher(BOOK_NOUN.matcher(s).replaceAll("lectuur")).find();
+    }
     // ASCII is the common path on Android toolbars and WebViews. Keep the
     // original Unicode equalsIgnoreCase fallback (e.g. dotted I).
     private static final Map<String,String> NAV_ASCII=new HashMap<>();
