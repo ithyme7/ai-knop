@@ -15,12 +15,16 @@ PAGES = tuple(x for x in live_ahead.PAGES if x not in ('Filters','Weergave','Det
 PAGES = (*PAGES, 'Kaart')
 CHROME = ('Home','Zoeken','Zoek','Search','Eén scherm terug')
 SCHEMA = dict(type='array',items=dict(type='object',additionalProperties=False,
-    properties={k:dict(type='string',enum=list(PAGES)) for k in ('label','marker')},
-    required=['label','marker']))
+    properties={**{k:dict(type='string',enum=list(PAGES)) for k in ('label','marker')},
+                'doorgang':dict(type='boolean')},
+    required=['label','marker','doorgang']))
 INSTRUCTION = (
     'Bij vooruit_instructie en choose in een tussenmenu: gebruik bij voorkeur vooruit, met na_openen="". '
     f'Kies zelf de volgorde van maximaal {MAX_FOLLOWUPS} volgende menukeuzes binnen dezelfde app. '
     'Een label hoeft nog niet zichtbaar te zijn. Geef per stap een andere verwachte knop als marker. '
+    'Zet doorgang op true als je deze menuknop expliciet wilt openen om daarna iets te lezen, '
+    'ook als je die knop in het doel noemt. Alleen voor een noodzakelijke tussenstap waarbij '
+    'het zien van de knop zelf geen antwoord is. Anders false. '
     'De telefoon vereist beide unieke knoppen en een nieuw leeg tussenmenu voor elke stap. '
     'Bij inhoud, eindresultaat, keuze, twijfel, scrollen of laden: []. Geen bewijs of eindbeslissing.'
 )
@@ -30,6 +34,7 @@ def instruction(req):
     anchors=[name for name in PAGES if unique(req,name)]
     if len(anchors)<2:return INSTRUCTION
     return (f'Leeg navigatiemenu. Vul vooruit in met maximaal {MAX_FOLLOWUPS} verwachte tussenstappen in volgorde. '
+            'Benoem in resultaat wat je moet vaststellen, inclusief voorwaarden, zonder de route ernaartoe. '
             'Plan alleen het herkenbare deel van de route tot je iets moet lezen of beoordelen. Geef voorwaardelijke '
             'namen, nooit de huidige actie. Kies ook nog onzichtbare labels uit: '+', '.join(x for x in PAGES if x not in anchors)+'. '
             'Kies één vaste marker uit '+', '.join(anchors)+'. Gebruik diezelfde marker in elke stap. '
@@ -40,16 +45,18 @@ def instruction(req):
 class Step:
     label: str
     marker: str
+    through: bool = False
 
 def parse(raw):
     """Reject the entire optional proposal, including its otherwise valid prefix."""
     if not isinstance(raw,list) or not 1<=len(raw)<=MAX_FOLLOWUPS:return ()
     steps=[]
     for item in raw:
-        if not isinstance(item,dict) or set(item)!={'label','marker'}:return ()
+        if (not isinstance(item,dict) or set(item) not in ({'label','marker'},{'label','marker','doorgang'})
+                or type(item.get('doorgang',False)) is not bool):return ()
         label,marker=item['label'],item['marker']
         if label not in PAGES or marker not in PAGES or label==marker:return ()
-        steps.append(Step(label,marker))
+        steps.append(Step(label,marker,item.get('doorgang',False)))
     if len({s.label for s in steps})!=len(steps):return ()
     return tuple(steps)
 
@@ -80,12 +87,18 @@ def eligible(req,plan,window):
     if plan.items and not pending_read(req,plan):return False
     return any(o['type']=='nav' and o['label'] in PAGES for o in req['opties'])
 
-def relevant(req,plan):
-    # A user-mentioned label or an explicitly named result can be evidence.
-    # Do not hide that observation behind another locally chosen navigation.
-    texts=[req['doel'],*(item['resultaat'] for item in plan.items if item['app'] in ('',req['actief']))]
-    return any(re.search(r'(?<!\w)'+re.escape(label)+r'(?!\w)',text,re.I)
-               for label in names(req) for text in texts)
+def relevant(req,plan,via=None):
+    # A structural button explicitly predicted by Codex can be named
+    # in the route itself. It is not a result if a distinct reading is
+    # still required. Never skip a result label or any other named control.
+    transit=(via and not req['beeld'] and len(req['gekozen_apps'])==1 and
+             all(item.get('soort')=='lezen' for item in plan.items))
+    targets=[item['resultaat'] for item in plan.items if item['app'] in ('',req['actief'])]
+    for label in names(req):
+        term=re.compile(r'(?<!\w)'+re.escape(label)+r'(?!\w)',re.I)
+        if transit and label==via:continue
+        if term.search(req['doel']) or any(term.search(target) for target in targets):return True
+    return False
 
 def pending_read(req,plan):
     # All unfinished outcomes must be reading/opening, including other apps.
@@ -124,12 +137,12 @@ class Chain:
         return cls(req['beurt']+1,req['actief'],window,receipt('nav',label,'',req['actief']),
                    signature(req),names(req),steps,frozenset((label,)))
 
-    def fresh_menu(self,req,plan,progress,window):
+    def fresh_menu(self,req,plan,progress,window,via=None):
         if (window!=self.window or req['beurt']!=self.tick or req['actief']!=self.app
             or not eligible(req,plan,window) or not pending_read(req,plan)
             or req['vorige_stap']!=self.previous or not progress.confirmed
             or progress.change or progress.forbidden or progress.arrived or progress.end
-            or progress.missing or relevant(req,plan) or progress.delta.get('zelfde_vensterbeeld') is True
+            or progress.missing or relevant(req,plan,via) or progress.delta.get('zelfde_vensterbeeld') is True
             or signature(req)==self.source or not progress.trail):return False
         last=progress.trail[-1]
         return last['app']==self.app and last['actie']=='nav' and last['effect']=='uitgevoerd'
@@ -153,8 +166,12 @@ class Chain:
 
     def resolve(self,req,plan,progress,window):
         """Return at most one current index and a one-use remainder."""
-        if not self.fresh_menu(req,plan,progress,window):return None,None
         step=self.steps[0]
+        # Only the planner can mark a necessary intermediate. Require a
+        # standing landmark, revalidate both controls below, and never
+        # apply this to recovery, old proposals, actual text or results.
+        via=step.label if step.through and step.marker in self.old_names and step.marker not in self.visited else None
+        if not self.fresh_menu(req,plan,progress,window,via):return None,None
         if step.label in self.old_names or step.label in self.visited:return None,None
         if any(row['app']==self.app and row['keuze']==step.label for row in progress.trail):return None,None
         target,marker=unique(req,step.label),unique(req,step.marker)

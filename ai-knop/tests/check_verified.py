@@ -170,6 +170,30 @@ class Verified(unittest.TestCase):
         self.begin(goal='Geef de categorie voor lectuur in Atlas, inclusief Thema.')
         self.fallback(self.first(seen=['Thema']))
         self.assertEqual(self.b.server.calls,2)
+    def test_named_intermediate_and_distinct_reading(self):
+        goal='Welke rubriek staat in de Bibliotheek bij Collecties?'
+        class Via(Model):
+            offer=staticmethod(lambda:[dict(label=x,marker='Help',doorgang=True) for x in ('Bibliotheek','Collecties')])
+        def start(question=goal,apps=('Atlas',)):
+            self.b=live.Brain(Via);self.addCleanup(self.b.close)
+            self.base=dict(BASE,goal=question,apps=list(apps))
+            self.step(1,[nav('Menu'),nav('Help')])
+        start()
+        self.b.server.objectives.items[0]['resultaat']='Rubriek bij Bibliotheek en Collecties'
+        self.local(self.first(),2)
+        self.local(self.step(3,[nav('Collecties'),nav('Help')],tap('Bibliotheek')),1)
+        self.assertEqual(self.b.server.calls,1)
+        start();self.fallback(self.first(seen=['Bibliotheek']))
+        start();self.fallback(self.first(lookaheadWindow=18))
+        start();self.fallback(self.step(2,[nav('Bibliotheek'),nav('Info')],tap('Menu')))
+        start(goal+' Vermeld ook Help.');self.fallback(self.first())
+        start(apps=BASE['apps']);self.fallback(self.first())
+        start();self.b.server.objectives.items[0]['soort']='openen'
+        self.fallback(self.first())
+        self.begin(goal=goal,apps=['Atlas']);self.fallback(self.first())
+        self.begin(Via,goal=goal,apps=['Atlas']);self.fallback(self.first())  # new landmark
+        for bad in (1,0,'true',None,[]):
+            self.assertEqual(verified.parse([dict(label='Menu',marker='Help',doorgang=bad)]),())
     def test_missing_screen_witness(self):
         self.begin()
         self.fallback(self.step(2,[nav('Info'),nav('Bibliotheek')],tap('Menu')))
