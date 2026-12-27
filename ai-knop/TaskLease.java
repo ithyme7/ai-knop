@@ -10,6 +10,7 @@ final class TaskLease {
     private boolean ended;
     TaskLease(long until){this.until=until;}
     long deadline(){return Math.max(until,idle);}
+    boolean owns(String id){return id!=null&&id.equals(run)&&tick>0&&!ended;}
     boolean available(long now){return now<deadline();}
     // The IME, task and panel may all clean up on the same STOP. Do not
     // overwrite a detailed stop already in the one-slot mailbox with an

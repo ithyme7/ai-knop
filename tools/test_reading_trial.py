@@ -1,0 +1,26 @@
+"""An Android pass bit alone must never pass the independent verifier."""
+from reading_trial import parse, tag
+
+header = tag(72) + "synthetic\n"
+rows = [(100 + i, 30 + i, 11 if i % 2 else 10) for i in range(12)]
+data = header + "active 30 0\ntask 0 11 2 0 1 3 1 0 90 1 0 60 0\n"
+data += "".join("row %d %d %d 62 0\n" % row for row in rows)
+data += ("turn 1 0 1 0 1500 0 1 1600 0\nturn 2 1 1 1 4 0 1 1610 0\n"
+         "turn 3 2 3 0 1700 1 1 3340 0\nscore 7 103 33 6 1 3340 0\nverified 3350 0\n")
+assert parse(data, header)["success"]
+for cut in range(len(header), len(data)):
+    assert parse(data[:cut], header) is None
+for source, target in [("103 33 6", "107 37 6"), (" 33 6 1 ", " 33 6 0 "), ("score 7", "score 5"),
+                       ("turn 2 1", "turn 2 2"), ("1700 1", "1700 0"), ("turn 2 1 1", "turn 2 1 2"),
+                       (" 90 1 0 60", " 90 1 0 999"), ("1700", "9999"), ("verified", "failed"),
+                       ("row 103", "row 101"), ("row 106", "row 107")]:
+    bad = data.replace(source, target)
+    assert bad != data
+    try:
+        parse(bad, header)
+    except ValueError:
+        continue
+    raise AssertionError("Corrupt receipt accepted")
+assert not parse(data.replace("103 33 6", "107 37 6").replace("verified", "failed"), header)["success"]
+assert not parse(data.split("turn 2")[0]+"stop 1630 0\n", header)["success"]
+print("Generated pages, interrupted transfers, stale, reordered, wrong value, wrong proof and false pass OK")

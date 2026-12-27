@@ -1,7 +1,8 @@
 set -eu
 cd "$(dirname "$0")"
 apksigner verify AI-knop.apk
-javac -cp classes -d tests tests/TestUpdates.java
+javac -cp classes -d tests tests/TestUpdates.java tests/TestReadingPuzzle.java
+java -ea -cp classes:tests nl.lokaal.aiknop.TestReadingPuzzle
 java -ea -cp classes:tests nl.lokaal.aiknop.TestUpdates
 python tests/check_updates.py
 javac -cp classes -d tests tests/Check.java tests/TestMoves.java tests/TestPlacement.java tests/TestProposal.java tests/TestTrial.java tests/LateSwipe.java tests/TestAssistant.java tests/TestPhone.java tests/TestGoal.java tests/TestLive.java

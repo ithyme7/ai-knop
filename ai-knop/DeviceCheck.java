@@ -37,7 +37,11 @@ final class DeviceCheck {
             (c.mode==Controls.IDLE||c.mode==Controls.WRITE);
     }
     static void start(Main owner,Intent i){
-        if(!ACTION.equals(i.getAction())||active!=null||!idle())return;
+        if(!ACTION.equals(i.getAction())||active!=null)return;
+        // A detached exercise has no access to the display or accessibility.
+        // Never allow its entry flag to start any of the on-screen trials.
+        final boolean exercise=i.getBooleanExtra("eigenproef",false);
+        if(exercise?!exerciseReady():!idle())return;
         Uri u=i.getData();
         int flags=Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
         if(u==null||!"content".equals(u.getScheme())||!AUTH.equals(u.getAuthority())||
@@ -57,9 +61,10 @@ final class DeviceCheck {
                 byte[] read=new byte[expected.length];
                 if(fd==null||fd.getStatSize()!=read.length||!OsConstants.S_ISREG(Os.fstat(fd.getFileDescriptor()).st_mode)||
                    Os.pread(fd.getFileDescriptor(),read,0,read.length,0)!=read.length)return;
+                if(exercise!=(read[7]=='T'))return;
                 boolean series=read[7]=='C',profile=read[7]=='H';
                 boolean input=read[7]=='I'||read[7]=='J';
-                boolean menus=read[7]>='M'&&read[7]<='S';
+                boolean menus=read[7]>='M'&&read[7]<='T';
                 int mode=menus?18+read[7]-'M':read[7]=='L'?17:read[7]=='K'?16:input?(read[7]=='I'?14:15):read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
                 if(mode<1||mode>9&&!input&&!menus&&read[7]!='L'&&read[7]!='K'&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
                 if(mode!=1)expected[7]=read[7];
@@ -67,7 +72,11 @@ final class DeviceCheck {
                 DeviceCheck check=new DeviceCheck(owner,fd,read.length,before);
                 check.mode=mode;check.speed=mode!=1;check.series=series;check.profile=profile;
                 fd=null;
-                ui.post(()->{if(request==epoch)check.open(0);else check.close("stop");});
+                ui.post(()->{
+                    if(request!=epoch)check.close("stop");
+                    else if(exercise)check.exercise();
+                    else check.open(0);
+                });
             }catch(Exception ignored){}
             finally{try{if(fd!=null)fd.close();}catch(Exception ignored){}}
         },"AI-knop-meting").start();
@@ -140,7 +149,7 @@ final class DeviceCheck {
     }
     private InputTrial input;
     static void ownerGone(Main owner){
-        if(active!=null&&(active.input!=null||active.menu!=null||active.editor!=null)&&active.owner==owner)active.close("stop");
+        if(active!=null&&(active.input!=null||active.menu!=null||active.editor!=null||active.board!=null)&&active.owner==owner)active.close("stop");
     }
     static void editorResult(Main owner,int result,Intent data){
         if(active!=null&&active.input!=null&&active.owner==owner)active.input.result(result,data);
@@ -163,6 +172,30 @@ final class DeviceCheck {
     private ScreenTrial blind;
     private PageTrial reader;
     private MenuTrial menu;
+    private ReadingTrial board;
+    private static boolean exerciseReady(){
+        return ModelLink.testActive()&&ModelLink.trialReady()&&!Controls.busy();
+    }
+    private void exercise(){
+        if(mode!=25||active!=null||!exerciseReady()||owner.isFinishing()||owner.isDestroyed()||
+           SystemClock.elapsedRealtime()-begin>4000){close("busy");return;}
+        active=this;
+        if(!record("active")){close("io");return;}
+        try{
+            board=new ReadingTrial(owner,this);
+            board.start();
+        }catch(Exception e){close("unavailable");}
+    }
+    boolean exerciseLine(String label,long... fields){
+        if(active!=this||board==null||phase<0||!label.matches("task|row|turn|score")||fields.length>14)return false;
+        StringBuilder text=new StringBuilder(label);
+        for(long n:fields){
+            if(n<0||n>99999999)return false;
+            text.append(' ').append(n);
+        }
+        return record(text.toString());
+    }
+    boolean exercising(){return active==this&&phase>=0&&board!=null;}
     void menuResult(int stage,int presses,int proposals,int verified,int fromModel,long elapsed,long waiting){
         if(!sprinting()||menu==null||stage<0||stage>20||presses<0||presses>3||
            proposals<0||proposals>3||verified<0||verified>proposals||fromModel<0||fromModel>4||
@@ -266,6 +299,7 @@ final class DeviceCheck {
             if(empty)bar.cancel(null);
             bar=null;
         }
+        if(board!=null){board.close();board=null;}
         if(menu!=null){menu.close();menu=null;}
         if(input!=null){polls=input.seen();input.close();input=null;}
         if(reader!=null){polls=reader.size();reader.close();reader=null;}

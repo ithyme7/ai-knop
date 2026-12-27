@@ -66,6 +66,7 @@ def check(args):
         if (app / "Aliases.java").read_bytes() != (ROOT / "ai-knop/Aliases.java").read_bytes():
             raise SystemExit("Aliases.java is out of sync with termux/phone.py")
         run(sys.executable, "-B", str(ROOT / "tools" / "test_table_trial.py"))
+        run(sys.executable, "-B", str(ROOT / "tools" / "test_reading_trial.py"))
         run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_live.py"))
         run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_verified.py"))
         run(sys.executable, "-B", str(ROOT / "tools" / "test_benchmark_horizon.py"))
@@ -78,7 +79,8 @@ def check(args):
             shutil.copyfile(args.android_jar, app / "android.jar")
             run("javac", "-encoding", "UTF-8", "--release", "8", "-cp", "android.jar",
                 "-d", "classes", *sorted(p.name for p in app.glob("*.java")))
-            run("javac", "-cp", "classes", "-d", "classes", "tests/TestSignals.java")
+            run("javac", "-cp", "classes", "-d", "classes", "tests/TestSignals.java", "tests/TestReadingPuzzle.java")
+            run("java", "-ea", "-cp", "classes", "nl.lokaal.aiknop.TestReadingPuzzle")
             run("java", "-ea", "-cp", "classes", "nl.lokaal.aiknop.TestSignals")
             run("javac", "-cp", "classes", "-d", "classes", "tests/TestPerception.java",
                 "tests/TestRecoveryWake.java", "tests/TestRecoveryJourney.java")
