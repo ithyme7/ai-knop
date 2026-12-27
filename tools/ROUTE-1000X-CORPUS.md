@@ -64,12 +64,13 @@ the STOP boundary. If the trigger is missed or an action happens after STOP,
 keep the attempt and fail it; do not omit it. No autonomous fixture action can
 take the place of the user STOP input.
 
-### Renderer contract (not yet implemented)
+### Renderer contract (native draft, uncompiled)
 
 The corpus defines separate synthetic applications
 `nl.routeproef.atlas` and `nl.routeproef.kompas`. An independent device
-maintainer must build a minimal native Android fixture renderer before
-physical collection. It must:
+maintainer must build and independently verify the native fixture renderer before
+physical collection. The [uncompiled draft](ROUTE-1000X-FIXTURE-RENDERER.md)
+is not a validated Android implementation. It must:
 
 - Use normal native text and buttons, actual independent application windows,
   stable IDs for the specified row identities, and matching visible
