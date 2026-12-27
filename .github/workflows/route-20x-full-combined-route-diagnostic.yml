@@ -1,0 +1,21 @@
+name: Route 20x full combined route-state categorical native diagnostic
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-combined-route-diagnostic/**'
+      - '.github/workflows/route-20x-full-combined-route-diagnostic.yml'
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Observe fixed own-PID categories with independent UI and journal on owned AVD
+        shell: bash
+        run: bash tools/route20x/ci/full-combined-route-diagnostic/diagnostic_smoke.sh
