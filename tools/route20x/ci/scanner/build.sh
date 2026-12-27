@@ -24,6 +24,11 @@ test "$(sha256sum "$src/LiveScreen.java" | cut -d' ' -f1)" = 4c2a9facb0d96a79f0a
 )
 test "$(sha256sum "$src/LiveScreen.java" | cut -d' ' -f1)" = 5bad1b2606efc539e5419ac106d47f98778dabd86da32bb86568b464a29b732b
 test "$(sha256sum "$src/ExactViewportRead.java" | cut -d' ' -f1)" = b4f84435664e07fe79f3dcd300cabfe0185f24b415958f0ca937cdabb46dd185
+(
+ cd "$tmp/scanner-source"
+ git apply --check "$root/tools/route20x/exact-scan/exact-scan.patch"
+ git apply "$root/tools/route20x/exact-scan/exact-scan.patch"
+)
 for name in Companion.java LivePanel.java; do
     sed -i -e 's/new InputFilter\[\]/new android.text.InputFilter[]/g' -e 's/new InputFilter.LengthFilter/new android.text.InputFilter.LengthFilter/g' "$src/$name"
 done

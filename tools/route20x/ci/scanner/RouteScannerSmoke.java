@@ -18,7 +18,7 @@ public final class RouteScannerSmoke extends Controls {
     private LiveScreen initial;
     private ExactViewportRead.Request request;
     private Live.Run owner;
-    private String nonce="";
+    private String nonce="",lane="general";
     private long epoch;
     private int windowId=-1;
     private boolean running;
@@ -61,15 +61,15 @@ public final class RouteScannerSmoke extends Controls {
         byte[] raw=Files.readAllBytes(input.toPath());
         if(!input.delete())throw new IOException();
         JSONObject spec=new JSONObject(new String(raw,StandardCharsets.UTF_8));
-        String n=spec.getString("nonce"),phase=spec.getString("phase");
-        if(spec.length()!=2||!n.matches("[a-f0-9]{32}")||
+        String n=spec.getString("nonce"),phase=spec.getString("phase"),requestedLane=spec.getString("lane");
+        if(spec.length()!=3||!n.matches("[a-f0-9]{32}")||!("general".equals(requestedLane)||"local".equals(requestedLane))||
             !("first".equals(phase)||"second".equals(phase)))throw new IOException();
         if("first".equals(phase)){
-            nonce=n;initial=null;request=ExactViewportRead.parse(GOAL);
-            owner=new Live.Run(GOAL,false,false,SystemClock.uptimeMillis(),true);
+            nonce=n;lane=requestedLane;initial=null;request=ExactViewportRead.parse(GOAL);
+            owner=new Live.Run(GOAL,false,false,SystemClock.elapsedRealtime(),true);
             epoch=gate.epoch();windowId=-1;
             if(request==null||owner.reading||!owner.task||owner.scroll!=null){reply(phase,null,"goal_not_eligible",0);return;}
-        }else if(!nonce.equals(n)||initial==null||owner==null||request==null||
+        }else if(!nonce.equals(n)||!lane.equals(requestedLane)||initial==null||owner==null||request==null||
             epoch!=gate.epoch()||windowId<0||targetId!=windowId){
             nonce=n;reply(phase,null,"no_matching_first_frame",0);return;
         }
@@ -84,7 +84,7 @@ public final class RouteScannerSmoke extends Controls {
         if(!DirectAccess.ordinary(apps[0])){reply(phase,null,"fixture_not_ordinary",0);return;}
         long started=SystemClock.elapsedRealtimeNanos();
         running=true;
-        LiveScreen.inspect(this,apps,0,owner,false,"",true,true,0,!firstPhase,request,(s,error)->{
+        LiveScreen.Callback callback=(s,error)->{
             running=false;
             long elapsed=SystemClock.elapsedRealtimeNanos()-started;
             if(epoch!=gate.epoch()||!stopReady()||windowId!=targetId||window(false,APP,true)==null){
@@ -92,12 +92,15 @@ public final class RouteScannerSmoke extends Controls {
             }
             if(firstPhase)initial=s;
             reply(phase,s,error,elapsed);
-        });
+        };
+        if("local".equals(lane))LiveScreen.inspectExactOnly(this,apps,owner,!firstPhase,true,request,callback);
+        else LiveScreen.inspect(this,apps,0,owner,false,"",true,true,0,!firstPhase,request,callback);
     }
     private void reply(String phase,LiveScreen s,String error,long elapsed){
         try{
             String answer="second".equals(phase)&&s!=null?s.confirmedExact(initial):null;
             JSONObject result=new JSONObject().put("nonce",nonce).put("phase",phase)
+                .put("lane",lane).put("profile",s==null?JSONObject.NULL:s.profile())
                 .put("available",s!=null&&s.exactAvailable()).put("unstable",s!=null&&s.exactUnstable)
                 .put("answer",answer==null?JSONObject.NULL:answer)
                 .put("error",error==null?JSONObject.NULL:error).put("scan_elapsed_ns",elapsed)
