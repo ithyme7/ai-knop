@@ -1,0 +1,34 @@
+# Adaptive learned-route candidate
+
+Base `1c11a6b174602282a0957263ce8a806550b50955` (`feat/learned-menu-routes`, draft PR #9). Everything in the original candidate and the active Android/Termux source remains unchanged. This branch is an independent Python 3.10+ standard-library simulator, not a released APK or model session.
+
+## Design
+
+The original candidate learned only tasks with exactly three navigation actions and offered a route only at the first menu. The adaptive candidate learns independently witnessed **two- or three-action segments** from a successful navigation-only task of 2–12 actions. Every stored segment is a contiguous slice of one proven task; no graph stitching across unrelated tasks. Each adjacent pair requires an unchanged common structural anchor, but the same marker need not span the whole long task. All actions must be unique within the segment, visible on their original menu, and new to the preceding menus of that segment. Repeated shapes, nonstructural content, backtracking and missing proof cannot publish segments.
+
+`Ledger` uses actual accepted receipts bound to generation, tick, app/profile/version, window and exact source shape. A separate `Outcome` must contain the correct task token, actual final tick, explicit success, and the complete ordered contributing-tick set. No provisional data becomes available before verified completion. Recovery, user correction, STOP or a bad frame abandons the ledger. An early visible result ends local replay; model inspection and independent final proof still decide task success.
+
+`SegmentStore` uses a separate numeric-only schema (version 2), refusing the previous database rather than migrating it. A transaction writes all derived segments, updates bounded witness counts and applies seven-day expiry, a 24-segment quota across versions per app/profile, and the existing 64-segment global cap. Exact app/profile/version/source lookup reads at most eight candidate rows; overflow or malformed rows fail closed. Every local dispatch rechecks current membership and lease. Private directory/file, exact schema, integer constraints and bounded SQLite contention (50 ms) guard against malformed or slow storage. `routes wissen` / disable must invalidate the epoch and erase atomically via the trusted owner; a failed invalidation disables local use in that process.
+
+At any fresh observed menu, at most two nonredundant segments may be offered. Ranking prefers witnessed paths, length and recency; shorter prefixes are selectable via an explicit `kort` code instead of using an extra offer slot. Optional exact destination ranking uses a closed `Nav` enum from a trusted explicit read/open objective, never the raw goal, never persisted. If ambiguous or unknown, omit the target or route. An explicitly chosen combination is allowed only for convergent destinations with a common first action and different middle shapes. The newly observed exact shape prunes the alternatives. Payload is bounded at 384 UTF-8 bytes for the route summary; measure separate instruction/schema overhead.
+
+`AdaptiveSession` accepts only the unique in-memory ticket created for the current model request and observation generation. A late reply cannot mutate a newer ticket. Each explicit choice authorizes the planner's first tap and at most **two** subsequent local taps, with exact current controls, distinct unique anchors, no repeat of prior action, fresh scope/window/tick/generation and current durable membership. Once exhausted or a legitimate changed menu appears, the normal planner receives the real observation and may choose a new offer based on that menu. A new burst always requires a new planner decision. An unsolicited changed frame with no causal receipt disables the candidate rather than proposing from stale data.
+
+## Actual Android/Termux integration still required
+
+Retain the complete contract in [LEARNED-ROUTES.md](LEARNED-ROUTES.md), including the existing `LiveScreen.lookaheadMenu`, full pre-cap duplicates, `live_verified.eligible/pending_read/relevant/BLOCKERS`, no content rows, independent task evidence, real `TaskLease` / `StopGate`, current approved app/profile/version, and no writes, preferences, confirmations, new user choices or memory-based completion. If a target is relevant **evidence** (e.g. whether a label exists), show the model that frame and do not use the target-ranking option to bypass the evidence guard. The adapter must supply these trusted flags and never raw IDs, generations, coordinates, free text, user goals or results to the segment DB or model hints.
+
+- Use a separate owner-only adaptive database. No automatic migration or activation; keep the old candidate as a control. Bind erase, disable, expiry and process death to existing settings and cancel active leases. The one trusted owner must serialize scanner/actuator/permission/settings, rather than permitting competing writers/dispatchers. `ScopeIssuer` from v1 is a reference; production Android identity must handle signing/install/update generation and profile serial, including collision checking and missing provenance.
+- `dispatch(fresh, actuator)` is a **candidate contract**, not Android execution. The synchronous trusted actuator receives a one-use `Permit`, consumes it on the actual final scan, reacquires target/marker indices, checks `permit.cancelled` and the real STOP/permission gate immediately at physical dispatch, and returns acceptance only when the physical action actually succeeds. The permit is owner-thread-only and closes on return. A callback that claims success without consuming it is rejected. The simulator convenience `local` method is not the production actuator. A Python event cannot recall an already-issued Android tap; the actual Android gate must make final check and dispatch atomic.
+- Do not let stale request replies, view reordering, profile switches or unverified delayed receipts refresh the ledger. Only a fresh model decision at a new menu can re-arm a burst. If the task is corrected or enters recovery, call `replan()` and never learn from that provisional task. Out-of-provenance frames fall back to the ordinary real-screen planner. Never declare task success based on segment memory.
+- Keep telemetry to fixed counts/categories, not app IDs or raw observations. The tests and benchmark use no real accounts or device data. Verify physical STOP, permission, scope identity, expiry and evidence on a dedicated test device plus real paired Codex rounds before integrating or releasing.
+
+## Reproduce
+
+```
+python tools/test_adaptive_routes.py
+python tools/benchmark_adaptive_routes.py --scale --curve
+python tools/test_learned_routes.py
+```
+
+[Adaptive benchmark results](ADAPTIVE-ROUTES-RESULTS.md). The simulator uses a deliberately simple policy for generic browse tasks; it is not evidence that real Codex will choose segments correctly or that a higher byte budget reduces actual latency.
