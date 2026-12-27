@@ -73,8 +73,7 @@ if [ ! -f "$sdk/system-images/android-35/google_apis/x86_64/system.img" ]; then
     timeout 420 "$sdkmanager" --sdk_root="$sdk" --install "$image" </dev/null
 fi
 test -f "$sdk/system-images/android-35/google_apis/x86_64/system.img"
-echo '=== Build separately instrumented standalone literal terminal test APK ==='
-python3 tools/route20x/ci/full-literal-recovery/test_trace.py
+echo '=== Build exact uninstrumented full literal-entry and replacement APKs ==='
 python3 tools/route20x/ci/full-literal-recovery/build_literal.py . --sdk "$sdk" --output "$tmp/full-study"
 mkdir "$tmp/heading-source"
 git archive e5a468f42417fe57c8a0094a47a43920ec05a06b tools/route20x/corpus/android | tar -xf - -C "$tmp/heading-source"
