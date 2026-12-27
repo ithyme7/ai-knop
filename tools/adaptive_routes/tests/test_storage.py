@@ -68,3 +68,14 @@ class DiskTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(),before)
             fresh=Path(tmp)/'v2.db';s=SegmentStore(fresh);s.db.execute('CREATE TABLE unexpected (x TEXT)');s.close()
             with self.assertRaises(StorageUnavailable):SegmentStore(fresh)
+
+class QuotaTests(unittest.TestCase):
+    def test_noisy_application_does_not_evict_unrelated_scopes(self):
+        from adaptive_routes.storage import PER_APP_PROFILE_CAP
+        s=SegmentStore();self.addCleanup(s.close);epoch=s.lease();r=segments()[0]
+        for app in range(2,5):self.assertTrue(s.save_batch(Scope(app,1,1),(r,),NOW,epoch))
+        items=[segments((a,b))[0] for a in Nav for b in Nav if a!=b and Nav.HELP not in (a,b)]
+        for i,item in enumerate(items[:PER_APP_PROFILE_CAP+10]):
+            self.assertTrue(s.save_batch(Scope(1,1,(i%3)+1),(item,),NOW+i,epoch))
+        self.assertEqual(s.db.execute('SELECT count(*) FROM segments WHERE app=1 AND profile=1').fetchone()[0],PER_APP_PROFILE_CAP)
+        for app in range(2,5):self.assertTrue(s.contains(Scope(app,1,1),r,NOW+PER_APP_PROFILE_CAP+10,epoch))
