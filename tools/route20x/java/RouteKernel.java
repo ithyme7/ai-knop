@@ -186,9 +186,15 @@ final class RouteKernel {
         private static List<Suffix> choose(List<Suffix> source) {
             List<Suffix> unique=new ArrayList<Suffix>(MAX_VARIANTS);
             for (Suffix s:source) {
-                boolean duplicate=false;
-                for (Suffix prior:unique) if (s.samePath(prior)) { duplicate=true; break; }
-                if (duplicate) continue;
+                int duplicate=-1;
+                for (int i=0;i<unique.size();i++) if (s.samePath(unique.get(i))) { duplicate=i; break; }
+                // Identical observed suffixes carry the same decisions.
+                // Keep the newest live witness so the older duplicate's
+                // expiry cannot unnecessarily interrupt this active task.
+                if (duplicate>=0) {
+                    if (s.entry.seen>unique.get(duplicate).entry.seen) unique.set(duplicate,s);
+                    continue;
+                }
                 if (unique.size()==MAX_VARIANTS) return Collections.emptyList();
                 unique.add(s);
             }
@@ -309,13 +315,18 @@ final class RouteKernel {
         final Object token=new Object();
         private final Intent intent;
         private final long started, revision;
-        private List<Suffix> remaining;
+        // The group is immutable and bounded by MAX_VARIANTS. Prune with a
+        // per-task bitmask: no list construction during prepare/dispatch/
+        // observe. Pruned variants never re-enter this task.
+        private final List<Suffix> routes;
+        private int remainingMask;
         private Frame frame;
         private int position;
         private Permit pending;
         private Receipt awaiting;
         private Task(Intent intent,Frame frame,List<Suffix> routes,long started,long revision) {
-            this.intent=intent; this.frame=frame; this.remaining=routes;
+            this.intent=intent; this.frame=frame; this.routes=routes;
+            this.remainingMask=(1<<routes.size())-1;
             this.started=started; this.revision=revision;
         }
     }
@@ -340,7 +351,7 @@ final class RouteKernel {
         }
         private boolean valid(Task task) {
             return task!=null && active==task && memory.enabled && task.revision==memory.revision && timely(task.started)
-                && !task.remaining.isEmpty();
+                && task.remainingMask!=0;
         }
         private boolean valid(Training session) {
             return session!=null && training==session && memory.enabled && timely(session.started);
@@ -390,22 +401,31 @@ final class RouteKernel {
             if (routes.isEmpty()) return null;
             active=new Task(intent,frame,routes,clock.now(),memory.revision); return active;
         }
-        private List<Suffix> matching(Task task) {
-            List<Suffix> found=new ArrayList<Suffix>();
+        private int matching(Task task) {
+            int bits=task.remainingMask,found=0;
             long now=clock.now();
-            for (Suffix s:task.remaining)
-                if (s.entry.live(now) && task.position<s.size() && s.at(task.position).shape==task.frame.shape) found.add(s);
+            while(bits!=0) {
+                int i=Integer.numberOfTrailingZeros(bits);
+                int bit=1<<i;bits&=bits-1;
+                Suffix s=task.routes.get(i);
+                if (s.entry.live(now) && task.position<s.size() && s.at(task.position).shape==task.frame.shape) found|=bit;
+            }
             return found;
         }
         synchronized Permit prepare(Task task) {
             if (dispatching) return null;
             if (!valid(task)) { if (active==task) active=null; return null; }
             if (task.pending!=null || task.awaiting!=null) return null;
-            List<Suffix> options=matching(task);
-            if (options.isEmpty()) { active=null; return null; }
-            Step chosen=options.get(0).at(task.position);
-            for (Suffix s:options) if (!chosen.equals(s.at(task.position))) { active=null; return null; }
-            task.remaining=options;
+            int options=matching(task);
+            if (options==0) { active=null; return null; }
+            int first=Integer.numberOfTrailingZeros(options);
+            Step chosen=task.routes.get(first).at(task.position);
+            // Every still live variant must agree on BOTH action and marker.
+            for(int bits=options&(options-1);bits!=0;bits&=bits-1) {
+                Suffix s=task.routes.get(Integer.numberOfTrailingZeros(bits));
+                if (!chosen.equals(s.at(task.position))) { active=null; return null; }
+            }
+            task.remainingMask=options;
             task.pending=new Permit(task,task.frame,chosen); return task.pending;
         }
         synchronized Receipt dispatch(Permit permit,Scan scan,Actuator actuator) {
@@ -417,7 +437,7 @@ final class RouteKernel {
             dispatching=true;
             try {
                 Frame fresh=scan.fresh();
-                if (!valid(task) || !permit.before.sameSource(fresh) || matching(task).isEmpty()) {
+                if (!valid(task) || !permit.before.sameSource(fresh) || (task.remainingMask=matching(task))==0) {
                     if (active==task) active=null; return null;
                 }
                 int action=fresh.index(permit.step.action),marker=fresh.index(permit.step.marker);
@@ -435,10 +455,11 @@ final class RouteKernel {
             if (dispatching) return FALLBACK;
             if (!valid(task)) { if (active==task) active=null; return FALLBACK; }
             if (receipt==null || task.awaiting!=receipt || after==null || !after.nextTo(receipt.source) || !after.plain
-                || matching(task).isEmpty()) { active=null; return FALLBACK; }
+                || (task.remainingMask=matching(task))==0) { active=null; return FALLBACK; }
             task.awaiting=null; task.frame=after; task.position++;
             if (after.evidence) { active=null; return VERIFY; } // never declare success here
-            if (after.shape==0 || matching(task).isEmpty()) { active=null; return FALLBACK; }
+            // Irreversibly narrow variants only using the actual frame.
+            if (after.shape==0 || (task.remainingMask=matching(task))==0) { active=null; return FALLBACK; }
             return CONTINUE;
         }
         synchronized int available(Intent intent,Frame frame) { return memory.lookup(intent,frame,clock.now()).size(); }

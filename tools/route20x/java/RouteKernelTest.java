@@ -218,6 +218,33 @@ public final class RouteKernelTest {
             } catch (Exception ex) { throw new AssertionError(ex); }
             finally { threads.shutdownNow(); }
         });
+        test("identical suffix keeps newest independently proved witness",()->{
+            Fixture f=new Fixture();yes(f.trainPath(1,4,5),"older full path");
+            f.now+=TTL_MS-10;yes(f.trainPath(2,4,5),"newer independent path");
+            f.generation=new Object();f.current=f.frame(1,4,8);
+            yes(f.owner.available(f.intent,f.current)==1,"one identical suffix");
+            Task t=f.owner.begin(f.intent,f.current);yes(t!=null,"task");
+            f.now+=15; // older duplicate expires, newer identical suffix is still live
+            Permit p=f.owner.prepare(t);yes(p!=null&&p.actionCode()==4,"newer suffix");
+            Receipt r=f.owner.dispatch(p,()->f.current,(frame,a,m)->a==1&&m==2);
+            yes(r!=null&&f.owner.observe(t,r,f.frame(2,5,8))==CONTINUE,"still proved");
+        });
+        test("observed variant cannot be resurrected after different variant expires",()->{
+            Fixture f=new Fixture();yes(f.trainPath(1,4,5),"older path");
+            f.now+=20;yes(f.trainPath(1,6,5),"newer alternative");
+            f.now=100+TTL_MS-5;
+            Task t=f.begin();Receipt r=f.dispatch(t);
+            yes(r!=null,"shared first action");
+            f.current=f.frame(++f.tick,4,8);
+            yes(f.owner.observe(t,r,f.current)==CONTINUE,"observed older variant");
+            f.now+=10; // only the wrong, newer alternative is still live
+            yes(f.owner.prepare(t)==null,"cannot resurrect nonobserved alternative");
+        });
+        test("witness expiry after preparation revokes before physical callback",()->{
+            Fixture f=new Fixture();yes(f.train(),"train");f.now=100+TTL_MS-1;
+            Task t=f.begin();Permit p=f.owner.prepare(t);yes(p!=null,"prepared");
+            f.now+=2;yes(f.owner.dispatch(p,()->f.current,(a,b,c)->{f.taps++;return true;})==null&&f.taps==0,"expired permit");
+        });
         System.out.println(tests+" Java tests passed");
     }
 }
