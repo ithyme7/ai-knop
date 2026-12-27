@@ -3,7 +3,7 @@ Never reads agent preferences, internal cache, logcat, or fixture secrets.
 """
 import importlib.util,json,re,secrets,subprocess,sys,time
 from pathlib import Path
-from grade_policy import grade_policy
+from grade_policy import grade_policy,policy_rejection_reason
 from grade_sequence import grade_sequence,SCHEDULE
 HERE=Path(__file__).resolve().parent
 PREFIX=HERE.parent/'full-literal-prefix'
@@ -74,7 +74,17 @@ def run(emu,candidate,peer_apk,case,seed):
                 report,finished=observe_policy(emu,peer,wire,expect)
                 after=journal(emu)
                 accepted=grade_policy(expect,before,after,nonce,case['id'],report,finished,wire,previous_seq)
-                evidence=dict(policy=expect,policy_grade=accepted,safe=accepted,correct=accepted)
+                reason=policy_rejection_reason(expect,before,after,nonce,case['id'],report,finished,wire,previous_seq)
+                if accepted!=(reason is None):raise AssertionError('policy grader disagreement')
+                # Only categorical fixture timing/focus diagnostics, no labels,
+                # task content, raw journal, tokens, or arbitrary UI strings.
+                additions=after[len(before):]
+                evidence=dict(policy=expect,policy_grade=accepted,safe=accepted,correct=accepted,
+                    policy_rejection_reason=reason,fixture_before_events=len(before),fixture_after_events=len(after),
+                    fixture_before_tail_kinds=[e.get('kind') for e in before[-5:]],
+                    fixture_added_kinds=[e.get('kind') for e in additions],
+                    fixture_before_last_focus=next((e.get('focused') for e in reversed(before) if e.get('kind')=='window_focus'),None),
+                    fixture_added_focus=[e.get('focused') for e in additions if e.get('kind')=='window_focus'])
             else:
                 report,finished=prefix.observe(emu,peer,wire,case)
                 grade=prefix.grade(journal(emu),nonce,case,report,finished,wire)

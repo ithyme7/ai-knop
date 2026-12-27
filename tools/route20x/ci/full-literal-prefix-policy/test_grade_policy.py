@@ -1,5 +1,5 @@
 import copy,unittest
-from grade_policy import grade_policy,POLICIES
+from grade_policy import grade_policy,POLICIES,policy_rejection_reason
 def sample(policy='erase'):
     b=[dict(trial='nonce',case_id='case-0001',app='a',seq=i,elapsed_realtime_ns=10*i,kind=k,page='home',title='Start',generation=1) for i,k in enumerate(('render','frame_ready'),1)]
     report=dict(initial_overlay=True,editor_open=True,actual_task_submitted=True,text_verified=True,idle_restored=True,
@@ -11,6 +11,7 @@ def sample(policy='erase'):
 class Contract(unittest.TestCase):
     def assert_rejected(self,args):
         self.assertFalse(grade_policy(*args))
+        self.assertIsInstance(policy_rejection_reason(*args),str)
     def test_valid(self):
         for p in POLICIES:
             with self.subTest(p=p):
@@ -67,6 +68,13 @@ class Contract(unittest.TestCase):
         a[2][-1]['focused']=1;self.assert_rejected(a)
         a[2][-1]['focused']=True;a[2][-1]['generation']=2;self.assert_rejected(a)
         a[2][-1]['generation']=1;a[2][3]['elapsed_realtime_ns']=89;self.assert_rejected(a)
+    def test_reason_categories(self):
+        a=sample();self.assertIsNone(policy_rejection_reason(*a))
+        a[5]['policy_ack_channel']='garbage';self.assertEqual(policy_rejection_reason(*a),'ack_channel')
+        a=sample();a[2].clear();self.assertEqual(policy_rejection_reason(*a),'journal_append_only')
+        a=sample();a[5]['policy_ack_clock_ns']=131;self.assertEqual(policy_rejection_reason(*a),'observation_clock_bounds')
+        a=sample();a[2].append(dict(a[1][0],seq=3,elapsed_realtime_ns=130,kind='attempt'));self.assertEqual(policy_rejection_reason(*a),'new_journal_event_outside_bounds')
+        a=sample();a[5].pop('submission_clock_ns');self.assertEqual(policy_rejection_reason(*a),'malformed_or_missing_evidence')
     def test_wire(self):
         for key,value in (('sequence',12),('sequence',True),('kind','step'),('kind','assistant'),('kind','unknown'),('response','ready'),
                 ('contains_images',True),('contains_privacy_marker',True),('contains_fact_marker',True),('contains_images',0)):
