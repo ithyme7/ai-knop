@@ -12,6 +12,8 @@ FAMILIES=(
     ((Nav.MORE,Nav.EN_LIBRARY,Nav.COLLECTIONS),Nav.EXPLORE,Nav.HELP),
     ((Nav.MENU,Nav.MAP),Nav.COLLECTIONS,Nav.INFO),
 )
+BRANCH_PATHS=((Nav.MENU,Nav.OVERVIEW,Nav.MAP),(Nav.MENU,Nav.LIBRARY,Nav.COLLECTIONS),
+              (Nav.MENU,Nav.DISCOVER,Nav.VIEW_ALL),(Nav.MENU,Nav.EN_LIBRARY,Nav.EXPLORE))
 MODES=('known','alternative','permuted','short_prefix','changed_start','changed_middle','changed_marker',
        'changed_tail','join_suffix','early','early_after_two','longer','different_goal','unknown_app',
        'other_profile','new_version','window','permission','duplicate','app_swap','loading','direct')
@@ -43,6 +45,10 @@ def training():
         if len(base)>3:paths.append(base[:3])
         for path in paths:
             out.append(Scenario(Scope(i+1,1,1),path,anchors_for(path,i,marker),path[-1],'browse',i+len(out),'train','exercise-'+str(len(out))))
+    # Four independently witnessed routes share one exact start shape.
+    # Two offers cannot represent all four without relevance-aware ranking.
+    for i,path in enumerate(BRANCH_PATHS):
+        out.append(Scenario(Scope(50,1,1),path,tuple((Nav.HELP,) for _ in path),path[-1],'named',100+i,'train','branch-exercise-'+str(i)))
     return tuple(out)
 
 
@@ -70,5 +76,9 @@ def held_out(seed=SEED,repeats=16):
             if mode=='changed_start':anchors[0]=tuple(dict.fromkeys((*anchors[0],next(a for a in ANCHORS if a not in anchors[0]))))
             if mode=='changed_marker' and len(path)>1:anchors[1]=(next(a for a in ANCHORS if a not in anchors[1]),)
             out.append(Scenario(scope,tuple(path),tuple(anchors),path[-1],intent,rng.randrange(1<<32),mode,'held-out-'+str(rng.randrange(1<<64))))
+    for i in range(repeats):
+        path=BRANCH_PATHS[i%len(BRANCH_PATHS)]
+        out.append(Scenario(Scope(50,1,1),path,tuple((Nav.HELP,) for _ in path),path[-1],'named',
+                            rng.randrange(1<<32),'branch_pressure','held-out-'+str(rng.randrange(1<<64))))
     rng.shuffle(out)
     return tuple(out)
