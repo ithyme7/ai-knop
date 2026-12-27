@@ -724,7 +724,8 @@ final class LiveAgent {
         else delay(RECOVERY,delay,next);
     }
     private void observe(){observe(false);}
-    private void observe(boolean redrawn){
+    private void observe(boolean redrawn){observe(redrawn,null);}
+    private void observe(boolean redrawn,LiveScreen ready){
         if(!active())return;
         if(fast!=null){if(fastIssued)verifyFast();else dispatchFast();return;}
         if(run.turns()>=run.maxTurns){report="limiet";finish("Ik bereik het doel nog niet binnen de staplimiet.",false);return;}
@@ -738,82 +739,87 @@ final class LiveAgent {
         int delay=redrawn&&(path!=null||now()-lastChange>=16)?0:Live.settleDelay(now()-lastChange,settle);
         if(delay>0){settle++;delay(APP,delay,this::observe);return;}
         if(!quiet)info("Kijken","Ik kijk naar "+apps[index].label+".");
-        inspect((screen,unused)->{
-            if(screen==null){
-                if(++attempt<(changing?24:7)){delay(APP,Live.wakeDelay(attempt),this::observe);return;}
-                report="venster";c.cancel("Ik zie de gekozen app niet meer. Live gestopt.");return;
+        // A recovery probe may already have produced the complete fresh
+        // observation on this very callback. Never save it for later use;
+        // a settle delay above discards it and takes a new full scan.
+        if(ready!=null&&routeScope()&&sameWindow(ready))observed(ready);
+        else inspect((screen,unused)->observed(screen));
+    }
+    private void observed(LiveScreen screen){
+        if(screen==null){
+            if(++attempt<(changing?24:7)){delay(APP,Live.wakeDelay(attempt),this::observe);return;}
+            report="venster";c.cancel("Ik zie de gekozen app niet meer. Live gestopt.");return;
+        }
+        if(!sameWindow(screen)){
+            if(screen.movement!=movement&&scrollPath.pending()&&changing&&scrollReads++<4&&
+               screen.window==c.targetId&&screen.pkg.equals(apps[index].pkg)&&screen.bounds.equals(c.targetBounds)){
+                delay(APP,68,this::observe);return;
             }
-            if(!sameWindow(screen)){
-                if(screen.movement!=movement&&scrollPath.pending()&&changing&&scrollReads++<4&&
-                   screen.window==c.targetId&&screen.pkg.equals(apps[index].pkg)&&screen.bounds.equals(c.targetBounds)){
-                    delay(APP,68,this::observe);return;
-                }
-                reread();return;
+            reread();return;
+        }
+        if(changing&&scrollPath.settling(SystemClock.uptimeMillis())&&scrollReads++<4){
+            delay(APP,82,this::observe);return;
+        }
+        changing=false;attempt=settle=0;
+        if(run.reading&&!readLocation(screen)){
+            report="onvolledig";finish("De oorspronkelijke pagina is niet meer in beeld.",false);return;
+        }
+        // A navigation bar often survives while a browser replaces its
+        // page. Give an explicit loading caption a short, interruptible
+        // wait even if controls remain visible. Ignore playback bars.
+        if(transitionChecks>0&&routeScope()&&!screen.loading()&&screen.loadingCaption()){
+            signal(RunSignals.PAGE_BUSY);
+            waitPage(transitionChecks--==2?135:315);return;
+        }
+        transitionChecks=0;
+        if(run.task&&!calm&&!lab&&screen.loading()){
+            if(loadSpins<4){
+                if(loadSpins==0){signal(RunSignals.LOADING);info("Laden","Ik wacht op de pagina.");}
+                waitPage(new int[]{145,325,650,1120}[loadSpins++]);return;
             }
-            if(changing&&scrollPath.settling(SystemClock.uptimeMillis())&&scrollReads++<4){
-                delay(APP,82,this::observe);return;
+            if(loadSpins==4){signal(RunSignals.BUSY);loadSpins++;}
+        }else if(loadSpins!=0){
+            signal(RunSignals.LOADED);loadSpins=0;
+        }
+        if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
+            if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
+            menus.observed(screen);
+        }else menus=null;
+        if(!run.reading&&(localFind(screen)||reflex(screen)||run.scroll==null&&localSearch(screen)))return;
+        if(!hasShared&&run.task&&!query.isEmpty()&&!typedSearch&&!checkedQuery&&
+                screen.submittedField()!=null){
+            if(fieldWait++==0){delay(APP,120,this::observe);return;}
+            if(finishIntent(screen)){delay(APP,160,this::observe);return;}
+        }
+        if(simpleSearch&&typedSearch&&!query.isEmpty()&&!hasShared){
+            if(screen.evidence.state()>=LiveFast.Evidence.LABEL){
+                checkedFact="Zoekterm zichtbaar op de pagina";
+                finish("Gezocht naar ‘"+query+"’ in "+apps[index].label+". "+screen.evidence.describe(),true);
+                return;
             }
-            changing=false;attempt=settle=0;
-            if(run.reading&&!readLocation(screen)){
-                report="onvolledig";finish("De oorspronkelijke pagina is niet meer in beeld.",false);return;
+            if(loading<3){delay(APP,new int[]{90,165,310}[loading++],this::observe);return;}
+        }
+        // Some apps publish a bare window before their first controls.
+        if(!lab&&!run.vision&&!screen.loading()&&!hasShared&&screen.seenTargets.isEmpty()&&screen.evidence.state()==0&&
+                (screen.options.isEmpty()||screen.options.size()==1&&"back".equals(screen.options.get(0).type))){
+            if(loading<3){
+                info("Laden","Ik wacht op de app.");
+                if(routeScope())waitObservation(APP,new int[]{115,245,485}[loading++],32,this::observe);
+                else delay(APP,new int[]{115,245,485}[loading++],this::observe);return;
             }
-            // A navigation bar often survives while a browser replaces its
-            // page. Give an explicit loading caption a short, interruptible
-            // wait even if controls remain visible. Ignore playback bars.
-            if(transitionChecks>0&&routeScope()&&!screen.loading()&&screen.loadingCaption()){
-                signal(RunSignals.PAGE_BUSY);
-                waitPage(transitionChecks--==2?135:315);return;
-            }
-            transitionChecks=0;
-            if(run.task&&!calm&&!lab&&screen.loading()){
-                if(loadSpins<4){
-                    if(loadSpins==0){signal(RunSignals.LOADING);info("Laden","Ik wacht op de pagina.");}
-                    waitPage(new int[]{145,325,650,1120}[loadSpins++]);return;
-                }
-                if(loadSpins==4){signal(RunSignals.BUSY);loadSpins++;}
-            }else if(loadSpins!=0){
-                signal(RunSignals.LOADED);loadSpins=0;
-            }
-            if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
-                if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
-                menus.observed(screen);
-            }else menus=null;
-            if(!run.reading&&(localFind(screen)||reflex(screen)||run.scroll==null&&localSearch(screen)))return;
-            if(!hasShared&&run.task&&!query.isEmpty()&&!typedSearch&&!checkedQuery&&
-                    screen.submittedField()!=null){
-                if(fieldWait++==0){delay(APP,120,this::observe);return;}
-                if(finishIntent(screen)){delay(APP,160,this::observe);return;}
-            }
-            if(simpleSearch&&typedSearch&&!query.isEmpty()&&!hasShared){
-                if(screen.evidence.state()>=LiveFast.Evidence.LABEL){
-                    checkedFact="Zoekterm zichtbaar op de pagina";
-                    finish("Gezocht naar ‘"+query+"’ in "+apps[index].label+". "+screen.evidence.describe(),true);
-                    return;
-                }
-                if(loading<3){delay(APP,new int[]{90,165,310}[loading++],this::observe);return;}
-            }
-            // Some apps publish a bare window before their first controls.
-            if(!lab&&!run.vision&&!screen.loading()&&!hasShared&&screen.seenTargets.isEmpty()&&screen.evidence.state()==0&&
-                    (screen.options.isEmpty()||screen.options.size()==1&&"back".equals(screen.options.get(0).type))){
-                if(loading<3){
-                    info("Laden","Ik wacht op de app.");
-                    if(routeScope())waitObservation(APP,new int[]{115,245,485}[loading++],32,this::observe);
-                    else delay(APP,new int[]{115,245,485}[loading++],this::observe);return;
-                }
-                signal(RunSignals.EMPTY);
-                if(!run.watch&&approvedTask!=run&&LiveImage.available(c)){requestImage("Android geeft hier geen knoppen door.");return;}
-                finish(run.watch?Live.BLANK_WATCH:Live.BLANK,false);return;
-            }
-            loading=0;
-            if(!hasShared&&autoInspect&&c.autoImage()&&!run.vision&&!query.isEmpty()&&
-                    screen.seenTargets.isEmpty()&&LiveImage.available(c)){
-                requestImage("Ik bekijk de resultaten om je opdracht af te maken.");return;
-            }
-            if(!run.vision){submit(screen,null,null);return;}
-            SharedObservation snapshot=new SharedObservation(screen);
-            pair=snapshot;phase(IMAGE);
-            LiveImage.take(c,screen.window,screen.bounds,screen.masks,snapshot::acquired,snapshot::encoded);
-        });
+            signal(RunSignals.EMPTY);
+            if(!run.watch&&approvedTask!=run&&LiveImage.available(c)){requestImage("Android geeft hier geen knoppen door.");return;}
+            finish(run.watch?Live.BLANK_WATCH:Live.BLANK,false);return;
+        }
+        loading=0;
+        if(!hasShared&&autoInspect&&c.autoImage()&&!run.vision&&!query.isEmpty()&&
+                screen.seenTargets.isEmpty()&&LiveImage.available(c)){
+            requestImage("Ik bekijk de resultaten om je opdracht af te maken.");return;
+        }
+        if(!run.vision){submit(screen,null,null);return;}
+        SharedObservation snapshot=new SharedObservation(screen);
+        pair=snapshot;phase(IMAGE);
+        LiveImage.take(c,screen.window,screen.bounds,screen.masks,snapshot::acquired,snapshot::encoded);
     }
     // Both halves of this observation belong to the same window and task
     // epoch. Validation starts only AFTER screenshot acquisition. Encoding
@@ -932,7 +938,7 @@ final class LiveAgent {
             String key=screen.key();
             if(key.equals(previousKey)){
                 signal(RunSignals.RELOAD);
-                quiet=false;observe();return;
+                quiet=false;observe(false,screen);return;
             }
             if(round>=4){pause("De pagina blijft veranderen. Kies Verder zodra hij stilstaat.");return;}
             delay(RECOVERY,195,()->stable(key,round+1));
