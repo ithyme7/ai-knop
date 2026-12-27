@@ -8,7 +8,7 @@ def denied(fn):
     try:fn()
     except live.LiveError:return
     raise AssertionError('Expected rejection')
-for bad in ('python --version; pwd','pwd\nwhoami',' pwd','pwd ','pwd '+chr(0x202e),'date   -R','id'):
+for bad in ('python --version; pwd','pwd\nwhoami',' pwd','pwd ','pwd '+chr(0x202e),'date   -R','id','ai-check git; id','ai-check git all','ai-check git pwd'):
     denied(lambda:sh.execute(bad,lambda:False))
 p=sh.Proposal('printf Test','x')
 assert not p.take('a',p.code)

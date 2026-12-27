@@ -55,7 +55,7 @@ class Proposal:
         return self.authorized
 def execute(cmd,cancel,permit=None):
     cmd=validate(cmd)
-    if cmd in device_tools.CHECKS:return device_tools.run(cmd[9:],cancel)
+    if device_tools.diagnostic(cmd):return device_tools.run(cmd[9:],cancel)
     if cmd not in BASIC:
         if (not permit or not permit.used or not permit.authorized or permit.command!=cmd or
                 time.monotonic()>=permit.until):
@@ -100,7 +100,7 @@ def execute(cmd,cancel,permit=None):
 class ShellTurn:
     specs=[dict(type='function',name='termux_shell',description=(
         'Voer één lokale, korte shellopdracht uit in ~/AI-werk. Gebruik voor eenvoudige controles '
-        'precies een van deze opdrachten per aanroep. '+', '.join(sorted(BASIC))+
+        'één van deze opdrachten. Combineer meerdere ai-check onderdelen in één aanroep met spaties. '+', '.join(sorted(BASIC))+
         ' . Voor andere opdrachten vraagt de telefoon eerst akkoord. Eén korte leesbare regel, geen scriptblokken.'),
         inputSchema=dict(type='object',additionalProperties=False,properties={'command':dict(type='string')},required=['command']))]
     instructions="""Je hebt één speciaal hulpmiddel voor lokale technische opdrachten en controles in Termux.
@@ -108,13 +108,14 @@ Gebruik het alleen als de huidige gebruiker expliciet om uitvoering of informati
 omgeving vraagt. Geef bij algemene vragen gewoon antwoord. De shell is alleen voor Termux.
 Als het schema apps en vision bevat, kan Android zelf apps bedienen. Gebruik daarvoor die velden
 zonder shellaanroep. Geef bij een concrete uitvoerbare telefoonopdracht een appvoorstel.
-Je kunt voor lokale metingen één ai-check gebruiken met als argument runtime, codex, android,
-settings (alleen een instellingenpagina vinden), transfer (lokale pipe), verify, recover, files (RAM)
-of all voor al deze onafhankelijke tests ineens. Begin bij meerdere lokale tests altijd met
-precies "ai-check all" in één aanroep, niet acht losse opdrachten. Gebruik voor een losse
-controle alleen de relevante meting. Meet alleen op expliciet verzoek.
+Voor expliciet gevraagde metingen combineer je alle relevante onderdelen in één ai-check,
+bijvoorbeeld "ai-check machine git runtime android". Kies elke naam hoogstens eenmaal uit
+runtime (Python), git, codex (CLI), android (model en API), kernel (naam), machine (architectuur),
+settings (alleen een instellingenpagina vinden), transfer (lokale pipe), verify, recover, files (RAM).
+"ai-check all" is voor een brede praktijktest van de acht standaardonderdelen zonder git, kernel of
+machine. Meet alleen het gevraagde. Respecteer de gevraagde volgorde, eenheid en antwoordvorm.
 Houd de grenzen van de vraag aan. Geef aan wat werkelijk is gemeten en welke delen nog ontbreken.
-Gebruik één standaardcontrole per aanroep, of ai-check all voor een groep. Bij een afgewezen
+Gebruik één ai-check voor een groep. Andere standaardcontroles gaan apart. Bij een afgewezen
 gereedschapsaanvraag is niets uitgevoerd. Herstel je eigen aanroep. Vraag de gebruiker nooit om de
 oorspronkelijke opdracht in te korten of opnieuw in te voeren. Lever geverifieerde resultaten
 apart van de resterende beperkingen. Breek nooit een uit te voeren actie in stukken om goedkeuring
@@ -144,7 +145,7 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
         if len(self.repairs)>=3 or reason=='limiet':
             hint+=' Rond af met alleen de werkelijk behaalde resultaten. Geen extra aanroepen.'
         else:
-            hint+=' Kies een andere korte standaardcontrole. Gebruik bij lokale metingen ai-check all. De oorspronkelijke gebruikersvraag blijft geldig.'
+            hint+=' Kies een andere korte standaardcontrole. Combineer bij lokale metingen alleen geldige namen na ai-check. De oorspronkelijke gebruikersvraag blijft geldig.'
         self.result(host,ident,dict(status='niet uitgevoerd',exitcode=None,output=hint),success=False)
     def result(self,host,ident,data,success=True):
         host.write(dict(id=ident,result=dict(success=success,contentItems=[
@@ -177,13 +178,14 @@ controleer wat echt gelukt is. Geef na shellgebruik alleen een antwoord, geen ap
                 self.requests.add(o['id']);self.calls+=1
                 cmd=p['arguments']['command']
                 reason=invalid(cmd)
-                diagnostic=not reason and cmd in device_tools.CHECKS
-                if len(self.repairs)>=3 or (not diagnostic and self.other>=5) or self.calls>len(device_tools.CHECKS)+7:
+                diagnostic=not reason and device_tools.diagnostic(cmd)
+                if not reason and cmd.startswith('ai-check ') and not diagnostic:reason='meting'
+                if len(self.repairs)>=3 or (not diagnostic and self.other>=5) or self.calls>16:
                     reason='limiet'
                 if reason:
                     self.feedback(host,o['id'],reason)
                     continue
-                if cmd not in BASIC:
+                if not diagnostic and cmd not in BASIC:
                     host.pending=Proposal(cmd,host.scope,o['id'])
                     return None
                 if diagnostic and cmd in self.checks:
@@ -250,13 +252,13 @@ class TextAgent(Server):
         cmd=literal(question)
         if cmd is not None:
             self.close();self.scope=scope
-            if cmd in BASIC:return self.local(cmd,cancel,None)
+            if cmd in BASIC or device_tools.diagnostic(cmd):return self.local(cmd,cancel,None)
             self.pending=Proposal(cmd,scope);self.deadline=self.pending.until
             return self.pending.prompt()
     def local(self,cmd,cancel,permit):
         record=execute(cmd,cancel,permit)
         self.close()
-        return flat('Shell · '+record['status']+' · exit '+str(record['exitcode'])+' · '+(record['output'] or 'Geen uitvoer.'),890 if cmd in device_tools.CHECKS else 440)
+        return flat('Shell · '+record['status']+' · exit '+str(record['exitcode'])+' · '+(record['output'] or 'Geen uitvoer.'),890 if device_tools.diagnostic(cmd) else 440)
     def answer(self,req,cancel,history,prompt,schema):
         if not self.tools:
             self.tools=ShellTurn()

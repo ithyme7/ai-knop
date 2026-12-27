@@ -38,7 +38,13 @@ def blocked(host):
     raise AssertionError('Expected rejection before running a command')
 out=dict(status='test',exitcode=0,output='ok')
 with patch.object(sh,'execute',return_value=out)as exec_one:
-    for why,bad in [('leeg',''),('spaties','date  -R'),('tekens','printf a\npwd'),('tekens','echo \u200e'),('lengte','print '+'a'*99994)]:
+    chosen='ai-check android git kernel'
+    h=Host(list(stream([chosen,chosen])))
+    ctl,r=run(h)
+    assert r=='klaar' and ctl.executions==exec_one.call_count==1 and h.pending is None
+    assert exec_one.call_args.args[0]==chosen and 'al gemeten' in str(h.writes[-1])
+    exec_one.reset_mock()
+    for why,bad in [('meting','ai-check android git; id'),('meting','ai-check git git'),('leeg',''),('spaties','date  -R'),('tekens','printf a\npwd'),('tekens','echo \u200e'),('lengte','print '+'a'*99994)]:
         h=Host(list(stream([bad,'ai-check verify'])))
         ctl,r=run(h)
         assert r=='klaar' and ctl.repairs==[why] and ctl.calls==2 and ctl.executions==1

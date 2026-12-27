@@ -16,10 +16,16 @@ def current():
 real=subprocess.Popen
 with patch.object(d.subprocess,'Popen',side_effect=AssertionError('unexpected command')):
     interrupted(lambda:True)
-    for name in ('', 'ALL','detect','all --version','android\nall'):
+    for name in ('', 'ALL','detect','all --version','android\nall','git git','android all',
+                 'machine;pwd','runtime $(date)','git  files','kernel\tgit','git ',' runtime','git\0'):
+        assert not d.diagnostic('ai-check '+name)
         try:d.run(name,current)
         except ValueError:pass
         else:raise AssertionError('unknown probe accepted')
+    assert d.diagnostic('ai-check kernel verify machine')
+    brief=d.run('kernel verify machine',current)
+    assert brief['exitcode']==0 and 'API' not in brief['output']
+    assert [s.split()[0] for s in brief['output'].split(' | ')[:-1]]==['kernel','verify','machine']
     for key in ('files','recover','verify','transfer'):
         assert d.run(key,current)['exitcode']==0
 # Real processes contain no commands or paths from the host or model. They
@@ -53,6 +59,7 @@ class Fake:
         if self.cmd[-1]=='ro.product.model':return b'SM-TEST',None
         if self.cmd[-1]=='ro.build.version.sdk':return b'36',None
         if self.cmd[-1]=='package:nl.lokaal.aiknop':return b'com.android.settings/Fake',None
+        if self.cmd[0].endswith('/git'):return b'git version 2.98.0',None
         if self.cmd[0].endswith('/codex'):
             self.returncode=1
             return b'PRIVATE_NOT_IN_RESULT',None
@@ -60,6 +67,10 @@ class Fake:
     def poll(self):return self.returncode
     def wait(self):return self.returncode
 with patch.object(d.subprocess,'Popen',Fake):
+    selection=d.run('git kernel runtime codex',current)
+    assert selection['exitcode']==1 and '2.98.0' in selection['output']
+    assert 'PRIVATE' not in selection['output'] and 'android' not in selection['output']
+    assert [s.split()[0] for s in selection['output'].split(' | ')[:-1]]==['git','kernel','runtime','codex']
     answer=d.run('all',current)
     assert answer['exitcode']==1 and 'PRIVATE' not in answer['output']
     for i,k in enumerate(d.NAMES):

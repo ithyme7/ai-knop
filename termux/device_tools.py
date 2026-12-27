@@ -4,9 +4,20 @@ import time,os,sys,struct,hashlib,subprocess,re,io
 from pathlib import Path
 from live_brain import Interrupted
 NAMES=('runtime','codex','android','settings','transfer','verify','recover','files')
-CHECKS=frozenset('ai-check '+k for k in (*NAMES,'all'))
+FIELDS=NAMES+('git','machine','kernel')
+CHECKS=frozenset('ai-check '+k for k in (*FIELDS,'all'))
+def requested(name):
+    """A closed list of probe IDs. Never parse a command or pass a field to a process."""
+    if type(name) is not str or len(name)>96:return ()
+    if name=='all':return NAMES
+    names=tuple(name.split(' '))
+    if len(names)>len(FIELDS) or len(set(names))!=len(names) or not all(k in FIELDS for k in names):return ()
+    return names
+def diagnostic(cmd):
+    return type(cmd) is str and cmd.startswith('ai-check ') and bool(requested(cmd[9:]))
 def run(name,cancel):
-    if 'ai-check '+name not in CHECKS:raise ValueError
+    selected=requested(name)
+    if not selected:raise ValueError
     def check():
         if cancel():raise Interrupted()
     def probe(key,stopped=cancel):
@@ -46,6 +57,15 @@ def run(name,cancel):
                 version=step(local,sys.executable,'--version')
                 ok=version=='Python '+sys.version.split()[0]
                 if ok:detail=version
+            elif key in ('kernel','machine'):
+                platform=step(os.uname)
+                value=platform.sysname if key=='kernel' else platform.machine
+                ok=bool(re.fullmatch(r'[A-Za-z0-9._-]{1,48}',value))
+                if ok:detail=value
+            elif key=='git':
+                version=step(local,str(Path(sys.executable).parent/'git'),'--version')
+                ok=bool(re.fullmatch(r'git version [0-9][A-Za-z0-9._-]{1,60}',version))
+                if ok:detail=version[12:]
             elif key=='codex':
                 version=step(local,str(Path(sys.executable).parent/'codex'),'--version')
                 ok=bool(re.fullmatch(r'codex(-cli)? [0-9.]+(?:[-a-z0-9.]+)?',version))
@@ -88,10 +108,11 @@ def run(name,cancel):
         if not ok:errors+=1;detail='geen bewijs'
         ms=round((time.monotonic_ns()-start)/1000000,2)
         return f'{key} {int(ok)}/1 {ms}ms {actions} stap(pen) {errors} fout(en) {recoveries} hersteld {detail}',ok
-    if name!='all':
-        results=[probe(name)]
+    launches=tuple(k for k in selected if k in NAMES[:4] or k=='git')
+    if len(launches)<2:
+        results=[probe(k) for k in selected]
     else:
-        # Only the four fixed, independent, read-only process probes may run
+        # At most four fixed, independent, read-only process probes may run
         # concurrently. The link's cancel callback owns an event descriptor:
         # only its caller polls it. Workers observe the one-way stop signal.
         check()
@@ -102,17 +123,17 @@ def run(name,cancel):
         with ThreadPoolExecutor(max_workers=4,thread_name_prefix='ai-check') as pool:
             try:
                 background_work={}
-                for key in NAMES[:4]:
+                for key in launches:
                     check()
                     background_work[key]=pool.submit(background,key)
                 pending=set(background_work.values())
-                direct={key:probe(key) for key in NAMES[4:]}
+                direct={key:probe(key) for key in selected if key not in launches}
                 while pending:
                     check()
                     done,pending=wait(pending,.018,return_when=FIRST_COMPLETED)
                     for job in done:job.result()
                 check()
-                results=[background_work[key].result() if key in background_work else direct[key] for key in NAMES]
+                results=[background_work[key].result() if key in background_work else direct[key] for key in selected]
             finally:
                 halt.set()
     check()
@@ -121,10 +142,10 @@ def run(name,cancel):
 
 if __name__=='__main__':
     args=sys.argv[1:]
-    if len(args)>1 or (args and args[0] not in (*NAMES,'all')):
-        sys.exit('Kies ai meting of één onderdeel uit '+', '.join(NAMES)+'.')
+    if args and not requested(' '.join(args)):
+        sys.exit('Kies ai meting of onderdelen uit '+', '.join(FIELDS)+'.')
     try:
-        measured=run(args[0] if args else 'all',lambda:False)
+        measured=run(' '.join(args) if args else 'all',lambda:False)
         print(measured['output'].replace(' | ','\n'))
         sys.exit(measured['exitcode'])
     except KeyboardInterrupt:sys.exit(130)
