@@ -44,7 +44,17 @@ Bij een browseropdracht met de melding over openbare zoektermen geeft **Deel + s
 
 Android bindt de extra zoektermen aan één geselecteerde, ondersteunde browser. Ze werken uitsluitend via de Android-zoekactie. Invoer in andere apps en in tekstvelden blijft beperkt tot de bestaande regels. Bij **Start zonder beeld** vervalt de extra zoekplanning. STOP tijdens het plannen annuleert ook een laat antwoord. Een nieuwe vraag krijgt geen zoektermen uit de vorige taak.
 
-Het lokale taaklog onderscheidt nu de knop **Start zonder beeld** van een start met alleen knoppen. Oudere logs tonen alleen of er beeld is verzonden. Opdrachten, zoektermen en scherminhoud worden niet in dit log bewaard.
+Het lokale taaklog onderscheidt nu de knop **Start zonder beeld** van een start met alleen knoppen. Oudere logs tonen alleen of er beeld is verzonden. Opdrachten, zoektermen en scherminhoud blijven buiten de gewone taakgeschiedenis.
+
+### Tijdelijk privélog voor een mislukte opdracht
+
+Bij een actief testlog kun je in **Termux** voor één uur apart een privélog aanzetten met `ai logs prive aan`. Standaard staat dit uit. Het bewaart bij nieuwe bedieningsopdrachten alleen stappen met een al gedeeld vensterbeeld en een ontvangen model- of lokale beslissing. Een opdracht zonder gedeeld beeld, een oefening of meekijken levert geen privélog op. Er komen geen extra opnames of uploads bij.
+
+Dit kan persoonlijke gegevens bevatten. De bestanden omvatten het door Android afgeschermde beeld, de opdracht, app, labels, de vorige stap en het voorstel. Invoervelden blijven gemaskeerd. Het voorstel is op zichzelf geen bewijs dat een actie is uitgevoerd. Gebruik het gewone taaklog om de echte uitvoering ernaast te leggen.
+
+* Met `ai logs prive lijst` zie je de bewaarde stappen zonder inhoud. `ai logs prive toon 1` toont privétekst en het lokale afbeeldingspad van de nieuwste stap in je terminal.
+* Met `ai logs prive uit` stop en wis je het privélog. Dit kan ook vanuit de app met **testlog uit** of **taaklog uit**. STOP beëindigt de lopende taak.
+* Er passen 32 stappen in de privémap van Termux. De gekoppelde sessie ruimt het privélog op aan het eind van het uur. Als Android het proces heeft beëindigd, gebeurt dit bij het opnieuw koppelen of openen van het privélog. Uitgeschakelde of verlopen opnames kunnen niet worden teruggelezen via het log. Deel de map en terminaluitvoer niet.
 
 De proef hieronder gebruikt je Codex-tegoed en fictieve browserpagina’s. Ze controleert of Codex zelf een zoekterm kiest, naar een tweede scherm scrolt en drie prijzen onder een strikte grens vindt. Bij twee proeven op hetzelfde toestel duurde dat 17,52 en 16,19 seconden inclusief zoekplanning. Bij een open bestemming vroeg het model om het eiland. In een eerdere proef zonder scrolmogelijkheid bleef de derde prijs buiten beeld en kwam er geen volledige uitkomst. Deze proef meet geen laadtijden van echte sites.
 

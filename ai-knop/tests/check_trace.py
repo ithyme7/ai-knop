@@ -463,6 +463,67 @@ def contention():
         assert len(s.recent()[1])==2
         clean(h)
     print('OK • concurrent reader, pending stop, opt out during contention, deadline, same-ms collision, single initial write')
+def replays():
+    import private_debug as private
+    with tempfile.TemporaryDirectory() as h,tempfile.TemporaryFile() as temp:
+        s=link.Session(temp.fileno(),'9'*32)
+        s.brain=live.Brain(Fake,accelerate=False)
+        s.trace=t.Trace(h)
+        store=s.trace.store
+        def ask(*args):return '\n'.join(t.command(store,['prive',*args]))
+        def send(kind,**op):
+            with contextlib.redirect_stdout(io.StringIO()):
+                s.process(dict(v=1,key=s.key,seq=s.last+1,kind=kind,**op))
+                return link.read_frame(temp.fileno(),link.REPLY)
+        frame=b'\xff\xd8'+canary.encode()+b'\xff\xd9'
+        shape=[31,29,25,1,1,3,1]
+        def one(**attrs):
+            Fake.replies=[raw]
+            req=fake(1,[[0,0,1],[50,0,43]],claim='Open '+canary+' en zoek '+canary)
+            req.update(vision=True,images=[len(frame)],testShape=shape)
+            req.update(attrs)
+            os.pwrite(temp.fileno(),frame,link.MEDIA)
+            result=send('step',**req)
+            assert result['kind']=='decision',result
+            assert send('stop',report='vastgelopen',count=1,trail=[[510,0,40]])['kind']=='ready'
+        assert send('link',client=78,controls=True,capture=True)['kind']=='ready'
+        assert 'eerst' in ask('aan')
+        assert store.test_mode(True)
+        one()
+        assert not private.ordered(store)
+        assert 'tot' in ask('aan')
+        one(trail=[[0,0,2],[50,0,43]])
+        one(vision=False,images=[])
+        one(testShape=None)
+        one(testShape=[0])
+        one(goal='Controleer de verificatiecode van Menu')
+        assert not private.ordered(store)
+        one()
+        assert canary in ask('toon','1'),ask()
+        p=private.ordered(store)[0]
+        assert p.with_suffix('.jpg').read_bytes()==frame
+        assert p.stat().st_mode&0o077==0 and p.with_suffix('.jpg').stat().st_mode&0o077==0
+        assert s.key not in p.read_text() and 'testShape' not in p.read_text()
+        assert all(canary not in str(value) for value in (store.recent(),ask('lijst'),ask(),t.mobile(store,8),t.mobile(store,3)))
+        with patch.object(private,'KEEP',2):
+            for _ in range(3):one()
+        assert len(private.ordered(store))==len(list(store.base.glob('replay-*.jpg')))==2
+        old=s.trace.replay_ticket
+        with patch.object(private,'clock',return_value=old[2]):
+            assert 'uit' in ask()
+        assert not list(store.base.glob('replay-*'))
+        for event in ('testoff','clear','global','private'):
+            store.test_mode(True)
+            ask('aan');one()
+            assert private.ordered(store)
+            if event=='testoff':t.mobile(store,10)
+            elif event=='clear':store.clear_tests()
+            elif event=='global':store.change('wis')
+            else:ask('uit')
+            assert not list(store.base.glob('replay-*'))
+        clean(h)
+    print('Opt-in replay • original session, STOP, masked image, separate history, limit, expiry and revocation')
+
 def cli():
     with tempfile.TemporaryDirectory() as h:
         home=Path(h)
@@ -478,7 +539,7 @@ if __name__=='__main__':
     source=(src/'ai-knop/RunSignals.java').read_text()
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
-    privacy_signals();run();test_session();test_window_comparison();test_phase_timing();reading_trace();long_test();storage();contention();cli()
+    privacy_signals();run();test_session();replays();test_window_comparison();test_phase_timing();reading_trace();long_test();storage();contention();cli()
     with tempfile.TemporaryDirectory() as h:
         for i,op in enumerate(({},dict(withoutImageButton=True),dict(vision=True),
                  dict(vision=True,browserPlan=canary),dict(canInspect=True)),1):

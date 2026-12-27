@@ -669,6 +669,8 @@ class Session:
                             opt=opts[idx-1].get('type') if type(idx) is int and 1<=idx<=len(opts) else ''
                             if shape is not None:
                                 self.record('profile',shape,op.get('goal'),opts,idx,elapsed,op,images)
+                                if getattr(self.trace,'private',None) and not self.cancelled():
+                                    self.record('replay',shape,op,images,choice)
                             self.record('timing',elapsed,split)
                             if split is not None and hasattr(self.brain,'menu_diagnostic'):
                                 self.record('menu',elapsed,self.brain.menu_diagnostic())

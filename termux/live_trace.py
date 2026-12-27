@@ -1,4 +1,4 @@
-"""Short local history for AI-knop. No text, screen content, keys or durable app IDs.
+"""Default numeric history. Explicit local replays live separately in private_debug.
 
 The only accepted data are small, checked integers. Names are decoded for display
 from local codebooks. The task itself does not depend on this optional module.
@@ -326,6 +326,10 @@ class Store:
         result.sort(key=lambda p:tuple(map(int,p.stem.split('-'))),reverse=True)
         for path in result[KEEP:]:path.unlink(missing_ok=True)
         return result[:KEEP]
+    def forget_replays(self):
+        if (self.base/'replay-on').exists():
+            import private_debug
+            private_debug.purge(self)
     def change(self,cmd):
         with self.lock():
             try:on,old=self.state()
@@ -335,6 +339,7 @@ class Store:
             if cmd=='uit':on=0
             # Every clear rotates a generation, invalidating all open writers.
             save(self.base/'state',[on,(old+1)%10**18])
+            self.forget_replays()
             (self.base/'test').unlink(missing_ok=True)
             self.files(clean=True)
     def testing(self,generation):
@@ -350,12 +355,14 @@ class Store:
             if enabled and on:
                 save(self.base/'test',[generation])
                 return True
+            self.forget_replays()
             (self.base/'test').unlink(missing_ok=True)
             return False
     def clear_tests(self):
         with self.lock():
             on,old=self.state()
             save(self.base/'state',[on,(old+1)%10**18])
+            self.forget_replays()
             (self.base/'test').unlink(missing_ok=True)
             for path in self.files(clean=not on):
                 d=read(path)
@@ -414,6 +421,25 @@ class Trace:
         self.scene=None
         self.flushed=-1.
         self.pending=[]
+        self.private=None
+        self.replay_ticket=None
+        self.arm_replay()
+    def arm_replay(self):
+        if not (self.store.base/'replay-on').exists():
+            self.replay_ticket=None
+            return
+        try:
+            import private_debug
+            with self.store.lock(False):
+                ticket=private_debug.active(self.store)
+            if ticket!=self.replay_ticket:self.replay_ticket=private_debug.session(self.store)
+        except Exception:self.replay_ticket=None
+    def replay(self,shape,op,images,choice):
+        if self.private is None or not vector(shape,7) or not shape[2]<=shape[1]<=shape[0]<=8192:return
+        try:
+            import private_debug
+            private_debug.snapshot(self,self.private,op,images,choice)
+        except Exception:pass  # Never interrupt an action or disable numeric diagnostics.
     def begin(self,client,start):
         self.d={k:0 for k in COUNTS}
         self.d.update(version=1,start=stamp(),client=num(client,999),kind=num(start,4),
@@ -421,6 +447,10 @@ class Trace:
         self.path=None
         self.generation=self.store.enabled_generation()
         self.testing=client>=59 and self.store.testing(self.generation)
+        self.private=None
+        if self.testing and start==1:
+            self.arm_replay()
+            self.private=self.replay_ticket
         self.slot=self.point=0
         self.scene=None
         self.flushed=-1.
@@ -568,6 +598,7 @@ class Trace:
         self.event([min(MAX,self.point+num(elapsed)),self.slot,ERROR,num(stage,len(ERROR_NAMES)-1)])
         self.flush(True)
     def end(self,reason):
+        self.private=None
         self.scene=None
         if self.d is None:return
         try:
@@ -890,6 +921,9 @@ def test_report(store,short):
     return ['Nog geen test gemeten. Typ ‘testlog aan’ en geef een opdracht in de balk.']
 
 def command(store,args):
+    if args and args[0].lower() in ('privé','prive'):
+        import private_debug
+        return private_debug.command(store,args[1:])
     cmd=args[0].lower() if len(args)==1 else 'help' if args else ''
     if cmd=='test':return test_report(store,False)
     if cmd in ('wis','wissen','aan','uit'):
@@ -901,7 +935,7 @@ def command(store,args):
         return ['ai logs        laatste taak','ai logs 1      alle stappen','ai logs lijst  recente taken',
                 'ai logs fout   laatste onderbreking','ai logs analyse   vertragingen','ai logs uit   uitzetten en wissen',
                 'ai logs aan    aanzetten','ai logs wis    wissen','ai logs test   laatste test met schermstructuur',
-                'Alleen lokale meetcodes tijdens gekoppelde taken.',
+                'Gewoon taaklog met lokale meetcodes. Voor tijdelijk bewaren van al gedeeld beeld en tekst zie ai logs prive.',
                 'Maximaal 12 taken. Na 24 uur opgeschoond bij gebruik.']
     on,records=store.recent()
     if not on:return ['Taakgeschiedenis staat uit. Aanzetten met ai logs aan.']
@@ -919,11 +953,15 @@ def command(store,args):
 
 def mobile(store,option):
     if not valid(option,11) or option==0:raise ValueError()
-    if option==8:return '  ·  '.join(test_report(store,True))[:950]
+    if option==8:
+        lines=test_report(store,True)
+        if (store.base/'replay-on').exists():
+            lines.insert(0,command(store,['prive'])[0])
+        return '  ·  '.join(lines)[:950]
     if option==9:
         if not store.test_mode(True):return 'Taaklog staat uit. Typ eerst ‘taaklog aan’.'
         return ('Testlog aan tot je ‘testlog uit’ typt. Bij verbonden taken meet ik taaksoort, schermstructuur, voorstellen, tijden en fouten. '
-                'Geen tekst of beelden in het log. Typ ‘testlog’ voor het verslag of ‘testlog wis’ om de extra gegevens te wissen. STOP beëindigt de lopende taak.')
+                'Het gewone log bevat geen tekst of beelden. Een apart privélog in Termux stopt en wist ook bij ‘testlog uit’. STOP beëindigt de lopende taak.')
     if option==10:
         store.test_mode(False)
         return 'Testlog uit.'
