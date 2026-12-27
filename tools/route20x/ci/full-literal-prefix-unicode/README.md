@@ -1,0 +1,5 @@
+# Native corrected prefix paired evaluation
+
+Uses the exact prior named-recovery reference APK and isolated candidate with the bounded cleanup and portable duplicate-key patch. The original signed Atlas fixture, independent external observer, synthetic peer, 34-task counterbalanced schedule and all original review/STOP/changed-page/privacy/duplicate controls remain identical. No change to native app permissions, wire protocol or user installation. Before the paired evaluation, a separate fixed-label classes.dex probe runs on the owned Android 35 VM, using the exact candidate's two pure prefix classes; reports whether the original desktop pattern throws, and proves fixed-label equivalence/ambiguity/exact-scene behavior on Android itself. This is not a timing benchmark.
+
+The full APK comparison must still observe successful cold training and an actual warm structural prefix with no synthetic task requests, followed by separate fresh target approval and terminal proof. A failed gate is reported as failure even if generic navigation still works. Actual provider calls/physical runs remain zero. No physical 20×/1000× claim.

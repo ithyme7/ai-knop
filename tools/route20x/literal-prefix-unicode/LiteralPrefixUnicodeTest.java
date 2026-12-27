@@ -1,7 +1,7 @@
 package nl.lokaal.aiknop;
 
 /** Only fixed synthetic labels. Host equivalence and actual Android runtime. */
-final class LiteralPrefixUnicodeTest {
+public final class LiteralPrefixUnicodeTest {
     private static int checks;
     private static void must(boolean v){checks++;if(!v)throw new AssertionError("unicode control "+checks);}
     private static String actual(String label)throws Exception{
@@ -84,6 +84,7 @@ final class LiteralPrefixUnicodeTest {
                 must("a b".equals("a  b".replaceAll("(?U)\\s+"," ")));
                 System.out.println("desktop_regex_accepted");
             }catch(java.util.regex.PatternSyntaxException e){System.out.println("desktop_regex_pattern_syntax_exception");}
+            catch(IllegalArgumentException e){System.out.println("desktop_regex_illegal_argument");}
         }
         System.out.println("Literal prefix Unicode controls: "+checks);
     }
