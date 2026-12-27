@@ -15,6 +15,7 @@ from smoke import Emulator,PKGS,CORPUS
 from handshake import await_link,raw_file,PEER,CLIENT,FILE
 from protocol import OFFSET,SLOT,decode
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'native-pair-task'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'native-combined'))
 from combined_peer import CombinedPeer
 from wire_accounting import reconcile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'native-task'))
