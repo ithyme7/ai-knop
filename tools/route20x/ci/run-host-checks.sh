@@ -43,6 +43,7 @@ python3 tools/route20x/exact-retry/compare_exact_retry.py "$root" --android-jar 
 python3 tools/route20x/exact-pair/compare_exact_pair.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-language/compare_exact_language.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-question/compare_exact_question.py "$root" --android-jar "$jar"
+python3 tools/route20x/exact-burst/compare_exact_burst.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-root-handoff/compare_exact_root_handoff.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination/compare_current_destination.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination-entry/compare_current_destination_entry.py "$root" --android-jar "$jar"
