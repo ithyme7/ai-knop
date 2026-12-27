@@ -870,7 +870,10 @@ final class LiveAgent {
             requestImage("Ik bekijk de resultaten om je opdracht af te maken.");return;
         }
         if(!run.vision){submit(screen,null,null);return;}
-        SharedObservation snapshot=new SharedObservation(screen);
+        capture(screen,null,null);
+    }
+    private void capture(LiveScreen screen,LiveScreen anchor,Live.Decision proposal){
+        SharedObservation snapshot=new SharedObservation(screen,anchor,proposal);
         pair=snapshot;phase(IMAGE);
         LiveImage.take(c,screen.window,screen.bounds,screen.masks,snapshot::acquired,snapshot::encoded);
     }
@@ -885,27 +888,36 @@ final class LiveAgent {
     private final class SharedObservation {
         final Live.Run owner=run;
         final int tag=run.tag();
-        final LiveScreen first;
+        final LiveScreen first,anchor;
+        final Live.Decision proposal;
+        final int tick=run.tick;
+        final long serial=dispatchSerial;
         boolean started,ready;
         int checkedEvents;
         LiveScreen fresh;
         Frames frame;
         int[] pixels;
         String error;
-        SharedObservation(LiveScreen first){this.first=first;}
+        SharedObservation(LiveScreen first,LiveScreen anchor,Live.Decision proposal){
+            this.first=first;this.anchor=anchor;this.proposal=proposal;
+        }
+        void mismatch(){
+            discardPair();
+            if(proposal!=null)retry();else reread();
+        }
         boolean current(){return pair==this&&valid(owner,tag);}
         void acquired(){
             if(!current()||started)return;
             started=true;
-            if(!sameWindow(first)){discardPair();reread();return;}
+            if(!sameWindow(first)){mismatch();return;}
             validate();
         }
         void validate(){
             checkedEvents=contentEvents;
-            inspect((s,unused)->{
+            inspect(proposal!=null,(s,unused)->{
                 if(!current())return;
                 if(s==null||!sameWindow(s)||!s.key().equals(first.key())||!s.masks.equals(first.masks)){
-                    discardPair();reread();return;
+                    mismatch();return;
                 }
                 fresh=s;
                 if(!ready)phase(IMAGE);
@@ -931,6 +943,7 @@ final class LiveAgent {
             pair=null;phase(CORE);
             if(error!=null){
                 clear(frame);
+                if(proposal!=null){signal(RunSignals.STALE);discardDecision();}
                 if(owner.task&&imageRetries<2&&(error.equals("Eén beeld wordt nog verwerkt.")||
                    error.equals("Android verwerkt het vensterbeeld nog.")||error.startsWith("Het vensterbeeld duurde te lang."))){
                     signal(RunSignals.IMAGE_BUSY);
@@ -941,10 +954,48 @@ final class LiveAgent {
             }
             imageRetries=0;
             if(frame==null||fresh==null||!sameWindow(first)||!sameWindow(fresh)){
-                clear(frame);reread();return;
+                clear(frame);mismatch();return;
+            }
+            if(proposal!=null){
+                // Validate the same *unissued* model choice once. A changed
+                // image goes to the planner with this already verified pair.
+                if(owner.tick!=tick||serial!=dispatchSerial){clear(frame);return;}
+                if(!visualScope()||!sameWindow(anchor)){
+                    clear(frame);retry();return;
+                }
+                byte[] actual=proof(frame);
+                if(actual==null){clear(frame);retry();return;}
+                int found=anchor.insertedControl(fresh,proposal);
+                if(found>0&&Arrays.equals(anchor.appearance,actual)){
+                    LiveScreen.Hit h=fresh.hits.get(found-1);
+                    Live.Decision remapped=new Live.Decision("choose",found,0,0,"",proposal.text);
+                    remapped.browse=true;
+                    if(!covered(fresh,h)&&fresh.stillContent(h,true)&&
+                       remapped.allowed(owner.goal,fresh.options,false,true)){
+                        clear(frame);
+                        signal(RunSignals.REPOSITION);
+                        // No appearance attached to fresh: a second change
+                        // cannot recurse. All dispatch/STOP checks run again.
+                        executeChecked(fresh,h,remapped,false);return;
+                    }
+                }
+                signal(RunSignals.STALE);discardDecision();
+                if(cursor!=null)cursor.hide();
             }
             submit(fresh,frame,pixels);
         }
+    }
+    private boolean visualScope(){
+        return routeScope()&&run.vision&&run.task&&!run.reading&&run.scroll==null&&
+            prior==null&&!pathStep&&!hintStep&&questions==0&&apps.length==1&&
+            DirectAccess.ordinary(apps[index])&&c.mode==LIVE&&c.stopReady()&&ModelLink.live();
+    }
+    private static byte[] proof(Frames f){
+        if(f==null||f.images.size()!=1)return null;
+        byte[] image=f.images.get(0);
+        if(image==null||image.length==0)return null;
+        try{return java.security.MessageDigest.getInstance("SHA-256").digest(image);}
+        catch(java.security.NoSuchAlgorithmException e){return null;}
     }
     private static void clear(Frames f){if(f!=null)f.clear();}
     private boolean sameWindow(LiveScreen s){
@@ -1099,6 +1150,8 @@ final class LiveAgent {
             signal(RunSignals.READ);
             sharedIndex=index;sharedWindow=screen.window;sharedBounds=new Rect(screen.bounds);
             hasShared=true;decisionSent=now();phase(DECISION);
+            if(image!=null&&visualScope()&&screen.plainPage()&&screen.masks.isEmpty())
+                screen.appearance=proof(image);
             ModelLink.decide(payload,image,r.id,tick,(decision,error)->{
                 if(!valid(r,tag)||r.tick!=tick)return;
                 phase(CORE);
@@ -1461,6 +1514,9 @@ final class LiveAgent {
                     return;
                 }
             }else if(shifted){
+                if(!granted&&d.browse&&visualScope()&&before.insertedControl(after,d)>0){
+                    capture(after,before,d);return;
+                }
                 if(run.task)resolved=before.stableButtonIndex(after,d,run.goal);
                 else if(!before.stillPlayerControl(after,d))resolved=-1;
             }

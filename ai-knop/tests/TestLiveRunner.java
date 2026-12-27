@@ -1969,6 +1969,85 @@ public class TestLiveRunner {
   }
   System.out.println("Model conditional navigation • "+(checks-n)+" checks");
  }
+ static AccessibilityNodeInfo result(String label,int top){
+    AccessibilityNodeInfo row=new AccessibilityNodeInfo(label,top){
+      public void getBoundsInScreen(android.graphics.Rect into){
+        super.getBoundsInScreen(into);into.bottom=into.top+48;
+      }
+    };
+    row.parent=c.root;row.role="android.widget.TextView";c.root.children.add(row);
+    return row;
+ }
+ static void visualInsertionTests(){
+    int start=checks;
+    for(String change:new String[]{"ok","last","grid","web","different","samePixels","none","overlap",
+         "secret","editable","ambiguous","extra","removed","label","node","scroll","role","moved","stale",
+         "overlay","stop","pause","lost","revoked","check","lateLabel","lateInsert","lateFrame","lateSecret",
+         "offline","local","approval","failed","sameName","oldMoved","newPage","hide"}){
+        reset();ModelLink.signals.clear();
+        c.root.role=change.equals("grid")?"android.widget.GridView":"android.webkit.WebView";
+        AccessibilityNodeInfo wanted=result("Noorderlicht in Noorwegen",350);
+        AccessibilityNodeInfo unrelated=result("Treinen langs de fjorden",460);
+        c.live.startTask("Bekijk de resultaten in Reader",new Phone.Entry[]{reader},true,false,null);time(500);
+        expect(ModelLink.calls==1&&ModelLink.params.contains("content=true"));
+        AccessibilityNodeInfo extra=result(change.equals("sameName")?wanted.text:"Menu",change.equals("overlap")?348:140);
+        if(change.equals("last"))extra.text="Bergen en bossen";
+        switch(change){
+            case "secret":extra.password=true;break;
+            case "editable":extra.editable=true;break;
+            case "ambiguous":result(wanted.text,640);break;
+            case "extra":result("Help",640);break;
+            case "removed":c.root.children.remove(unrelated);break;
+            case "label":wanted.text="Uitverkoop in Spanje";break;
+            case "web":c.root.children.remove(extra);c.root.children.add(0,extra);extra.text="Nog een bestemming";break;
+            case "oldMoved":unrelated.rect.top+=11;break;
+            case "node":c.root.children.remove(wanted);result(wanted.text,350);break;
+            case "scroll":c.live.event(new AccessibilityEvent(){public int getEventType(){return TYPE_VIEW_SCROLLED;}});break;
+            case "role":wanted.role="android.widget.Button";break;
+            case "moved":wanted.rect.top++;break;
+            case "stale":wanted.stale=true;break;
+            case "overlay":c.stopOverlap=true;c.canMove=false;break;
+            case "approval":wanted.check=true;break;
+            case "newPage":c.root.role="android.widget.GridView";break;
+            case "hide":wanted.shown=false;break;
+        }
+        LiveImage.lag=58;
+        LiveImage.onTake=()->{
+            switch(change){
+                case "different":LiveImage.frame.images.get(0)[1]++;break;
+                case "samePixels":LiveImage.frame.images.add(new byte[]{1,2,3});break;
+                case "none":LiveImage.frame.images.clear();break;
+                case "check":wanted.check=true;break;
+                case "lateLabel":wanted.text="Een andere bestemming";break;
+                case "lateInsert":result("Bibliotheek",520);break;
+                case "lateSecret":unrelated.password=true;break;
+                case "failed":LiveImage.error="Venster is beveiligd.";break;
+            }
+        };
+        if(change.equals("local"))ModelLink.reply.done(new Live.Decision("choose",1,0,0,"","Bekijk",true),null);
+        else choose(1);
+        time(42);
+        switch(change){
+            case "stop":c.cancel("STOP");break;
+            case "pause":c.live.pause("Pauze");break;
+            case "lost":c.visible=false;break;
+            case "offline":ModelLink.connected=false;break;
+            case "revoked":c.enabled=false;break;
+            case "lateFrame":wanted.onRefresh=()->wanted.text="Onverwachte titel";break;
+        }
+        time(62);
+        boolean success=change.matches("ok|last|web|grid");
+        if(wanted.clicks!=(success?1:0))throw new AssertionError(change+" images="+LiveImage.calls+" model="+ModelLink.calls+" reason="+c.reason+" params="+ModelLink.params);
+        expect(extra.clicks==0&&unrelated.clicks==0);
+        if(success)expect(LiveImage.calls==2&&ModelLink.calls==1&&signal(RunSignals.REPOSITION)&&!signal(RunSignals.STALE));
+        if(change.equals("different"))expect(ModelLink.calls==2&&signal(RunSignals.STALE));
+        time(1700);
+        expect(wanted.clicks==(success?1:0)&&unrelated.clicks==0&&extra.clicks==0);
+        for(AccessibilityNodeInfo row:c.root.children)if(row!=wanted)expect(row.clicks==0);
+        expect(LiveImage.frame==null||LiveImage.frame.cleared);
+    }
+    System.out.println("Visual insertion • "+(checks-start)+" checks, unchanged image and exact controls, altered image, STOP and changed content");
+ }
  static void browserPlanTests(){
     int before=checks;
     Phone.Entry chrome=new Phone.Entry("Chrome","Chrome","com.android.chrome","Main");
@@ -2030,7 +2109,7 @@ public class TestLiveRunner {
  public static void main(String[] args){
   if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}
   if(args.length==1&&args[0].equals("permutations")){menuPermutations();return;}
-  browserPlanTests();
+  visualInsertionTests();browserPlanTests();
   verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();

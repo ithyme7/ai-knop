@@ -168,7 +168,15 @@ add(c,'''static final int LIVE=11,LIVE_PAUSE=12;
  void setServiceInfo(android.accessibilityservice.AccessibilityServiceInfo i){}
  void liveStatus(String label){status=label;}
  boolean performGlobalAction(int v){return true;}''')
-stubs[p+'Frames']='class Frames {boolean cleared;void clear(){cleared=true;}}'
+add('android.graphics.Rect','''public static boolean intersects(Rect a,Rect b){
+    return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+}''')
+stubs[p+'Frames']='''class Frames {
+ boolean cleared;
+ java.util.List<byte[]> images=new java.util.ArrayList<>();
+ Frames(){images.add(new byte[]{1,2,3});}
+ void clear(){cleared=true;for(byte[] b:images)java.util.Arrays.fill(b,(byte)0);images.clear();}
+}'''
 stubs[p+'LiveImage']='''class LiveImage{
  interface Callback{void done(Frames f,int[] sample,String problem);}
  static boolean available(Controls c){return true;}

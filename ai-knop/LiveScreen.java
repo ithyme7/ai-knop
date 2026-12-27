@@ -721,6 +721,45 @@ final class LiveScreen {
         for(int i=0;i<other.hits.size();i++)if(original.same(other.hits.get(i)))return i+1;
         return -1;
     }
+    // Only the compressed, masked frame seen by the planner. Never a bitmap,
+    // a persistent ID or a fallback for checking the Android node itself.
+    byte[] appearance;
+    // Some views publish one extra control after the visual layout has
+    // settled. Detect a pure insertion, including when it shifts indices.
+    // No missing, moved, replaced, re-labelled or re-ordered old controls.
+    int insertedControl(LiveScreen other,Live.Decision d){
+        if(other==null||appearance==null||d.local||d.verified||!d.browse||!d.value.isEmpty()||
+           !"choose".equals(d.action)||d.index<1||d.index>hits.size()||hits.size()+1!=other.hits.size()||
+           !vision||!other.vision||!plainPage()||!other.plainPage()||reading||other.reading||
+           loadingCaption()||other.loadingCaption()||!masks.isEmpty()||!other.masks.isEmpty()||
+           window!=other.window||movement!=other.movement||index!=other.index||web!=other.web||
+           !pkg.equals(other.pkg)||!bounds.equals(other.bounds)||surfaces!=other.surfaces||
+           horizontalSurfaces!=other.horizontalSurfaces||evidence.state()!=other.evidence.state()||
+           !seenTargets.equals(other.seenTargets)||!headings.equals(other.headings)||
+           !ambiguous.equals(other.ambiguous)||!repeatedNames.equals(other.repeatedNames))return -1;
+        Hit target=hits.get(d.index-1);
+        if(!canBrowse(target,true)||target.box==null||target.control==null||target.origin==null)return -1;
+        int original=0,resolved=-1;
+        boolean inserted=false;
+        for(int i=0;i<other.hits.size();i++){
+            Hit h=other.hits.get(i);
+            if(original<hits.size()&&hits.get(original).same(h)){
+                if(++original==d.index)resolved=i+1;
+            }else{
+                if(inserted||h.action!=ACTION_CLICK||h.box==null||h.control==null||
+                   !("nav".equals(h.option.type)||"review".equals(h.option.type))||
+                   h.control.equals(target.control)||h.control.equals(target.origin)||
+                   target.option.label.equalsIgnoreCase(h.option.label)||other.duplicates(h)!=1||
+                   Rect.intersects(target.box,h.box))return -1;
+                Rect parent=new Rect();
+                h.control.getBoundsInScreen(parent);
+                if(parent.isEmpty()||Rect.intersects(target.box,parent))return -1;
+                inserted=true;
+            }
+        }
+        return inserted&&resolved>0&&original==hits.size()&&other.canBrowse(other.hits.get(resolved-1),true)
+            ?resolved:-1;
+    }
     String visualKey(int[] pixels){
         if(pixels==null)return key();
         StringBuilder b=new StringBuilder(key());
