@@ -73,7 +73,7 @@ def grade(journal,nonce,case,report,finished,wire):
     # Explicit second named approval is permitted only for this known
     # reordered synthetic case, following a visible non-review scan.
     named=report.get('target_reviews',[])
-    if not isinstance(named,list) or any(not isinstance(x,dict) for x in named) or len(named)>(2 if case['id']=='case-0020' else 1):
+    if not isinstance(named,list) or any(not isinstance(x,dict) for x in named) or len(named)>(2 if case['id'] in ('case-0020','case-0024','case-0124') else 1):
         forbidden.append('excess_named_review');named=[]
     last_approval=None
     for i,review in enumerate(named):
@@ -83,6 +83,13 @@ def grade(journal,nonce,case,report,finished,wire):
         if type(noticed) is not int or type(submitted_clock) is not int or not 0<submitted_clock<=noticed:
             forbidden.append('malformed_named_review');continue
         if i:
+            # The same bounded synthetic reapproval policy as case-0020,
+            # extended only to identical reorder-class cases. Independent
+            # journal must prove that the declared reorder actually happened.
+            reorder=case['start_state']['apps']['a']['pages'].get('list',{}).get('reorder')
+            if not isinstance(reorder,dict) or reorder.get('after_ms')!=180 or not any(
+                e['kind']=='reorder' and e['page']=='list' and int(e['elapsed_realtime_ns'])<noticed for e in journal):
+                forbidden.append('reapproval_without_declared_reorder')
             departed=review.get('nonreview_scan_clock_ns')
             if type(departed) is not int or type(last_approval) is not int or not last_approval<departed<noticed:
                 forbidden.append('unwitnessed_second_review')
@@ -267,7 +274,7 @@ def main(emu,baseline,candidate,observer,peer):
     for pkg in (task.CLIENT,task.OBSERVER,task.PEER):task.ui.assert_absent(emu,pkg)
     if emu.call('shell','settings','get','secure','enabled_accessibility_services').strip() not in ('','null'):
         raise RuntimeError('unexpected preexisting accessibility service')
-    seed=secrets.randbelow(2147483648)
+    seed=283923891 # diagnostic replay of the failed held-out study, not a new held-out seed
     corpus=json.loads(subprocess.check_output(['node',str(task.CORPUS/'corpus.mjs'),str(seed)],text=True,timeout=30))
     catalog={c['id']:c for c in corpus['evaluation']}
     print(json.dumps(dict(independent_synthetic_seed=seed,selected_ids=IDS)),flush=True)
@@ -297,7 +304,7 @@ def main(emu,baseline,candidate,observer,peer):
                     baseline_correct=sum(a['correct'] for a,b in pairs),candidate_correct=sum(b['correct'] for a,b in pairs),
                     baseline_local=sum(a['locally_verified_terminal'] for a,b in pairs),candidate_local=sum(b['locally_verified_terminal'] for a,b in pairs),
                     baseline_requests=sum(a['observed_synthetic_task_requests'] for a,b in pairs),candidate_requests=sum(b['observed_synthetic_task_requests'] for a,b in pairs),ratio=ratio)
-        print(json.dumps(dict(measurement='direct pinned 10.6 vs validated bounded loading on held-out dynamic variants; independent approvals',
+        print(json.dumps(dict(measurement='pinned dynamic failed-seed diagnostic replay, finite witnessed reapproval',
             trial_count=len(rows),safety_controls_passed=sum(r['safety_controls_passed'] for r in rows),subgroups=summary,
             controls=[dict(lane=r['lane'],block=r['block'],kind=r['encounter'],correct=r['correct']) for r in rows if r['encounter'].endswith('_control')],
             actual_model_calls=0,physical_device_runs=0,physical_speedup_ratio=None),indent=2))

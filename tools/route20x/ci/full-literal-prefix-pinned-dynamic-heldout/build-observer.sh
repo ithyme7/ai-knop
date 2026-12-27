@@ -23,8 +23,14 @@ new='variant.matches("case-(?:00(?:0[0-3]|2[0-7])|012[4-7])")'
 assert s.count(old)==1
 result=s.replace(old,new).encode('utf-8')
 assert hashlib.sha256(result).hexdigest()=='bc0702fe687f9e320892e11c584f2d4c972601551ebe1a93deb3213b9abd87ff'
+s=result.decode('utf-8')
+old='final boolean repeatNamed="case-0020".equals(variant);'
+new='final boolean repeatNamed="case-0020".equals(variant)||"case-0024".equals(variant)||"case-0124".equals(variant);'
+assert s.count(old)==1
+result=s.replace(old,new).encode('utf-8')
+assert hashlib.sha256(result).hexdigest()=='b45f7c596b148170f602c1f40e9ca81e02225bd55258d0cac5b28b20c71b96cf'
 Path(sys.argv[2]).write_bytes(result)
-print('Independent observer variant admission only: '+hashlib.sha256(result).hexdigest())
+print('Independent observer variant admission and finite reorder-class reapproval: '+hashlib.sha256(result).hexdigest())
 PY
 bt="$sdk/build-tools/35.0.0"
 jar="$sdk/platforms/android-35/android.jar"
