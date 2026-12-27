@@ -70,6 +70,29 @@ assert Mock.opened==1
 x=Trial(*[live.TemporaryFailure() for _ in range(3)])
 for action in ('wait','wait','ask'):assert x.step(action)['reason']=='verbinding'
 assert Mock.opened==3
+# Give STOP precedence over a local deadline and distinguish a lost pipe.
+probe=live.Server()
+probe.until=0
+probe.cancel=lambda:True
+try:probe.check_time()
+except live.Interrupted:pass
+else:raise AssertionError('STOP lost to deadline')
+probe.cancel=lambda:False
+try:probe.check_time()
+except live.ModelDeadline:pass
+else:raise AssertionError('Local timeout not classified')
+x=Trial(live.ModelDeadline(),BrokenPipeError(),live.ModelDeadline())
+assert 'duurde te lang' in x.step('wait')['answer'] and x.b.diagnostics()[2]==15
+assert x.step('wait')['reason']=='verbinding' and x.b.diagnostics()[2]==5
+assert 'tijdig antwoord' in x.step('ask')['answer'] and Mock.opened==3
+x=Trial(move(1),live.ModelDeadline(),move(1),end(),goal='Vind de juiste weergave')
+x.step('choose')
+x.step('wait',[nav('Weergave')],'Tik op ‘Menu’')
+assert x.b.diagnostics()[2]==15
+x.step('choose',[nav('Weergave')],'Wacht op de app')
+assert Mock.opened==2 and Mock.seen[-1]['uitgevoerd'][0]['keuze']=='Menu'
+assert 'niet op tijd' in Mock.seen[-1]['herstelroute'] and x.b.diagnostics()[2]!=15
+x.step('done',[nav('Thema')],'Tik op ‘Weergave’')
 x=Trial(move(1),live.TemporaryFailure(),move(1),end(),goal='Vind de juiste weergave')
 x.step('choose')
 x.step('wait',[nav('Weergave')],'Tik op ‘Menu’')

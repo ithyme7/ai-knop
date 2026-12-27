@@ -43,10 +43,10 @@ OPTION = ('','nav','named','scroll','back','app','input','search','review','comp
 KINDS = ('','navigatie','genoemde knop','scroll','terug','andere app','zoekveld','zoeken','inhoud','opstellen','tekst invoegen','markeren','status')
 REASONS = ('','laden','herstel','controle','verbinding','route','keuze','veiligheid','toegang','beeld')
 CAUSE = ('','overname door gebruiker afgewend','andere route nodig','eindantwoord te vroeg',
-         'ongeldige knopkeuze','verbinding met model weg','bewijs voor deeldoel ontbrak','herhaald laden',
+         'ongeldige knopkeuze','modelaanvraag onderbroken','bewijs voor deeldoel ontbrak','herhaald laden',
          'uitkomst voldeed niet aan je grens','wacht op dezelfde Codex-aanvraag',
          'modelstap onjuist gevormd','model koos geen bestaande knop','zoekterm buiten opdracht',
-         'geen geldige inhoudsrij','antwoord leeg of te lang')
+         'geen geldige inhoudsrij','antwoord leeg of te lang','tijdslimiet voor modelantwoord bereikt')
 SCAN = ('','surface','scope','direction','plan','single','requested','local','combined','motion','changed','page','revisit',
         'lists','loading','vertical','apps','limited','grid','hint','digits')
 SCAN_LABEL = ('','geen bevestigde leesroute voor dit scherm','taak of bediening vraagt een losse stap',
@@ -673,7 +673,7 @@ def detail(row):
         if cause==9:return '%d %s · %s'%(n,CAUSE[cause],secs(ms))
         text=DECISIONS[act]
         if opt and act==1:text=KINDS[opt]
-        if why:text+=' ('+REASONS[why]+')'
+        if why and cause!=15:text+=' ('+REASONS[why]+')'
         if cause:text+=' · '+CAUSE[cause]
         if len(row)>=17 and row[16]:text+=' · '+SCAN_LABEL[row[16]]
         if yes or all_:text+=' · %d/%d'%(yes,all_)

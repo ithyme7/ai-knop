@@ -274,9 +274,16 @@ class Task:
         if self.waits>=2:
             current['laden']='Er is al meerdere keren gewacht. Controleer een andere ingang als de app niet laadt.'
         return current
-    def outage(self):
-        self.cause=5
+    def outage(self,*,deadline=False):
+        # The Android reason stays compatible. A local deadline tells us
+        # nothing about the network. Both failures share one retry limit.
+        self.cause=15 if deadline else 5
         self.outages+=1
+        if deadline:
+            self.next_hint='De vorige beslissing kwam niet op tijd. Gebruik het nieuwe scherm en ga door vanaf de bevestigde stappen.'
+            if self.outages<=2:
+                return status('wait','De beslissing duurde te lang. Ik controleer het scherm opnieuw.','verbinding')
+            return status('ask','Ik kreeg na twee nieuwe pogingen geen tijdig antwoord van Codex.','verbinding')
         self.next_hint='De vorige verbinding viel weg. Bouw voort op de bevestigde stappen. Controleer ontbrekend bewijs opnieuw.'
         if self.outages<=2:
             return status('wait','Ik herstel de verbinding en controleer de huidige stap.','verbinding')

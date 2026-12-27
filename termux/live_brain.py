@@ -11,6 +11,7 @@ from live_supervisor import Task,BLOCKERS,status,draft_goal
 
 class LiveError(Exception):pass
 class TemporaryFailure(LiveError):pass
+class ModelDeadline(TemporaryFailure):pass
 class InvalidSelection(LiveError):pass
 class InvalidObservation(LiveError):pass
 class ProtocolError(LiveError):pass
@@ -397,7 +398,7 @@ class Server:
         self.buf.clear();self.thread=None;self.page_wait=None;self.counter=0;self.warmed=False;self.prepared_ms=0
     def check_time(self):
         if self.cancel():raise Interrupted()
-        if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
+        if time.monotonic()>self.until:raise ModelDeadline('Geen tijdig antwoord. Live is gepauzeerd.')
         if self.p is not None and self.p.poll() is not None:raise TemporaryFailure('Codex werd afgesloten. Hervat om opnieuw te koppelen.')
     @timed_io(1)
     def write(self,msg):
@@ -948,14 +949,14 @@ class Brain:
                     # per-batch budget. Neither movement nor waiting does.
                     if len(self.reader.notes)>confirmed or result and result['action']=='done':
                         self.task.outages=0
-                        if getattr(self.task,'cause',0)==5:self.task.cause=0
-                except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
+                        if getattr(self.task,'cause',0) in (5,15):self.task.cause=0
+                except (TemporaryFailure,BrokenPipeError,ConnectionResetError) as fault:
                     if stopped():raise Interrupted()
                     if self.reader.deferred is not None or self.reader.recoveries>=4:
                         self.server.close()
                         result=self.reader.incomplete('Ik kon de onderbroken leesronde niet meer controleren.')
                     else:
-                        result=self.task.outage()
+                        result=self.task.outage(deadline=isinstance(fault,ModelDeadline))
                         self.reader.recoveries+=1
                     if result['action']=='wait':self.reconnect()
                     else:self.reader.close()
@@ -1222,13 +1223,13 @@ class Brain:
                     if self.rejections>2:
                         raise InvalidReply(category) from error
                     result=status('wait','Die stap past niet. Ik controleer dit scherm opnieuw.','herstel')
-                except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
+                except (TemporaryFailure,BrokenPipeError,ConnectionResetError) as fault:
                     if not self.task:raise
                     if pending_views and self.scan_state=='combined':
                         self.read_gap=live_scan.Interruption(self.tick,pending_views)
                         self.scan_state='changed'
                     if cancel() or self.expired():raise Interrupted()
-                    result=self.task.outage()
+                    result=self.task.outage(deadline=isinstance(fault,ModelDeadline))
                     if result['action']=='wait':self.reconnect()
                 if images and result['action']=='point' and not cancel():
                     from live_pointer import refine

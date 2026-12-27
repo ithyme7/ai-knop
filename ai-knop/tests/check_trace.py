@@ -100,6 +100,9 @@ def run():
             again=[121,1,t.DEC,3,1,2,0,4,22000,0,0,0,0,0,1,9]
             ready=[121,1,t.DEC,4,0,7,0,0,19000,0,0,0,0,0,1,0]
             assert t.row_ok(stalled) and 'dezelfde Codex-aanvraag' in t.detail(stalled)
+            late=stalled[:-1]+[15]
+            assert t.row_ok(late) and 'tijdslimiet' in t.detail(late) and 'verbinding' not in t.detail(late)
+            assert 'onderbroken' in t.detail(stalled[:-1]+[5])
             speed429=str(t.speed(dict(d,rows=[stalled,again,ready])))
             assert '1 modelkeuze in' in speed429 and t.secs(24312) in speed429 and t.secs(43312) in speed429
             assert '0× Uitvoeren' not in str(t.speed(dict(d,events=10000)))
