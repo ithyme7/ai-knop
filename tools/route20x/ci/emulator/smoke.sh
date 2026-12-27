@@ -73,7 +73,22 @@ if [ ! -f "$sdk/system-images/android-35/google_apis/x86_64/system.img" ]; then
 fi
 test -f "$sdk/system-images/android-35/google_apis/x86_64/system.img"
 echo '=== Build and sign ephemeral synthetic fixture APKs ==='
-sh tools/route20x/corpus/android/build-fixtures.sh "$sdk" 35.0.0 "$tmp/apks"
+if [ "${1:-fixtures}" = route ]; then
+    # Only the route diagnostic's temporary fixture title is marked as an
+    # accessibility heading. This is native semantics, not a supplied oracle.
+    cp -R tools/route20x/corpus/android "$tmp/route-fixture-source"
+    python3 - "$tmp/route-fixture-source/FixtureActivity.java" <<'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1]);s=p.read_text()
+old='TextView header=text(title,23);header.setId(allocate(page.id+".title"));root.addView(header);'
+assert s.count(old)==1
+p.write_text(s.replace(old,old.replace('root.addView(header);','header.setAccessibilityHeading(true);root.addView(header);')))
+PY
+    sh "$tmp/route-fixture-source/build-fixtures.sh" "$sdk" 35.0.0 "$tmp/apks"
+else
+    sh tools/route20x/corpus/android/build-fixtures.sh "$sdk" 35.0.0 "$tmp/apks"
+fi
 keytool -genkeypair -keystore "$tmp/throwaway.p12" -storetype PKCS12 -storepass fixturetest     -keypass fixturetest -alias fixture -dname "CN=Temporary Synthetic CI Fixture" -keyalg RSA -keysize 2048 -validity 1
 for side in a b; do
     "$bt/apksigner" sign --ks "$tmp/throwaway.p12" --ks-pass pass:fixturetest --key-pass pass:fixturetest         --out "$tmp/apks/fixture-$side.apk" "$tmp/apks/routeproef-$side-unsigned.apk"
@@ -114,6 +129,11 @@ case "${1:-fixtures}" in
     echo '=== Actual read-task path with synthetic local peer (no model, no physical device) ==='
     bash tools/route20x/ci/native-task/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/native-task/probe.py "$adb" "$serial" "$avd" "$tmp/task-baseline.apk" "$tmp/task-candidate.apk" "$tmp/task-peer.apk"
+    ;;
+  route)
+    echo '=== Actual learned-route hooks with fixed synthetic navigation peer ==='
+    bash tools/route20x/ci/native-route/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-route/probe.py "$adb" "$serial" "$avd" "$tmp/nav-baseline.apk" "$tmp/nav-candidate.apk" "$tmp/nav-peer.apk"
     ;;
   *) echo 'Unknown isolated smoke mode' >&2; exit 2 ;;
 esac
