@@ -1,5 +1,5 @@
 """Ephemeral model-selected structural navigation; never terminal or writing."""
-from dataclasses import dataclass
+from dataclasses import dataclass,replace
 import re
 import live_ahead
 from live_route import conditions
@@ -16,8 +16,8 @@ PAGES = (*PAGES, 'Kaart')
 CHROME = ('Home','Zoeken','Zoek','Search','Eén scherm terug')
 SCHEMA = dict(type='array',items=dict(type='object',additionalProperties=False,
     properties={**{k:dict(type='string',enum=list(PAGES)) for k in ('label','marker')},
-                'doorgang':dict(type='boolean')},
-    required=['label','marker','doorgang']))
+                'doorgang':dict(type='boolean'),'omweg':dict(type='string',enum=['',*PAGES])},
+    required=['label','marker','doorgang','omweg']))
 INSTRUCTION = (
     'Bij vooruit_instructie en choose in een tussenmenu: gebruik bij voorkeur vooruit, met na_openen="". '
     f'Kies zelf de volgorde van maximaal {MAX_FOLLOWUPS} volgende menukeuzes binnen dezelfde app. '
@@ -41,25 +41,34 @@ def instruction(req):
             'Neem een algemene hulpfunctie of ander vast onderdeel dat in elk submenu blijft staan. '
             'Sla de huidige knop en andere rubrieken van dit niveau over als marker. '
             'Plan één aaneengesloten route. Voeg geen alternatieven achteraan toe. '
-            'Een ontbrekende knop geeft jou meteen de nieuwe waarneming. [] als er geen vervolgstap is.')
+            'Is er één door de gebruiker genoemde tussenknop voor het geval een doelknop ontbreekt? '
+            'Zet die naam bij omweg voor elke stap waar deze ervoor kan zitten, anders "". '
+            'Alleen bij doorgang=true. De omweg kan één keer en telt mee in het maximum. '
+            'Bij een andere afwijking krijg je de nieuwe waarneming. [] als er geen vervolgstap is.')
 
 @dataclass(frozen=True)
 class Step:
     label: str
     marker: str
     through: bool = False
+    detour: str = ''
 
 def parse(raw):
     """Reject the entire optional proposal, including its otherwise valid prefix."""
     if not isinstance(raw,list) or not 1<=len(raw)<=MAX_FOLLOWUPS:return ()
     steps=[]
     for item in raw:
-        if (not isinstance(item,dict) or set(item) not in ({'label','marker'},{'label','marker','doorgang'})
-                or type(item.get('doorgang',False)) is not bool):return ()
+        if (not isinstance(item,dict) or set(item) not in ({'label','marker'},{'label','marker','doorgang'},
+                {'label','marker','doorgang','omweg'}) or type(item.get('doorgang',False)) is not bool):return ()
         label,marker=item['label'],item['marker']
         if label not in PAGES or marker not in PAGES or label==marker:return ()
-        steps.append(Step(label,marker,item.get('doorgang',False)))
+        via=item.get('omweg','')
+        if type(via) is not str or via and (not item.get('doorgang') or via not in PAGES):return ()
+        steps.append(Step(label,marker,item.get('doorgang',False),via))
     if len({s.label for s in steps})!=len(steps):return ()
+    options={s.detour for s in steps if s.detour}
+    if options and (len(options)>1 or len(steps)>=MAX_FOLLOWUPS or
+                    any(s.label in options or s.marker in options for s in steps)):return ()
     return tuple(steps)
 
 def window_token(op):
@@ -204,9 +213,33 @@ class Chain:
         if not step.through or step.marker not in self.old_names or step.marker in self.visited:return req
         return menu_input(req,echo,step.label)
 
+    def branch(self,req,plan):
+        # A single explicit contingency for a missing (never ambiguous)
+        # target. It is not a fallback for a failed receipt or screen check.
+        step=self.steps[0]
+        via=step.detour
+        if (not via or not step.through or req['beeld'] or len(req['gekozen_apps'])!=1 or
+                not plan or not plan.items or any(i.get('soort')!='lezen' for i in plan.items) or
+                step.marker not in self.old_names or step.marker in self.visited or
+                step.label in self.old_names or step.label in self.visited or
+                via in self.old_names or via in self.visited or
+                not re.search(r'(?<!\w)'+re.escape(via)+r'(?!\w)',req['doel'],re.I)):return
+        controls=req['opties']
+        if (any(o['type'] not in ('nav','back') for o in controls) or
+                sum(o['type']=='nav' for o in controls)!=2 or not unique(req,via) or
+                not unique(req,step.marker) or
+                any(o['label'].casefold()==step.label.casefold() for o in controls)):return
+        # The original target still needs its own fresh observation on
+        # the next tick. Consume all alternative edges before proceeding.
+        rest=tuple(replace(s,detour='') for s in self.steps)
+        return replace(self,steps=(Step(via,step.marker,True),*rest))
+
     def resolve(self,req,plan,progress,window):
         """Return at most one current index and a one-use remainder."""
         step=self.steps[0]
+        if step.detour and not unique(req,step.label):
+            alternate=self.branch(req,plan)
+            if alternate:return alternate.resolve(req,plan,progress,window)
         # Only the planner can mark a necessary intermediate. Require a
         # standing landmark, revalidate both controls below, and never
         # apply this to recovery, old proposals, actual text or results.

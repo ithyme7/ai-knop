@@ -1094,6 +1094,8 @@ class Brain:
                             repair_option=forecast.repair_option(current,self.server.objectives,self.progress,self.server.chain_window)
                 self.verified_counts['issued' if result else 'rejected']+=1
                 self.plan_check=1 if result else 2
+                if result and forecast.steps[0].detour and not live_verified.unique(request,forecast.steps[0].label):
+                    self.plan_check=7
                 if not result and forecast.steps:
                     step=forecast.steps[0]
                     if forecast.window!=self.server.chain_window:self.plan_check=3

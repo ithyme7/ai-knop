@@ -194,6 +194,55 @@ class Verified(unittest.TestCase):
         self.begin(Via,goal=goal,apps=['Atlas']);self.fallback(self.first())  # new landmark
         for bad in (1,0,'true',None,[]):
             self.assertEqual(verified.parse([dict(label='Menu',marker='Help',doorgang=bad)]),())
+    def test_one_predicted_detour_cannot_replace_the_main_goal(self):
+        class Via(Model):
+            offer=staticmethod(lambda:[dict(label=x,marker='Help',doorgang=True,omweg='Meer opties')
+                                       for x in ('Bibliotheek','Collecties')])
+        question='Lees welke categorie bij Bibliotheek en Collecties staat. Kijk zo nodig bij meer opties.'
+        def begin(goal=question,apps=('Atlas',)):
+            self.b=live.Brain(Via);self.addCleanup(self.b.close)
+            self.base=dict(BASE,apps=list(apps),goal=goal)
+            self.step(1,[nav('Menu'),nav('Help')])
+        def branch(labels=('Meer opties','Help'),receipt=tap('Menu'),**kw):
+            return self.step(2,list(map(nav,labels)),receipt,**kw)
+        begin()
+        self.local(branch(),1)
+        self.assertEqual(self.b.menu_diagnostic()[-1],7)
+        self.assertFalse(any(s.detour for s in self.b.server.ahead.steps))
+        self.local(self.step(3,[nav('Help'),nav('Bibliotheek')],tap('Meer opties')),2)
+        self.local(self.step(4,[nav('Collecties'),nav('Help')],tap('Bibliotheek')),1)
+        self.assertEqual(self.b.server.calls,1)
+        self.assertEqual(self.b.server.objectives.counts(),(0,1))
+        self.assertIsNone(self.b.server.ahead)
+        begin()
+        self.local(self.first(),2)
+        self.local(self.step(3,[nav('Help'),nav('Meer opties')],tap('Bibliotheek')),2)
+        self.local(self.step(4,[nav('Help'),nav('Collecties')],tap('Meer opties')),2)
+        begin()
+        self.local(branch(),1)
+        self.fallback(self.step(3,[nav('Help'),nav('Meer opties')],tap('Meer opties')))
+        begin()
+        self.local(branch(),1)
+        self.fallback(self.step(3,[nav('Help'),nav('Bibliotheek')],tap('Bibliotheek')))
+        for item in (dict(loading=True),dict(lookaheadWindow=18),dict(receipt=NO_EFFECT),dict(receipt=STALE),
+                     dict(seen=['Meer opties']),dict(labels=('Meer opties','Help','Kaart')),
+                     dict(labels=('Meer opties','Meer opties','Help')),dict(labels=('Meer opties','Kaart')),
+                     dict(labels=('Meer opties','Bibliotheek','Bibliotheek','Help'))):
+            begin();self.fallback(branch(**item))
+        begin(question.split('.')[0]);self.fallback(branch())
+        begin(question.replace('meer opties','meer optiesmenu'));self.fallback(branch())
+        begin(apps=BASE['apps']);self.fallback(branch())
+        begin();self.b.server.objectives.items[0]['soort']='openen'
+        self.fallback(branch())
+        begin()
+        self.assertIsNone(branch(cancel=lambda:True))
+        self.assertIsNone(self.b.server)
+        a,b=Via.offer()
+        for bad in ([dict(a,omweg=x),b] for x in (True,1,None,[],{},'Mail','Collecties','Help','Overzicht')):
+            self.assertFalse(verified.parse(bad))
+        self.assertFalse(verified.parse([dict(a,doorgang=False)]))
+        self.assertFalse(verified.parse([dict(a,label=x) for x in
+            ('Menu','Overzicht','Bibliotheek','Collecties','Kaart','Informatie')]))
     def test_same_leaf_control_is_still_visible_to_codex(self):
         class Via(Model):
             offer=staticmethod(lambda:[dict(label=x,marker='Help',doorgang=True) for x in ('Bibliotheek','Collecties')])

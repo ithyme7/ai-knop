@@ -174,7 +174,8 @@ TIMING=DEC+4
 ARITHMETIC=DEC+5
 MENU=DEC+6
 CHECKS_MENU=('','stap bevestigd','andere controle nodig','ander venster of geen gewoon menu',
-             'geplande knop ontbreekt of dubbel','herkenningspunt ontbreekt of dubbel','zichtbare tekst opnieuw beoordelen')
+             'geplande knop ontbreekt of dubbel','herkenningspunt ontbreekt of dubbel','zichtbare tekst opnieuw beoordelen',
+             'vooraf gekozen omweg bevestigd')
 MENU_LIMITS=(1,1,2,6,1,1,len(CHECKS_MENU)-1)
 GRID_LIMITS=(96,96,6,12,96,32,32,32,1)
 ERROR_NAMES=('onbekend','scherm of volgorde ongeldig','modelprotocol afgewezen',
