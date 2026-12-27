@@ -95,6 +95,73 @@ class ContinuityTests(unittest.TestCase):
         self.assertEqual(p.forbidden,{1})
 
 
+class ChoiceHistoryTests(unittest.TestCase):
+    def menu(self,i,labels,**flags):
+        rows=[[0,0,600,60,1,'Programma']]
+        actions=[]
+        for j,label in enumerate(labels):
+            rows.append([10,100+90*j,855,180+90*j,0,label])
+            actions.append(dict(type='review',label=label,role=4))
+        op=packet(i,options=actions,readout=rows,regions=[2]*len(labels))
+        op.update(flags)
+        return observe(op)
+
+    def visit(self,labels=('Rood','Blauw','Wit'),confirmed=True,after=None,**change):
+        a=self.menu(1,labels)
+        p=Progress(a)
+        p.observe(a,[b'a'])
+        p.remember(a,dict(index=1,value='',action='choose'))
+        prev=receipt('review',labels[0],'','Noord') if confirmed else 'Wacht op de app'
+        b=self.menu(2,['Ander scherm'],last=prev)
+        p.observe(b,[b'b'])
+        c=self.menu(3,after or list(reversed(labels)),**change)
+        p.observe(c,[b'c'])
+        self.assertFalse(p.arrived or p.forbidden or p.confirmed)
+        self.assertEqual(p.describe(c)['opties'],c['opties'])
+        self.assertNotIn('Rood',repr(vars(p.entrances)))
+        self.assertNotIn('Rood',repr(p.trail))
+        return p
+
+    def test_exact_membership_new_indices(self):
+        p=self.visit()
+        self.assertEqual(p.delta['eerder_bij_gelijke_keuzes'],
+                         [dict(index_nu=3,gekozen_in=1,daarna_gezien_in=2)])
+        self.assertEqual(p.trail[0]['schermdeel'],'lijst')
+        self.assertEqual(p.trail[0]['van_beurt'],1)
+        self.assertNotIn('zelfde_leesregels_als_beurt',p.delta)
+        p.observe(self.menu(4,['Wit','Rood','Blauw'],last=STALE),[b'd'])
+        self.assertFalse(p.entrances.past or p.entrances.current)
+
+    def test_ambiguity_and_changed_scope(self):
+        for p in (self.visit(labels=('Rood','Rood','Wit')),
+                  self.visit(labels=('Pictogram','Blauw','Wit')),
+                  self.visit(confirmed=False),
+                  self.visit(last=STALE),
+                  self.visit(current=1), self.visit(loading=True),
+                  self.visit(regions=[2,2,1]),
+                  self.visit(after=['Rood','Groen','Wit']),
+                  self.visit(after=['Rood','Wit']),
+                  self.visit(readout=[[0,12,510,48,1,'Gewijzigd'],[0,50,510,90,0,'Bedrag']])):
+            self.assertNotIn('eerder_bij_gelijke_keuzes',p.delta)
+
+    def test_bounded_and_unconfirmed_paths(self):
+        p=Progress(self.menu(1,['Rood','Blauw']))
+        for i in range(1,201):
+            if i%2:
+                r=self.menu(i,['Rood',str(i)])
+                p.observe(r,[bytes([i])])
+                p.remember(r,dict(index=1,value='',action='choose'))
+            else:
+                r=self.menu(i,['Detail',str(i)],last=receipt('review','Rood','','Noord'))
+                p.observe(r,[bytes([i])])
+            self.assertLessEqual(len(p.entrances.past),24)
+        self.assertEqual(len(p.entrances.past),24)
+        r=self.menu(201,['Rood','199'])
+        r['onderbreking']='Hervat'
+        p.observe(r,[b'd'])
+        self.assertFalse(p.entrances.past or p.entrances.current)
+
+
 class RecoveryIndexTests(unittest.TestCase):
     def titles(self,n,title='Veld',app=0,**changes):
         op=packet(n,app,goal='Vergelijk in Noord de vrije plaatsen bij Veld en bij Wijk of 009.',

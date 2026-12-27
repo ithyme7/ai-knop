@@ -60,6 +60,66 @@ def confirmed(last,expected):
     prefix=expected if len(expected)<=80 else expected[:79]+'…'
     return any(last==prefix+' '+s for s in (*PROOF,FIELD,UNKNOWN))
 
+class Visits:
+    """Describe confirmed past attempts when the same choices reappear.
+
+    Exact multisets, not order or coordinates. Never transfer an index,
+    action, proof, prohibition or permission from an earlier observation.
+    """
+    def __init__(self):
+        self.past=OrderedDict()
+        self.current={}
+        self.tick=0
+
+    def depart(self,tick,index):
+        return self.current.get(index) if tick==self.tick else None
+
+    def observe(self,r,readout,origin):
+        self.current={}
+        self.tick=n=r.get('beurt',0)
+        if r['vorige_stap'].startswith(STALE) or r.get('onderbreking'):
+            self.past.clear()
+            return
+        if not readout or not n or r['gekozen_apps'].count(r['actief'])!=1:return
+        # Called with an origin only after matching the Android receipt,
+        # without an intervening stale view, retry or change of app.
+        if origin:
+            panel,key,zone,at=origin
+            if at+1==n and panel[0]==r['actief']:
+                pair=panel,key
+                self.past[pair]=(at,n)
+                self.past.move_to_end(pair)
+                if len(self.past)>24:self.past.popitem(last=False)
+        if not r.get('gebieden') or len(set(readout))<2:return
+        zones={i:area for area,ids in r['gebieden'].items() for i in ids}
+        bag=[]
+        eligible={}
+        for option in r['opties']:
+            if option['type'] in ('write','compose','input'):return
+            pos=option['index']
+            zone=zones.get(pos,'')
+            # Include scope and role, without storing an old label, raw
+            # screen text, coordinates or executable selector.
+            hint=(zone,option['type'],option.get('rol',''),option['label'],
+                  str(bool(option.get('inhoud'))),str(bool(option.get('bevestiging'))))
+            key=hashlib.blake2s('\0'.join(hint).encode(),digest_size=16).digest()
+            bag.append(key)
+            if (zone and option['type'] in ('review','nav','named','scroll') and
+                option['label']!='Pictogram'):
+                eligible[pos]=(key,zone)
+        if len(eligible)<2:return
+        panel=(r['actief'],tuple(sorted(readout)),tuple(sorted(bag)))
+        counts=Counter(bag)
+        old=[]
+        for pos,(key,zone) in eligible.items():
+            if counts[key]!=1:continue
+            self.current[pos]=(panel,key,zone,n)
+            tried=self.past.get((panel,key))
+            if tried and tried[1]<n:
+                old.append(dict(index_nu=pos,gekozen_in=tried[0],daarna_gezien_in=tried[1]))
+        if old:return old
+
+
 class Progress:
     def __init__(self,req):
         self.trail=[]
@@ -68,6 +128,7 @@ class Progress:
         self.same_frame_failures=OrderedDict()
         self.browser_frames=OrderedDict()
         self.readout_visits=OrderedDict()
+        self.entrances=Visits()
         self.last_readout=None
         self.visual_hops=[]
         self.delta={}
@@ -198,7 +259,7 @@ class Progress:
         names=nav(req)
         moved=False
         if before:
-            old,kind,label,expected,known=before
+            old,kind,label,expected,known,origin=before
             short=label if kind!='review' else 'knop in het venster'
             row={'app':old[0],'actie':kind,'keuze':short}
             target=label if kind=='app' else old[0]
@@ -241,6 +302,12 @@ class Progress:
                 self.visits.clear()
                 self.visual_hops.clear()
                 self.change='De vorige keuze is niet bevestigd. Controleer het huidige scherm.'
+        actual=origin if before and self.confirmed and not self.change else None
+        if actual:
+            row['van_beurt']=actual[3]
+            row['schermdeel']=actual[2]
+        tried=self.entrances.observe(req,readout,actual)
+        if tried:self.delta['eerder_bij_gelijke_keuzes']=tried
         # Cycle detection compares the two most recent paths. Bound both
         # allocation and comparison cost independently of total task length.
         for history in (self.trail,self.visual_hops,self.visits):
@@ -339,4 +406,5 @@ class Progress:
         if kind=='mark':return
         line=receipt(kind,label,result['value'],req['actief'])
         self.pending_term=result['value'] if kind in ('search','input') else ''
-        self.pending=(signature(req),kind,label,line,frozenset(nav(req)))
+        origin=self.entrances.depart(req.get('beurt',0),result['index'])
+        self.pending=(signature(req),kind,label,line,frozenset(nav(req)),origin)

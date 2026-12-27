@@ -205,6 +205,9 @@ oorspronkelijke app en beurt. Bij alleen_leesregels controleer je de tekst opnie
 alleen een leesdoel onderbouwen. Oude tekst zegt niets over de huidige knoppen of uitgevoerde acties.
 Bij browser vind je gemeten schermkenmerken. Een zoekterm in een veld of label bewijst geen
 zoekresultaat. zelfde_browserbeeld_als_beurt verwijst naar een identieke eerdere waarneming.
+eerder_bij_gelijke_keuzes koppelt index_nu aan een eerder uitgevoerde stap met gelijke teksten en
+opties, ook bij verschoven knoppen. Kijk wat er daarna te zien was. Deze overeenkomst bewijst geen
+identieke bestemming of resultaat. Kies zelf of teruggaan, herhalen of verder zoeken zinvol is.
 Een search met het label Google resultaten opent direct een resultatenpagina voor een exacte
 webzoekterm. De gewone search vraagt de browser om te zoeken en kan een invoerveld tonen.
 Bij bevestiging=true vraagt de telefoon de gebruiker die stap te controleren. Geef bij gelijkwaardige
