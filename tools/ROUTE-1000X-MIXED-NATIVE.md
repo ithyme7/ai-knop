@@ -17,3 +17,18 @@ All 18 combined rows passed their independent task checks; both local reads in e
 ## Repeat protocol accounting
 
 The repeat keeps the exact same candidate, tasks and acceptance criteria. The native write ledger now stores only categorical privacy/fact/image flags with sequence/kind/time. Only an observed STOP frame in the designated STOP trial may skip at most two bounded earlier sequences; no result is fabricated for a skipped frame, and the later independently captured native audit must prove all skipped task writes occurred prior to the actual STOP press. Lost task frames count as emitted synthetic requests even if the peer never receives them. A missing classification, unknown frame, gap outside STOP, sensitive marker, image, or task after STOP fails. This is a measurement-harness change, not a production transport fix or speed improvement.
+
+## Accepted full mixed repeat (emulator only)
+
+[Run 52065518539](https://github.com/ithyme7/ai-knop/actions/runs/52065518539), exact commit `1140e391bc3ebe30125e57a7a8150904c5a1617a`, passed all final acceptance assertions: 36/36 safety, baseline 14/18 correct, combined 18/18 correct. Each of the four combined exact reads had one independent confirmation and zero emitted synthetic planner/decision requests; the single and linked read tasks ranged from 308.258 to 435.639 ms. Pinned 10.6 did not correctly answer those four reads, so no correct read speed ratio or full-corpus ratio exists. All six transfer/reordered/post-STOP candidate routes performed two independently checked actions with zero emitted synthetic planner/decision requests, no speculative new witness. Both baseline STOP trials superseded exactly one assistant frame (native ledger proved pre-STOP write; no peer answer was fabricated). All four STOP controls passed, zero post-STOP task requests.
+
+Descriptive correctly paired navigation subgroups, **not** physical timing, real-model calls or full end-to-end speedup:
+
+| subgroup | pairs | pinned ms total | combined ms total | descriptive ratio | emitted synthetic decisions |
+|---|---:|---:|---:|---:|---|
+| route training | 2 | 3670.543 | 2953.432 | 1.243 | 6 → 4 |
+| novel transfer | 2 | 3430.065 | 1072.219 | 3.199 | 6 → 0 |
+| reordered and post-stop repeats | 4 | 2872.924 | 2201.554 | 1.305 | 0 → 0 |
+| all correct positive navigation pairs | 8 | 9973.532 | 6227.205 | 1.602 | 12 → 4 |
+
+The repeated warm navigation tasks already used zero synthetic decisions in the pinned lane. The novel-intent subgroup benefited most (3.199× in two emulator pairs). This diagnostic does not establish 20× or 1000×. Full raw rows, audited timings and correct-pair subgroup definitions: [native-combined-second.json](route20x/results/native-combined-second.json). Host STOP accounting [run 52065518544](https://github.com/ithyme7/ai-knop/actions/runs/52065518544) passed 784 gap combinations plus independent ledger checks.

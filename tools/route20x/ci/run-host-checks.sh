@@ -77,6 +77,7 @@ python3 tools/route20x/ci/native-route/test_route_peer.py
 python3 tools/route20x/ci/native-route/test_grade.py
 python3 tools/route20x/ci/native-transfer/test_transfer.py
 python3 tools/route20x/ci/native-combined/test_combined_peer.py
+python3 tools/route20x/ci/native-destination-task/test_destination_peer.py
 
 echo '=== Unsigned synthetic file-protocol peer fixture (no install) ==='
 bash tools/route20x/ci/link-peer/android/build.sh "$sdk" "$tmp/link-peer"

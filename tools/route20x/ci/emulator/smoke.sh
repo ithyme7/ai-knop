@@ -87,7 +87,7 @@ assert s.count(old)==1
 p.write_text(s.replace(old,old.replace('root.addView(header);','header.setAccessibilityHeading(true);root.addView(header);')))
 PY
     sh "$tmp/pair-fixture-source/build-fixtures.sh" "$sdk" 35.0.0 "$tmp/apks"
-elif [ "${1:-fixtures}" = route ] || [ "${1:-fixtures}" = transfer ] || [ "${1:-fixtures}" = destination ]; then
+elif [ "${1:-fixtures}" = route ] || [ "${1:-fixtures}" = transfer ] || [ "${1:-fixtures}" = destination ] || [ "${1:-fixtures}" = destination-task ]; then
     # Only the route diagnostic's temporary fixture title is marked as an
     # accessibility heading. This is native semantics, not a supplied oracle.
     cp -R tools/route20x/corpus/android "$tmp/route-fixture-source"
@@ -167,6 +167,11 @@ case "${1:-fixtures}" in
     echo '=== Native catalogue preparation overlap task path ==='
     bash tools/route20x/ci/native-catalog-overlap/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/native-catalog-overlap/probe.py "$adb" "$serial" "$avd" "$tmp/task-overlap-sequential.apk" "$tmp/task-overlap-overlap.apk" "$tmp/task-overlap-peer.apk"
+    ;;
+  destination-task)
+    echo '=== Native explicit current-window destination task, no actual model ==='
+    bash tools/route20x/ci/native-destination-task/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-destination-task/probe.py "$adb" "$serial" "$avd" "$tmp/task-destination-baseline.apk" "$tmp/task-destination-candidate.apk" "$tmp/task-destination-peer.apk"
     ;;
   destination)
     echo '=== Native already-visible destination proof scanner ==='
