@@ -56,6 +56,7 @@ python3 tools/route20x/route-receipt-wait/compare_route_receipt_wait.py "$root" 
 python3 tools/route20x/combined-language/compare_combined_language.py "$root" --android-jar "$jar"
 python3 tools/route20x/composer-handoff/compare_composer_handoff.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-private-notice/compare_exact_private_notice.py "$root" --android-jar "$jar"
+python3 tools/route20x/composer-wait-budget/compare_composer_wait_budget.py "$root" --android-jar "$jar"
 python3 tools/route20x/heading-routes/compare_android_heading.py "$root" --android-jar "$jar"
 python3 tools/route20x/heading-retry/compare_heading_retry.py "$root" --android-jar "$jar"
 
@@ -93,6 +94,7 @@ python3 tools/route20x/ci/native-route/test_grade.py
 python3 tools/route20x/ci/native-transfer/test_transfer.py
 python3 tools/route20x/ci/native-combined/test_combined_peer.py
 python3 tools/route20x/ci/native-combined-language/test_grade.py
+python3 tools/route20x/ci/native-receipt-wait/test_profile.py
 python3 tools/route20x/ci/native-root-handoff/test_grade.py
 python3 tools/route20x/ci/native-exact-burst/test_grade.py
 python3 tools/route20x/ci/native-plain-question/test_grade.py
