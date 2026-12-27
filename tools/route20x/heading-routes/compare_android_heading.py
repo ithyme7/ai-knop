@@ -34,6 +34,7 @@ def main():
             'experimentPermitted()&&!r.vision&&!hasShared' in live,
             'headingEvents!=contentEvents||headingWindows!=experimentWindowEpoch' in live,
             's.invalidateRouteHeading();' in live,
+            'if(!run.reading&&!experimentHeadingGoal&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps())' in live,
             'new LiveAgent(this)' in (src/'Controls.java').read_text(),
             'if(captureHeading)scan.routeHeadingFrame=new RouteHeadingIdentity.Frame<>();' in screen,
             'if(misses>0||pinned||captureHeading)' in screen,

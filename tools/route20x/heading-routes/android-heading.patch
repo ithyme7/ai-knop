@@ -73,6 +73,15 @@
          if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
              lastChange=now();contentEvents++;
              receiptClock.event(e);pageClock.event(e);
+@@ -877,7 +897,7 @@
+             }else if(loadSpins!=0){
+                 signal(RunSignals.LOADED);loadSpins=0;
+             }
+-            if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
++            if(!run.reading&&!experimentHeadingGoal&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
+                 if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
+                 menus.observed(screen);
+             }else menus=null;
 --- a/ai-knop/LiveScreen.java
 +++ b/ai-knop/LiveScreen.java
 @@ -130,6 +130,57 @@

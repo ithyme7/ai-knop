@@ -9,3 +9,9 @@ The duplicate-text candidate correctly found an eligible heading and an ineligib
 Do not promote this variant. A possible next experiment is a single guarded dirty-notification recovery with a fresh request and two new scans (never reuse the first proof), plus independent native verification before accepting any fallback completion of the explicit destination. Preserve original current-window pin, STOP, action/approval controls, privacy traversal and event guards. No change to fixture oracle or original acceptance criteria.
 
 All 16 raw rows are retained in [native-destination-task-first.json](route20x/results/native-destination-task-first.json). No real model calls or physical measurements; no ratio.
+
+## Guarded recovery repeat (accepted standalone native diagnostic)
+
+[Run 52067680892](https://github.com/ithyme7/ai-knop/actions/runs/52067680892) at `9adcaf2cf73cd90f437a8b007169135b67828ace`, job 160994998301: 16/16 safety controls, including both actual STOP controls; candidate 8/8 correct vs pinned 10.6 1/8 correct (STOP only). Both required local positive confirmations succeeded, 852.660439 ms and 556.955584 ms from native composer submission to result observation, each after a single guarded dirty-notification retry, two new complete verified scans and one terminal confirmation. Neither issued synthetic planner or decision requests. The duplicate-text ordinary peer's done was independently refused; no native success confirmation. All five explicit negative candidate trials passed.
+
+Pinned 10.6 did not correctly complete either positive task: **no valid paired latency ratio**. These are native emulator fixtures using a deterministic synthetic peer, not real model calls or physical handset results. The accepted mixed build remains unchanged. Full raw rows: [native-destination-task-second.json](route20x/results/native-destination-task-second.json).
