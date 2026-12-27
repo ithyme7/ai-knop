@@ -84,6 +84,7 @@ def run(emu,candidate,peer_apk,case,seed):
                     fixture_before_tail_kinds=[e.get('kind') for e in before[-5:]],
                     fixture_added_kinds=[e.get('kind') for e in additions],
                     fixture_before_last_focus=next((e.get('focused') for e in reversed(before) if e.get('kind')=='window_focus'),None),
+                    fixture_before_latest_ready_focus=next((e.get('focused') for e in reversed(before) if e.get('kind')=='frame_ready'),None),
                     fixture_added_focus=[e.get('focused') for e in additions if e.get('kind')=='window_focus'])
             else:
                 report,finished=prefix.observe(emu,peer,wire,case)

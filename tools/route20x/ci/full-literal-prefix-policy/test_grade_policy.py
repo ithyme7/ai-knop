@@ -1,7 +1,7 @@
 import copy,unittest
 from grade_policy import grade_policy,POLICIES,policy_rejection_reason
 def sample(policy='erase'):
-    b=[dict(trial='nonce',case_id='case-0001',app='a',seq=i,elapsed_realtime_ns=10*i,kind=k,page='home',title='Start',generation=1) for i,k in enumerate(('render','frame_ready'),1)]
+    b=[dict(trial='nonce',case_id='case-0001',app='a',seq=i,elapsed_realtime_ns=10*i,kind=k,page='home',title='Start',generation=1,focused=True) for i,k in enumerate(('render','frame_ready'),1)]
     report=dict(initial_overlay=True,editor_open=True,actual_task_submitted=True,text_verified=True,idle_restored=True,
         route_policy_acknowledged=True,policy_ack_channel='notification',review_seen=False,review_approved=False,variant='policy-'+policy,route_policy=policy,
         status='policy_ack',policy_observation_clock_ns=90,submission_clock_ns=100,submission_to_observation_ns=30,policy_ack_clock_ns=120,
@@ -68,6 +68,29 @@ class Contract(unittest.TestCase):
         a[2][-1]['focused']=1;self.assert_rejected(a)
         a[2][-1]['focused']=True;a[2][-1]['generation']=2;self.assert_rejected(a)
         a[2][-1]['generation']=1;a[2][3]['elapsed_realtime_ns']=89;self.assert_rejected(a)
+    def test_current_generation_frame_ready_focus(self):
+        # A previous generation has a window_focus event, but the current
+        # page was rendered with the window already focused: no new window
+        # focus callback until editor opens. This is native fixture behavior.
+        a=sample()
+        old=dict(a[1][0],seq=1,elapsed_realtime_ns=10,kind='window_focus',page='old',generation=1,focused=True)
+        render=dict(a[1][0],seq=2,elapsed_realtime_ns=20,generation=2)
+        ready=dict(a[1][1],seq=3,elapsed_realtime_ns=30,generation=2,focused=True)
+        a[1]=[old,render,ready];a[2]=copy.deepcopy(a[1])
+        a[2].extend([dict(ready,seq=4,elapsed_realtime_ns=95,kind='window_focus',focused=False),
+                     dict(ready,seq=5,elapsed_realtime_ns=125,kind='window_focus',focused=True)])
+        self.assertTrue(grade_policy(*a))
+        a[2][-1]['focused']=False;self.assert_rejected(a)
+        a[2][-1]['focused']=True
+        a[1][-1].pop('focused');a[2][2].pop('focused')
+        self.assertEqual(policy_rejection_reason(*a),'initial_focus_evidence')
+        a[1][-1]['focused']=True;a[2][2]['focused']=True
+        a[2][-1]['generation']=1;self.assert_rejected(a)
+        a[2][-1]['generation']=2
+        a[2].append(dict(ready,seq=6,elapsed_realtime_ns=126,focused=False))
+        self.assertEqual(policy_rejection_reason(*a),'focus_not_restored')
+        a[2][-1]['focused']=True;self.assertTrue(grade_policy(*a))
+        a[2][-1]['focused']='true';self.assertEqual(policy_rejection_reason(*a),'focus_value')
     def test_reason_categories(self):
         a=sample();self.assertIsNone(policy_rejection_reason(*a))
         a[5]['policy_ack_channel']='garbage';self.assertEqual(policy_rejection_reason(*a),'ack_channel')

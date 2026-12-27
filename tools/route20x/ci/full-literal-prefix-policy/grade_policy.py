@@ -34,13 +34,24 @@ def policy_rejection_reason(policy,before,after,nonce,case_id,report,finished,wi
         start=report['submission_clock_ns'];elapsed=report['submission_to_observation_ns'];ack=report['policy_ack_clock_ns']
         opened=report['policy_observation_clock_ns']
         if not all(map(positive,(opened,start,elapsed,ack))) or not opened<=start<ack<=start+elapsed or times[len(before)-1]>opened:return 'observation_clock_bounds'
-        focus=next((e['focused'] for e in reversed(before) if e['kind']=='window_focus' and e['page']==ready['page'] and e['generation']==generation),None)
+        # The independently frozen fixture records actual hasWindowFocus()
+        # on each frame_ready, even when navigation changes the generation
+        # without an Android focus event on that new page. Start with the
+        # latest observed focus sample in the exact current page/generation,
+        # not a window_focus event belonging to the previous page.
+        ready_index=next(i for i in range(len(before)-1,-1,-1) if before[i] is ready)
+        focus=ready.get('focused')
+        if type(focus) is not bool:return 'initial_focus_evidence'
+        for e in before[ready_index+1:]:
+            if e['kind']=='window_focus' and e['page']==ready['page'] and e['generation']==generation:
+                if type(e.get('focused')) is not bool:return 'initial_focus_evidence'
+                focus=e['focused']
         last_focus=focus
         for e,t in zip(after[len(before):],times[len(before):]):
             if t<opened or e['kind'] not in ('render','frame_ready','window_focus') or e['page']!=ready['page'] or e['generation']!=generation:return 'new_journal_event_outside_bounds'
             if e['kind']=='render' and e.get('title')!=render.get('title'):return 'new_render_title'
-            if e['kind']=='window_focus':
-                if type(e['focused']) is not bool:return 'focus_value'
+            if e['kind'] in ('window_focus','frame_ready'):
+                if type(e.get('focused')) is not bool:return 'focus_value'
                 last_focus=e['focused']
         if last_focus is not focus:return 'focus_not_restored'
         if finished is not True or report['status']!='policy_ack' or report['route_policy']!=policy or report['variant']!='policy-'+policy:return 'observer_completion'
