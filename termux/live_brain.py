@@ -2,7 +2,7 @@
 There is no network listener, command interface or device execution in this file.
 """
 from __future__ import annotations
-import base64,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
+import base64,functools,json,os,re,select,signal,subprocess as sp,tempfile,time,unicodedata
 from live_route import Route,conditions,ConditionMemo,Followup,Itinerary,Opening,SearchOpening,CANON
 from live_progress import Progress,NO_EFFECT,STALE,REJECTED
 from live_objectives import Objectives,INSTRUCTIONS,Incomplete,useful
@@ -332,8 +332,26 @@ def decode_reply_object(reply,req,schema,checks=None):
         return result
     return decision_object({'x':0,'y':0,'value':'',**reply},req,checks)
 
+def timed_io(slot):
+    """Exclusive wall time per phase across retries within one Android step."""
+    def instrument(method):
+        @functools.wraps(method)
+        def run(self,*args,**kwargs):
+            times=self.step_times
+            if times is None:return method(self,*args,**kwargs)
+            # boot includes its own RPCs. Never count them again as model I/O.
+            self.step_times=None
+            start=time.monotonic_ns()
+            try:return method(self,*args,**kwargs)
+            finally:
+                times[slot]+=time.monotonic_ns()-start
+                self.step_times=times
+        return run
+    return instrument
+
 class Server:
     """One ephemeral Codex thread, over private pipes. Only one turn in flight."""
+    step_times=None
     turn_timeout=26
     preferred='gpt-6.1-terra'
     instructions=RULES
@@ -381,6 +399,7 @@ class Server:
         if self.cancel():raise Interrupted()
         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
         if self.p is not None and self.p.poll() is not None:raise TemporaryFailure('Codex werd afgesloten. Hervat om opnieuw te koppelen.')
+    @timed_io(1)
     def write(self,msg):
         data=memoryview((json.dumps(msg,ensure_ascii=False,separators=(',',':'))+'\n').encode())
         while data:
@@ -390,6 +409,7 @@ class Server:
                 except BlockingIOError:continue
                 if k<=0:raise TemporaryFailure('Codex is gestopt.')
                 data=data[k:]
+    @timed_io(2)
     def read(self,phone=False):
         scanned=0
         while True:
@@ -434,6 +454,7 @@ class Server:
         hello={'clientInfo':{'name':'aiknop','title':'AI-knop','version':'6.1'}}
         if self.isolated:hello['capabilities']={'experimentalApi':True}
         return hello
+    @timed_io(0)
     def boot(self):
         self.warmed=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
         if self.warmed:
@@ -751,6 +772,11 @@ class PhoneServer(Server):
     agent=True
 
 class Brain:
+    step_times=None
+    def measure(self,enabled):
+        self.step_times=[0,0,0] if enabled else None
+        if isinstance(self.server,Server):self.server.step_times=self.step_times
+        return self.step_times
     def __init__(self,factory=PhoneServer,accelerate=True):
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.details=None
@@ -796,6 +822,7 @@ class Brain:
     def new_server(self):
         server=self.factory()
         if isinstance(server,Server):
+            server.step_times=self.step_times
             server.goal_checks=self.goal_checks
             server.warm_slot=self.warm_slot
             server.chain_stats=self.verified_counts

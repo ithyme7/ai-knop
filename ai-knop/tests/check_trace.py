@@ -174,6 +174,48 @@ def reading_trace():
             assert any(label in t.detail(r) for r in events),label
         clean(h)
     print('Reading diagnostics • old rows, fixed numeric codes, unknown data discarded and correct timing')
+def test_phase_timing():
+    class Timed(live.Server):
+        @live.timed_io(0)
+        def setup(self):self.fetch()
+        @live.timed_io(2)
+        def fetch(self,stop=False):
+            if stop:raise live.Interrupted()
+    b=live.Brain(Timed)
+    costs=b.measure(True)
+    server=b.new_server()
+    with patch.object(live.time,'monotonic_ns',side_effect=[0,7000000,9000000,20000000]):
+        server.setup()
+        try:server.fetch(True)
+        except live.Interrupted:pass
+        else:raise AssertionError
+    assert costs==[7000000,0,11000000] and server.step_times is costs
+    b.server=server
+    second=b.measure(True)
+    assert second==[0,0,0] and b.new_server().step_times is second
+    assert b.measure(False) is None and server.step_times is None
+    b.close()
+    with tempfile.TemporaryDirectory() as h:
+        a=t.Trace(Path(h))
+        assert a.store.test_mode(True)
+        a.take(74,[[0,0,1],[9,0,43]],1,0)
+        a.timing(21,costs)
+        r=a.d['rows'][-1]
+        assert r[2:]==[t.TIMING,1,7,0,11,21] and t.row_ok(r)
+        assert 'overig 3 ms' in t.detail(r) and 'antwoord ophalen' in str(t.speed(a.d))
+        for forged in (r[:-1]+[12],r[:-1]+[True],r[:4]+[canary,0,0,10],r+[0],r[:-1]):
+            assert not t.row_ok(forged)
+        for values in ([1,-2,3],canary,[0,0,0],[18000000]*3,[1,True,2]):
+            a.timing(21,values)
+        a.store.test_mode(False)
+        a.timing(21,costs)
+        assert sum(r[2]==t.TIMING for r in a.d['rows'])==1
+        a.stop(74,[[250,0,40]],'gestopt',0,[],[])
+        assert any(row[2]==t.TIMING for d in a.store.recent()[1] for row in d['rows'])
+        a.store.clear_tests()
+        assert not any(row[2]==t.TIMING for d in a.store.recent()[1] for row in d['rows'])
+    print('Timing • nested boot, cancellation, retry scope, bounds, opt out and erasure')
+
 def test_window_comparison():
     with tempfile.TemporaryDirectory() as h:
         a=t.Trace(Path(h))
@@ -403,7 +445,7 @@ if __name__=='__main__':
     source=(src/'ai-knop/RunSignals.java').read_text()
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
-    privacy_signals();run();test_session();test_window_comparison();reading_trace();long_test();storage();contention();cli()
+    privacy_signals();run();test_session();test_window_comparison();test_phase_timing();reading_trace();long_test();storage();contention();cli()
     with tempfile.TemporaryDirectory() as h:
         for i,op in enumerate(({},dict(withoutImageButton=True),dict(vision=True),
                  dict(vision=True,browserPlan=canary),dict(canInspect=True)),1):

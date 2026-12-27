@@ -649,6 +649,9 @@ class Session:
                 if 'pageRead' in op and self.client<46:raise LinkError('Werk AI-knop bij voor lange pagina’s.')
                 if self.client>=29 and type(op.get('tick')) is int and 1<=op['tick']<=live_brain.TASK_STEPS:
                     print('Live • beslissing '+str(op['tick']),flush=True)
+                split=None
+                if isinstance(self.brain,live_brain.Brain):
+                    split=self.brain.measure(getattr(self.trace,'testing',False))
                 images=media(self.fd,op)
                 choice=self.brain.step(dict(op,ahead=self.client>=16,longGoal=self.client>=29,fullBrief=self.client>=35),images,self.cancelled)
                 if choice is not None and not self.cancelled():
@@ -665,6 +668,7 @@ class Session:
                             opt=opts[idx-1].get('type') if type(idx) is int and 1<=idx<=len(opts) else ''
                             if shape is not None:
                                 self.record('profile',shape,op.get('goal'),opts,idx,elapsed,op,images)
+                            self.record('timing',elapsed,split)
                             flags,status,cause=self.brain.diagnostics()
                             self.record('choice',choice.get('action'),opt,choice.get('reason'),choice.get('local'),
                                         elapsed,choice.get('reached'),choice.get('total'),flags,status,len(opts),
@@ -716,6 +720,7 @@ class Session:
                        5 if isinstance(e,(LinkError,OSError)) else 6)
                 if 'shape' in locals() and shape is not None and stage in (2,3,4):
                     self.record('profile',shape,op.get('goal'),op.get('options'),0,elapsed)
+                self.record('timing',elapsed,locals().get('split'))
                 self.record('error',stage,elapsed)
             if kind in ('assistant','chat') and self.client>=36 and 'started' in locals():
                 self.inline_stats(started)

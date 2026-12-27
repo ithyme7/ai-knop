@@ -169,6 +169,7 @@ PENDING = DEC+2
 # Additional integers require explicit test mode. Never
 # serialize prompts, screen strings, package names, responses or images.
 TEST=DEC+3
+TIMING=DEC+4
 ERROR_NAMES=('onbekend','scherm of volgorde ongeldig','modelprotocol afgewezen',
              'ongeldig voorstel na herstel','model of looptijd','verbinding met Android',
              'verwerking mislukt')
@@ -235,6 +236,9 @@ def row_ok(r):
             if (not picture or added>labels or moved>r[12] or (picture==1 and (added or lost or moved)) or
                     revisit and (picture!=2 or added or lost or moved)):return False
         return all(valid(n,h) for n,h in zip(r,TEST_LIMITS)) and r[16]<=r[12] and r[7]<=r[6]<=r[5]
+    if type(r) is list and len(r)==8 and r[2]==TIMING:
+        return (vector(r,8) and r[1]<=2 and 0<r[3]<=STEP_LIMIT and
+                0<sum(r[4:7])<=r[7])
     if type(r) is list and len(r)==4 and r[2]==ERROR:
         return vector(r,4) and r[1]<=2 and r[3]<len(ERROR_NAMES)
     return (type(r) is list and len(r) in (3,len(ROW_LIMITS)-2,len(ROW_LIMITS)-1,len(ROW_LIMITS)) and
@@ -340,7 +344,7 @@ class Store:
             for path in self.files(clean=not on):
                 d=read(path)
                 if not checked(d):continue
-                rows=[r for r in d['rows'] if r[2]!=TEST]
+                rows=[r for r in d['rows'] if r[2] not in (TEST,TIMING)]
                 if len(rows)<len(d['rows']):
                     d['events']-=len(d['rows'])-len(rows)
                     d['rows']=rows if len(rows)<=CAP else rows[:FIRST]+rows[-TAIL:]
@@ -468,6 +472,13 @@ class Trace:
             self.slot=num(slot,2)
             if not rows or rows[-1][2]!=43:self.event([self.point,self.slot,PENDING])
             self.flush(d['tick']==1)
+    def timing(self,elapsed,nanoseconds):
+        if (self.d is None or self.generation is None or not self.testing or not valid(elapsed) or
+                type(nanoseconds) is not list or len(nanoseconds)!=3 or not self.d['tick'] or
+                not all(valid(n,(elapsed+1)*1000000) for n in nanoseconds)):return
+        split=[n//1000000 for n in nanoseconds]
+        if 0<sum(split)<=elapsed and self.store.testing(self.generation):
+            self.event([min(MAX,self.point+elapsed),self.slot,TIMING,self.d['tick'],*split,elapsed])
     def choice(self,action,option,reason,local,elapsed,reached,total,needs,receipt,available,visual,cause=0,scan='',start=0):
         if self.d is None or self.generation is None:return
         d=self.d
@@ -645,6 +656,9 @@ def detail(row):
         if change==2:text+=' · vorige stap onzeker'
         if change==3:text+=' · bijsturing'
         return '%d %s · %s · %s'%(n,'lokaal' if local else 'model',text,secs(ms))
+    if kind==TIMING:
+        return '%d Codex · opstart %d ms · schrijven %d ms · antwoord ophalen %d ms · overig %d ms'%(
+            row[3],*row[4:7],row[7]-sum(row[4:7]))
     if kind==TEST:return test_detail(row)
     if kind==ERROR:return 'fout bij beslissing'+(' · '+ERROR_NAMES[row[3]] if len(row)>3 else '')
     if kind==PENDING:return 'beslissing gevraagd'
@@ -753,6 +767,12 @@ def speed(d):
     if partial:out.append('Een deel van de meetgegevens ontbreekt')
     # A busy turn can span several status checks. Attribute its waiting
     # time to that one model decision, never to a local control.
+    timed=[r for r in rows if r[2]==TIMING]
+    if timed:
+        # Pipe reads include transport, provider queueing and model work.
+        # These are observed times, not an estimate of inference latency.
+        out.append('Codex in %d gemeten rondes  ·  opstart %s  ·  schrijven %s  ·  antwoord ophalen %s'%(
+            len(timed),*(secs(sum(r[i] for r in timed)) for i in (4,5,6))))
     model=[];held=total=0
     for r in rows:
         if r[2]!=DEC:continue
@@ -797,7 +817,7 @@ def test_report(store,short):
     for d in records:
         if not any(r[2]==TEST for r in d['rows']):continue
         if not short:return show(d,True)
-        rows=[detail(r) for r in d['rows'] if r[2] in (TEST,DEC,ERROR)]
+        rows=[detail(r) for r in d['rows'] if r[2] in (TEST,TIMING,DEC,ERROR)]
         return [label(d),*verdict(d),*rows[-4:],'Alle stappen in Termux met ai logs test.']
     if store.testing(store.enabled_generation()):return ['Testlog aan. Nog geen gekoppelde test gemeten.']
     return ['Nog geen test gemeten. Typ ‘testlog aan’ en geef een opdracht in de balk.']
