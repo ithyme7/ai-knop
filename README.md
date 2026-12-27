@@ -10,7 +10,7 @@ Als een verwachte knop ontbreekt, kan Codex vooraf één omweg kiezen via een tu
 
 Bij duidelijke tabellen met hele getallen kan de telefoon een tweede lezing van de cijfers aanbieden. Codex bekijkt de beelden, kiest de rijen en bepaalt de voorwaarden en sortering. De telefoon rekent het antwoord uit. Dit werkt alleen bij een passende reeks gedeelde schermdelen in één app. Onvolledige kolommen, kleine cijfers of een afwijkend lettertype kunnen een lokale lezing verhinderen.
 
-Typ **taaklog analyse** in AI-knop of gebruik `ai logs analyse` in Termux. Je ziet de eerste modelkeuze, vervolgkeuzes en lokale beslissingen apart. De tijden gelden voor de beslissingen. De laadtijd van de app komt daar nog bij. Oefeningen en gewone opdrachten worden apart behandeld.
+Typ **taaklog analyse** in AI-knop of gebruik `ai logs analyse` in Termux. De eerste regel toont hoeveel echte bedieningsopdrachten een controleerbaar eindresultaat hebben. Met `ai logs praktijk` zie je de recente opdrachten apart. De telling is bewust streng. Een bevestigde directe appstart en exact teruggelezen invoer tellen mee. Een label, zoekterm of modelantwoord is geen zelfstandig bewijs voor de hele opdracht. Ontbrekend bewijs blijft in de noemer. STOP, lopende taken, meekijken en oefeningen blijven buiten het percentage. Je ziet de eerste modelkeuze, vervolgkeuzes en lokale beslissingen apart. De tijden gelden voor de beslissingen. De laadtijd van de app komt daar nog bij. Oefeningen en gewone opdrachten worden apart behandeld.
 
 [De drie Android-proeven en hun beperkingen](tools/TOESTELPROEVEN.md) beschrijven hoe je met gegenereerde inhoud menu’s, tabellen en tekstinvoer kunt testen.
 

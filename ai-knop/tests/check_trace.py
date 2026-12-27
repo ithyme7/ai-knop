@@ -524,6 +524,25 @@ def replays():
         clean(h)
     print('Opt-in replay • original session, STOP, masked image, separate history, limit, expiry and revocation')
 
+def results():
+    d=dict(kind=1,status=1,source=3,known=1,steps=1,ms=143,client=79,start=t.stamp(),touched=t.stamp(),
+           gaps=0,rows=[[41,0,33],[60,0,39]])
+    launch=dict(d,kind=4,rows=[[41,0,36],[60,0,39]])
+    assert t.outcome(d)==t.outcome(launch)=='bevestigd'
+    for k in (0,2,3):assert t.outcome(dict(d,kind=k)) is None
+    for extra in (dict(source=2),dict(status=17),dict(kind=1,rows=launch['rows']),dict(known=0),dict(gaps=1),
+                  dict(steps=0),dict(rows=[[41,0,34],[60,0,39]]),dict(rows=[[41,0,33],[50,0,6],[60,0,39]])):
+        assert t.outcome(dict(d,**extra))!='bevestigd'
+    tests=[dict(d,kind=2)]*99
+    assert t.practical(tests)==[]
+    cases=[d,launch,dict(d,status=2),dict(d,status=0),dict(d,status=3),dict(d,status=17),
+           dict(d,source=2),dict(d,source=0),dict(d,status=16)]
+    summary=t.practical(tests+cases,True)
+    assert '2/6 bevestigd (33,3%)' in summary[0] and '1 alleen modelclaim' in summary[1]
+    assert '1 STOP' in summary[1] and '2 bezig' in summary[1]
+    assert t.practical(cases,True)==summary
+    print('Real outcome cohorts • independent proof, excluded fixtures, interruptions and unknown claims')
+
 def cli():
     with tempfile.TemporaryDirectory() as h:
         home=Path(h)
@@ -539,7 +558,7 @@ if __name__=='__main__':
     source=(src/'ai-knop/RunSignals.java').read_text()
     for name,n in re.findall(r'static final int ([A-Z_]+)=(\d+);',source):
         if name!='MAX':assert re.search(r'# '+str(n)+' '+name+'$',Path(t.__file__).read_text(),re.M)
-    privacy_signals();run();test_session();replays();test_window_comparison();test_phase_timing();reading_trace();long_test();storage();contention();cli()
+    privacy_signals();run();test_session();replays();results();test_window_comparison();test_phase_timing();reading_trace();long_test();storage();contention();cli()
     with tempfile.TemporaryDirectory() as h:
         for i,op in enumerate(({},dict(withoutImageButton=True),dict(vision=True),
                  dict(vision=True,browserPlan=canary),dict(canInspect=True)),1):

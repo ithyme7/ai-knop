@@ -833,6 +833,46 @@ def latency(tasks):
     if lines and omitted:lines.append('Onvolledige metingen buiten de tijden gehouden  ·  %d'%omitted)
     return lines
 
+def outcome(d):
+    """Classify finished Android tasks by evidence, not decision count or duration.
+
+    A readback of text and a direct app launch have narrow device receipts.
+    Matching a label or a search snippet cannot verify a research answer.
+    """
+    if d['kind'] not in (1,4):return None
+    status=d['status']
+    if status==2:return 'STOP'
+    if status in (0,3) and not quiet_too_long(d):return 'bezig'
+    if status in (14,15,16):return 'keuze of toegang nodig'
+    if status!=1 or d['source']==4:return 'niet afgerond'
+    if d['source']==2:return 'alleen modelclaim'
+    if d['source']==3 and not d['gaps'] and d['known'] and d['steps']:
+        signals=[r[2] for r in d['rows'] if 0<r[2]<len(SIGNALS)]
+        # Never borrow an intermediate check from earlier in the run.
+        if signals[-2:]==[33,39] or (d['kind']==4 and signals[-2:]==[36,39]):
+            return 'bevestigd'
+    return 'onvoldoende bewijs'
+
+def practical(tasks,details=False):
+    items=[(d,outcome(d)) for d in tasks if d['kind'] in (1,4)]
+    if not items:return ['Geen echte bedieningsopdrachten in de recente geschiedenis.'] if details else []
+    counts=[label for _,label in items]
+    n=len(items)-counts.count('bezig')-counts.count('STOP')
+    good=counts.count('bevestigd')
+    score=('%d/%d bevestigd (%s%%)'%(good,n,('%.1f'%(100*good/n)).replace('.',','))) if n else 'nog geen eindmeting'
+    lines=['Echte opdrachten  ·  '+score]
+    other=['%d %s'%(counts.count(k),k) for k in ('niet afgerond','alleen modelclaim','onvoldoende bewijs',
+           'keuze of toegang nodig','STOP','bezig') if k in counts]
+    if other:lines.append('  ·  '.join(other))
+    if details:
+        lines.append('Alleen recente bediening. Oefeningen, meekijken, actieve taken en STOP tellen niet mee in het percentage.')
+        lines.append('Alleen exact teruggelezen invoer en direct bevestigde appstarts tellen als bewezen. Onbekend blijft in de noemer.')
+        for d,kind in items:
+            lines.append('%s  v%s  ·  %s  ·  %s  ·  %s'%(
+                time.strftime('%H.%M',time.localtime(d['start']/1000)),version(d['client']),kind,
+                actions(d['steps']) if d['known'] else 'acties onbekend',secs(d['ms'])))
+    return lines
+
 def compare(tasks):
     ordinary=[d for d in tasks if d['kind']!=2]
     base=ordinary or tasks
@@ -842,7 +882,7 @@ def compare(tasks):
     noun=('taak' if len(base)==1 else 'taken') if ordinary else ('oefening' if len(base)==1 else 'oefeningen')
     verified=sum(d['source'] in (1,3) for d in completed)
     inferred=sum(d['source']==2 for d in completed)
-    lines=['%d %s  ·  %d als afgerond gemeld  ·  %d onderbroken'%(len(base),noun,len(completed),len(blocked))]
+    lines=practical(tasks)+['%d %s  ·  %d als afgerond gemeld  ·  %d onderbroken'%(len(base),noun,len(completed),len(blocked))]
     if completed:
         lines.append('%d met toestelcontrole  ·  %d volgens model'%(verified,inferred))
         unknown=len(completed)-verified-inferred
@@ -933,13 +973,14 @@ def command(store,args):
                      uit='Taakgeschiedenis uit en gewist.')[cmd]]
     if cmd in ('help','-h','--help'):
         return ['ai logs        laatste taak','ai logs 1      alle stappen','ai logs lijst  recente taken',
-                'ai logs fout   laatste onderbreking','ai logs analyse   vertragingen','ai logs uit   uitzetten en wissen',
+                'ai logs fout   laatste onderbreking','ai logs praktijk   echte opdrachten','ai logs analyse   uitkomsten en tijden','ai logs uit   uitzetten en wissen',
                 'ai logs aan    aanzetten','ai logs wis    wissen','ai logs test   laatste test met schermstructuur',
                 'Gewoon taaklog met lokale meetcodes. Voor tijdelijk bewaren van al gedeeld beeld en tekst zie ai logs prive.',
                 'Maximaal 12 taken. Na 24 uur opgeschoond bij gebruik.']
     on,records=store.recent()
     if not on:return ['Taakgeschiedenis staat uit. Aanzetten met ai logs aan.']
     if not records:return ['Nog geen gemeten taken.','Info en bediening met ai logs help']
+    if cmd=='praktijk':return practical(records,True)
     if cmd=='snelheid':return speed(records[0])
     if cmd in ('lijst','overzicht'):
         return ['%2d   %s'%(i+1,label(d)) for i,d in enumerate(records)]
