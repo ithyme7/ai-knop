@@ -7,7 +7,10 @@ class Permit:
     def __init__(self,source,action,marker,check,cancelled):
         self._source=source;self._action=action;self._marker=marker
         self._check=check;self._cancelled=cancelled;self._used=False;self._closed=False
-        self.frame=None;self._owner=threading.get_ident()
+        self._frame=None;self._owner=threading.get_ident()
+
+    @property
+    def frame(self):return self._frame
 
     @property
     def cancelled(self):
@@ -24,7 +27,7 @@ class Permit:
                 or not actual.shape or actual.shape!=source.shape or not self._check()):return None
         index,marker=actual.index(self._action),actual.index(self._marker)
         if index is None or marker is None or index==marker:return None
-        self.frame=actual
+        self._frame=actual
         return index,marker
 
     def close(self):self._closed=True
