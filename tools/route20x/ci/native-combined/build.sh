@@ -19,7 +19,7 @@ for lane in baseline combined; do
     git archive "$baseline" ai-knop | tar -xf - -C "$tmp/task-combined-$lane-source"
     src="$tmp/task-combined-$lane-source/ai-knop"
     if [ "$lane" = combined ]; then
-        for part in exact-read exact-entry exact-retry exact-pair combined; do
+        for part in exact-read exact-entry exact-retry exact-pair combined route-commit; do
             (cd "$tmp/task-combined-$lane-source"; git apply --check "$root/tools/route20x/$part/$part.patch"; git apply "$root/tools/route20x/$part/$part.patch")
         done
         sed 's/^package route20x;/package nl.lokaal.aiknop;/' tools/route20x/java/RouteKernel.java > "$src/RouteKernel.java"
@@ -74,12 +74,19 @@ if sys.argv[2]=='combined':
                     TaskWireAudit.note("route_published",learned?1:0,0,0);''')
     replace_one('''                experimentProposal.decision.routeCandidate=true;''','''                experimentProposal.decision.routeCandidate=true;
                 TaskWireAudit.note("route_replay_proposal",1,0,0);''')
+    replace_one('''                final long[] actionAt={0};''',
+        '''                final long[] actionAt={0};
+                final boolean[] physicalAttempt={false};''')
+    replace_one('''                                return actual.control.performAction(actual.action);''',
+        '''                                physicalAttempt[0]=true;
+                                return actual.control.performAction(actual.action);''')
     replace_one('''                if(!success){
                     abandonExperiment();
-                    if(attempted[0]){''','''                TaskWireAudit.note("route_dispatch",success?1:0,attempted[0]?1:0,experiment.transferring()?1:0);
+                    if(reservation.refused()){''','''                TaskWireAudit.note("route_dispatch",success?1:0,physicalAttempt[0]?1:0,experiment.transferring()?1:0);
+                TaskWireAudit.note("route_reservation",reservation.refused()?1:0,reservation.uncertain()?1:0,run.count());
                 if(!success){
                     abandonExperiment();
-                    if(attempted[0]){''')
+                    if(reservation.refused()){''')
     replace_one('''            experimentAwaiting=true;
         }catch(RuntimeException invalidScope){abandonExperiment();}''','''            experimentAwaiting=true;
             TaskWireAudit.note("route_receipt",1,0,0);
