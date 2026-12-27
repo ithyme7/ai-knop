@@ -165,7 +165,7 @@ class Chain:
 
     def can_replan(self,req,plan,progress,window):
         """One opportunity to ask for a different route, never replay a step."""
-        if req['beeld'] or len(req['gekozen_apps'])!=1:return False
+        if not self.steps or req['beeld'] or len(req['gekozen_apps'])!=1:return False
         step=self.steps[0]
         if (not step.through or step.marker not in self.old_names or step.marker in self.visited
                 or not unique(req,step.marker) or any(row['type'] not in ('nav','back') for row in req['opties'])):
@@ -194,6 +194,7 @@ class Chain:
             return dict(marker=step.marker,label=other.label)
 
     def menu_input(self,req,echo):
+        if not self.steps:return req
         step=self.steps[0]
         if not step.through or step.marker not in self.old_names or step.marker in self.visited:return req
         return menu_input(req,echo,step.label)

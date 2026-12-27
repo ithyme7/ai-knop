@@ -362,7 +362,7 @@ class Server:
         self.tools=None
         self.allow_ahead=False;self.ahead=None;self.draft_app=""
         self.chain_capable=False;self.chain_window=None;self.chain_echo=None
-        self.chain_missed=False
+        self.chain_missed=False;self.plan_gate=0
         self.chain_stats=None
         self.group=None;self.scan_gate=''
         self.ranking=None;self.math_reason="";self.listing=None
@@ -578,6 +578,7 @@ class Server:
                 'exact "'+repair['label']+'", anders "". De telefoon vereist ook '+repair['marker']+
                 ' op het volgende scherm. Laat vooruit leeg. Dit is geen bewijs.')
         if chain:
+            self.plan_gate=2 if request.get('route_opnieuw') else 1
             if self.chain_stats is not None:self.chain_stats['offered']+=1
             form['properties'][live_verified.FIELD]=live_verified.SCHEMA
             form['required'].append(live_verified.FIELD)
@@ -787,6 +788,7 @@ class Brain:
     def __init__(self,factory=PhoneServer,accelerate=True):
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.details=None
+        self.plan_check=0
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.awaiting_image=False
@@ -800,6 +802,7 @@ class Brain:
         if self.reader is not None:self.reader.close()
         self.reader=None;self.read_gap=None;self.scan_state='';self.rejections=0
         self.details=None
+        self.plan_check=0
         self.task=None
         self.itinerary=None;self.opening=None;self.draft_grant=""
         self.progress=None;self.awaiting_image=False
@@ -817,6 +820,16 @@ class Brain:
         if plan and plan.items and not all(plan.proofs):flags|=256
         if self.reader is not None and self.reader.deferred is not None:return flags,status,9
         return flags,status,getattr(self.task,'cause',0)
+    def menu_diagnostic(self):
+        srv=self.server
+        if not isinstance(srv,Server) or not (self.plan_check or srv.chain_window is not None):return
+        chain=srv.ahead if isinstance(srv.ahead,live_verified.Chain) else None
+        planned=len(chain.steps) if chain else 0
+        passage=int(bool(chain and chain.steps and chain.steps[0].through))
+        stable=int(bool(chain and chain.steps and chain.steps[0].marker in chain.old_names and
+                        chain.steps[0].marker not in chain.visited))
+        return [int(srv.chain_window is not None),int(bool(srv.chain_echo)),srv.plan_gate,
+                planned,passage,stable,self.plan_check]
     def scan_diagnostic(self,option):
         # Called after replying to Android. Only the fixed code crosses
         # into the recorder. Nothing here participates in a decision.
@@ -1004,6 +1017,7 @@ class Brain:
                 self.server.draft_app=self.draft_grant
                 self.server.chain_capable=bool(self.task and self.server.agent and 'lookaheadWindow' in op)
                 self.server.chain_window=live_verified.window_token(op)
+                self.plan_check=self.server.plan_gate=0
                 self.server.chain_echo=op.get('navEcho') if self.server.chain_window is not None else None
                 if (lane and not self.read_gap and self.server.agent and self.server.allow_ahead and self.task and
                     not self.draft_grant and not self.task.writing and not self.task.answer and
@@ -1077,6 +1091,13 @@ class Brain:
                         if not replan:
                             repair_option=forecast.repair_option(current,self.server.objectives,self.progress,self.server.chain_window)
                 self.verified_counts['issued' if result else 'rejected']+=1
+                self.plan_check=1 if result else 2
+                if not result and forecast.steps:
+                    step=forecast.steps[0]
+                    if forecast.window!=self.server.chain_window:self.plan_check=3
+                    elif not live_verified.unique(request,step.label):self.plan_check=4
+                    elif not live_verified.unique(request,step.marker):self.plan_check=5
+                    elif request.get('zichtbaar'):self.plan_check=6
                 if result is None:
                     # Cancel the entire suffix. A changed menu gets a real
                     # decision on this observation. No further repair after

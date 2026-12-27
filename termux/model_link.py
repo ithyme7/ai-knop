@@ -670,6 +670,8 @@ class Session:
                             if shape is not None:
                                 self.record('profile',shape,op.get('goal'),opts,idx,elapsed,op,images)
                             self.record('timing',elapsed,split)
+                            if split is not None and hasattr(self.brain,'menu_diagnostic'):
+                                self.record('menu',elapsed,self.brain.menu_diagnostic())
                             adapter=getattr(self.brain.server,'tools',None)
                             if choice.get('action')=='done' and getattr(adapter,'calculated',False):
                                 self.record('arithmetic',elapsed,adapter.grid_stats)

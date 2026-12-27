@@ -171,6 +171,10 @@ PENDING = DEC+2
 TEST=DEC+3
 TIMING=DEC+4
 ARITHMETIC=DEC+5
+MENU=DEC+6
+CHECKS_MENU=('','stap bevestigd','andere controle nodig','ander venster of geen gewoon menu',
+             'geplande knop ontbreekt of dubbel','herkenningspunt ontbreekt of dubbel','zichtbare tekst opnieuw beoordelen')
+MENU_LIMITS=(1,1,2,6,1,1,len(CHECKS_MENU)-1)
 GRID_LIMITS=(96,96,6,12,96,32,32,32,1)
 ERROR_NAMES=('onbekend','scherm of volgorde ongeldig','modelprotocol afgewezen',
              'ongeldig voorstel na herstel','model of looptijd','verbinding met Android',
@@ -238,6 +242,10 @@ def row_ok(r):
             if (not picture or added>labels or moved>r[12] or (picture==1 and (added or lost or moved)) or
                     revisit and (picture!=2 or added or lost or moved)):return False
         return all(valid(n,h) for n,h in zip(r,TEST_LIMITS)) and r[16]<=r[12] and r[7]<=r[6]<=r[5]
+    if type(r) is list and len(r)==4+len(MENU_LIMITS) and r[2]==MENU:
+        return (vector(r,len(r)) and r[1]<=2 and 0<r[3]<=STEP_LIMIT and
+                all(x<=limit for x,limit in zip(r[4:],MENU_LIMITS)) and r[5]<=r[4]
+                and (r[7]>0 or not (r[8] or r[9])))
     if type(r) is list and len(r)==4+len(GRID_LIMITS) and r[2]==ARITHMETIC:
         return (vector(r,len(r)) and r[1]<=2 and 0<r[3]<=STEP_LIMIT and
                 all(x<=limit for x,limit in zip(r[4:],GRID_LIMITS)) and 0<r[5]<=r[4] and
@@ -350,7 +358,7 @@ class Store:
             for path in self.files(clean=not on):
                 d=read(path)
                 if not checked(d):continue
-                rows=[r for r in d['rows'] if r[2] not in (TEST,TIMING,ARITHMETIC)]
+                rows=[r for r in d['rows'] if r[2] not in (TEST,TIMING,ARITHMETIC,MENU)]
                 if len(rows)<len(d['rows']):
                     d['events']-=len(d['rows'])-len(rows)
                     d['rows']=rows if len(rows)<=CAP else rows[:FIRST]+rows[-TAIL:]
@@ -478,6 +486,10 @@ class Trace:
             self.slot=num(slot,2)
             if not rows or rows[-1][2]!=43:self.event([self.point,self.slot,PENDING])
             self.flush(d['tick']==1)
+    def menu(self,elapsed,values):
+        if (self.d is not None and self.generation is not None and self.testing and
+                valid(elapsed) and vector(values,len(MENU_LIMITS)) and self.store.testing(self.generation)):
+            self.event([min(MAX,self.point+elapsed),self.slot,MENU,self.d['tick'],*values])
     def arithmetic(self,elapsed,values):
         if (self.d is not None and self.generation is not None and self.testing and
                 valid(elapsed) and vector(values,len(GRID_LIMITS)) and self.store.testing(self.generation)):
@@ -666,6 +678,17 @@ def detail(row):
         if change==2:text+=' · vorige stap onzeker'
         if change==3:text+=' · bijsturing'
         return '%d %s · %s · %s'%(n,'lokaal' if local else 'model',text,secs(ms))
+    if kind==MENU:
+        tick,window,button,offered,count,through,stable,check=row[3:]
+        text='%d menu'%tick
+        if button:text+=' · naam hoort bij knop'
+        if check:text+=' · '+CHECKS_MENU[check]
+        if offered:text+=(' · nieuw plan gevraagd' if offered==2 else ' · plan aangeboden')
+        if count:
+            text+=' · %d voorspeld'%count
+            if through:text+=' · tussenstap'
+            if stable:text+=' · vast herkenningspunt'
+        return text
     if kind==ARITHMETIC:
         return ('%d rekentabel · %d rijen, %d na samenvoegen, %d kolommen, %d filters, %d over · '
                 '%d tellingen, %d sommen, %d cellen%s')%(
@@ -831,7 +854,7 @@ def test_report(store,short):
     for d in records:
         if not any(r[2]==TEST for r in d['rows']):continue
         if not short:return show(d,True)
-        rows=[detail(r) for r in d['rows'] if r[2] in (TEST,TIMING,ARITHMETIC,DEC,ERROR)]
+        rows=[detail(r) for r in d['rows'] if r[2] in (TEST,TIMING,ARITHMETIC,MENU,DEC,ERROR)]
         return [label(d),*verdict(d),*rows[-4:],'Alle stappen in Termux met ai logs test.']
     if store.testing(store.enabled_generation()):return ['Testlog aan. Nog geen gekoppelde test gemeten.']
     return ['Nog geen test gemeten. Typ ‘testlog aan’ en geef een opdracht in de balk.']
