@@ -4,6 +4,7 @@ on:
     branches: ["feat/route-20x"]
     paths:
       - 'tools/route20x/literal-prefix-integrated/**'
+      - 'tools/route20x/latency_budget.py'
       - '.github/workflows/route-20x-literal-prefix-integrated-host.yml'
 permissions:
   contents: read
@@ -33,3 +34,9 @@ jobs:
           sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
           test -f "$sdk/platforms/android-35/android.jar"
           python3 tools/route20x/literal-prefix-integrated/compare.py . --android-jar "$sdk/platforms/android-35/android.jar"
+      - name: Recompute bounded observed latency intervals
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/literal-prefix-integrated"
+          python3 tools/route20x/latency_budget.py
