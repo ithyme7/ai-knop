@@ -1,0 +1,1 @@
+Replay seed 48124537 and same exact APKs, same 40 trials, same fixture path, grading, timeouts and strict gate. Only predeclared synthetic named case IDs 0006/0007 are admitted in the separately compiled observer. The original run failed and remains failed. This is diagnostic, not fresh heldout evidence; no physical or actual-model claim.

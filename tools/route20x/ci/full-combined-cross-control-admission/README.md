@@ -1,0 +1,1 @@
+Replay seed 278084975, same combined APK, same 28 trial/read/sham schedule, same fixture, grading and strict local acceptance. Only separately compiled observer synthetic named ID admission corrected. Original run failed and remains failed. No timing ratio and no fresh heldout, physical or model claim.
