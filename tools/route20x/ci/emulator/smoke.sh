@@ -17,11 +17,13 @@ export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
 tmp=$(mktemp -d)
 pid=
 owned=false
+kvm_acl=false
 serial=emulator-5556
 avd="route20x-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 cleanup(){
     if [ "$owned" = true ]; then "$adb" -s "$serial" emu kill >/dev/null 2>&1 || true; fi
     if [ -n "$pid" ]; then kill "$pid" >/dev/null 2>&1 || true; fi
+    if [ "$kvm_acl" = true ]; then sudo -n setfacl -x "u:$(id -u)" /dev/kvm >/dev/null 2>&1 || true; fi
     rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -38,9 +40,13 @@ if [ ! -c /dev/kvm ]; then
     exit 2
 fi
 if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
-    echo 'KVM is not accessible to the runner user. No emulator run.' >&2
-    ls -l /dev/kvm >&2
-    exit 2
+    # ACL only for this one disposable hosted runner UID, never chmod 666.
+    test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+    command -v setfacl >/dev/null
+    sudo -n setfacl -m "u:$(id -u):rw" /dev/kvm
+    kvm_acl=true
+    test -r /dev/kvm
+    test -w /dev/kvm
 fi
 sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
 avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
