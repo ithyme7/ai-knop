@@ -50,17 +50,19 @@ def play(case,store=None,*,arm='disabled',learn=False,planner=None,now=NOW):
                 continue
             out.fallbacks+=1
         out.planner_calls+=1;offer=None;ticket=None
+        view=world.view()
         if run is not None:
             started=time.perf_counter_ns()
             if arm=='original' and first:offer=run.hints()
             if arm=='adaptive':
-                ticket=run.hints();offer=ticket.offer if ticket else None
+                target=BY_LABEL.get(view.goal) if view.intent=='named' else None
+                ticket=run.hints(target);offer=ticket.offer if ticket else None
             out.local_ns.append(time.perf_counter_ns()-started)
         if offer is not None and offer.entries:
             out.offered+=1;out.reoffers+=int(not first)
             out.summary_bytes=max(out.summary_bytes,len(offer.summary()))
             out.wire_bytes=max(out.wire_bytes,offer.wire_bytes());out.total_wire_bytes+=offer.wire_bytes()
-        decision=planner.decide(world.view(),offer.payload() if offer else {})
+        decision=planner.decide(view,offer.payload() if offer else {})
         if decision.answer is not None:answer=decision.answer;break
         if decision.label is None:break
         action=BY_LABEL.get(decision.label)
