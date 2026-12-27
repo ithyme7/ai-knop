@@ -73,7 +73,7 @@ if [ ! -f "$sdk/system-images/android-35/google_apis/x86_64/system.img" ]; then
 fi
 test -f "$sdk/system-images/android-35/google_apis/x86_64/system.img"
 echo '=== Build and sign ephemeral synthetic fixture APKs ==='
-if [ "${1:-fixtures}" = route ] || [ "${1:-fixtures}" = transfer ]; then
+if [ "${1:-fixtures}" = route ] || [ "${1:-fixtures}" = transfer ] || [ "${1:-fixtures}" = destination ]; then
     # Only the route diagnostic's temporary fixture title is marked as an
     # accessibility heading. This is native semantics, not a supplied oracle.
     cp -R tools/route20x/corpus/android "$tmp/route-fixture-source"
@@ -148,6 +148,11 @@ case "${1:-fixtures}" in
     echo '=== Native semantic pair full read task, no actual model ==='
     bash tools/route20x/ci/native-pair-task/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/native-pair-task/probe.py "$adb" "$serial" "$avd" "$tmp/task-pair-strict.apk" "$tmp/task-pair-semantic.apk" "$tmp/task-pair-peer.apk"
+    ;;
+  destination)
+    echo '=== Native already-visible destination proof scanner ==='
+    bash tools/route20x/ci/native-destination/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-destination/probe.py "$adb" "$serial" "$avd" "$tmp/scanner.apk"
     ;;
   transfer)
     echo '=== Native cross-intent verified prefix transfer, no actual model ==='

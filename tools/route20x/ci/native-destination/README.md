@@ -1,0 +1,3 @@
+# Native component proof diagnostic
+
+Pinned scanner with optional current destination proof. Owned native AVD only, no full task, model, UI action or physical measurement. The fixture title is an actual accessibility heading. The fixed request is "Ga naar Collecties." The test independently checks three actual positive two-scan proofs, wrong heading, plain matching text, duplicate label, clickable matching destination, changed foreground, changed content, and private text. The standalone component harness uses the exact native scanner proof, but does not exercise LiveAgent event invalidation or task controls; those require a separate native full-task test. All controls retained including timeouts and unstable proof failures.
