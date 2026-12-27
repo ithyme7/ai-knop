@@ -1,0 +1,108 @@
+diff --git a/ai-knop/ExactViewportRead.java b/ai-knop/ExactViewportRead.java
+--- a/ai-knop/ExactViewportRead.java
++++ b/ai-knop/ExactViewportRead.java
+@@ -85,6 +85,9 @@
+             Pattern form=VERSION.contains(label)?VERSION_VALUE:COUNT.contains(label)?COUNT_VALUE:METRIC_VALUE;
+             return form.matcher(value).matches()&&Live.canShare(raw)&&GoalInput.allowed(raw)&&Live.canShare(value)?value:null;
+         }
++    }
++    static boolean explicitCommand(String goal){
++        return goal!=null&&goal.length()<=350&&COMMAND.matcher(goal).matches()&&parse(goal)!=null;
+     }
+     static Request parse(String goal){return parse(goal,false);}
+     static Request parse(String goal,boolean nativePairs){
+diff --git a/ai-knop/Live.java b/ai-knop/Live.java
+--- a/ai-knop/Live.java
++++ b/ai-knop/Live.java
+@@ -362,8 +362,13 @@
+             this(goal,watch,vision,now,assisted,false);
+         }
+         Run(String goal,boolean watch,boolean vision,long now,boolean assisted,boolean localExactOnly){
++            this(goal,watch,vision,now,assisted,localExactOnly,false);
++        }
++        Run(String goal,boolean watch,boolean vision,long now,boolean assisted,boolean localExactOnly,boolean localCommand){
+             if(!GoalInput.allowed(goal))throw new IllegalArgumentException("Ongeldige opdracht");
+-            if(localExactOnly&&(!assisted||watch||vision||!readHere(goal)||ExactViewportRead.parse(goal)==null))
++            if(localCommand&&(!localExactOnly||!ExactViewportRead.explicitCommand(goal)))
++                throw new IllegalArgumentException("Geen expliciete lokale leesopdracht");
++            if(localExactOnly&&(!assisted||watch||vision||(!readHere(goal)&&!localCommand)||ExactViewportRead.parse(goal)==null))
+                 throw new IllegalArgumentException("Geen expliciete lokale vraag");
+             this.localExactOnly=localExactOnly;
+             task=assisted&&!watch;
+diff --git a/ai-knop/LiveAgent.java b/ai-knop/LiveAgent.java
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -18,7 +18,7 @@
+     private final Controls c;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private final ReceiptClock receiptClock=new ReceiptClock();
+-    private final boolean experimentalExactRead,experimentalExactPairs,experimentalPrivateNotice;
++    private final boolean experimentalExactRead,experimentalExactPairs,experimentalPrivateNotice,experimentalExactCommands;
+     private ExactViewportRead.Request exactRead;
+     private int exactWindow=-1;
+     private boolean exactTried;
+@@ -103,8 +103,8 @@
+     void startExactQuestion(String goal,Phone.Entry[] approved,int expectedWindow){
+         if(!experimentalExactRead||active()||calm||!c.direct()||!c.stopReady()||
+            !ModelLink.live()||approved.length!=1||!DirectAccess.ordinary(approved[0])||
+-           !DirectAccess.task(goal,Arrays.asList(approved))||!Live.readHere(goal)||
+-           ExactViewportRead.parse(goal)==null||expectedWindow<0||expectedWindow!=c.targetId||
++           !DirectAccess.task(goal,Arrays.asList(approved))||!localExactGoal(goal)||
++           expectedWindow<0||expectedWindow!=c.targetId||
+            !approved[0].pkg.equals(c.targetPackage)||!c.startWindow()||
+            expectedWindow!=c.targetId||!approved[0].pkg.equals(c.targetPackage)){
+             c.cancel("Oorspronkelijk scherm of akkoord ontbreekt. Gestopt.");return;
+@@ -241,13 +241,22 @@
+     }
+     LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs,
+               RouteKernelBridge.ScopeProof verifiedScope,boolean allowTransfer,boolean privateNotice){
++        this(service,experimentalExactRead,experimentalExactPairs,verifiedScope,allowTransfer,privateNotice,false);
++    }
++    LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs,
++              RouteKernelBridge.ScopeProof verifiedScope,boolean allowTransfer,boolean privateNotice,boolean exactCommands){
+         experimentalPrivateNotice=experimentalExactRead&&privateNotice;
++        experimentalExactCommands=experimentalExactRead&&exactCommands;
+         c=service;this.experimentalExactRead=experimentalExactRead;
+         this.experimentalExactPairs=experimentalExactRead&&experimentalExactPairs;
+         experimentScope=verifiedScope;
+         experiment=verifiedScope==null?null:new RouteKernelBridge(allowTransfer);
+     }
+     boolean exactReadsEnabled(){return experimentalExactRead;}
++    boolean localExactGoal(String goal){
++        return exactReadsEnabled()&&ExactViewportRead.parse(goal)!=null&&
++            (Live.readHere(goal)||experimentalExactCommands&&ExactViewportRead.explicitCommand(goal));
++    }
+     // Called only by the explicit current-screen entry, after the existing
+     // approved task/navigation start. Keep its original window until the
+     // delayed initial scan instead of deriving a new target from app text.
+@@ -291,7 +300,7 @@
+     }
+     private void start(String goal,Phone.Entry[] approved,boolean watch,boolean vision,boolean read,boolean demo,LiveFast local,Live.Prior context,boolean localExactOnly){
+         if(localExactOnly&&(!experimentalExactRead||watch||vision||read||demo||local!=null||context!=null||
+-            calm||!c.direct()||approved.length!=1||!Live.readHere(goal)||ExactViewportRead.parse(goal)==null)){
++            calm||!c.direct()||approved.length!=1||!localExactGoal(goal))){
+             c.cancel("Geen expliciete lokale vraag. Gestopt.");return;
+         }
+         if(context!=null&&(demo||local!=null)){c.cancel("Controleer het vervolg in Live.");return;}
+@@ -324,7 +333,8 @@
+         readOrigin=null;readWindow=-1;readTop=waitingAtService=false;
+         checkedQuery=simpleSearch=false;fieldWait=recoveries=imageRetries=blockedMoves=questions=lateReplies=0;
+         question=clarification=checkedFact="";interpreted=false;
+-        started=now();timing=new RunTiming(started);run=new Live.Run(goal,watch,vision,started,demo?LiveLab.longTest():local==null,localExactOnly);
++        started=now();timing=new RunTiming(started);run=new Live.Run(goal,watch,vision,started,demo?LiveLab.longTest():local==null,localExactOnly,
++            localExactOnly&&!Live.readHere(goal)&&experimentalExactCommands);
+         signal(demo?RunSignals.LAB:watch?RunSignals.WATCHING:local!=null?RunSignals.DIRECT:RunSignals.BEGIN);
+         previous=last=summary="";attempt=settle=movement=unchanged=idleChecks=incomplete=0;lastChange=ownClick=0;
+         confirm=quiet=arriving=changing=hasShared=false;
+diff --git a/ai-knop/LivePanel.java b/ai-knop/LivePanel.java
+--- a/ai-knop/LivePanel.java
++++ b/ai-knop/LivePanel.java
+@@ -298,7 +298,7 @@
+     }
+     private boolean exactQuestion(){
+         return exactCurrent&&!watch&&!vision&&!read&&!calm&&prior==null&&
+-            Live.readHere(goal)&&ExactViewportRead.parse(goal)!=null;
++            c.live.localExactGoal(goal);
+     }
+     private String taskSummary(){
+         if(exactQuestion())return "Ik controleer alleen de gevraagde zichtbare waarden lokaal. Bij twijfel stop ik. Geen beeld of modelverzoek. STOP breekt af.";

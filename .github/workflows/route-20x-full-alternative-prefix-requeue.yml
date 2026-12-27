@@ -1,0 +1,21 @@
+name: Route 20x alternative routes plus prefix requeue native study
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-alternative-prefix-requeue/**'
+      - '.github/workflows/route-20x-full-alternative-prefix-requeue.yml'
+permissions:
+  contents: read
+jobs:
+  alternatives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run exact alternate-start replay retention with bounded scene requeue on owned AVD
+        shell: bash
+        run: bash tools/route20x/ci/full-alternative-prefix-requeue/alternative_smoke.sh

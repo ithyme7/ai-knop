@@ -1,0 +1,25 @@
+name: Route 20x full combined APK native preservation
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-combined-read-nav/**'
+      - '.github/workflows/route-20x-full-combined-read-nav.yml'
+permissions:
+  contents: read
+jobs:
+  preservation:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [read, dynamic, named]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run independently observed synthetic fixture suite on owned AVD
+        shell: bash
+        run: bash tools/route20x/ci/full-combined-read-nav/${{ matrix.suite }}_smoke.sh

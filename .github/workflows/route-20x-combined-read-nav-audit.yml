@@ -1,0 +1,30 @@
+name: Route 20x combined read navigation source audit
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/combined-read-nav-audit/**'
+      - '.github/workflows/route-20x-combined-read-nav-audit.yml'
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Materialize exact frozen source and recipe blobs
+        run: |
+          python3 tools/route20x/combined-read-nav-audit/materialize_inputs.py . "$RUNNER_TEMP/combined-audit-inputs"
+      - name: Reproduce source hashes and conflict inventory
+        run: |
+          python3 tools/route20x/combined-read-nav-audit/audit_sources.py "$RUNNER_TEMP/combined-audit-inputs/ai-knop" "$RUNNER_TEMP/combined-audit-inputs/inputs" "$RUNNER_TEMP/combined-audit-work"
+          diff -u tools/route20x/combined-read-nav-audit/audit.json "$RUNNER_TEMP/combined-audit-work/audit.json"
+          git diff --exit-code
+      - name: Remove unresolved merge output
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/combined-audit-inputs" "$RUNNER_TEMP/combined-audit-work"

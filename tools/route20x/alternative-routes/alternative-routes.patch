@@ -1,0 +1,130 @@
+--- a/ai-knop/LiteralPrefixMemory.java
++++ b/ai-knop/LiteralPrefixMemory.java
+@@ -18,15 +18,18 @@
+ final class LiteralPrefixMemory {
+     static final long TTL_MS=300_000, OFFER_MS=250, RUN_MS=60_000;
+     static final int CAP=8, MAX_STEPS=4;
++    private static final int GOAL_CAP=2;
+     private static final String[] LABELS={"Menu","Meer opties","Bibliotheek","Collecties",
+         "Overzicht","Help","Informatie","Info","Home","Startpagina","Library","Overview","More options"};
++    private final boolean alternativeStarts;
+     private final byte[] salt=new byte[32];
+     private final Object fingerprintOwner=new Object();
+-    private final LinkedHashMap<Fingerprint,Entry> entries=new LinkedHashMap<>();
++    private final LinkedHashMap<RouteKey,Entry> entries=new LinkedHashMap<>();
+     private Object scope;
+     private long revision=-1,last=-1;
+     private Session current;
+-    LiteralPrefixMemory(){new SecureRandom().nextBytes(salt);}
++    LiteralPrefixMemory(){this(false);}
++    LiteralPrefixMemory(boolean alternativeStarts){this.alternativeStarts=alternativeStarts;new SecureRandom().nextBytes(salt);}
+ 
+     // HMAC, separate domains, no raw goal or scene retained or returned.
+     // Canonical scene serialization must be bounded and privacy-checked upstream.
+@@ -56,9 +59,40 @@
+         final Fingerprint from,to;final int code;
+         Step(Fingerprint from,int code,Fingerprint to){this.from=from;this.code=code;this.to=to;}
+     }
++    // Separate opaque fingerprints for exact goal and complete observed
++    // initial source. No partial matching or inferred shared prefix.
++    private static final class RouteKey{
++        final Fingerprint goal,start;
++        RouteKey(Fingerprint goal,Fingerprint start){this.goal=goal;this.start=start;}
++        @Override public boolean equals(Object other){
++            if(!(other instanceof RouteKey))return false;
++            RouteKey k=(RouteKey)other;
++            return goal.equals(k.goal)&&(start==null?k.start==null:start.equals(k.start));
++        }
++        @Override public int hashCode(){return goal.hashCode()*31+(start==null?0:start.hashCode());}
++    }
+     private static final class Entry{
+-        final Step[] steps;final long verified;
+-        Entry(ArrayList<Step> steps,long now){this.steps=steps.toArray(new Step[0]);verified=now;}
++        final RouteKey key;final Step[] steps;final long verified;
++        Entry(RouteKey key,ArrayList<Step> steps,long now){this.key=key;this.steps=steps.toArray(new Step[0]);verified=now;}
++    }
++    private RouteKey routeKey(Fingerprint goal,Fingerprint source){
++        return new RouteKey(goal,alternativeStarts?source:null);
++    }
++    // Called only after original independent full terminal proof.
++    // Keep at most two exact starting scenes per goal and eight total.
++    // Insertion order represents verified age, not request frequency.
++    private void storeVerified(RouteKey key,ArrayList<Step> trace,long now){
++        entries.remove(key);
++        if(alternativeStarts){
++            RouteKey oldest=null;int count=0;
++            for(RouteKey other:entries.keySet())if(other.goal.equals(key.goal)){
++                if(oldest==null)oldest=other;
++                count++;
++            }
++            if(count>=GOAL_CAP)entries.remove(oldest);
++        }
++        if(entries.size()>=CAP)entries.remove(entries.keySet().iterator().next());
++        entries.put(key,new Entry(key,trace,now));
+     }
+     static final class Session{
+         private final Object owner;private final Fingerprint goal;private final long start;
+@@ -84,7 +118,7 @@
+     private static boolean age(long now,long then,long limit){return then>=0&&now>=then&&now-then<=limit;}
+     private void close(Session s,boolean eraseRoute){
+         if(s==null)return;
+-        if(eraseRoute&&s.replay!=null&&entries.get(s.goal)==s.replay)entries.remove(s.goal);
++        if(eraseRoute&&s.replay!=null&&entries.get(s.replay.key)==s.replay)entries.remove(s.replay.key);
+         s.invalid=true;s.offer=null;s.claimed=false;s.replay=null;s.trace.clear();s.observed=null;s.code=-1;s.named=false;
+         if(current==s)current=null;
+     }
+@@ -111,7 +145,7 @@
+         if(!eligible||scope==null||scope!=trustedScope||revision!=policyRevision){revoke();return false;}
+         if(s==null||s!=current||s.invalid||owner!=s.owner)return false;
+         if(!age(now,s.start,RUN_MS)){close(s,true);return false;}
+-        if(s.replay!=null&&entries.get(s.goal)!=s.replay){close(s,false);return false;}
++        if(s.replay!=null&&entries.get(s.replay.key)!=s.replay){close(s,false);return false;}
+         return true;
+     }
+     private static boolean visited(Session s,Fingerprint f){
+@@ -124,7 +158,7 @@
+         if(!sceneKey(scene)||s.named||s.offer!=null){close(s,true);return false;}
+         if(s.observed==null){
+             s.observed=scene;
+-            Entry e=entries.get(s.goal);
++            Entry e=entries.get(routeKey(s.goal,scene));
+             if(e!=null&&e.steps[0].from.equals(scene))s.replay=e;
+             return true;
+         }
+@@ -196,9 +230,7 @@
+         boolean ok=exactTerminalProof&&s.named&&sceneKey(terminal)&&!terminal.equals(s.observed)&&
+             !visited(s,terminal)&&!s.trace.isEmpty()&&s.code<0&&s.offer==null;
+         if(ok){
+-            entries.remove(s.goal);
+-            if(entries.size()>=CAP)entries.remove(entries.keySet().iterator().next());
+-            entries.put(s.goal,new Entry(s.trace,now));
++            storeVerified(routeKey(s.goal,s.trace.get(0).from),s.trace,now);
+         }
+         close(s,!ok);return ok;
+     }
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -271,8 +271,11 @@
+         this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery,prefixIdentity,experimentalClosedNav,false);
+     }
+     LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery,PrefixIdentity prefixIdentity,boolean experimentalClosedNav,boolean experimentalLiteralLoading){
++        this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery,prefixIdentity,experimentalClosedNav,experimentalLiteralLoading,false);
++    }
++    LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery,PrefixIdentity prefixIdentity,boolean experimentalClosedNav,boolean experimentalLiteralLoading,boolean experimentalAlternativeStarts){
+         c=service;this.experimentalLiteralLoading=experimentalLiteralDestination&&experimentalLiteralLoading;this.experimentalClosedNav=experimentalLiteralDestination&&experimentalClosedNav;this.prefixIdentity=experimentalLiteralDestination&&experimentalLiteralNamedReview&&experimentalLiteralRecovery?prefixIdentity:null;
+-        prefixMemory=this.prefixIdentity==null?null:new LiteralPrefixMemory();
++        prefixMemory=this.prefixIdentity==null?null:new LiteralPrefixMemory(experimentalAlternativeStarts);
+         if(prefixMemory!=null)prefixRevisionSeen=MenuStore.prefixRevision();
+         this.experimentalLiteralDestination=experimentalLiteralDestination;literalStudyScope=prefixIdentity instanceof LiteralPrefixStudyScope?((LiteralPrefixStudyScope)prefixIdentity).scope:new LiteralStudyScope(service);
+         this.experimentalLiteralRecovery=experimentalLiteralDestination&&experimentalLiteralRecovery;
+--- a/ai-knop/Controls.java
++++ b/ai-knop/Controls.java
+@@ -47,7 +47,7 @@
+  static final int LIVE=11,LIVE_PAUSE=12,PICK_APPS=13;
+  final Companion helper=new Companion(this);
+  final TaskRunner task=new TaskRunner(this);
+- final LiveAgent live=new LiveAgent(this,true,true,true,new LiteralPrefixStudyScope(this),true,true);
++ final LiveAgent live=new LiveAgent(this,true,true,true,new LiteralPrefixStudyScope(this),true,true,true);
+  final LivePanel livePanel=new LivePanel(this);
+  boolean liveBottom;
+  static final int DARK=Neon.BLACK, MUTED=Neon.WELL, MINT=Neon.ICE;

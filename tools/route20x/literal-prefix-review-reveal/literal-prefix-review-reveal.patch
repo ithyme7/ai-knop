@@ -1,0 +1,35 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -1622,8 +1622,15 @@
+                 why==RunSignals.REVIEW_ICON?"De app geeft deze knop geen naam.":
+                 why==RunSignals.REVIEW_SCOPE?"Deze stap valt buiten je startkeuze.":
+                 "Ik kan niet vaststellen of deze knop alleen een pagina opent.";
+-            delay(PREVIEW,calm?720:350,()->{
++            // The exact explicit literal proposal still requires the full
++            // original review card. Only the wait BEFORE showing the card
++            // is shorter; STOP and the entire approval/dispatch stay intact.
++            boolean exactLocal=decision.literalReview&&literalNamedPending==decision&&!lab&&!run.watch&&!granted&&!browse;
++            int reveal=LiteralNamedReview.presentationDelay(calm,exactLocal,!calm&&exactLocal&&literalNamedCurrent(screen));
++            delay(PREVIEW,reveal,()->{
+                 if(!sameWindow(screen)){retry();return;}
++                if(reveal==LiteralNamedReview.EXACT_REVEAL_MS&&
++                    (literalNamedPending!=decision||!literalNamedCurrent(screen))){retry();return;}
+                 confirm=true;
+                 Live.Run approval=run;int tag=run.tag();long approvalEpoch=c.gate.epoch();
+                 signal(RunSignals.REVIEW);phase(RunTiming.REVIEW);c.helper.liveReview(note,reason,()->{
+--- a/ai-knop/LiteralNamedReview.java
++++ b/ai-knop/LiteralNamedReview.java
+@@ -11,6 +11,13 @@
+         LiteralDestination.Request request=LiteralDestination.parse(goal,app);
+         return request!=null&&request.title.equals(label);
+     }
++    // Presentation timing only, never a ticket or an action. Keep the calm
++    // and generic/manual preview unchanged. An exact literal proposal is
++    // independently rechecked again before the review card is displayed.
++    static final int EXACT_REVEAL_MS=60;
++    static int presentationDelay(boolean calm,boolean exactLocal,boolean freshProof){
++        return calm?720:exactLocal&&freshProof?EXACT_REVEAL_MS:350;
++    }
+     static final class Ticket {
+         private Object owner,request,decision,hit;
+         private final long stop;

@@ -1,0 +1,77 @@
+--- a/ai-knop/LiteralProofRecovery.java
++++ b/ai-knop/LiteralProofRecovery.java
+@@ -18,11 +18,31 @@
+         private Object owner,request;
+         private final long queued,stop,windows,unsafeWindows,unsafeContents;
+         private final int tag,window,movement,actions,turns,contents;
++        private final boolean requeued;
+         Ticket(Object owner,Object request,long queued,long stop,int tag,int window,int movement,int actions,int turns,
+                long windows,int contents,long unsafeWindows,long unsafeContents){
+-            this.owner=owner;this.request=request;this.queued=queued;this.stop=stop;
++            this(owner,request,queued,stop,tag,window,movement,actions,turns,windows,contents,unsafeWindows,unsafeContents,false);
++        }
++        private Ticket(Object owner,Object request,long queued,long stop,int tag,int window,int movement,int actions,int turns,
++                       long windows,int contents,long unsafeWindows,long unsafeContents,boolean requeued){
++            this.requeued=requeued;this.owner=owner;this.request=request;this.queued=queued;this.stop=stop;
+             this.tag=tag;this.window=window;this.movement=movement;this.actions=actions;this.turns=turns;
+             this.windows=windows;this.contents=contents;this.unsafeWindows=unsafeWindows;this.unsafeContents=unsafeContents;
++        }
++        // This is NOT acceptance of an epoch mismatch. Exactly one window increment
++        // classified non-unsafe by the existing event counters may discard this unused ticket and
++        // enqueue a fresh ticket. Unsafe/content counters cannot change.
++        // The original enqueue timestamp fixes the absolute deadline.
++        Ticket requeue(Object r,Object q,long now,long epoch,int currentTag,int currentWindow,int moved,int count,int modelTurns,
++                       long currentWindows,int currentContents,long badWindows,long badContents,boolean scope,boolean root){
++            if(requeued||!scope||!root||owner==null||request==null||r!=owner||q!=request||queued<0||now<queued||
++                now-queued>MAX_QUEUE_MS-DELAY_MS||stop<0||epoch!=stop||tag<=0||currentTag!=tag||window<0||currentWindow!=window||
++                movement<0||moved!=movement||actions<0||count!=actions||turns<0||modelTurns!=turns||
++                windows<0||currentWindows<=windows||currentWindows-windows!=1||contents<0||currentContents!=contents||
++                unsafeWindows<0||badWindows!=unsafeWindows||unsafeContents<0||badContents!=unsafeContents)return null;
++            Ticket next=new Ticket(owner,request,queued,stop,tag,window,movement,actions,turns,currentWindows,contents,unsafeWindows,unsafeContents,true);
++            owner=request=null;
++            return next;
+         }
+         boolean take(Object r,Object q,long now,long epoch,int currentTag,int currentWindow,int moved,int count,int modelTurns,
+                      long currentWindows,int currentContents,long badWindows,long badContents,boolean scope,boolean root){
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -45,6 +45,7 @@
+         }
+     }
+     private final boolean experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery;
++    private final boolean experimentalLiteralRecoveryRequeue;
+     private LiteralProofRecovery.Ticket literalRecoveryTicket;
+     private boolean literalRecoveryUsed;
+     private long literalUnsafeWindows,literalUnsafeContents;
+@@ -258,7 +259,10 @@
+         this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery,null);
+     }
+     LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery,PrefixIdentity prefixIdentity){
+-        c=service;this.prefixIdentity=experimentalLiteralDestination&&experimentalLiteralNamedReview&&experimentalLiteralRecovery?prefixIdentity:null;
++        this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery,prefixIdentity,false);
++    }
++    LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery,PrefixIdentity prefixIdentity,boolean experimentalLiteralRecoveryRequeue){
++        c=service;this.experimentalLiteralRecoveryRequeue=experimentalLiteralDestination&&experimentalLiteralRecovery&&experimentalLiteralRecoveryRequeue;this.prefixIdentity=experimentalLiteralDestination&&experimentalLiteralNamedReview&&experimentalLiteralRecovery?prefixIdentity:null;
+         prefixMemory=this.prefixIdentity==null?null:new LiteralPrefixMemory();
+         if(prefixMemory!=null)prefixRevisionSeen=MenuStore.prefixRevision();
+         this.experimentalLiteralDestination=experimentalLiteralDestination;
+@@ -782,6 +786,19 @@
+         boolean root=literalNamedPending==null&&literalNamedTicket==null&&literalEnabled()&&literalAllowed()&&window==c.targetId&&bounds.equals(c.targetBounds)&&
+             c.window(false,apps[0].pkg,true)!=null&&window==c.targetId&&bounds.equals(c.targetBounds);
+         if(!root){c.cancel("Het oorspronkelijke scherm is veranderd. Gestopt.");return;}
++        if(experimentalLiteralRecoveryRequeue){
++            // One own-package window notification invalidates the queued
++            // ticket. Consume it before scheduling the replacement. Both
++            // full proofs still start from scratch after strict ticket
++            // consumption within the original queue deadline.
++            LiteralProofRecovery.Ticket replacement=ticket.requeue(run,literalDestination,now(),c.gate.epoch(),run.tag(),c.targetId,movement,run.count(),run.turns(),
++                literalWindowEvents,contentEvents,literalUnsafeWindows,literalUnsafeContents,literalAllowed(),root);
++            if(replacement!=null){
++                literalRecoveryTicket=replacement;
++                delay(APP,LiteralProofRecovery.DELAY_MS,()->resumeLiteralProof(replacement,bounds,window));
++                return;
++            }
++        }
+         if(!ticket.take(run,literalDestination,now(),c.gate.epoch(),run.tag(),c.targetId,movement,run.count(),run.turns(),
+             literalWindowEvents,contentEvents,literalUnsafeWindows,literalUnsafeContents,literalAllowed(),root)){
+             literalDestination=null;observe();return;

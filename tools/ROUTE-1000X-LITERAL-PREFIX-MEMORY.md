@@ -1,0 +1,5 @@
+# Exact literal-prefix memory / complete structural fingerprint
+
+[Run 52109932524](https://github.com/ithyme7/ai-knop/actions/runs/52109932524), job 161130337511: 7064 state machine controls passed twice. [Run 52110370318](https://github.com/ithyme7/ai-knop/actions/runs/52110370318), job 161131733845: 561 structural fingerprint controls and same state machine controls passed twice. Pure host/JVM only: no APK wiring or time measurement.
+
+Next experiment intentionally separated: require complete raw native traversal, exact fixture install scope, policy-generation invalidation from existing route clear/disable, fresh scene and original dispatch guards, actual acceptance and new scene, real separate named review, then original two fresh terminal proofs. Warm prefix can remove only structural model requests on the exact same task and exact complete scene. Never count pure controls as regained app speed. No approval or final target action learned; no raw labels, coordinates, screenshots or content persisted/wired by this helper.

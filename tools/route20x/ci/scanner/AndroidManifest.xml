@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="nl.routeproef.scanner">
+  <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+  <application android:label="Route20x scanner fixture" android:debuggable="true" android:allowBackup="false"
+      android:theme="@android:style/Theme.Material.NoActionBar">
+    <activity android:name="nl.lokaal.aiknop.RouteScannerInit" android:exported="true" android:noHistory="true"/>
+    <service android:name="nl.lokaal.aiknop.RouteScannerSmoke" android:exported="true"
+        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/route_scanner_smoke"/>
+    </service>
+  </application>
+</manifest>

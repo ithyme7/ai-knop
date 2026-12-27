@@ -1,0 +1,23 @@
+name: Route 20x signed inventory fixture-only preflight
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/physical-fixture-scope/verify_inventory.py'
+      - 'tools/route20x/physical-fixture-scope/test_inventory.py'
+      - 'tools/route20x/physical-fixture-scope/inventory_smoke.sh'
+      - '.github/workflows/route-20x-physical-inventory-fixture.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify disposable signed disabled APK inventory and reject wrong signer
+        shell: bash
+        run: bash tools/route20x/physical-fixture-scope/inventory_smoke.sh

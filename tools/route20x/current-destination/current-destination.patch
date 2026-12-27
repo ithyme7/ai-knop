@@ -1,0 +1,301 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -16,6 +16,10 @@
+  * exact run and interval between pauses. No reply is an Android command. */
+ final class LiveAgent {
+     private final Controls c;
++    private final boolean experimentalCurrentDestination;
++    private CurrentDestination.Request currentDestination;
++    private int destinationWindow=-1;
++    private boolean destinationTried;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private final ReceiptClock receiptClock=new ReceiptClock();
+     private Live.Run run;
+@@ -193,7 +197,10 @@
+     private boolean seeking,findAbandoned,jumpUsed,lastJump;
+     private static final int EXTRA=AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED|
+        AccessibilityEvent.TYPE_VIEW_SCROLLED|AccessibilityEvent.TYPE_VIEW_CLICKED;
+-    LiveAgent(Controls service){c=service;}
++    LiveAgent(Controls service){this(service,false);}
++    LiveAgent(Controls service,boolean experimentalCurrentDestination){
++        c=service;this.experimentalCurrentDestination=experimentalCurrentDestination;
++    }
+     boolean active(){return run!=null;}
+     boolean paused(){return active()&&run.paused();}
+     boolean demo(){return active()&&lab;}
+@@ -240,6 +247,7 @@
+                 c.cancel("Deze opdracht is veranderd. Controleer het doel opnieuw.");return;
+             }
+         }
++        dropCurrentDestination();destinationTried=false;
+         approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
+         apps=approved.clone();index=0;lab=demo;spoken=read;report="";autoInspect=openedSearch=typedSearch=false;
+@@ -263,6 +271,12 @@
+         info("Start","Ik controleer het actieve venster.");
+         delay(PREVIEW,calm?340:60,()->{
+             if(!c.startWindow()){c.cancel("Ander startscherm. Live gestopt.");return;}
++            if(experimentalCurrentDestination&&routeScope()&&prior==null&&!spoken&&!run.reading&&
++                    run.task&&run.scroll==null&&fast==null&&approved.length==1&&
++                    apps[0].pkg.equals(c.targetPackage)&&DirectAccess.ordinary(apps[0])){
++                currentDestination=CurrentDestination.parse(run.goal);
++                if(currentDestination!=null)destinationWindow=c.targetId;
++            }
+             if(fast!=null){dispatchFast();return;}
+             if(run.reading){
+                 if(!readingAllowed()||!apps[0].pkg.equals(c.targetPackage)){
+@@ -392,6 +406,44 @@
+         }
+         return true;
+     }
++    private void dropCurrentDestination(){currentDestination=null;destinationWindow=-1;}
++    private boolean destinationAllowed(){
++        return currentDestination!=null&&routeScope()&&prior==null&&!spoken&&!hasShared&&
++            privacy==null&&!run.vision&&!run.reading&&!run.paused()&&!run.waiting()&&!confirm&&
++            questions==0&&query.isEmpty()&&run.task&&run.scroll==null&&
++            fast==null&&apps.length==1&&index==0&&run.turns()==0&&run.count()==0&&
++            destinationWindow>=0&&destinationWindow==c.targetId&&apps[0].pkg.equals(c.targetPackage)&&
++            DirectAccess.ordinary(apps[0])&&c.mode==LIVE&&c.stopReady()&&!c.closing;
++    }
++    private boolean currentDestination(LiveScreen first){
++        if(currentDestination==null)return false;
++        if(destinationTried||!destinationAllowed()||first.destinationEvents!=contentEvents||
++            first.destinationProof==null||!sameWindow(first)){
++            dropCurrentDestination();return false;
++        }
++        destinationTried=true;
++        final Live.Run owner=run;
++        final int tag=owner.tag(),events=contentEvents;
++        final long stopEpoch=c.gate.epoch();
++        // One independent complete native observation. A heading is not an
++        // action receipt, so this path is only for a declarative destination.
++        inspect((second,unused)->{
++            if(!valid(owner,tag))return;
++            if(destinationAllowed()&&c.gate.current(stopEpoch)&&
++                CurrentDestination.sameEvents(events,contentEvents,second==null?-1:second.destinationEvents)&&
++                second!=null&&first!=second&&sameWindow(second)&&
++                first.destinationProof.same(second.destinationProof)&&first.key().equals(second.key())&&
++                valid(owner,tag)&&destinationAllowed()&&c.gate.current(stopEpoch)&&events==contentEvents){
++                String title=currentDestination.title;dropCurrentDestination();
++                checkedFact="Paginatitel tweemaal lokaal gecontroleerd";
++                finish("Android toont de paginatitel ‘"+title+"’. Je bent al op de gevraagde pagina.",true);return;
++            }
++            // Never send the failed second proof to the model. Reobserve
++            // under the original consent, with the experimental lane off.
++            dropCurrentDestination();observe();
++        });
++        return true;
++    }
+     private static final int[] RECHECK={85,185,390,680,1060,1550};
+     private void inspect(LiveScreen.Callback cb){inspect(false,cb);}
+     private void inspect(boolean pendingDecision,LiveScreen.Callback cb){inspect(pendingDecision,null,cb);}
+@@ -401,14 +453,18 @@
+         if(scanning!=null)scanning.cancel(true);
+         final boolean checking=privacy!=null;
+         if(checking&&!privacyWindow())return;
+-        final int position=movement;phase(SCAN);
++        final int position=movement;
++        final CurrentDestination.Request destination=destinationAllowed()?currentDestination:null;
++        final int destinationEvents=destination==null?-1:contentEvents;
++        phase(SCAN);
+         scrollPath.beforeScan(LiveScreen.worker);
+         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
+-        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,(s,err)->{
++        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,destination,(s,err)->{
+             if(!valid(r,tag))return;
+             scanning=null;phase(CORE);scans++;
+             if(checking&&!privacyWindow())return;
+             if(err!=null){
++                if(destination!=null)dropCurrentDestination();
+                 int cause=LiveScreen.issue(err),reason=LiveScreen.privacyIssue(err);
+                 boolean transientPage=cause!=0;
+                 // Discard the whole observation. Never send a partial tree,
+@@ -443,7 +499,7 @@
+                 report=transientPage?"onvolledig":"controle";c.cancel(err);return;
+             }
+             if(s!=null){
+-                s.movement=position;
++                s.movement=position;s.destinationEvents=destinationEvents;
+                 if(incomplete>0)signal(RunSignals.PART_OK);
+             }
+             if(checking&&!privacyReady(s))return;
+@@ -453,6 +509,8 @@
+     void event(AccessibilityEvent e){
+         if(!active()||run.paused())return;
+         int kind=e.getEventType();
++        if(currentDestination!=null&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
++            dropCurrentDestination();
+         if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
+             lastChange=now();contentEvents++;
+             receiptClock.event(e);pageClock.event(e);
+@@ -764,6 +822,7 @@
+             }else if(loadSpins!=0){
+                 signal(RunSignals.LOADED);loadSpins=0;
+             }
++            if(currentDestination(screen))return;
+             if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
+                 if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
+                 menus.observed(screen);
+@@ -1696,6 +1755,7 @@
+         c.helper.liveResult(goal,message,ok,steps,turns,milliseconds,audio,demo,basis,inference);
+     }
+     void stop(){
++        dropCurrentDestination();
+         if(!active())return;
+         if(lab&&(report.isEmpty()||report.equals("verlopen")))LiveLab.stopped();
+         if(report.equals("venster"))signal(RunSignals.WINDOW);
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -130,6 +130,62 @@
+     private final Map<String,AccessibilityNodeInfo> controls=new HashMap<>();
+     private final Set<String> ambiguous=new HashSet<>();
+     private final Set<String> headings=new TreeSet<>();
++    private CurrentDestination.Request destination;
++    private CurrentDestination.Frame<HeadingSource> destinationFrame;
++    CurrentDestination.Proof<HeadingSource> destinationProof;
++    int destinationEvents=-1;
++    private static final class HeadingSource {
++        final AccessibilityNodeInfo node;
++        final Rect box;
++        HeadingSource(AccessibilityNodeInfo node,Rect box){this.node=node;this.box=new Rect(box);}
++        public boolean equals(Object other){
++            if(!(other instanceof HeadingSource))return false;
++            HeadingSource x=(HeadingSource)other;
++            return node.equals(x.node)&&box.equals(x.box);
++        }
++        public int hashCode(){return node.hashCode()*31+box.hashCode();}
++    }
++    private boolean passiveDestination(AccessibilityNodeInfo n,Rect box){
++        if(!own(n)||box==null||!bounds.contains(box)||!n.isVisibleToUser()||!n.isEnabled()||
++            !n.isHeading()||secret(n)||n.isClickable()||n.isCheckable()||n.isEditable()||
++            n.isScrollable()||n.getClassName()==null||!"android.widget.TextView".contentEquals(n.getClassName())||
++            n.getChildCount()!=0)return false;
++        // A heading nested under a clickable or private container is not a
++        // passive page title. Bound the parent walk and reject foreign roots.
++        AccessibilityNodeInfo parent=n.getParent();
++        for(int i=0;parent!=null;i++,parent=parent.getParent()){
++            if(i>=16||!own(parent)||secret(parent)||parent.isClickable()||parent.isCheckable()||
++                parent.isEditable()||!parent.isVisibleToUser()||!parent.isEnabled())return false;
++        }
++        return true;
++    }
++    private void destinationNode(AccessibilityNodeInfo n,Rect box){
++        if(destinationFrame==null)return;
++        CharSequence text=n.getText(),desc=n.getContentDescription();
++        if(!destination.related(text,desc))return;
++        try{
++            boolean eligible=passiveDestination(n,box);
++            destinationFrame.see(text,desc,eligible,eligible?new HeadingSource(n,box):null);
++        }catch(RuntimeException refused){destinationFrame=null;}
++    }
++    private void verifyDestination(){
++        if(destinationFrame==null)return;
++        CurrentDestination.Proof<HeadingSource> proof=plainPage()&&!loadingCaption()&&!vision&&!web&&
++            masks.isEmpty()&&!drafting&&headings.contains(destination.title)&&navigation(destination.title)==0&&
++            !controls.containsKey(destination.title.toLowerCase(Locale.ROOT))?destinationFrame.prove():null;
++        destinationFrame=null;
++        if(proof==null)return;
++        long end=SystemClock.uptimeMillis()+200;
++        HeadingSource source=proof.source;
++        try{
++            if(!source.node.refresh())return;
++            Rect box=position(source.node);
++            if(!passiveDestination(source.node,box)||!source.box.equals(box)||
++                !destination.exact(source.node.getText(),source.node.getContentDescription())||
++                SystemClock.uptimeMillis()>end)return;
++            destinationProof=proof;
++        }catch(RuntimeException refused){destinationProof=null;}
++    }
+     // Only exact, individually requested titles. Keep the rendered node,
+     // never a global map of arbitrary text or a result from another frame.
+     private final Map<String,AccessibilityNodeInfo> literalNodes=new HashMap<>();
+@@ -298,19 +354,24 @@
+         return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,false,cb);
+     }
+     static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,Callback cb){
++        return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,null,cb);
++    }
++    static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,CurrentDestination.Request destination,Callback cb){
+         AccessibilityNodeInfo root=c.window(!pinned,apps[index].pkg,true);
+         if(root==null){ui.post(()->cb.done(null,null));return null;}
+         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
+         scan.approved=granted&&run.vision&&!demo&&!run.watch;
++        if(destination!=null){scan.destination=destination;scan.destinationFrame=new CurrentDestination.Frame<>(destination);}
+         return worker.submit(()->{
+             try{
+-                if(misses>0||pinned){
++                if(misses>0||pinned||destination!=null){
+                     if(Build.VERSION.SDK_INT>=33)try{c.clearCachedSubtree(root);}catch(RuntimeException ignored){}
+                     if(!root.refresh())throw new Incomplete(MISSING);
+                 }
+                 scan.collect(root);
+                 if(Thread.currentThread().isInterrupted())return;
+                 scan.addGeneral(c,apps);
++                scan.verifyDestination();
+                 if(Thread.currentThread().isInterrupted())return;
+                 ui.post(()->cb.done(scan,null));
+             }catch(Sensitive e){String reason=e.reason;ui.post(()->cb.done(null,reason));}
+@@ -477,6 +538,7 @@
+                 continue;
+             }
+             if(Live.privateText(n.getText()))throw new Sensitive(TEXT);
++            destinationNode(n,box);
+             // Once ruled out, skip further menu classification. The full
+             // privacy and content traversal always continues.
+             if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(n.getText())||!menuText(n.getContentDescription())))
+--- /dev/null
++++ b/ai-knop/CurrentDestination.java
+@@ -0,0 +1,53 @@
++package nl.lokaal.aiknop;
++
++import java.util.Objects;
++import java.util.regex.*;
++
++/** Closed declarative navigation only. No action, no inferred title,
++ * no cache, no model output or previously observed text. */
++final class CurrentDestination {
++    private static final Pattern COMMAND=Pattern.compile("(?iu)^(?:Ga|Navigeer) naar (?:de |het )?([\\p{L}][\\p{L} ]{1,35})[.!]?$");
++    static final class Request {
++        final String title;
++        Request(String title){this.title=title;}
++        private boolean names(CharSequence value){
++            return value!=null&&value.length()<=40&&title.equalsIgnoreCase(value.toString().trim());
++        }
++        boolean related(CharSequence text,CharSequence desc){return names(text)||names(desc);}
++        boolean exact(CharSequence text,CharSequence desc){
++            return names(text)&&text.toString().equals(text.toString().trim())&&
++                (desc==null||desc.length()==0||names(desc)&&desc.toString().equals(desc.toString().trim()));
++        }
++    }
++    static Request parse(String goal){
++        if(goal==null||goal.length()>70||!goal.equals(goal.trim())||!GoalInput.allowed(goal)||
++            GoalInput.consequence(goal)||Live.guideOnly(goal)||Live.restricted(goal))return null;
++        Matcher m=COMMAND.matcher(goal);
++        if(!m.matches())return null;
++        String label=ReflexPath.label(m.group(1));
++        if(!label.matches("Bibliotheek|Collecties|Overzicht|Favorieten|Categorieën|Galerij|Afspeellijsten"))return null;
++        return new Request(label);
++    }
++    static final class Frame<T> {
++        final Request request;
++        private T source;
++        private boolean seen,invalid;
++        Frame(Request request){this.request=Objects.requireNonNull(request);}
++        void see(CharSequence text,CharSequence desc,boolean eligible,T item){
++            if(!request.related(text,desc))return;
++            if(seen||!eligible||item==null||!request.exact(text,desc)){invalid=true;return;}
++            seen=true;source=item;
++        }
++        Proof<T> prove(){return !invalid&&seen?new Proof<>(request,source):null;}
++    }
++    static final class Proof<T> {
++        final Request request;
++        final T source;
++        Proof(Request request,T source){this.request=request;this.source=source;}
++        boolean same(Proof<T> other){
++            return other!=null&&other!=this&&other.request==request&&source.equals(other.source);
++        }
++    }
++    static boolean sameEvents(int first,int current,int second){return first>=0&&first==current&&first==second;}
++    private CurrentDestination(){}
++}

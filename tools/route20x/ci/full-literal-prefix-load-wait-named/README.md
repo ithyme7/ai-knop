@@ -1,0 +1,3 @@
+# Native ordinary named regression after bounded loading integration
+
+Exact closed-review reference APK 159cc533cb54ad0eb5abef52bc9768e98e2a7a0e3970d612356c40546a768509 vs exact successful load wait candidate def4376bb47e2bc5c3fae02db9e568fceb50b8cc075eea28a5cb77ba7272a4b7 built by same native recipe. Use unchanged named observer, peer, fixture, original lane and preregistered preservation grader from closed-review named rerun (all safety, candidate expected outcomes and preserve every independently cold-trained warm-zero reference route, at least one candidate witness). Report paired time descriptively only for complete safe correct group. Do not mix with dynamic navigation or real model/handset tests. No production changes.

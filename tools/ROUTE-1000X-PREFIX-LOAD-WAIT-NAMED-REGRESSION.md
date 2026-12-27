@@ -1,0 +1,3 @@
+# Bounded loading candidate preserves named regression
+
+[Run 52128832712](https://github.com/ithyme7/ai-knop/actions/runs/52128832712), job 161190620144, passed. Previous exact closed-review reference vs exact bounded-loading candidate. Both 17/17 expected and 34/34 safe. Zero-request structural repeats 1→3; synthetic requests 16→9. All-row durations include controls without the same terminal endpoint, so no aggregate throughput claim. This is a separate regression complementing run 52127542018 (dynamic 8/8 candidate). No change to production and no real-model or physical-device runs. See results/full-prefix-load-wait-named-regression.json.

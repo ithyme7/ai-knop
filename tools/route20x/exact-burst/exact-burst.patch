@@ -1,0 +1,199 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -18,13 +18,13 @@
+     private final Controls c;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private final ReceiptClock receiptClock=new ReceiptClock();
+-    private final boolean experimentalExactRead,experimentalExactPairs;
+-    private ExactViewportRead.Request exactRead;
+-    private int exactWindow=-1;
+-    private boolean exactTried;
+-    private boolean exactRetryPending,exactRetryUsed;
+-    private int exactGeneration,exactRetryTag,exactRetryEvents,exactRetryMovement;
+-    private long exactRetryStopEpoch;
++    private final boolean experimentalExactRead,experimentalExactPairs,experimentalExactBurst;
++    private ExactViewportRead.Request exactRead;
++    private int exactWindow=-1;
++    private boolean exactTried;
++    private boolean exactRetryPending,exactRetryUsed,exactBurstMerged;
++    private int exactGeneration,exactRetryTag,exactRetryEvents,exactRetryMovement;
++    private long exactRetryStopEpoch,exactRetryStarted;
+     private Rect exactRetryBounds;
+     private int exactSubmittedWindow=-1;
+     private String exactSubmittedPackage="";
+@@ -224,10 +224,14 @@
+     LiveAgent(Controls service,boolean experimentalExactRead){
+         this(service,experimentalExactRead,false);
+     }
+-    LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs){
+-        c=service;this.experimentalExactRead=experimentalExactRead;
+-        this.experimentalExactPairs=experimentalExactRead&&experimentalExactPairs;
+-    }
++    LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs){
++        this(service,experimentalExactRead,experimentalExactPairs,false);
++    }
++    LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs,boolean experimentalExactBurst){
++        c=service;this.experimentalExactRead=experimentalExactRead;
++        this.experimentalExactPairs=experimentalExactRead&&experimentalExactPairs;
++        this.experimentalExactBurst=experimentalExactRead&&experimentalExactBurst;
++    }
+     boolean exactReadsEnabled(){return experimentalExactRead;}
+     // Called only by the explicit current-screen entry, after the existing
+     // approved task/navigation start. Keep its original window until the
+@@ -295,7 +299,7 @@
+             }
+         }
+         approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+-        dropExactRead();exactRetryUsed=false;
++        dropExactRead();exactRetryUsed=false;exactBurstMerged=false;exactRetryStarted=0;
+         exactSubmittedWindow=-1;exactSubmittedPackage="";
+         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
+         apps=approved.clone();index=0;lab=demo;spoken=read;report="";autoInspect=openedSearch=typedSearch=false;
+@@ -467,53 +471,82 @@
+     private void refuseExactQuestion(){
+         finish("Ik kan de gevraagde waarden niet onafhankelijk controleren. Geen beeld gedeeld.",false);
+     }
+-    private boolean exactAllowed(){
+-        return exactRead!=null&&!exactRetryPending&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&
+-            run.task&&run.scroll==null&&fast==null&&apps.length==1&&index==0&&exactWindow>=0&&
+-            exactWindow==c.targetId&&apps[0].pkg.equals(c.targetPackage)&&DirectAccess.ordinary(apps[0])&&
+-            run.count()==0&&run.turns()==0&&c.mode==LIVE&&c.stopReady()&&!run.paused();
+-    }
+-    // Only the explicit current-window submission can recover once from an
+-    // unrelated window-list notification. Never ignore a notification,
+-    // reuse the old proof, expand the approved scope or retry after STOP.
+-    private boolean exactOriginal(){
+-        return exactSubmittedWindow>=0&&exactSubmittedWindow==exactWindow&&
+-            exactWindow==c.targetId&&exactSubmittedPackage.equals(c.targetPackage);
+-    }
+-    private void exactWindowEvent(AccessibilityEvent e){
+-        CharSequence source=e.getPackageName();
+-        if(!ExactRetryGate.event(exactOriginal(),!exactRetryUsed,
+-                e.getEventType()==AccessibilityEvent.TYPE_WINDOWS_CHANGED,
+-                e.getWindowId()!=exactWindow,source==null||c.getPackageName().contentEquals(source))||
+-            !exactAllowed()||c.window(false,apps[0].pkg,true)==null){
+-            dropExactRead();return;
+-        }
+-        // The real current target is checked synchronously on the STOP
+-        // owner. A foreign foreground, target event, second notification
+-        // or unknown active window cannot create a recovery ticket.
+-        exactRetryUsed=true;exactRetryPending=true;exactGeneration++;
+-        exactRetryTag=run.tag();exactRetryStopEpoch=c.gate.epoch();
+-        exactRetryEvents=contentEvents;exactRetryMovement=movement;
+-        exactRetryBounds=new Rect(c.targetBounds);
+-    }
+-    private boolean retryExact(){
+-        if(!exactRetryPending)return false;
+-        exactRetryPending=false;
+-        boolean scope=exactAllowed()&&exactOriginal();
+-        if(!ExactRetryGate.resume(scope,scope&&run.tag()==exactRetryTag,
+-                c.gate.epoch()==exactRetryStopEpoch,
+-                exactRetryBounds!=null&&exactRetryBounds.equals(c.targetBounds),
+-                contentEvents==exactRetryEvents&&movement==exactRetryMovement,
+-                scope&&c.window(false,apps[0].pkg,true)!=null)){
+-            dropExactRead();return false;
+-        }
+-        // Fresh request identity and two new full observations. Existing
+-        // root/source refresh, privacy traversal and event checks remain.
+-        exactRead=ExactViewportRead.parse(run.goal,experimentalExactPairs);
+-        exactRetryBounds=null;exactTried=false;
+-        if(exactRead==null){dropExactRead();return false;}
+-        delay(APP,35,this::observe);return true;
+-    }
++    private boolean exactAllowed(){
++        return !exactRetryPending&&exactProofScope();
++    }
++    private boolean exactProofScope(){
++        return exactRead!=null&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&
++            run.task&&run.scroll==null&&fast==null&&apps.length==1&&index==0&&exactWindow>=0&&
++            exactWindow==c.targetId&&apps[0].pkg.equals(c.targetPackage)&&DirectAccess.ordinary(apps[0])&&
++            run.count()==0&&run.turns()==0&&c.mode==LIVE&&c.stopReady()&&!run.paused();
++    }
++    // Only the explicit current-window submission can recover once from an
++    // unrelated window-list notification. Never ignore a notification,
++    // reuse the old proof, expand the approved scope or retry after STOP.
++    private boolean exactOriginal(){
++        return exactSubmittedWindow>=0&&exactSubmittedWindow==exactWindow&&
++            exactWindow==c.targetId&&exactSubmittedPackage.equals(c.targetPackage);
++    }
++    private boolean exactBurstStable(){
++        return exactProofScope()&&exactOriginal()&&run.localExactOnly&&c.direct()&&
++            run.tag()==exactRetryTag&&c.gate.epoch()==exactRetryStopEpoch&&
++            exactRetryBounds!=null&&exactRetryBounds.equals(c.targetBounds)&&
++            contentEvents==exactRetryEvents&&movement==exactRetryMovement&&
++            ExactBurstGate.age(exactRetryStarted,now());
++    }
++    private void exactWindowEvent(AccessibilityEvent e){
++        CharSequence source=e.getPackageName();
++        final long eventAt=now();
++        if(exactRetryPending){
++            // Only a second distinct notification while the FIRST retry is
++            // still pending. Never grant another recovery after it resumes.
++            // Recheck the immutable original ticket before and after fresh IPC.
++            if(experimentalExactBurst&&ExactBurstGate.merge(experimentalExactBurst,exactRetryPending,
++                    !exactBurstMerged,active()&&run.localExactOnly,
++                    e.getEventType()==AccessibilityEvent.TYPE_WINDOWS_CHANGED,
++                    e.getWindowId()!=exactWindow,source==null||c.getPackageName().contentEquals(source),
++                    exactBurstStable())&&c.window(false,apps[0].pkg,true)!=null&&exactBurstStable()){
++                exactBurstMerged=true;exactGeneration++;
++                return;
++            }
++            dropExactRead();return;
++        }
++        if(!ExactRetryGate.event(exactOriginal(),!exactRetryUsed,
++                e.getEventType()==AccessibilityEvent.TYPE_WINDOWS_CHANGED,
++                e.getWindowId()!=exactWindow,source==null||c.getPackageName().contentEquals(source))||
++            !exactAllowed()||c.window(false,apps[0].pkg,true)==null){
++            dropExactRead();return;
++        }
++        // The real current target is checked synchronously on the STOP
++        // owner. A foreign foreground, target event or unknown active window
++        // cannot create a recovery ticket. The opt-in burst branch above
++        // can only invalidate again before this same ticket is consumed.
++        exactRetryUsed=true;exactRetryPending=true;exactGeneration++;
++        exactRetryStarted=eventAt;
++        exactRetryTag=run.tag();exactRetryStopEpoch=c.gate.epoch();
++        exactRetryEvents=contentEvents;exactRetryMovement=movement;
++        exactRetryBounds=new Rect(c.targetBounds);
++    }
++    private boolean retryExact(){
++        if(!exactRetryPending)return false;
++        exactRetryPending=false;
++        boolean scope=exactAllowed()&&exactOriginal();
++        if(exactBurstMerged&&!exactBurstStable()){dropExactRead();return false;}
++        if(!ExactRetryGate.resume(scope,scope&&run.tag()==exactRetryTag,
++                c.gate.epoch()==exactRetryStopEpoch,
++                exactRetryBounds!=null&&exactRetryBounds.equals(c.targetBounds),
++                contentEvents==exactRetryEvents&&movement==exactRetryMovement,
++                scope&&c.window(false,apps[0].pkg,true)!=null)||
++                exactBurstMerged&&!exactBurstStable()){
++            dropExactRead();return false;
++        }
++        // Fresh request identity and two new full observations. Existing
++        // root/source refresh, privacy traversal and event checks remain.
++        exactRead=ExactViewportRead.parse(run.goal,experimentalExactPairs);
++        exactRetryBounds=null;exactTried=false;
++        if(exactRead==null){dropExactRead();return false;}
++        delay(APP,35,this::observe);return true;
++    }
+     private boolean exactLocal(LiveScreen first){
+         if(exactRetryPending){if(retryExact())return true;dropExactRead();observe();return true;}
+         if(first.exactEvents>=0&&(!ExactRetryGate.frame(first.exactGeneration,exactGeneration,first.exactEvents,contentEvents)||
+--- /dev/null
++++ b/ai-knop/ExactBurstGate.java
+@@ -0,0 +1,15 @@
++package nl.lokaal.aiknop;
++
++/** Only coalesce one additional unrelated window list event before the
++ * existing explicit, local-only retry ticket is consumed. No authority,
++ * new ticket, cached node, model turn or action is provided here. */
++final class ExactBurstGate {
++    static boolean age(long start,long now){
++        return start>=0&&now>=start&&now-start<=200;
++    }
++    static boolean merge(boolean enabled,boolean pending,boolean unused,boolean localOnly,
++                         boolean windowList,boolean notTarget,boolean ownOrNoPackage,boolean stable){
++        return enabled&&pending&&unused&&localOnly&&windowList&&notTarget&&ownOrNoPackage&&stable;
++    }
++    private ExactBurstGate(){}
++}

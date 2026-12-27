@@ -1,0 +1,18 @@
+--- a/ai-knop/ExactViewportRead.java
++++ b/ai-knop/ExactViewportRead.java
+@@ -102,6 +102,15 @@
+             cardinality=0; // the explicitly quoted label list sets the count
+             tail=question.group(1)==null?question.group(2):question.group(1);
+         }
++        // A single, completely literal closed label in an explicit viewport
++        // question is unambiguous without quotation marks. Lists, commands,
++        // scope changes, synonyms and all other free-form text still require
++        // the previous grammar; no value is inferred or calculated.
++        if(cardinality==0&&tail.equals(tail.trim())&&Live.canShare(tail)){
++            String canonical=key(tail);
++            if(VERSION.contains(canonical)||COUNT.contains(canonical)||METRIC.contains(canonical))
++                return new Request(Collections.singletonList(tail),nativePairs);
++        }
+         // The terminal period belongs to the command, not the quoted label.
+         ArrayList<String> labels=new ArrayList<>();
+         HashSet<String> seen=new HashSet<>();

@@ -1,0 +1,320 @@
+--- a/termux/live_brain.py
++++ b/termux/live_brain.py
+@@ -338,6 +338,7 @@
+         self.observed=Objectives()
+         self.p=None;self.temp=None;self.buf=bytearray();self.counter=0;self.thread=None
+         self.goal_checks=None;self.warm_slot=None;self.warmed=False
++        self.warm_stage=None;self.warm_model_ids=None
+         self.page_wait=None
+         self.cancel=lambda:False;self.until=0
+     def close(self):
+@@ -363,6 +364,7 @@
+             p.stdin.close();p.stdout.close()
+         if self.temp:self.temp.cleanup();self.temp=None
+         self.buf.clear();self.thread=None;self.page_wait=None;self.counter=0;self.warmed=False
++        self.warm_stage=None;self.warm_model_ids=None
+     def check_time(self):
+         if self.cancel():raise Interrupted()
+         if time.monotonic()>self.until:raise TemporaryFailure('Geen tijdig antwoord. Live is gepauzeerd.')
+@@ -376,21 +378,26 @@
+                 except BlockingIOError:continue
+                 if k<=0:raise TemporaryFailure('Codex is gestopt.')
+                 data=data[k:]
++    def buffered_row(self,phone=False,scanned=0):
++        """Parse one complete frame, or return None without waiting for I/O."""
++        i=self.buf.find(b'\n',scanned)
++        if i<0:
++            if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
++            return None
++        if i>3_000_000:raise LiveError('Te groot antwoord.')
++        try:row=json.loads(bytes(self.buf[:i]))
++        except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
++        del self.buf[:i+1]
++        if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
++        if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
++            raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
++        return row
+     def read(self,phone=False):
+         scanned=0
+         while True:
+             self.check_time()
+-            i=self.buf.find(b'\n',scanned)
+-            if i>=0:
+-                if i>3_000_000:raise LiveError('Te groot antwoord.')
+-                try:row=json.loads(bytes(self.buf[:i]))
+-                except (ValueError,UnicodeError) as exc:raise LiveError('Onleesbaar antwoord.') from exc
+-                del self.buf[:i+1]
+-                if not isinstance(row,dict):raise LiveError('Onleesbaar antwoord.')
+-                if 'id' in row and 'method' in row and not (phone and row['method']=='item/tool/call'):
+-                    raise LiveError('Externe toestemming gevraagd. De taak is afgebroken.')
+-                return row
+-            if len(self.buf)>3_000_000:raise LiveError('Te groot antwoord.')
++            row=self.buffered_row(phone,scanned)
++            if row is not None:return row
+             scanned=len(self.buf)
+             if not select.select([self.p.stdout],[],[],.05)[0]:continue
+             chunk=os.read(self.p.stdout.fileno(),65536)
+@@ -405,6 +412,13 @@
+             if o.get('id')!=self.counter:continue
+             if 'error' in o or 'result' not in o:raise LiveError('Codex kon deze stap niet starten. Controleer de aanmelding in Termux.')
+             return o['result']
++    def read_preflight_models(self):
++        # Same matching RPC ID and permission guard as rpc_result. A
++        # well-formed provider error falls back to default exactly as the
++        # original model/list branch; malformed/permission messages fail.
++        while True:
++            row=self.read()
++            if row.get('id')==self.counter:return preflight_models(row)
+     def launch(self):
+         self.temp=tempfile.TemporaryDirectory(prefix='ai-live-')
+         args=['codex','app-server','--stdio','--log-dir',self.temp.name]
+@@ -422,27 +436,42 @@
+         return hello
+     def boot(self):
+         self.warmed=bool(self.isolated and self.warm_slot and self.warm_slot.take(self))
++        prefetched=None
+         if self.warmed:
+             try:
+-                self.rpc_result()
+-                self.write({'method':'initialized','params':{}})
++                if self.warm_stage=='listing':
++                    # The exact request belongs to this adopted process.
++                    # Consume its reply before creating any real thread.
++                    prefetched=self.read_preflight_models()
++                elif self.warm_stage=='ready':
++                    prefetched=self.warm_model_ids
++                else:
++                    self.rpc_result()
++                    self.write({'method':'initialized','params':{}})
+             except (TemporaryFailure,BrokenPipeError,ConnectionResetError):
+-                # Before any request, thread, or action. Never replay a turn.
++                # Before any request carrying task data, thread or action.
++                # Never replay a real turn. Use the normal cold bootstrap.
+                 self.close_transport()
+                 self.check_time()
++                prefetched=None
++            finally:
++                self.warm_stage=None;self.warm_model_ids=None
+         if not self.warmed:
+             self.launch()
+             self.rpc('initialize',self.hello())
+             self.write({'method':'initialized','params':{}})
+-        # Only for Live. Don't modify the user's normal Codex settings or
+-        # service tier. A different account may have different model access.
++        # Only for Live. Model selection and the scope of the real thread stay
++        # unchanged; no availability cache across processes, links or tasks.
+         setup={}
+         if self.preferred:
+-            try:models=self.rpc('model/list',{'limit':80}).get('data',[])
+-            except LiveError:models=[]
+-            for item in models:
+-                if item.get('id')==self.preferred and 'image' in item.get('inputModalities',[]):
+-                    setup={'model':self.preferred};break
++            if prefetched is not None:
++                if self.preferred in prefetched:setup={'model':self.preferred}
++            else:
++                try:models=self.rpc('model/list',{'limit':80}).get('data',[])
++                except LiveError:models=[]
++                for item in models:
++                    if item.get('id')==self.preferred and 'image' in item.get('inputModalities',[]):
++                        setup={'model':self.preferred};break
+         self.setup=setup
+         self.start_thread()
+     def start_thread(self):
+@@ -671,17 +700,39 @@
+                 self.check_time()
+                 return final
+ 
++def image_model_ids(result):
++    """The only preflight metadata retained: model IDs with image support."""
++    if not isinstance(result,dict) or not isinstance(result.get('data',[]),list):
++        raise LiveError('Onleesbare modellijst.')
++    ids=[]
++    for item in result.get('data',[]):
++        if not isinstance(item,dict) or not isinstance(item.get('inputModalities',[]),list):
++            raise LiveError('Onleesbare modellijst.')
++        if 'image' in item.get('inputModalities',[]) and isinstance(item.get('id'),str):
++            ids.append(item['id'])
++    return tuple(ids)
++
++def preflight_models(row):
++    if 'error' in row and 'result' not in row and isinstance(row['error'],dict):
++        return ()
++    if 'error' in row or 'result' not in row:raise LiveError('Vroege verbinding mislukt.')
++    return image_model_ids(row['result'])
++
+ class WarmSlot:
+-    """One single-use, task-free CLI process per link. Only initialize is
+-    written early. The reader runs on demand, so a partial response never
+-    blocks the link or competes with STOP while the user is still typing."""
++    """One single-use, task-free CLI process per link. The optional Live
++    preflight completes initialize and model/list under the same idle owner.
++    No model thread, prompt, screenshot, dynamic tool or task data is sent."""
+     TTL=20
+     MAX_LIFE=60
+-    def __init__(self,factory=Server):
++    PREFLIGHT_MAX=1.5
++    def __init__(self,factory=Server,preflight=False):
+         self.factory=factory;self.spare=None;self.until=0;self.born=0
++        self.preflight=bool(preflight)
++        self.stage=None;self.preflight_until=0;self.model_ids=None
+     def close(self):
+         spare,self.spare=self.spare,None
+-        self.until=self.born=0
++        self.until=self.born=self.preflight_until=0
++        self.stage=self.model_ids=None
+         if spare is not None:spare.close()
+     def expire(self):
+         if self.spare is not None and (time.monotonic()>=self.until or self.spare.p.poll() is not None):
+@@ -702,15 +753,74 @@
+             spare.close()
+             return
+         self.spare=spare;self.born=time.monotonic();self.until=self.born+self.TTL
++        self.stage='initialize'
++    def watching(self):
++        # The idle event loop can block on stdout only while the bounded
++        # preflight is active. No timer polling once ready or expired.
++        if (self.spare is None or self.stage not in ('initialize','listing')
++            or not self.preflight_until or time.monotonic()>=self.preflight_until):return None,False,0
++        return self.spare.p.stdout.fileno(), b'\n' in self.spare.buf, self.preflight_until
++    def advance_live(self,cancel):
++        if not self.preflight:return
++        self.expire()
++        if self.spare is None or self.stage=='ready':return
++        if cancel():self.close();return
++        if not self.preflight_until:
++            self.preflight_until=min(self.until,time.monotonic()+self.PREFLIGHT_MAX)
++        if time.monotonic()>=self.preflight_until:return
++        spare=self.spare
++        try:
++            # One bounded read, at most 16 complete records per wake.
++            # Only the existing single idle loop reads or owns this pipe.
++            if b'\n' not in spare.buf and select.select([spare.p.stdout],[],[],0)[0]:
++                data=os.read(spare.p.stdout.fileno(),65536)
++                if not data:raise TemporaryFailure('Codex reageert niet meer.')
++                spare.buf.extend(data)
++            for _ in range(16):
++                if cancel():self.close();return
++                row=spare.buffered_row()
++                if row is None:return
++                if row.get('id')!=spare.counter:continue
++                if self.stage=='initialize':
++                    if 'error' in row or 'result' not in row:
++                        raise LiveError('Vroege verbinding mislukt.')
++                    # Same request order as Server.boot. One small atomic
++                    # nonblocking pipe write; abandon rather than retry a
++                    # partial write, block the UI, or issue another request.
++                    messages=({'method':'initialized','params':{}},
++                              {'id':2,'method':'model/list','params':{'limit':80}})
++                    data=b''.join((json.dumps(x,separators=(',',':'))+'\n').encode() for x in messages)
++                    if len(data)>512 or os.write(spare.p.stdin.fileno(),data)!=len(data):
++                        raise LiveError('Vroege verbinding onvolledig.')
++                    spare.counter=2;self.stage='listing'
++                elif self.stage=='listing':
++                    self.model_ids=preflight_models(row)
++                    self.stage='ready'
++                    return
++                else:raise LiveError('Vroege verbinding gewijzigd.')
++        except (LiveError,Interrupted,OSError,ValueError,sp.SubprocessError):
++            # Nothing belonging to a real task has been sent. Do not retry
++            # this process or accept any permission request. Ordinary boot
++            # may use a fresh isolated process after an actual user task.
++            self.close()
+     def take(self,target):
+         self.expire()
+         spare=self.spare
+         if (spare is None or not target.isolated or target.p is not None or target.thread is not None
+-                or spare.counter!=1 or spare.thread is not None or spare.tools is not None):return False
++                or target.buf or spare.thread is not None or spare.tools is not None):return False
++        if self.stage not in ('initialize','listing','ready') or spare.counter!=(1 if self.stage=='initialize' else 2):
++            self.close();return False
++        # A Live-only model list must never delay or cross into a separate
++        # text request. Normal typing-hint preparation still works unchanged.
++        if self.preflight_until and target.preferred is None:
++            self.close();return False
+         target.check_time()
+         target.p,spare.p=spare.p,None
+         target.temp,spare.temp=spare.temp,None
+-        target.counter=1
++        target.buf,spare.buf=spare.buf,bytearray()
++        target.counter=spare.counter
++        target.warm_stage=self.stage
++        target.warm_model_ids=self.model_ids
+         self.close()
+         return True
+ 
+--- a/termux/model_link.py
++++ b/termux/model_link.py
+@@ -326,13 +326,15 @@
+     def close(self):
+         if self.fd>=0:os.close(self.fd);self.fd=-1
+         if getattr(self,'wake',-1)>=0:os.close(self.wake);self.wake=-1
+-    def wait(self,delay,fallback=.22):
++    def wait(self,delay,fallback=.22,extra=None):
+         if self.fd<0:
+-            if delay>0:time.sleep(min(delay,fallback))
++            if delay>0:
++                if extra is None:time.sleep(min(delay,fallback))
++                else:select.select([extra],[],[],min(delay,fallback))
+             return 0
+         mask=0
+         try:
+-            ready=select.select([self.fd,self.wake],[],[],max(0.,delay))[0]
++            ready=select.select([self.fd,self.wake]+([extra] if extra is not None else []),[],[],max(0.,delay))[0]
+             if self.fd not in ready:return 0
+             raw=os.read(self.fd,4096);pos=0
+             while pos+16<=len(raw):
+@@ -344,13 +346,13 @@
+         return mask
+ 
+ class Session:
+-    def __init__(self,fd,key,ttl=LIFETIME,prewarm=False):
++    def __init__(self,fd,key,ttl=LIFETIME,prewarm=False,prewarm_live=False):
+         self.fd=fd;self.key=key;self.last=0;self.previous=None
+         self.pending=None
+         self.brief_cache=brief.BodyCache()
+         self.brain=live_brain.Brain()
+         self.writer=termux_shell.TextAgent()
+-        self.warm=live_brain.WarmSlot() if prewarm else None
++        self.warm=live_brain.WarmSlot(preflight=prewarm_live) if prewarm else None
+         self.brain.warm_slot=self.writer.warm_slot=self.warm
+         self.text_hint=0
+         self.startup='';self.client=0;self.events=None
+@@ -723,9 +725,18 @@
+         if self.phase==3 or (phase_changed and self.phase==0) or (changed and not hint and self.phase!=5):
+             self.warm.close()
+             return
+-        if self.brain.active or self.writer.pending or self.writer.p is not None:return
++        if self.warm.preflight_until and self.phase!=5:
++            # Live left its preparation phase. Never carry the partial
++            # list into a user review, permission prompt or text task.
++            self.warm.close()
++        if self.brain.active or self.writer.pending or self.writer.p is not None:
++            # Leave any pending reply for eventual adoption. Do not stay
++            # awake on the CLI pipe once the ordinary task owner is active.
++            if self.warm.preflight_until:self.warm.preflight_until=min(self.warm.preflight_until,time.monotonic())
++            return
+         if (changed and hint) or (phase_changed and self.phase==5):
+             self.warm.prime(self.cancelled)
++        if self.phase==5:self.warm.advance_live(self.cancelled)
+     def loop(self):
+         idle=time.monotonic()
+         self.events=SlotWatch(self.fd)
+@@ -763,8 +774,16 @@
+                 if self.trace is not None and self.trace.pending:
+                     self.record('retry')
+                     if self.trace is not None and self.trace.pending:deadline=min(deadline,now+.12)
++                # Listen to the OPTIONAL task-free CLI bootstrap pipe
++                # alongside the phone slot. The next loop still processes
++                # STOP/bye/user requests before any preparation work.
++                extra,buffered,limit=self.warm.watching() if self.warm is not None else (None,False,0)
++                if limit:deadline=min(deadline,limit)
++                if buffered:deadline=now
++                delay=min(30.,max(0.,deadline-now))
++                fallback=.075 if now-idle<8 else .38
+                 # Timer fallback covers vendor kernels where inotify is absent.
+-                flags=self.events.wait(min(30.,max(0.,deadline-now)),.075 if now-idle<8 else .38)
++                flags=self.events.wait(delay,fallback,extra) if extra is not None else self.events.wait(delay,fallback)
+                 if self.peer_closed(flags):self.lost_peer=True;self.closed=True
+         finally:
+             if self.warm is not None:self.warm.close()

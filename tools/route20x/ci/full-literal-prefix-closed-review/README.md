@@ -1,0 +1,5 @@
+# Paired closed native review integration
+
+Reference: exact preflight APK `3d41a6a2720fc7273d19bb4f9fbde6c6a6533003614d6cea75c26d74855b32e1`. Candidate adds only the rebased, default-off closed native review patch in a signed Atlas-only AVD build. The closed buttons never get learned/replayed: abort the structural training session at selection, require native positive review, consume a single-use ticket with fresh exact button and STOP epoch before reserve. No new UI sharing, coordinates, action classes, transport or target app permissions.
+
+Two counterbalanced sessions, four original dynamic cases each cold and warm per arm; review STOP and duplicate/private controls, 24 rows total. Same original independent observer and synthetic peer. Each closed action requires separately observed approval before attempt; no success claim before correct independent fixture path. Candidate must pass every expected outcome; keep negative controls and all failed attempts. Do not infer ratio where paired navigation is incomplete. Loading optimization and held-out named test remain separate. No real model calls or physical device measurements. No promotion or installation.

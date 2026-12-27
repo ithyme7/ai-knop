@@ -1,0 +1,249 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -19,7 +19,10 @@
+     private final boolean experimentalCurrentDestination;
+     private CurrentDestination.Request currentDestination;
+     private int destinationWindow=-1;
+-    private boolean destinationTried;
++    private boolean destinationTried,destinationRetryPending,destinationRetryUsed,destinationFinishing,destinationConfirmed;
++    private int destinationGeneration,destinationRetryTag,destinationRetryEvents,destinationRetryMovement;
++    private long destinationRetryStopEpoch;
++    private Rect destinationRetryBounds;
+     private int destinationSubmittedWindow=-1;
+     private String destinationSubmittedPackage="";
+     private final Handler ui=new Handler(Looper.getMainLooper());
+@@ -261,7 +264,7 @@
+                 c.cancel("Deze opdracht is veranderd. Controleer het doel opnieuw.");return;
+             }
+         }
+-        dropCurrentDestination();destinationTried=false;
++        dropCurrentDestination();destinationTried=destinationRetryUsed=destinationFinishing=destinationConfirmed=false;
+         destinationSubmittedWindow=-1;destinationSubmittedPackage="";
+         approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
+@@ -425,40 +428,116 @@
+         }
+         return true;
+     }
+-    private void dropCurrentDestination(){currentDestination=null;destinationWindow=-1;}
++    private void dropCurrentDestination(){
++        currentDestination=null;destinationWindow=-1;
++        destinationRetryPending=false;destinationRetryBounds=null;destinationGeneration++;
++    }
++    private boolean destinationOriginal(){
++        return destinationSubmittedWindow>=0&&destinationSubmittedWindow==destinationWindow&&
++            destinationWindow==c.targetId&&destinationSubmittedPackage.equals(c.targetPackage);
++    }
+     private boolean destinationAllowed(){
+-        return currentDestination!=null&&routeScope()&&prior==null&&!spoken&&!hasShared&&
++        return currentDestination!=null&&!destinationRetryPending&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&
+             privacy==null&&!run.vision&&!run.reading&&!run.paused()&&!run.waiting()&&!confirm&&
+             questions==0&&query.isEmpty()&&run.task&&run.scroll==null&&
+-            fast==null&&apps.length==1&&index==0&&run.turns()==0&&run.count()==0&&
++            fast==null&&apps.length==1&&index==0&&
++            (destinationFinishing?destinationOriginal():run.turns()==0&&run.count()==0)&&
+             destinationWindow>=0&&destinationWindow==c.targetId&&apps[0].pkg.equals(c.targetPackage)&&
+             DirectAccess.ordinary(apps[0])&&c.mode==LIVE&&c.stopReady()&&!c.closing;
+     }
++    private void destinationWindowEvent(AccessibilityEvent e){
++        CharSequence source=e.getPackageName();
++        if(!DestinationRetryGate.event(destinationOriginal(),!destinationRetryUsed&&!destinationFinishing,
++                e.getEventType()==AccessibilityEvent.TYPE_WINDOWS_CHANGED,
++                e.getWindowId()!=destinationWindow,source==null||c.getPackageName().contentEquals(source))||
++            !destinationAllowed()||c.window(false,apps[0].pkg,true)==null){
++            dropCurrentDestination();return;
++        }
++        // Invalidate the in-flight proof, never ignore the notification.
++        // Only a once-bounded ticket for the same explicit foreground.
++        destinationRetryUsed=true;destinationRetryPending=true;destinationGeneration++;
++        destinationRetryTag=run.tag();destinationRetryStopEpoch=c.gate.epoch();
++        destinationRetryEvents=contentEvents;destinationRetryMovement=movement;
++        destinationRetryBounds=new Rect(c.targetBounds);
++    }
++    private boolean retryDestination(){
++        if(!destinationRetryPending)return false;
++        destinationRetryPending=false;
++        boolean scope=destinationAllowed()&&destinationOriginal()&&!destinationFinishing;
++        if(!DestinationRetryGate.resume(scope,scope&&run.tag()==destinationRetryTag,
++                c.gate.epoch()==destinationRetryStopEpoch,
++                destinationRetryBounds!=null&&destinationRetryBounds.equals(c.targetBounds),
++                contentEvents==destinationRetryEvents&&movement==destinationRetryMovement,
++                scope&&c.window(false,apps[0].pkg,true)!=null)){
++            dropCurrentDestination();return false;
++        }
++        currentDestination=CurrentDestination.explicit(run.goal);
++        destinationRetryBounds=null;destinationTried=false;
++        if(currentDestination==null){dropCurrentDestination();return false;}
++        delay(APP,35,this::observe);return true;
++    }
++    private void refuseDestination(){
++        dropCurrentDestination();
++        report="onvolledig";
++        finish("Ik kan de gevraagde paginatitel niet onafhankelijk bevestigen.",false);
++    }
++    // A model's done (or another normal completion lane) is not native
++    // proof. An explicit current-window destination can succeed only after
++    // two fresh native confirmations, even after normal checked navigation.
++    private void verifyExplicitDestination(){
++        dropCurrentDestination();destinationFinishing=true;destinationTried=false;
++        currentDestination=CurrentDestination.explicit(run.goal);
++        destinationWindow=destinationSubmittedWindow;
++        if(!destinationAllowed()||!destinationOriginal()||c.window(false,apps[0].pkg,true)==null){
++            refuseDestination();return;
++        }
++        final Live.Run owner=run;
++        final int tag=owner.tag();
++        inspect((first,unused)->{
++            if(!valid(owner,tag))return;
++            if(first==null||!currentDestination(first))refuseDestination();
++        });
++    }
+     private boolean currentDestination(LiveScreen first){
++        if(destinationRetryPending){
++            if(retryDestination())return true;
++            dropCurrentDestination();observe();return true;
++        }
++        if(first.destinationEvents>=0&&(!DestinationRetryGate.frame(first.destinationGeneration,destinationGeneration,
++                first.destinationEvents,contentEvents)||!destinationAllowed()||!sameWindow(first))){
++            if(destinationFinishing){refuseDestination();return true;}
++            dropCurrentDestination();observe();return true;
++        }
+         if(currentDestination==null)return false;
+         if(destinationTried||!destinationAllowed()||first.destinationEvents!=contentEvents||
+             first.destinationProof==null||!sameWindow(first)){
++            if(destinationFinishing){refuseDestination();return true;}
+             dropCurrentDestination();return false;
+         }
+         destinationTried=true;
+         final Live.Run owner=run;
+-        final int tag=owner.tag(),events=contentEvents;
++        final int tag=owner.tag(),events=contentEvents,proofGeneration=destinationGeneration;
+         final long stopEpoch=c.gate.epoch();
+         // One independent complete native observation. A heading is not an
+         // action receipt, so this path is only for a declarative destination.
+         inspect((second,unused)->{
+             if(!valid(owner,tag))return;
+-            if(destinationAllowed()&&c.gate.current(stopEpoch)&&
++            if(destinationAllowed()&&c.gate.current(stopEpoch)&&proofGeneration==destinationGeneration&&
+                 CurrentDestination.sameEvents(events,contentEvents,second==null?-1:second.destinationEvents)&&
+-                second!=null&&first!=second&&sameWindow(second)&&
++                second!=null&&DestinationRetryGate.frame(second.destinationGeneration,proofGeneration,second.destinationEvents,contentEvents)&&
++                first!=second&&sameWindow(second)&&
+                 first.destinationProof.same(second.destinationProof)&&first.key().equals(second.key())&&
+-                valid(owner,tag)&&destinationAllowed()&&c.gate.current(stopEpoch)&&events==contentEvents){
+-                String title=currentDestination.title;dropCurrentDestination();
++                valid(owner,tag)&&destinationAllowed()&&c.gate.current(stopEpoch)&&events==contentEvents&&
++                proofGeneration==destinationGeneration){
++                String title=currentDestination.title;destinationConfirmed=true;dropCurrentDestination();
+                 checkedFact="Paginatitel tweemaal lokaal gecontroleerd";
++                interpreted=false;
+                 finish("Android toont de paginatitel ‘"+title+"’. Je bent al op de gevraagde pagina.",true);return;
+             }
+-            // Never send the failed second proof to the model. Reobserve
+-            // under the original consent, with the experimental lane off.
++            // Never send a failed second proof to the model. Reobserve
++            // under the original consent; never loop a terminal check.
++            if(destinationFinishing){refuseDestination();return;}
++            if(retryDestination())return;
+             dropCurrentDestination();observe();
+         });
+         return true;
+@@ -475,6 +554,7 @@
+         final int position=movement;
+         final CurrentDestination.Request destination=destinationAllowed()?currentDestination:null;
+         final int destinationEvents=destination==null?-1:contentEvents;
++        final int destinationProofGeneration=destination==null?-1:destinationGeneration;
+         phase(SCAN);
+         scrollPath.beforeScan(LiveScreen.worker);
+         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
+@@ -517,8 +597,9 @@
+                 }
+                 report=transientPage?"onvolledig":"controle";c.cancel(err);return;
+             }
++            if(destination!=null&&s==null)dropCurrentDestination();
+             if(s!=null){
+-                s.movement=position;s.destinationEvents=destinationEvents;
++                s.movement=position;s.destinationEvents=destinationEvents;s.destinationGeneration=destinationProofGeneration;
+                 if(incomplete>0)signal(RunSignals.PART_OK);
+             }
+             if(checking&&!privacyReady(s))return;
+@@ -529,7 +610,7 @@
+         if(!active()||run.paused())return;
+         int kind=e.getEventType();
+         if(currentDestination!=null&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
+-            dropCurrentDestination();
++            destinationWindowEvent(e);
+         if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
+             lastChange=now();contentEvents++;
+             receiptClock.event(e);pageClock.event(e);
+@@ -793,6 +874,11 @@
+     private void observe(){observe(false);}
+     private void observe(boolean redrawn){
+         if(!active())return;
++        if(destinationFinishing){if(scanning==null)refuseDestination();return;}
++        if(destinationRetryPending){
++            if(scanning!=null)return;
++            if(retryDestination())return;
++        }
+         if(fast!=null){if(fastIssued)verifyFast();else dispatchFast();return;}
+         if(run.turns()>=run.maxTurns){report="limiet";finish("Ik bereik het doel nog niet binnen de staplimiet.",false);return;}
+         if(arriving){
+@@ -1746,6 +1832,14 @@
+     }
+     private void finish(String message,boolean ok){
+         if(!active())return;
++        if(ok){
++            int completion=DestinationRetryGate.completion(destinationSubmittedWindow>=0&&CurrentDestination.explicit(run.goal)!=null,
++                destinationConfirmed,destinationFinishing);
++            if(completion==DestinationRetryGate.VERIFY){verifyExplicitDestination();return;}
++            if(completion==DestinationRetryGate.REFUSE){
++                ok=false;report="onvolledig";message="Ik kan de gevraagde paginatitel niet onafhankelijk bevestigen.";
++            }
++        }
+         boolean demo=lab;boolean audio=spoken;
+         int steps=run.count(),turns=modelCalls,milliseconds=(int)(now()-started);
+         String goal=run.goal;
+@@ -1774,7 +1868,7 @@
+         c.helper.liveResult(goal,message,ok,steps,turns,milliseconds,audio,demo,basis,inference);
+     }
+     void stop(){
+-        dropCurrentDestination();
++        dropCurrentDestination();destinationFinishing=destinationConfirmed=false;
+         if(!active())return;
+         if(lab&&(report.isEmpty()||report.equals("verlopen")))LiveLab.stopped();
+         if(report.equals("venster"))signal(RunSignals.WINDOW);
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -133,7 +133,7 @@
+     private CurrentDestination.Request destination;
+     private CurrentDestination.Frame<HeadingSource> destinationFrame;
+     CurrentDestination.Proof<HeadingSource> destinationProof;
+-    int destinationEvents=-1;
++    int destinationEvents=-1,destinationGeneration=-1;
+     private static final class HeadingSource {
+         final AccessibilityNodeInfo node;
+         final Rect box;
+--- /dev/null
++++ b/ai-knop/DestinationRetryGate.java
+@@ -0,0 +1,21 @@
++package nl.lokaal.aiknop;
++
++/** Pure decision gates; all inputs belong to the native task owner,
++ * not a model response or a cached route. */
++final class DestinationRetryGate {
++    static final int PASS=0,VERIFY=1,REFUSE=2;
++    static boolean event(boolean explicit,boolean unused,boolean windowList,boolean notTarget,boolean ownOrNoPackage){
++        return explicit&&unused&&windowList&&notTarget&&ownOrNoPackage;
++    }
++    static boolean resume(boolean scope,boolean sameRun,boolean sameStop,boolean sameBounds,
++                          boolean sameContentAndMovement,boolean pinned){
++        return scope&&sameRun&&sameStop&&sameBounds&&sameContentAndMovement&&pinned;
++    }
++    static boolean frame(int frameGeneration,int currentGeneration,int frameEvents,int currentEvents){
++        return frameGeneration>=0&&frameEvents>=0&&frameGeneration==currentGeneration&&frameEvents==currentEvents;
++    }
++    static int completion(boolean explicit,boolean verified,boolean finalCheckActive){
++        return !explicit||verified?PASS:finalCheckActive?REFUSE:VERIFY;
++    }
++    private DestinationRetryGate(){}
++}

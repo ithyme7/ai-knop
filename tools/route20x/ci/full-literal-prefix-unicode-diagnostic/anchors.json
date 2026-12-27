@@ -1,0 +1,148 @@
+{
+  "LiveAgent.java": [
+    [
+      "        return s!=null&&s.literalPrefixShape!=null&&s.literalUnsafeWindows==literalUnsafeWindows&&\n            s.literalUnsafeContents==literalUnsafeContents&&literalFresh(s);",
+      "        if(s==null||s.literalPrefixShape==null){LiteralPrefixDiag.mark(\"scene_missing\");return false;}\n        if(s.literalUnsafeWindows!=literalUnsafeWindows){LiteralPrefixDiag.mark(\"scene_unsafe_window\");return false;}\n        if(s.literalUnsafeContents!=literalUnsafeContents){LiteralPrefixDiag.mark(\"scene_unsafe_content\");return false;}\n        boolean fresh=literalFresh(s);\n        if(!fresh)LiteralPrefixDiag.mark(s.literalWindowEvents!=literalWindowEvents?\"scene_window_epoch\":\n            s.literalContent!=contentEvents?\"scene_content_epoch\":s.literalStop!=c.gate.epoch()?\"scene_stop_epoch\":\"scene_root_or_scope\");\n        return fresh;"
+    ],
+    [
+      "            prefixMemory.revoke();abortPrefix(false);return null;\n        }\n        if(!active()||!literalDirect||!literalNamedAllowed()||!literalEnabled()||\n            GoalInput.consequence(run.goal)||!LiteralNamedReview.goal(run.goal,literalDestination.title))return null;\n        Object token=prefixIdentity.current();\n        if(token==null){prefixMemory.revoke();abortPrefix(false);return null;}",
+      "            LiteralPrefixDiag.mark(\"context_policy_or_link\");prefixMemory.revoke();abortPrefix(false);return null;\n        }\n        if(!active()||!literalDirect||!literalNamedAllowed()||!literalEnabled()||\n            GoalInput.consequence(run.goal)||!LiteralNamedReview.goal(run.goal,literalDestination.title)){\n            LiteralPrefixDiag.mark(\"context_task_scope\");return null;\n        }\n        Object token=prefixIdentity.current();\n        if(token==null){LiteralPrefixDiag.mark(\"context_identity\");prefixMemory.revoke();abortPrefix(false);return null;}"
+    ],
+    [
+      "        if(choice<1||choice>screen.hits.size()){abortPrefix(true);return false;}\n        LiveScreen.Hit h=screen.hits.get(choice-1);",
+      "        if(choice<1||choice>screen.hits.size()){LiteralPrefixDiag.mark(\"offer_resolution_refused\");abortPrefix(true);return false;}\n        LiveScreen.Hit h=screen.hits.get(choice-1);"
+    ],
+    [
+      "            !prefixSceneCurrent(screen)||!prefixSame(context)){abortPrefix(true);return false;}\n        Live.Decision d=new Live.Decision(\"choose\",choice,0,0,\"\",\"Ik herken deze eerder gecontroleerde route.\",true,false,true);",
+      "            !prefixSceneCurrent(screen)||!prefixSame(context)){LiteralPrefixDiag.mark(\"offer_button_or_scope_refused\");abortPrefix(true);return false;}\n        Live.Decision d=new Live.Decision(\"choose\",choice,0,0,\"\",\"Ik herken deze eerder gecontroleerde route.\",true,false,true);"
+    ],
+    [
+      "        if(!d.allowed(run.goal,screen.options,false,false)){abortPrefix(true);return false;}\n        prefixOffer=proposal;",
+      "        if(!d.allowed(run.goal,screen.options,false,false)){LiteralPrefixDiag.mark(\"offer_permission_refused\");abortPrefix(true);return false;}\n        prefixOffer=proposal;"
+    ],
+    [
+      "            if(!structural||prefixDecision!=decision||prefixOffer==null){\n                abortPrefix(true);return null;\n            }",
+      "            if(!structural||prefixDecision!=decision||prefixOffer==null){\n                LiteralPrefixDiag.mark(\"preflight_offer_refused\");abortPrefix(true);return null;\n            }"
+    ],
+    [
+      "        }else if(prefixOffer!=null||prefixDecision!=null||!structural&&!named){\n            abortPrefix(true);return null;\n        }\n        if(!prefixSceneCurrent(after)||!prefixSame(context)){\n            abortPrefix(true);return null;\n        }",
+      "        }else if(prefixOffer!=null||prefixDecision!=null||!structural&&!named){\n            LiteralPrefixDiag.mark(\"preflight_action_class_refused\");abortPrefix(true);return null;\n        }\n        if(!prefixSceneCurrent(after)||!prefixSame(context)){\n            LiteralPrefixDiag.mark(\"preflight_recheck_refused\");abortPrefix(true);return null;\n        }"
+    ],
+    [
+      "    private void publishPrefix(LiveScreen verified,LiteralDestination.Request request){\n        if(prefixSession==null||!prefixNamed)return;",
+      "    private void publishPrefix(LiveScreen verified,LiteralDestination.Request request){\n        if(prefixSession==null||!prefixNamed){LiteralPrefixDiag.mark(\"publish_no_session_or_named\");return;}"
+    ],
+    [
+      "        abortPrefix(false);\n    }\n    private boolean literalNamedAllowed(){",
+      "        else LiteralPrefixDiag.mark(\"publish_scope_refused\");\n        abortPrefix(false);\n    }\n    private boolean literalNamedAllowed(){"
+    ],
+    [
+      "        abortPrefix(true);prefixStarted=true;\n        literalNamedPending=null;literalNamedTicket=null;",
+      "        if(prefixSession!=null)LiteralPrefixDiag.mark(\"refresh_aborted_session\");\n        abortPrefix(true);prefixStarted=true;\n        literalNamedPending=null;literalNamedTicket=null;"
+    ],
+    [
+      "        if(prefixMemory!=null&&prefixSession!=null){\n            if(reject)",
+      "        if(prefixMemory!=null&&prefixSession!=null){\n            LiteralPrefixDiag.mark(reject?\"session_rejected\":\"session_aborted\");\n            if(reject)"
+    ],
+    [
+      "            abortPrefix(true);prefixStarted=true;return;\n        }\n        if(!prefixStarted){",
+      "            LiteralPrefixDiag.mark(context==null?\"observe_context_refused\":screen.literalPrefixShape==null?\"observe_shape_refused\":\"observe_epoch_refused\");\n            abortPrefix(true);prefixStarted=true;return;\n        }\n        if(!prefixStarted){"
+    ],
+    [
+      "            prefixSession=prefixMemory.begin(context.token,context.revision,run,run.goal,now(),true);",
+      "            prefixSession=prefixMemory.begin(context.token,context.revision,run,run.goal,now(),true);\n            LiteralPrefixDiag.mark(prefixSession==null?\"begin_refused\":\"begin_ok\");"
+    ],
+    [
+      "            screen.literalPrefixShape,now(),prefixSceneCurrent(screen)&&prefixSame(context))){\n            abortPrefix(true);\n        }\n    }",
+      "            screen.literalPrefixShape,now(),prefixSceneCurrent(screen)&&prefixSame(context))){\n            LiteralPrefixDiag.mark(\"memory_observe_refused\");abortPrefix(true);\n        }else if(prefixSession!=null)LiteralPrefixDiag.mark(\"memory_observe_ok\");\n    }"
+    ],
+    [
+      "        if(proposal==null)return false;\n        int choice=screen.navigation(proposal.label());",
+      "        if(proposal==null){LiteralPrefixDiag.mark(\"no_cached_offer\");return false;}\n        LiteralPrefixDiag.mark(\"cached_offer\");\n        int choice=screen.navigation(proposal.label());"
+    ],
+    [
+      "        prefixOffer=proposal;prefixDecision=d;respond(screen,d);return true;",
+      "        LiteralPrefixDiag.mark(\"offer_sent_to_original_dispatch\");\n        prefixOffer=proposal;prefixDecision=d;respond(screen,d);return true;"
+    ],
+    [
+      "        if(context==null||!prefixSceneCurrent(after)||before.literalPrefixShape==null||\n            !before.literalPrefixShape.equals(after.literalPrefixShape)||!before.key().equals(after.key())||\n            before.window!=after.window||before.movement!=after.movement||!before.bounds.equals(after.bounds)||\n            resolved!=decision.index||granted||!hit.same(expected)||after.duplicates(hit)!=1){\n            abortPrefix(true);return null;\n        }",
+      "        String prefixRefusal=context==null?\"preflight_context\":!prefixSceneCurrent(after)?\"preflight_scene\":\n            before.literalPrefixShape==null?\"preflight_before_missing\":!before.literalPrefixShape.equals(after.literalPrefixShape)?\"preflight_changed_shape\":\n            !before.key().equals(after.key())?\"preflight_changed_key\":\n            before.window!=after.window||before.movement!=after.movement||!before.bounds.equals(after.bounds)?\"preflight_changed_window\":\n            resolved!=decision.index||granted?\"preflight_choice_or_grant\":!hit.same(expected)?\"preflight_changed_hit\":\n            after.duplicates(hit)!=1?\"preflight_duplicate\":null;\n        if(prefixRefusal!=null){\n            LiteralPrefixDiag.mark(\"preflight_refused\");LiteralPrefixDiag.mark(prefixRefusal);abortPrefix(true);return null;\n        }"
+    ],
+    [
+      "                after.literalPrefixShape,now(),prefixSceneCurrent(after)&&prefixSame(context))){\n                abortPrefix(true);return null;\n            }",
+      "                after.literalPrefixShape,now(),prefixSceneCurrent(after)&&prefixSame(context))){\n                LiteralPrefixDiag.mark(\"claim_refused\");abortPrefix(true);return null;\n            }\n            LiteralPrefixDiag.mark(\"claim_ok\");"
+    ],
+    [
+      "        return new PrefixReceipt(context,run,c.gate.epoch(),run.tag(),after.window,movement,run.count(),run.turns(),",
+      "        LiteralPrefixDiag.mark(\"preflight_ready\");\n        return new PrefixReceipt(context,run,c.gate.epoch(),run.tag(),after.window,movement,run.count(),run.turns(),"
+    ],
+    [
+      "        if(!prefixReceiptCurrent(r,true)){abortPrefix(true);return;}",
+      "        if(!prefixReceiptCurrent(r,true)){LiteralPrefixDiag.mark(\"receipt_refused\");abortPrefix(true);return;}"
+    ],
+    [
+      "            if(accepted)prefixNamed=true;",
+      "            LiteralPrefixDiag.mark(accepted?\"named_receipt_ok\":\"named_receipt_refused\");\n            if(accepted)prefixNamed=true;"
+    ],
+    [
+      "                h.option.label,now(),true);\n        }\n        prefixOffer=null;prefixDecision=null;",
+      "                h.option.label,now(),true);\n            LiteralPrefixDiag.mark(accepted?(r.offer==null?\"training_receipt_ok\":\"replay_receipt_ok\"):\"structural_receipt_refused\");\n        }\n        prefixOffer=null;prefixDecision=null;"
+    ],
+    [
+      "            prefixMemory.publish(prefixSession,run,context.token,context.revision,terminal,now(),\n                literalFresh(verified)&&prefixSame(context),true);",
+      "            if(prefixMemory.publish(prefixSession,run,context.token,context.revision,terminal,now(),\n                literalFresh(verified)&&prefixSame(context),true))LiteralPrefixDiag.mark(\"publish_ok\");\n            else LiteralPrefixDiag.mark(\"publish_refused\");"
+    ]
+  ],
+  "LiveScreen.java": [
+    [
+      "                prefixFrame.invalidate();return;\n            }\n            int flags=",
+      "                LiteralPrefixDiag.mark(\"native_node_guard\");prefixFrame.invalidate();return;\n            }\n            int flags="
+    ],
+    [
+      "                if(!n.getActionList().contains(AccessibilityAction.ACTION_CLICK)){prefixFrame.invalidate();return;}",
+      "                if(!n.getActionList().contains(AccessibilityAction.ACTION_CLICK)){LiteralPrefixDiag.mark(\"native_click_refused\");prefixFrame.invalidate();return;}"
+    ],
+    [
+      "        }catch(RuntimeException refused){prefixFrame.invalidate();}",
+      "        }catch(RuntimeException refused){LiteralPrefixDiag.mark(\"native_exception\");prefixFrame.invalidate();}"
+    ],
+    [
+      "                !drafting&&!reading&&!watch&&masks.isEmpty()&&surfaces==0&&horizontalSurfaces==0&&repeatedNames.isEmpty());\n        }finally{discardPrefixShape();}",
+      "                !drafting&&!reading&&!watch&&masks.isEmpty()&&surfaces==0&&horizontalSurfaces==0&&repeatedNames.isEmpty());\n            LiteralPrefixDiag.mark(literalPrefixShape==null?\"shape_refused\":\"shape_ok\");\n        }finally{discardPrefixShape();}"
+    ],
+    [
+      "            if(!own(n)){\n                if(prefixFrame!=null)prefixFrame.invalidate();",
+      "            if(!own(n)){\n                if(prefixFrame!=null){LiteralPrefixDiag.mark(\"native_foreign\");prefixFrame.invalidate();}"
+    ],
+    [
+      "            if(!n.isVisibleToUser()){\n                if(prefixFrame!=null)prefixFrame.invalidate();",
+      "            if(!n.isVisibleToUser()){\n                if(prefixFrame!=null){LiteralPrefixDiag.mark(\"native_invisible\");prefixFrame.invalidate();}"
+    ]
+  ],
+  "LiteralPrefixShape.java": [
+    [
+      "               r<=l||b<=t||parent>=0&&!contains(boxes[parent],l,t,r,b)){\n                invalidate();return false;",
+      "               r<=l||b<=t||parent>=0&&!contains(boxes[parent],l,t,r,b)){\n                LiteralPrefixDiag.mark(\"shape_tree_guard\");invalidate();return false;"
+    ],
+    [
+      "                if(flags!=BASE+PASSIVE||children==0||label!=null&&!label.isEmpty()||desc!=null&&!desc.isEmpty()){\n                    invalidate();return false;",
+      "                if(flags!=BASE+PASSIVE||children==0||label!=null&&!label.isEmpty()||desc!=null&&!desc.isEmpty()){\n                    LiteralPrefixDiag.mark(\"shape_container_guard\");invalidate();return false;"
+    ],
+    [
+      "                if(flags!=required||children!=0||!validText(label)||desc!=null&&!desc.isEmpty()&&!label.equals(desc)){\n                    invalidate();return false;",
+      "                if(flags!=required||children!=0||!validText(label)||desc!=null&&!desc.isEmpty()&&!label.equals(desc)){\n                    LiteralPrefixDiag.mark(\"shape_leaf_guard\");LiteralPrefixDiag.mark(flags!=required?\"shape_leaf_flags\":children!=0?\"shape_leaf_children\":!validText(label)?\"shape_leaf_text\":\"shape_leaf_description\");invalidate();return false;"
+    ],
+    [
+      "                if(role==HEADING){if(++headings!=1){invalidate();return false;}}",
+      "                if(role==HEADING){if(++headings!=1){LiteralPrefixDiag.mark(\"shape_heading_guard\");invalidate();return false;}}"
+    ],
+    [
+      "                        if(normalized.equals(buttons[i])||l<old[2]&&r>old[0]&&t<old[3]&&b>old[1]){\n                            invalidate();return false;",
+      "                        if(normalized.equals(buttons[i])||l<old[2]&&r>old[0]&&t<old[3]&&b>old[1]){\n                            LiteralPrefixDiag.mark(\"shape_button_guard\");invalidate();return false;"
+    ],
+    [
+      "                if(invalid||!completeAndSafe||memory==null||count!=scheduled||count<3||containers==0||headings!=1||buttonCount==0)return null;",
+      "                if(invalid||!completeAndSafe||memory==null||count!=scheduled||count<3||containers==0||headings!=1||buttonCount==0){LiteralPrefixDiag.mark(\"shape_finish_guard\");LiteralPrefixDiag.mark(invalid?\"shape_finish_invalid\":!completeAndSafe?\"shape_finish_unsafe\":memory==null||count!=scheduled||count<3||containers==0?\"shape_finish_incomplete\":headings!=1?\"shape_finish_headings\":\"shape_finish_buttons\");return null;}"
+    ]
+  ]
+}

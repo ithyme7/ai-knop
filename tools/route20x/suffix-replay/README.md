@@ -1,0 +1,6 @@
+# Exact structural suffix replay (experimental)
+References the accepted fixture-only navigation/loading source c10a0d6f33a9ec04b8920cced4655219511ef95f7b1cb9d2fc9b1a6189a1a38e, not the combined candidate or pinned 10.6 baseline.
+
+Only match a unique already observed complete scene fingerprint in the exact-goal route within the original process, trusted scope/revision, original TTL and existing run/action/STOP gates. Keep relative offer indices, actual separate named approval and independent terminal proof. A successful suffix preserves the entire learned entry without renewing skipped steps' verification time. No cross-target inference, stored permissions or extra labels. Existing default constructors stay disabled. Only isolated Controls activation enables the suffix option. Three source files differ.
+
+Host test: original memory controls plus new exact suffix, multi-step, changed screen, different goal, default off, expiry (including no TTL renewal), STOP, failed approval/proof and exhaustive 512 guard-mask controls. Full Android compiler job must pass before any native trials; no JVM performance claim. Native independent paired test must establish that an actual task starting mid-route uses fewer synthetic requests, without relaxing correctness or review, and that original full-route replay survives. No actual model or physical device result yet.

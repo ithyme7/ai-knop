@@ -1,0 +1,121 @@
+--- a/ai-knop/LiteralPrefixMemory.java
++++ b/ai-knop/LiteralPrefixMemory.java
+@@ -20,13 +20,15 @@
+     static final int CAP=8, MAX_STEPS=4;
+     private static final String[] LABELS={"Menu","Meer opties","Bibliotheek","Collecties",
+         "Overzicht","Help","Informatie","Info","Home","Startpagina","Library","Overview","More options"};
++    private final boolean suffixReplay;
+     private final byte[] salt=new byte[32];
+     private final Object fingerprintOwner=new Object();
+     private final LinkedHashMap<Fingerprint,Entry> entries=new LinkedHashMap<>();
+     private Object scope;
+     private long revision=-1,last=-1;
+     private Session current;
+-    LiteralPrefixMemory(){new SecureRandom().nextBytes(salt);}
++    LiteralPrefixMemory(){this(false);}
++    LiteralPrefixMemory(boolean suffixReplay){this.suffixReplay=suffixReplay;new SecureRandom().nextBytes(salt);}
+ 
+     // HMAC, separate domains, no raw goal or scene retained or returned.
+     // Canonical scene serialization must be bounded and privacy-checked upstream.
+@@ -63,7 +65,7 @@
+     static final class Session{
+         private final Object owner;private final Fingerprint goal;private final long start;
+         private final ArrayList<Step> trace=new ArrayList<>();
+-        private Entry replay;private Fingerprint observed;private int code=-1;
++        private Entry replay;private Fingerprint observed;private int code=-1,replayOffset;
+         private Offer offer;private boolean claimed,named,invalid;
+         private Session(Object owner,Fingerprint goal,long now){this.owner=owner;this.goal=goal;start=now;}
+     }
+@@ -85,7 +87,7 @@
+     private void close(Session s,boolean eraseRoute){
+         if(s==null)return;
+         if(eraseRoute&&s.replay!=null&&entries.get(s.goal)==s.replay)entries.remove(s.goal);
+-        s.invalid=true;s.offer=null;s.claimed=false;s.replay=null;s.trace.clear();s.observed=null;s.code=-1;s.named=false;
++        s.invalid=true;s.offer=null;s.claimed=false;s.replay=null;s.replayOffset=0;s.trace.clear();s.observed=null;s.code=-1;s.named=false;
+         if(current==s)current=null;
+     }
+     void revoke(){
+@@ -125,7 +127,17 @@
+         if(s.observed==null){
+             s.observed=scene;
+             Entry e=entries.get(s.goal);
+-            if(e!=null&&e.steps[0].from.equals(scene))s.replay=e;
++            if(e!=null){
++                // Resume only from a uniquely matching complete observed source
++                // of this exact goal's previously verified structural path.
++                int offset=-1;
++                for(int i=0;i<(suffixReplay?e.steps.length:1);i++){
++                    if(!e.steps[i].from.equals(scene))continue;
++                    if(offset>=0){entries.remove(s.goal);close(s,false);return false;}
++                    offset=i;
++                }
++                if(offset>=0){s.replay=e;s.replayOffset=offset;}
++            }
+             return true;
+         }
+         if(s.code<0){
+@@ -136,7 +148,7 @@
+             close(s,true);return false;
+         }
+         if(s.replay!=null){
+-            int i=s.trace.size();
++            int i=s.replayOffset+s.trace.size();
+             if(i>=s.replay.steps.length||s.replay.steps[i].code!=s.code||!s.replay.steps[i].to.equals(scene)){
+                 close(s,true);return false;
+             }
+@@ -148,8 +160,8 @@
+         if(!sceneKey(freshScene)||!freshScene.equals(s.observed)||s.code>=0||s.offer!=null||s.named){
+             close(s,true);return null;
+         }
+-        if(s.replay==null||s.trace.size()==s.replay.steps.length)return null;
+-        Step step=s.replay.steps[s.trace.size()];
++        if(s.replay==null||s.replayOffset+s.trace.size()>=s.replay.steps.length)return null;
++        Step step=s.replay.steps[s.replayOffset+s.trace.size()];
+         if(!step.from.equals(freshScene)){close(s,true);return null;}
+         return s.offer=new Offer(s,freshScene,step.code,s.trace.size(),now);
+     }
+@@ -188,14 +200,16 @@
+     boolean namedAccepted(Session s,Object owner,Object trustedScope,long policyRevision,Fingerprint source,long now,boolean eligible){
+         if(!live(s,owner,trustedScope,policyRevision,now,eligible))return false;
+         if(!sceneKey(source)||!source.equals(s.observed)||s.code>=0||s.offer!=null||s.named||
+-            s.replay!=null&&s.trace.size()!=s.replay.steps.length){close(s,true);return false;}
++            s.replay!=null&&s.replayOffset+s.trace.size()!=s.replay.steps.length){close(s,true);return false;}
+         s.named=true;return true;
+     }
+     boolean publish(Session s,Object owner,Object trustedScope,long policyRevision,Fingerprint terminal,long now,boolean eligible,boolean exactTerminalProof){
+         if(!live(s,owner,trustedScope,policyRevision,now,eligible))return false;
+         boolean ok=exactTerminalProof&&s.named&&sceneKey(terminal)&&!terminal.equals(s.observed)&&
+             !visited(s,terminal)&&!s.trace.isEmpty()&&s.code<0&&s.offer==null;
+-        if(ok){
++        // A suffix proof does not reconfirm skipped steps. Preserve the full
++        // entry without renewing its original verification time.
++        if(ok&&s.replayOffset==0){
+             entries.remove(s.goal);
+             if(entries.size()>=CAP)entries.remove(entries.keySet().iterator().next());
+             entries.put(s.goal,new Entry(s.trace,now));
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -271,8 +271,11 @@
+         this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery,prefixIdentity,experimentalClosedNav,false);
+     }
+     LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery,PrefixIdentity prefixIdentity,boolean experimentalClosedNav,boolean experimentalLiteralLoading){
++        this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery,prefixIdentity,experimentalClosedNav,experimentalLiteralLoading,false);
++    }
++    LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery,PrefixIdentity prefixIdentity,boolean experimentalClosedNav,boolean experimentalLiteralLoading,boolean experimentalSuffixReplay){
+         c=service;this.experimentalLiteralLoading=experimentalLiteralDestination&&experimentalLiteralLoading;this.experimentalClosedNav=experimentalLiteralDestination&&experimentalClosedNav;this.prefixIdentity=experimentalLiteralDestination&&experimentalLiteralNamedReview&&experimentalLiteralRecovery?prefixIdentity:null;
+-        prefixMemory=this.prefixIdentity==null?null:new LiteralPrefixMemory();
++        prefixMemory=this.prefixIdentity==null?null:new LiteralPrefixMemory(experimentalSuffixReplay);
+         if(prefixMemory!=null)prefixRevisionSeen=MenuStore.prefixRevision();
+         this.experimentalLiteralDestination=experimentalLiteralDestination;literalStudyScope=prefixIdentity instanceof LiteralPrefixStudyScope?((LiteralPrefixStudyScope)prefixIdentity).scope:new LiteralStudyScope(service);
+         this.experimentalLiteralRecovery=experimentalLiteralDestination&&experimentalLiteralRecovery;
+--- a/ai-knop/Controls.java
++++ b/ai-knop/Controls.java
+@@ -47,7 +47,7 @@
+  static final int LIVE=11,LIVE_PAUSE=12,PICK_APPS=13;
+  final Companion helper=new Companion(this);
+  final TaskRunner task=new TaskRunner(this);
+- final LiveAgent live=new LiveAgent(this,true,true,true,new LiteralPrefixStudyScope(this),true,true);
++ final LiveAgent live=new LiveAgent(this,true,true,true,new LiteralPrefixStudyScope(this),true,true,true);
+  final LivePanel livePanel=new LivePanel(this);
+  boolean liveBottom;
+  static final int DARK=Neon.BLACK, MUTED=Neon.WELL, MINT=Neon.ICE;

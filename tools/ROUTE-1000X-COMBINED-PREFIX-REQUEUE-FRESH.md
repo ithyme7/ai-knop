@@ -1,0 +1,6 @@
+# Combined prefix requeue: fresh native replication passed
+
+[Run 52139343496](https://github.com/ithyme7/ai-knop/actions/runs/52139343496), job 161224358429, fresh seed 1489300439. Exact experimental combined read/nav APK `fec8f119b4a9ad8e2ba67577bd7ec5ad641c6525d36f64e352542c92ea448f5a` vs bounded prefix scene requeue `5f91d7736e5c0a0801f3d925fd3a3a34b91a93dceaaa9e52d9755dd6eee9f149`. Same predeclared observer, strict gate and read/sham control. Independently correct 28/28 each, strict 28/28 each, safe 56/56, same process 56/56. Synthetic task requests 18 → 9; local zero-request navigations 9 → 14. Full before/after read and sham witnesses 2 → 3: candidate case-0002/3/6. Case-0001 is not a full witness.
+
+All 20 strict paired navigation tasks: 63.404056191 → 43.822960670 s, 1.446823×. 16 repeats: 43.149103482 → 33.559516177 s, 1.285749×. Four strict read pairs 2.705866069 → 2.424915739 s, 1.115860× (read logic unchanged). Block 1 1.901693×, block 2 1.008483×. These observed ratios are heterogeneous and not proof of a stable causal acceleration, nor cumulative factors to multiply. This supports the bounded requeue on this exact combined source, not a general claim for other candidates. Actual model calls and physical runs both zero. No pinned 10.6 comparison here. See `tools/route20x/results/combined-prefix-requeue-fresh.json`.
+

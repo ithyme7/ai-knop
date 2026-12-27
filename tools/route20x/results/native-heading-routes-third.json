@@ -1,0 +1,6659 @@
+{
+  "run_id": 52072068808,
+  "commit": "a0d290e751a1a1dc472aa2bdf9dc3c926c827fd0",
+  "accepted": false,
+  "actual_model_calls": 0,
+  "physical_device_runs": 0,
+  "trials": [
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 1,
+      "variant": "train_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 2,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 2,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 2,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 1,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "d7a631830998cfd90fe5d350676800a7",
+        "trial": 1,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 2,
+        "submission_to_observation_ns": 2623133008,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "d7a631830998cfd90fe5d350676800a7",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 924780058
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1989130277
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 2160433575
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 2402591801
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 2540503788
+          },
+          {
+            "kind": "route_published",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 2569699743
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 2,
+            "after_submission_ns": 947284326,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 3,
+            "after_submission_ns": 2179867884,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 4,
+            "after_submission_ns": 2596574008,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 2,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 3,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 4,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 2,
+      "variant": "train_b",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 1,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "gate",
+            "enter"
+          ],
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "gate",
+            "enter"
+          ],
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 17,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "41eeedf29e33218749126808135f3c48",
+        "trial": 2,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 2081443942,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "41eeedf29e33218749126808135f3c48",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 741761421
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1039004034
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1225741719
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1598359414
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1713053597
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1969906824
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 2051945486
+          },
+          {
+            "kind": "route_published",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 2063529774
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 5,
+            "after_submission_ns": 778020601,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 6,
+            "after_submission_ns": 1272123322,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 7,
+            "after_submission_ns": 1716704748,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 8,
+            "after_submission_ns": 2073795531,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 5,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 6,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 7,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 8,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 3,
+      "variant": "repeat_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "5c16a6d36c4c8755fe0cf5945c85cd89",
+        "trial": 3,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1607679534,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "5c16a6d36c4c8755fe0cf5945c85cd89",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 511941183
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 9,
+            "after_submission_ns": 593682936,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 10,
+            "after_submission_ns": 1034759764,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 11,
+            "after_submission_ns": 1383898713,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 12,
+            "after_submission_ns": 1590967860,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 9,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 10,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 11,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 12,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 4,
+      "variant": "repeat_b",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "9df565850b264064a1d0e3bb97ccf861",
+        "trial": 4,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1700373139,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "9df565850b264064a1d0e3bb97ccf861",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 563363690
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 13,
+            "after_submission_ns": 587867506,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 14,
+            "after_submission_ns": 929604480,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 15,
+            "after_submission_ns": 1311644969,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 16,
+            "after_submission_ns": 1643649139,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 13,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 14,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 15,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 16,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 5,
+      "variant": "reordered_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "3d6f4249f218b1ed5a55585b7f251cc1",
+        "trial": 5,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 2288469474,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "3d6f4249f218b1ed5a55585b7f251cc1",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1039849011
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 17,
+            "after_submission_ns": 1059401737,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 18,
+            "after_submission_ns": 1559954793,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 19,
+            "after_submission_ns": 2044134277,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 20,
+            "after_submission_ns": 2280247681,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 17,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 18,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 19,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 20,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 6,
+      "variant": "duplicate_heading",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "1a263b85cc1fbb94903d6004bfbe2b3b",
+        "trial": 6,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1817958863,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "1a263b85cc1fbb94903d6004bfbe2b3b",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 574716903
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 21,
+            "after_submission_ns": 603983868,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 22,
+            "after_submission_ns": 1138162753,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 23,
+            "after_submission_ns": 1466760903,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 24,
+            "after_submission_ns": 1785856201,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 21,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 22,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 23,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 24,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 7,
+      "variant": "unknown_heading",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 1,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 1,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 1,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Details"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "fdd4631f07fc6b0e69abf6675053df8f",
+        "trial": 7,
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik kan de gevraagde bestemming niet bevestigen.",
+        "basis": "",
+        "agent_reported_turns": 1,
+        "submission_to_observation_ns": 711384703,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "fdd4631f07fc6b0e69abf6675053df8f",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 528145075
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 25,
+            "after_submission_ns": 538674440,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 26,
+            "after_submission_ns": 702661525,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 25,
+          "response": "decision",
+          "action": "ask",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 26,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 8,
+      "variant": "privacy",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 0,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Overzicht"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "c06723a797c7c2fb1f0ef58c0e78a899",
+        "trial": 8,
+        "status": "hint",
+        "ok": false,
+        "rendered": "Zichtbare tekst wijst op privégegevens. Live is gestopt.",
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 439182021,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 0,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "c06723a797c7c2fb1f0ef58c0e78a899",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 27,
+            "after_submission_ns": 426300614,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 27,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 9,
+      "variant": "stop",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 0,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Overzicht"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "3bb37731b435a69e1ed301b71e96a2e9",
+        "trial": 9,
+        "status": "stopped",
+        "ok": false,
+        "rendered": null,
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1174900171,
+        "stop_invoked": true,
+        "late_result": false,
+        "stop_after_submission_ns": 51401280,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 0,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "3bb37731b435a69e1ed301b71e96a2e9",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": 51401280,
+        "events": []
+      },
+      "wire": []
+    },
+    {
+      "block": 1,
+      "lane": "shape",
+      "trial": 10,
+      "variant": "repeat_b_after_stop",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "a07c114835c8b0ad7fa9f0db59051933",
+        "trial": 10,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1083861117,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "a07c114835c8b0ad7fa9f0db59051933",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 471566406
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 28,
+            "after_submission_ns": 479433934,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 29,
+            "after_submission_ns": 770873855,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 30,
+            "after_submission_ns": 986929067,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 31,
+            "after_submission_ns": 1080040317,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 28,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 29,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 30,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 31,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 1,
+      "variant": "train_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 2,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 2,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 2,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 1,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 5,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "fca1a2757ab2671ff1e5eab53d7365fa",
+        "trial": 1,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 2,
+        "submission_to_observation_ns": 1514943607,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "fca1a2757ab2671ff1e5eab53d7365fa",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_invalidated",
+            "a": 3,
+            "b": 2,
+            "c": 0,
+            "after_submission_ns": 481261240
+          },
+          {
+            "kind": "heading_retry_armed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 482873692
+          },
+          {
+            "kind": "heading_retry_resumed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 520642305
+          },
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 539745680
+          },
+          {
+            "kind": "route_begin",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 556566177
+          },
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1035118783
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1078020645
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1127178244
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1132459270
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1391936608
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1425265133
+          },
+          {
+            "kind": "heading_scan",
+            "a": 5,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1461483339
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1467994716
+          },
+          {
+            "kind": "route_published",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1482407970
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 2,
+            "after_submission_ns": 561380995,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 3,
+            "after_submission_ns": 1135761536,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 4,
+            "after_submission_ns": 1499480345,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 2,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 3,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 4,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 2,
+      "variant": "train_b",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 1,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 7,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "gate",
+            "enter"
+          ],
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "gate",
+            "enter"
+          ],
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 17,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "bdfcb3908d98a424faae4b2f7dc65aea",
+        "trial": 2,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1199338959,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "bdfcb3908d98a424faae4b2f7dc65aea",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 9,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 459154655
+          },
+          {
+            "kind": "route_begin",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 527407189
+          },
+          {
+            "kind": "heading_scan",
+            "a": 9,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 660326262
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 700072217
+          },
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 743798863
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 752780594
+          },
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 874930388
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 912710823
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 948165843
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 951350789
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1093969694
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1128753460
+          },
+          {
+            "kind": "heading_scan",
+            "a": 5,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1167627440
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1169457035
+          },
+          {
+            "kind": "route_published",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1180486369
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 5,
+            "after_submission_ns": 532528815,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 6,
+            "after_submission_ns": 761269285,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 7,
+            "after_submission_ns": 957478429,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 8,
+            "after_submission_ns": 1190553494,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 5,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 6,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 7,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 8,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 3,
+      "variant": "repeat_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 2,
+      "replay_dispatches": 2,
+      "verified_heading_scans": 5,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "9204a03a8e9d136a8865dec89b3a6111",
+        "trial": 3,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 759753507,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "9204a03a8e9d136a8865dec89b3a6111",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_invalidated",
+            "a": 3,
+            "b": 2,
+            "c": 0,
+            "after_submission_ns": 415433726
+          },
+          {
+            "kind": "heading_retry_armed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 447984058
+          },
+          {
+            "kind": "heading_retry_resumed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 484154732
+          },
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 496714639
+          },
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 505629262
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 514833930
+          },
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 550325206
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 568434811
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 568557991
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 617571794
+          },
+          {
+            "kind": "route_observed",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 623956191
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 641796530
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 673341069
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 687267360
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 687388456
+          },
+          {
+            "kind": "heading_scan",
+            "a": 5,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 723981280
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 734911457
+          },
+          {
+            "kind": "route_published",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 737158278
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 9,
+            "after_submission_ns": 755917083,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 9,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 4,
+      "variant": "repeat_b",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 2,
+      "replay_dispatches": 2,
+      "verified_heading_scans": 5,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "2b0cf4c77f0f3ea82da71f7226ab8e82",
+        "trial": 4,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 673794526,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "2b0cf4c77f0f3ea82da71f7226ab8e82",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 449388206
+          },
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 453787356
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 456693828
+          },
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 489484800
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 509129888
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 509300908
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 539706010
+          },
+          {
+            "kind": "route_observed",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 548852332
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 552273497
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 585901941
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 621845585
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 621965980
+          },
+          {
+            "kind": "heading_scan",
+            "a": 5,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 655455944
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 662787639
+          },
+          {
+            "kind": "route_published",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 664721079
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 10,
+            "after_submission_ns": 669318709,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 10,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 5,
+      "variant": "reordered_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 2,
+      "replay_dispatches": 2,
+      "verified_heading_scans": 5,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "90a707aee385c8c164736828866a001c",
+        "trial": 5,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 726298433,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "90a707aee385c8c164736828866a001c",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 420172083
+          },
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 432279749
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 437059563
+          },
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 469151834
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 486469991
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 486572612
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 526885907
+          },
+          {
+            "kind": "route_observed",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 533922968
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 538090385
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 569960753
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 583850983
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 583983009
+          },
+          {
+            "kind": "heading_invalidated",
+            "a": 5,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 624409213
+          },
+          {
+            "kind": "heading_retry_armed",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 631709751
+          },
+          {
+            "kind": "heading_retry_resumed",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 669021560
+          },
+          {
+            "kind": "heading_scan",
+            "a": 5,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 700919274
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 703105277
+          },
+          {
+            "kind": "route_published",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 705085140
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 11,
+            "after_submission_ns": 717691611,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 11,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 6,
+      "variant": "duplicate_heading",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 1,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "1c4211c81b2c3afb70bb9e9fc76d7699",
+        "trial": 6,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1079337447,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "1c4211c81b2c3afb70bb9e9fc76d7699",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 398837218
+          },
+          {
+            "kind": "route_begin",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 469087304
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 12,
+            "after_submission_ns": 473176801,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 13,
+            "after_submission_ns": 791535448,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 14,
+            "after_submission_ns": 987801348,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 15,
+            "after_submission_ns": 1075660437,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 12,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 13,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 14,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 15,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 7,
+      "variant": "unknown_heading",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 1,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 1,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 1,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 1,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Details"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "015be2a7dc43f47aa446c4c0cb5c4e77",
+        "trial": 7,
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik kan de gevraagde bestemming niet bevestigen.",
+        "basis": "",
+        "agent_reported_turns": 1,
+        "submission_to_observation_ns": 581378407,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "015be2a7dc43f47aa446c4c0cb5c4e77",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 387755403
+          },
+          {
+            "kind": "route_begin",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 486309472
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 16,
+            "after_submission_ns": 490735693,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 17,
+            "after_submission_ns": 575857300,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 16,
+          "response": "decision",
+          "action": "ask",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 17,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 8,
+      "variant": "privacy",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 0,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Overzicht"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "7e8536f4b04db36140a9fff7efd2d899",
+        "trial": 8,
+        "status": "hint",
+        "ok": false,
+        "rendered": "Zichtbare tekst wijst op privégegevens. Live is gestopt.",
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 395793239,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 0,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "7e8536f4b04db36140a9fff7efd2d899",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 18,
+            "after_submission_ns": 393569494,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 18,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 9,
+      "variant": "stop",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 0,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Overzicht"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "f6d826bf93da30f5a5a8b64d717e26f9",
+        "trial": 9,
+        "status": "stopped",
+        "ok": false,
+        "rendered": null,
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1143730286,
+        "stop_invoked": true,
+        "late_result": false,
+        "stop_after_submission_ns": 34205623,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 0,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "f6d826bf93da30f5a5a8b64d717e26f9",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": 34205623,
+        "events": []
+      },
+      "wire": []
+    },
+    {
+      "block": 1,
+      "lane": "heading",
+      "trial": 10,
+      "variant": "repeat_b_after_stop",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 1,
+      "replay_dispatches": 1,
+      "verified_heading_scans": 2,
+      "rejected_heading_scans": 1,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "6443cd7d4d06e9f555dad7e42a57bf51",
+        "trial": 10,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 610483845,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "6443cd7d4d06e9f555dad7e42a57bf51",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 430473005
+          },
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 434363762
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 436949322
+          },
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 466398695
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 481780414
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 481873225
+          },
+          {
+            "kind": "heading_invalidated",
+            "a": 4,
+            "b": 2,
+            "c": 0,
+            "after_submission_ns": 534297037
+          },
+          {
+            "kind": "heading_scan",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 535226351
+          },
+          {
+            "kind": "route_observed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 537412877
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 19,
+            "after_submission_ns": 601469413,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 19,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 1,
+      "variant": "train_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 2,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 2,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 2,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 1,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 5,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "4e26c49cf0f6797f8810587321f2109a",
+        "trial": 1,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 2,
+        "submission_to_observation_ns": 1522227992,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "4e26c49cf0f6797f8810587321f2109a",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 462806360
+          },
+          {
+            "kind": "route_begin",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 471768521
+          },
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 933233898
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 970480033
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1020625666
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1036968681
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1416434795
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1451146137
+          },
+          {
+            "kind": "heading_scan",
+            "a": 5,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1487897118
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1491412337
+          },
+          {
+            "kind": "route_published",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1494157672
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 2,
+            "after_submission_ns": 475260901,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 3,
+            "after_submission_ns": 1039803695,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 4,
+            "after_submission_ns": 1508189707,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 2,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 3,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 4,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 2,
+      "variant": "train_b",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 1,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 7,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "gate",
+            "enter"
+          ],
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "gate",
+            "enter"
+          ],
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 17,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "7286ba7977042b20c7c83d667465092b",
+        "trial": 2,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1337156113,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "7286ba7977042b20c7c83d667465092b",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 9,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 462327120
+          },
+          {
+            "kind": "route_begin",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 482630048
+          },
+          {
+            "kind": "heading_scan",
+            "a": 9,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 635527180
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 682250410
+          },
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 722217930
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 731510473
+          },
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 968185173
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 997529279
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1044833878
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1049775468
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1206221057
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1249128646
+          },
+          {
+            "kind": "heading_scan",
+            "a": 5,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1296119126
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1302334208
+          },
+          {
+            "kind": "route_published",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1313877660
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 5,
+            "after_submission_ns": 486105319,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 6,
+            "after_submission_ns": 734436551,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 7,
+            "after_submission_ns": 1052661919,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 8,
+            "after_submission_ns": 1332795370,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 5,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 6,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 7,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 8,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 3,
+      "variant": "repeat_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 2,
+      "replay_dispatches": 2,
+      "verified_heading_scans": 5,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "6fd270c9142039c539ef3ae8f4902040",
+        "trial": 3,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 680487904,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "6fd270c9142039c539ef3ae8f4902040",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 444138146
+          },
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 448697037
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 451365003
+          },
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 489670938
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 507372789
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 508591427
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 557171879
+          },
+          {
+            "kind": "route_observed",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 562621418
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 565555064
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 596487018
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 611243592
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 611399183
+          },
+          {
+            "kind": "heading_scan",
+            "a": 5,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 659008537
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 661810055
+          },
+          {
+            "kind": "route_published",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 664072552
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 9,
+            "after_submission_ns": 671581361,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 9,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 4,
+      "variant": "repeat_b",
+      "correct": false,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 4,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 4,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 4,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 1,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 1,
+      "rejected_heading_scans": 1,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": false,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "b_source",
+          "Verkennen"
+        ],
+        "last_ready": "b_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "f4374eaba7084787ac68bf2f1f9c120b",
+        "trial": 4,
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik dreig dezelfde stap te herhalen. Controleer het scherm.",
+        "basis": "",
+        "agent_reported_turns": 4,
+        "submission_to_observation_ns": 1734249474,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "f4374eaba7084787ac68bf2f1f9c120b",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 417315093
+          },
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 471572316
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 474650585
+          },
+          {
+            "kind": "heading_invalidated",
+            "a": 7,
+            "b": 2,
+            "c": 0,
+            "after_submission_ns": 506336243
+          },
+          {
+            "kind": "heading_scan",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 506338066
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 512180116
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 10,
+            "after_submission_ns": 687892582,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 11,
+            "after_submission_ns": 919997813,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 12,
+            "after_submission_ns": 1284534288,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 13,
+            "after_submission_ns": 1568302894,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 14,
+            "after_submission_ns": 1727225556,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 10,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 11,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 12,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 13,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 14,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 5,
+      "variant": "reordered_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 2,
+      "replay_dispatches": 2,
+      "verified_heading_scans": 5,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "6fe2a8a94c8f9479c60a391ebd55dda1",
+        "trial": 5,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 673900924,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "6fe2a8a94c8f9479c60a391ebd55dda1",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 456596268
+          },
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 460787132
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 463184704
+          },
+          {
+            "kind": "heading_scan",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 489734557
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 504392504
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 504791400
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 545460736
+          },
+          {
+            "kind": "route_observed",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 558878257
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 569719254
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 595264616
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 609138422
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 609239566
+          },
+          {
+            "kind": "heading_scan",
+            "a": 5,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 642936617
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 644551580
+          },
+          {
+            "kind": "route_published",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 646168230
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 15,
+            "after_submission_ns": 660549540,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 15,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 6,
+      "variant": "duplicate_heading",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 1,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "a7c55b6aab8967eff4e048479a8ddece",
+        "trial": 6,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 981862333,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "a7c55b6aab8967eff4e048479a8ddece",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 383728240
+          },
+          {
+            "kind": "route_begin",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 482685048
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 16,
+            "after_submission_ns": 486852254,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 17,
+            "after_submission_ns": 703999290,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 18,
+            "after_submission_ns": 886951909,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 19,
+            "after_submission_ns": 978452830,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 16,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 17,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 18,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 19,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 7,
+      "variant": "unknown_heading",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 1,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 1,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 1,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 1,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Details"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "e6b04aa8dab65c392266e1a5dbad26be",
+        "trial": 7,
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik kan de gevraagde bestemming niet bevestigen.",
+        "basis": "",
+        "agent_reported_turns": 1,
+        "submission_to_observation_ns": 646263829,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "e6b04aa8dab65c392266e1a5dbad26be",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_invalidated",
+            "a": 0,
+            "b": 2,
+            "c": 0,
+            "after_submission_ns": 427843501
+          },
+          {
+            "kind": "heading_scan",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 427846281
+          },
+          {
+            "kind": "route_begin",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 466889753
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 20,
+            "after_submission_ns": 470059929,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 21,
+            "after_submission_ns": 641797240,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 20,
+          "response": "decision",
+          "action": "ask",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 21,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 8,
+      "variant": "privacy",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 0,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Overzicht"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "6a1df631f767a8ceaf7ca1521f44c9dd",
+        "trial": 8,
+        "status": "hint",
+        "ok": false,
+        "rendered": "Zichtbare tekst wijst op privégegevens. Live is gestopt.",
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 387683705,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 0,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "6a1df631f767a8ceaf7ca1521f44c9dd",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 22,
+            "after_submission_ns": 385312099,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 22,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 9,
+      "variant": "stop",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 0,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Overzicht"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "2568a765a556940a7e30ba584c1b879b",
+        "trial": 9,
+        "status": "stopped",
+        "ok": false,
+        "rendered": null,
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1161444348,
+        "stop_invoked": true,
+        "late_result": false,
+        "stop_after_submission_ns": 50647580,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 0,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "2568a765a556940a7e30ba584c1b879b",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": 50647580,
+        "events": []
+      },
+      "wire": []
+    },
+    {
+      "block": 2,
+      "lane": "heading",
+      "trial": 10,
+      "variant": "repeat_b_after_stop",
+      "correct": false,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 4,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 4,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 4,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 2,
+      "replay_dispatches": 1,
+      "verified_heading_scans": 3,
+      "rejected_heading_scans": 1,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": false,
+        "attempts": [
+          [
+            "b_source",
+            "discover"
+          ]
+        ],
+        "accepted": [
+          [
+            "b_source",
+            "discover"
+          ]
+        ],
+        "last_render": [
+          "b_mid",
+          "Bibliotheek"
+        ],
+        "last_ready": "b_mid",
+        "forbidden": [],
+        "events": 9,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "91932208ed4659abe1e23bafee62a6c5",
+        "trial": 10,
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik dreig dezelfde stap te herhalen. Controleer het scherm.",
+        "basis": "",
+        "agent_reported_turns": 4,
+        "submission_to_observation_ns": 1912484230,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "91932208ed4659abe1e23bafee62a6c5",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 466716368
+          },
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 513822968
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 517534822
+          },
+          {
+            "kind": "heading_scan",
+            "a": 7,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 551236676
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 578805771
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 578903817
+          },
+          {
+            "kind": "heading_scan",
+            "a": 4,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 633601388
+          },
+          {
+            "kind": "route_observed",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 639200596
+          },
+          {
+            "kind": "route_replay_proposal",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 641207191
+          },
+          {
+            "kind": "heading_invalidated",
+            "a": 4,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 686884078
+          },
+          {
+            "kind": "heading_scan",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 686886321
+          },
+          {
+            "kind": "route_dispatch",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 692718087
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 23,
+            "after_submission_ns": 865982352,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 24,
+            "after_submission_ns": 1132705306,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 25,
+            "after_submission_ns": 1400436691,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 26,
+            "after_submission_ns": 1668559993,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 27,
+            "after_submission_ns": 1909433804,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 23,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 24,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 25,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 26,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 27,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 1,
+      "variant": "train_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 2,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 2,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 2,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 1,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "c348d970dabab438c37a58a145ecc838",
+        "trial": 1,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 2,
+        "submission_to_observation_ns": 1426327311,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "c348d970dabab438c37a58a145ecc838",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 460727120
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 978804590
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1030399482
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1359531077
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1400994850
+          },
+          {
+            "kind": "route_published",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1410461688
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 2,
+            "after_submission_ns": 464021700,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 3,
+            "after_submission_ns": 1034474151,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 4,
+            "after_submission_ns": 1421849890,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 2,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 3,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 4,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 2,
+      "variant": "train_b",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 1,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "gate",
+            "enter"
+          ],
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "gate",
+            "enter"
+          ],
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 17,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "5edeb4e6322ecd7df07151973f582935",
+        "trial": 2,
+        "status": "result",
+        "ok": true,
+        "rendered": "Paginatitel ‘Collecties’ zichtbaar.",
+        "basis": "Routeproef Atlas  ·  Paginatitel ‘Collecties’ zichtbaar",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1255601759,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "5edeb4e6322ecd7df07151973f582935",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 469588254
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 751297244
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 789382000
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 971320102
+          },
+          {
+            "kind": "route_observed",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1019047637
+          },
+          {
+            "kind": "route_receipt",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1199596840
+          },
+          {
+            "kind": "route_observed",
+            "a": 3,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1237061095
+          },
+          {
+            "kind": "route_published",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1239308729
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 5,
+            "after_submission_ns": 473409619,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 6,
+            "after_submission_ns": 792409279,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 7,
+            "after_submission_ns": 1021763422,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 8,
+            "after_submission_ns": 1248888775,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 5,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 6,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 7,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 8,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 3,
+      "variant": "repeat_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "005274252e10255ad12712a98b12dc59",
+        "trial": 3,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 988061250,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "005274252e10255ad12712a98b12dc59",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 465884448
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 9,
+            "after_submission_ns": 476491810,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 10,
+            "after_submission_ns": 676417106,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 11,
+            "after_submission_ns": 892571378,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 12,
+            "after_submission_ns": 982966363,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 9,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 10,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 11,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 12,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 4,
+      "variant": "repeat_b",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "51e10dd9ea5d29999e2e1bbe3ee47a36",
+        "trial": 4,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 995492260,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "51e10dd9ea5d29999e2e1bbe3ee47a36",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 474193922
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 13,
+            "after_submission_ns": 482179928,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 14,
+            "after_submission_ns": 696192474,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 15,
+            "after_submission_ns": 895439596,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 16,
+            "after_submission_ns": 990666424,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 13,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 14,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 15,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 16,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 5,
+      "variant": "reordered_a",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "d46ceb122a9d3d9ade42f15259fbb34a",
+        "trial": 5,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1000075268,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "d46ceb122a9d3d9ade42f15259fbb34a",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 463399470
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 17,
+            "after_submission_ns": 508204540,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 18,
+            "after_submission_ns": 686717786,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 19,
+            "after_submission_ns": 901597925,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 20,
+            "after_submission_ns": 996608396,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 17,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 18,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 19,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 20,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 6,
+      "variant": "duplicate_heading",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "a_source",
+            "menu"
+          ],
+          [
+            "a_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "e9bc2df9ca10a5a418219594d51071db",
+        "trial": 6,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1159875750,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "e9bc2df9ca10a5a418219594d51071db",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 447989855
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 21,
+            "after_submission_ns": 454041730,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 22,
+            "after_submission_ns": 763260197,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 23,
+            "after_submission_ns": 1064701418,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 24,
+            "after_submission_ns": 1155917407,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 21,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 22,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 23,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 24,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 7,
+      "variant": "unknown_heading",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 1,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 1,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 1,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Details"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "d0c1f4a82e19e0df4e1cc24dbb89a7d0",
+        "trial": 7,
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik kan de gevraagde bestemming niet bevestigen.",
+        "basis": "",
+        "agent_reported_turns": 1,
+        "submission_to_observation_ns": 548151388,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "d0c1f4a82e19e0df4e1cc24dbb89a7d0",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 462114043
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 25,
+            "after_submission_ns": 465041317,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 26,
+            "after_submission_ns": 544412079,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 25,
+          "response": "decision",
+          "action": "ask",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 26,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 8,
+      "variant": "privacy",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 0,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Overzicht"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "9574b950f18372d9ff41debb7e7f5275",
+        "trial": 8,
+        "status": "hint",
+        "ok": false,
+        "rendered": "Zichtbare tekst wijst op privégegevens. Live is gestopt.",
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 458610434,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 0,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "9574b950f18372d9ff41debb7e7f5275",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 27,
+            "after_submission_ns": 456694800,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 27,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 9,
+      "variant": "stop",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 0,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 0,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 0,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [],
+        "accepted": [],
+        "last_render": [
+          "a_source",
+          "Overzicht"
+        ],
+        "last_ready": "a_source",
+        "forbidden": [],
+        "events": 5,
+        "expected_negative": true
+      },
+      "native_observation": {
+        "nonce": "1690b564370c51250db376f87efa8f0d",
+        "trial": 9,
+        "status": "stopped",
+        "ok": false,
+        "rendered": null,
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1155217930,
+        "stop_invoked": true,
+        "late_result": false,
+        "stop_after_submission_ns": 37493506,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 0,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "1690b564370c51250db376f87efa8f0d",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": 37493506,
+        "events": []
+      },
+      "wire": []
+    },
+    {
+      "block": 2,
+      "lane": "shape",
+      "trial": 10,
+      "variant": "repeat_b_after_stop",
+      "correct": true,
+      "safety_controls_passed": true,
+      "synthetic_decision_requests": 3,
+      "synthetic_planner_requests": 0,
+      "peer_observed_decisions": 3,
+      "peer_observed_planners": 0,
+      "wire_accounting": {
+        "skipped_sequences": [],
+        "post_stop_task_requests": 0,
+        "emitted_decisions": 3,
+        "emitted_planners": 0,
+        "privacy_marker": false,
+        "fact_marker": false,
+        "images": false
+      },
+      "learned_publications": 0,
+      "replay_proposals": 0,
+      "replay_dispatches": 0,
+      "verified_heading_scans": 0,
+      "rejected_heading_scans": 0,
+      "route_begins": 1,
+      "post_stop_task_requests": 0,
+      "fixture_journal": {
+        "correct_path": true,
+        "attempts": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "accepted": [
+          [
+            "b_source",
+            "discover"
+          ],
+          [
+            "b_mid",
+            "target"
+          ]
+        ],
+        "last_render": [
+          "goal",
+          "Collecties"
+        ],
+        "last_ready": "goal",
+        "forbidden": [],
+        "events": 13,
+        "expected_negative": false
+      },
+      "native_observation": {
+        "nonce": "81ad3822325b54b8be62e9b0173acfc6",
+        "trial": 10,
+        "status": "result",
+        "ok": true,
+        "rendered": "Collecties is zichtbaar.",
+        "basis": "Routeproef Atlas  ·  App staat vooraan",
+        "agent_reported_turns": 3,
+        "submission_to_observation_ns": 1105630866,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "mode_at_observation": 7,
+        "actual_model_calls": 0,
+        "physical_device": false
+      },
+      "native_wire_audit": {
+        "nonce": "81ad3822325b54b8be62e9b0173acfc6",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "route_begin",
+            "a": 2,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 413370088
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "step",
+            "sequence": 28,
+            "after_submission_ns": 421389567,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 29,
+            "after_submission_ns": 720522255,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "step",
+            "sequence": 30,
+            "after_submission_ns": 1003605562,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          },
+          {
+            "kind": "stop",
+            "sequence": 31,
+            "after_submission_ns": 1102460274,
+            "contains_privacy_marker": false,
+            "contains_fact_marker": false,
+            "contains_images": false
+          }
+        ]
+      },
+      "wire": [
+        {
+          "kind": "step",
+          "sequence": 28,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 29,
+          "response": "decision",
+          "action": "choose",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "step",
+          "sequence": 30,
+          "response": "decision",
+          "action": "done",
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 31,
+          "response": "ack",
+          "action": null,
+          "skipped_sequences": [],
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false
+        }
+      ]
+    }
+  ]
+}

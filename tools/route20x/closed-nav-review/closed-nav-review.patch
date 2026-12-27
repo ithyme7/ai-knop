@@ -1,0 +1,376 @@
+--- a/ai-knop/Live.java
++++ b/ai-knop/Live.java
+@@ -238,14 +238,18 @@
+     }
+     static final class Choice {
+         final String type,label,identity;
+-        Choice(String type,String label,String identity){
++        final boolean closedReview;
++        Choice(String type,String label,String identity){this(type,label,identity,false);}
++        Choice(String type,String label,String identity,boolean closedReview){
+             if(!Assistant.clean(label,96)||identity==null)throw new IllegalArgumentException("Keuze");
+-            this.type=type;this.label=label;this.identity=identity;
++            this.type=type;this.label=label;this.identity=identity;this.closedReview=closedReview;
++            if(closedReview&&(!"review".equals(type)||!ClosedNavReview.label(label)))throw new IllegalArgumentException("Controle");
+         }
+         boolean same(Choice that){
+-            return that!=null&&type.equals(that.type)&&label.equals(that.label)&&identity.equals(that.identity);
++            return that!=null&&closedReview==that.closedReview&&type.equals(that.type)&&label.equals(that.label)&&identity.equals(that.identity);
+         }
+         boolean allowed(boolean watch,boolean vision){
++            if(closedReview)return !watch&&!vision&&"review".equals(type)&&ClosedNavReview.label(label)&&canShare(label);
+             if(watch&&!"mark".equals(type)&&!"named".equals(type))return false;
+             switch(type){
+                 case "mark":return (vision&&canShare(label))||standard(label)!=null;
+@@ -281,6 +285,7 @@
+                 if(index<1||index>options.size()||x!=0||y!=0)return false;
+                 Choice item=options.get(index-1);
+                 if(!item.allowed(watch,vision))return false;
++                if(item.closedReview&&(local||verified||browse||LiteralDestination.namedApp(goal)==null))return false;
+                 if(verified&&(!local||watch||browse||!"nav".equals(item.type)||!value.isEmpty()||
+                         markerIndex<1||markerIndex>options.size()||markerIndex==index||
+                         !"nav".equals(options.get(markerIndex-1).type)))return false;
+@@ -393,6 +398,10 @@
+             return reserve(tag,now,scene,choice,false);
+         }
+         boolean reserve(int tag,long now,String scene,Choice choice,boolean advanced){
++            return reserve(tag,now,scene,choice,advanced,false);
++        }
++        boolean reserve(int tag,long now,String scene,Choice choice,boolean advanced,boolean closedPermit){
++            if(choice.closedReview!=closedPermit||closedPermit&&(!task||reading||LiteralDestination.namedApp(goal)==null))return false;
+             if(!valid(tag,now)||pending||watch||count()>=maxActions||!choice.allowed(watch,vision)||"mark".equals(choice.type))return false;
+             if(scroll!=null&&!scroll.allows(choice))return false;
+             if(reading&&(!vision||!"scroll".equals(choice.type)||
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -16,7 +16,8 @@
+  * exact run and interval between pauses. No reply is an Android command. */
+ final class LiveAgent {
+     private final Controls c;
+-    private final boolean experimentalLiteralDestination;
++    private final boolean experimentalLiteralDestination,experimentalClosedNav;
++    private ClosedNavReview.Ticket closedReviewTicket;
+     private LiteralDestination.Request literalDestination;
+     private boolean literalAttempted,literalDirect;
+     private long literalWindowEvents;
+@@ -134,6 +135,7 @@
+     // Only a cost hint for the planner. Never reuse this prediction as a
+     // grant. At dispatch, derive the decision afresh and validate the node.
+     private boolean likelyReview(LiveScreen screen,LiveScreen.Hit h){
++        if(h.option.closedReview)return true;
+         if(!routeScope()||!run.task)return false;
+         if(screen.duplicates(h)>1)return true;
+         if(screen.canBrowse(h,true))return false;
+@@ -142,6 +144,7 @@
+         return !((directNav||c.allApps()&&prior==null&&run.vision)&&DirectAccess.navigation(run.goal,h.option));
+     }
+     private boolean covered(LiveScreen screen,LiveScreen.Hit h){
++        if(h.option.closedReview)return false;
+         boolean oneTask=scope();
+         if(!oneTask&&(!directNav||!c.direct()||lab||calm||run.watch))return false;
+         if(screen.duplicates(h)!=1||screen.index!=index||!apps[index].pkg.equals(screen.pkg))return false;
+@@ -215,7 +218,11 @@
+        AccessibilityEvent.TYPE_VIEW_SCROLLED|AccessibilityEvent.TYPE_VIEW_CLICKED;
+     LiveAgent(Controls service){this(service,false);}
+     LiveAgent(Controls service,boolean experimentalLiteralDestination){
++        this(service,experimentalLiteralDestination,false);
++    }
++    LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalClosedNav){
+         c=service;this.experimentalLiteralDestination=experimentalLiteralDestination;
++        this.experimentalClosedNav=experimentalLiteralDestination&&experimentalClosedNav;
+     }
+     boolean active(){return run!=null;}
+     boolean paused(){return active()&&run.paused();}
+@@ -418,6 +425,7 @@
+     }
+     // A named destination is a passive terminal observation, never a new
+     // action policy. Existing prior consent and review rules are unchanged.
++    private boolean closedNavAllowed(){return experimentalClosedNav&&literalEnabled()&&literalAllowed();}
+     private boolean literalAllowed(){
+         return literalDestination!=null&&(scope()||literalDirect&&routeScope())&&prior==null&&!spoken&&!run.vision&&!run.reading&&
+             !run.paused()&&!run.waiting()&&!confirm&&question.isEmpty()&&questions==0&&privacy==null&&
+@@ -468,11 +476,12 @@
+         if(checking&&!privacyWindow())return;
+         final int position=movement;
+         final LiteralDestination.Request requested=literal&&literalAllowed()?literalDestination:null;
++        final boolean closedNav=closedNavAllowed();
+         final long windowEvents=literalWindowEvents,stopEpoch=c.gate.epoch();final int content=contentEvents;
+         phase(SCAN);
+         scrollPath.beforeScan(LiveScreen.worker);
+         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
+-        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,requested,(s,err)->{
++        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,requested,closedNav,(s,err)->{
+             if(!valid(r,tag))return;
+             scanning=null;phase(CORE);scans++;
+             if(checking&&!privacyWindow())return;
+@@ -516,6 +525,7 @@
+                 if(incomplete>0)signal(RunSignals.PART_OK);
+             }
+             if(checking&&!privacyReady(s))return;
++            if(closedNav&&!closedNavAllowed()){retry();return;}
+             try{cb.done(s,null);}catch(RuntimeException e){c.cancel("De app reageerde anders dan verwacht.");}
+         });
+     }
+@@ -957,7 +967,7 @@
+     // for execution can be rejected as stale. During a rescan keep the
+     // previous action receipt and its comparison baseline, never the
+     // invalidated capture, node or proposed index.
+-    private void retry(){refresh(true);}
++    private void retry(){closedReviewTicket=null;refresh(true);}
+     private void reread(){refresh(false);}
+     private void refresh(boolean pending){
+         if(!active())return;
+@@ -1156,6 +1166,7 @@
+         signal(RunSignals.SHARE);phase(SHARE);c.helper.liveVision(reason,names.toString(),proceed,remember);
+     }
+     private void respond(LiveScreen screen,Live.Decision decision){
++        closedReviewTicket=null;
+         if(run.reading&&!readLocation(screen)){
+             report="onvolledig";finish("De gekozen pagina is niet meer in beeld.",false);return;
+         }
+@@ -1254,6 +1265,7 @@
+             default:c.cancel("Geen bruikbare stap.");return;
+         }
+         LiveScreen.Hit selected=screen.hits.get(decision.index-1);
++        if(selected.option.closedReview&&(!closedNavAllowed()||decision.local||decision.verified||decision.browse||screen.duplicates(selected)!=1)){retry();return;}
+         if(lab&&(!selected.option.type.equals("nav")||!LiveLab.accepts(selected.option.label))){
+             finish("De voorgestelde stap past niet bij het oefenscherm.",false);return;
+         }
+@@ -1269,7 +1281,7 @@
+         boolean returnFromContent=ordinary&&"back".equals(selected.option.type)&&openedRow!=null&&
+             screen.hits.stream().noneMatch(h->h.option.label.equals(openedRow));
+         boolean granted=selected.option.manual()&&covered(screen,selected);
+-        boolean manual=screen.duplicates(selected)>1||selected.option.manual()&&!granted&&!browse&&!returnFromContent&&
++        boolean manual=selected.option.closedReview||screen.duplicates(selected)>1||selected.option.manual()&&!granted&&!browse&&!returnFromContent&&
+             !((directNav||ordinary&&run.vision)&&!run.watch&&DirectAccess.navigation(run.goal,selected.option));
+         if(decision.verified){
+             if(!routeScope()){c.cancel("Directe bediening staat uit.");return;}
+@@ -1287,11 +1299,15 @@
+             delay(PREVIEW,calm?720:350,()->{
+                 if(!sameWindow(screen)){retry();return;}
+                 confirm=true;
+-                Live.Run approval=run;int tag=run.tag();
++                Live.Run approval=run;int tag=run.tag();long approvalEpoch=c.gate.epoch();
+                 signal(RunSignals.REVIEW);phase(RunTiming.REVIEW);c.helper.liveReview(note,reason,()->{
+                     if(!confirm||!valid(approval,tag))return;
+                     signal(RunSignals.ACCEPT);
+                     confirm=false;c.layout(LIVE);if(!active())return;
++                    if(selected.option.closedReview){
++                        if(!closedNavAllowed()||!valid(approval,tag)||!c.gate.current(approvalEpoch)){retry();return;}
++                        closedReviewTicket=new ClosedNavReview.Ticket(approval,selected,decision,approvalEpoch,tag);
++                    }
+                     info("Controle",note);delay(PREVIEW,calm?470:135,()->execute(screen,selected,decision));
+                 });
+             });
+@@ -1498,7 +1514,14 @@
+             }
+             AccessibilityNodeInfo jump=find&&!jumpUsed?after.page.jump(before.page,h):null;
+             if(!c.stopReady()||c.mode!=LIVE||!ModelLink.live()){c.cancel("Bediening gestopt.");return;}
+-            if(!run.reserve(run.tag(),now(),after.visualKey(pixels)+(jump!=null?"#show":""),h.option,advanced)){
++            boolean closedPermit=false;
++            if(h.option.closedReview){
++                ClosedNavReview.Ticket ticket=closedReviewTicket;closedReviewTicket=null;
++                closedPermit=ticket!=null&&ticket.take(run,expected,d,c.gate.epoch(),run.tag(),
++                    closedNavAllowed()&&!granted&&!d.local&&!d.browse&&!d.verified&&after.duplicates(h)==1&&after.fresh(h));
++                if(!closedPermit){retry();return;}
++            }
++            if(!run.reserve(run.tag(),now(),after.visualKey(pixels)+(jump!=null?"#show":""),h.option,advanced,closedPermit)){
+                 dropPath();scrollPath.clear();
+                 signal(RunSignals.REPEAT);
+                 if(run.task&&blockedMoves++<3&&run.turns()<run.maxTurns&&run.count()<run.maxActions){
+@@ -1734,6 +1757,7 @@
+         c.helper.liveContinue(text,earlier);return true;
+     }
+     private void clearWork(){
++        closedReviewTicket=null;
+         privacy=null;sharedBounds=null;
+         scrollPath.clear();readOrigin=null;
+         receiptClock.cancel();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -28,8 +28,11 @@
+             this(type,name,control,box,app,action,control,false);
+         }
+         Hit(String type,String name,AccessibilityNodeInfo control,Rect box,int app,int action,AccessibilityNodeInfo origin,boolean task){
++            this(type,name,control,box,app,action,origin,task,false);
++        }
++        Hit(String type,String name,AccessibilityNodeInfo control,Rect box,int app,int action,AccessibilityNodeInfo origin,boolean task,boolean closedReview){
+             this.origin=origin;
+-            kind=("named".equals(type)||"review".equals(type))&&control!=null?
++            kind=!closedReview&&("named".equals(type)||"review".equals(type))&&control!=null?
+                 PhoneUI.contentKind(control,origin,name,task):0;
+             this.app=app;this.control=control;this.box=box;this.action=action;
+             field="write".equals(type)?EditorTarget.hints(control):"";
+@@ -38,14 +41,14 @@
+             description=control!=null&&action==ACTION_CLICK?textOf(control.getContentDescription()):"";
+             sourceText=origin!=null&&origin!=control?textOf(origin.getText()):caption;
+             sourceDescription=origin!=null&&origin!=control?textOf(origin.getContentDescription()):description;
+-            option=new Live.Choice(type,name,app+"|"+action+"|"+name+"|"+(box==null?"":box.flattenToString()));
++            option=new Live.Choice(type,name,app+"|"+action+"|"+name+"|"+(box==null?"":box.flattenToString()),closedReview);
+         }
+         boolean same(Hit other){
+             return other!=null&&option.same(other.option)&&sameTarget(other);
+         }
+         boolean sameTarget(Hit other){
+             return other!=null&&app==other.app&&action==other.action&&option.label.equals(other.option.label)&&
+-                option.type.equals(other.option.type)&&multiline==other.multiline&&field.equals(other.field)&&Objects.equals(control,other.control)
++                option.type.equals(other.option.type)&&option.closedReview==other.option.closedReview&&multiline==other.multiline&&field.equals(other.field)&&Objects.equals(control,other.control)
+                 &&sourceText.equals(other.sourceText)&&sourceDescription.equals(other.sourceDescription)
+                 &&kind==other.kind&&Objects.equals(origin,other.origin)&&caption.equals(other.caption)&&description.equals(other.description);
+         }
+@@ -103,6 +106,39 @@
+     private final HashSet<String> seen=new HashSet<>();
+     private boolean editable,loader,loadingText,approved;
+     private boolean lookaheadContent;
++    private boolean closedNav,closedForeign;
++    private Map<String,Integer> closedCounts;
++    private ArrayList<Hit> closedCandidates;
++    private boolean closedNative(AccessibilityNodeInfo n,Rect box,String label){
++        if(!own(n)||box==null||!bounds.contains(box)||!n.isVisibleToUser()||!n.isEnabled()||
++            !n.isClickable()||n.isCheckable()||n.isEditable()||n.isScrollable()||secret(n)||
++            n.getClassName()==null||!"android.widget.Button".contentEquals(n.getClassName())||
++            n.getChildCount()!=0||!n.getActionList().contains(AccessibilityAction.ACTION_CLICK)||
++            !label.equals(ClosedNavReview.exact(n.getText(),n.getContentDescription())))return false;
++        Rect original=new Rect();n.getBoundsInScreen(original);
++        if(!box.equals(original))return false;
++        AccessibilityNodeInfo parent=n.getParent();
++        for(int i=0;parent!=null;i++,parent=parent.getParent()){
++            if(i>=16||!own(parent)||secret(parent)||parent.isClickable()||parent.isCheckable()||
++                parent.isEditable()||!parent.isVisibleToUser()||!parent.isEnabled()||
++                parent.getClassName()==null||"android.webkit.WebView".contentEquals(parent.getClassName()))return false;
++        }
++        return true;
++    }
++    private void closedSeen(AccessibilityNodeInfo n){
++        if(!closedNav)return;
++        String text=ClosedNavReview.related(n.getText()),desc=ClosedNavReview.related(n.getContentDescription());
++        if(text!=null)closedCounts.put(text,closedCounts.getOrDefault(text,0)+1);
++        if(desc!=null&&!desc.equals(text))closedCounts.put(desc,closedCounts.getOrDefault(desc,0)+1);
++    }
++    // Called after the complete ordinary traversal and again on fresh dispatch.
++    private boolean closedEligibility(Hit h,boolean unique){
++        if(!closedNav)return false;
++        return ClosedNavReview.expose(closedNav,!demo&&!reading&&!drafting,!vision&&!watch,true,
++            plainPage()&&!web,closedForeign,!masks.isEmpty(),
++            !unique||closedCounts.getOrDefault(h.option.label,0)!=1||ambiguous.contains(h.option.label.toLowerCase(Locale.ROOT)),
++            closedNative(h.control,h.box,h.option.label));
++    }
+     private static final Set<String> LOOKAHEAD_MENU=new HashSet<>(Arrays.asList(
+         "Menu","Meer opties","Overzicht","Bibliotheek","Collecties","Ontdekken","Verkennen",
+         "Help","Informatie","Info","Overview","Explore","Library","Bekijk alles","Meer",
+@@ -350,14 +386,19 @@
+         return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,null,cb);
+     }
+     static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,LiteralDestination.Request literal,Callback cb){
++        return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,literal,false,cb);
++    }
++    static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,LiteralDestination.Request literal,boolean closedNav,Callback cb){
+         AccessibilityNodeInfo root=c.window(!pinned,apps[index].pkg,true);
+         if(root==null){ui.post(()->cb.done(null,null));return null;}
+         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
+         scan.approved=granted&&run.vision&&!demo&&!run.watch;
++        scan.closedNav=closedNav&&granted&&!run.vision&&!run.watch&&!demo&&run.task&&!run.reading&&apps.length==1;
++        if(scan.closedNav){scan.closedCounts=new HashMap<>();scan.closedCandidates=new ArrayList<>();}
+         if(literal!=null){scan.literalDestination=literal;scan.literalFrame=new LiteralDestination.Frame<>(literal);}
+         return worker.submit(()->{
+             try{
+-                if(misses>0||pinned||literal!=null){
++                if(misses>0||pinned||literal!=null||scan.closedNav){
+                     if(Build.VERSION.SDK_INT>=33)try{c.clearCachedSubtree(root);}catch(RuntimeException ignored){}
+                     if(!root.refresh())throw new Incomplete(MISSING);
+                 }
+@@ -487,6 +528,7 @@
+             AccessibilityNodeInfo n=q.removeFirst();
+             if(!own(n)){
+                 if(literalFrame!=null&&n.isVisibleToUser())literalFrame.invalidate();
++                if(closedNav&&n.isVisibleToUser())closedForeign=true;
+                 if(vision&&n.isVisibleToUser())throw new Sensitive(FOREIGN);
+                 continue;
+             }
+@@ -507,6 +549,7 @@
+             if(box!=null){visible++;if(n.isClickable())clickable++;}
+             if(box!=null&&"android.webkit.WebView".equals(n.getClassName()))web=true;
+             if(page!=null)page.visit(n,box!=null);
++            closedSeen(n);
+             if(secret(n))throw new Sensitive(PROTECTED_VIEW);
+             if(Live.privateText(n.getContentDescription())||Live.privateText(n.getHintText()))throw new Sensitive(HINT);
+             if(n.isEditable()){
+@@ -613,6 +656,9 @@
+                 add(new Hit(watch?"mark":"nav",approved,button,box,index,ACTION_CLICK,n,false));
+             }else if(named!=null&&hits.size()<24){
+                 add(new Hit("named",named,button,box,index,ACTION_CLICK,n,this.approved));
++            }else if(closedNav&&Live.standard(name)==null&&ClosedNavReview.label(name)&&button.equals(n)&&
++                closedNative(n,box,name)&&closedCandidates.size()<3){
++                closedCandidates.add(new Hit("review",name,n,box,index,ACTION_CLICK,n,false,true));
+             }else if(!demo&&vision){
+                 offerReview(later,name,button,box,n);
+             }
+@@ -637,6 +683,7 @@
+                 if(targets.match(later.get(i).option.label)==null)later.remove(i);
+         }
+         for(Hit h:later)if(hits.size()<26)add(h);
++        if(closedNav)for(Hit h:closedCandidates)if(hits.size()<26&&closedEligibility(h,true))add(h);
+     }
+     static Intent searchIntent(String pkg,String value){
+         if(pkg.equals("com.google.android.apps.maps"))return new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+Uri.encode(value))).setPackage(pkg);
+@@ -774,6 +821,7 @@
+             if(parent!=null&&!parent.equals(n)&&!parent.isClickable())parent=parent.getParent();
+             if(!n.equals(parent))return false;
+         }
++        if(h.option.closedReview)return closedEligibility(h,duplicates(h)==1);
+         if("input".equals(h.option.type))return emptySearch(n);
+         if("write".equals(h.option.type))return drafting&&EditorTarget.blank(n)&&h.field.equals(EditorTarget.hints(n))&&h.multiline==EditorTarget.multiline(n);
+         if("named".equals(h.option.type)){
+@@ -802,7 +850,7 @@
+             if(hit.multiline)item.put("multiline",true);
+             boolean review=hint!=null&&run.task&&!demo&&!watch&&
+                 ("named".equals(choice.type)||"review".equals(choice.type))&&hint.required(this,hit);
+-            if(review)item.put("confirm",true);
++            if(review||choice.closedReview)item.put("confirm",true);
+             if(run.task&&!demo&&!watch){
+                 int kind=role(hit);
+                 if(kind!=0)item.put("role",kind);
+--- /dev/null
++++ b/ai-knop/ClosedNavReview.java
+@@ -0,0 +1,41 @@
++package nl.lokaal.aiknop;
++
++/** Finite extra navigation proposals, not automatic navigation. No arbitrary
++ * text, coordinates, permission grant or route memory can be created here. */
++final class ClosedNavReview {
++    private static final String[] LABELS={"Dossiers","Overige","Resultaten"};
++    static String related(CharSequence value){
++        if(value==null||value.length()>64)return null;
++        String s=value.toString().trim();
++        for(String label:LABELS)if(label.equalsIgnoreCase(s))return label;
++        return null;
++    }
++    static boolean label(CharSequence value){
++        String canonical=related(value);
++        return canonical!=null&&canonical.contentEquals(value);
++    }
++    static String exact(CharSequence text,CharSequence description){
++        return label(text)&&(description==null||description.length()==0||
++            text.toString().contentEquals(description))?text.toString():null;
++    }
++    static boolean expose(boolean scope,boolean ordinary,boolean noVision,boolean fullScan,
++                          boolean plain,boolean foreign,boolean masked,boolean ambiguous,boolean actualButton){
++        return scope&&ordinary&&noVision&&fullScan&&plain&&!foreign&&!masked&&!ambiguous&&actualButton;
++    }
++    /** One-shot authorization created ONLY in the native positive review
++     * callback. Bound by reference to the original run, hit and decision;
++     * copied choices, stale STOP epochs and other scans cannot redeem it. */
++    static final class Ticket {
++        private Object run,hit,decision;
++        private final long epoch;
++        private final int tag;
++        Ticket(Object run,Object hit,Object decision,long epoch,int tag){
++            this.run=run;this.hit=hit;this.decision=decision;this.epoch=epoch;this.tag=tag;
++        }
++        boolean take(Object currentRun,Object expectedHit,Object currentDecision,long currentEpoch,int currentTag,boolean fresh){
++            boolean allowed=fresh&&epoch>=0&&tag>0&&run!=null&&hit!=null&&decision!=null&&
++                run==currentRun&&hit==expectedHit&&decision==currentDecision&&epoch==currentEpoch&&tag==currentTag;
++            run=hit=decision=null;return allowed;
++        }
++    }
++}

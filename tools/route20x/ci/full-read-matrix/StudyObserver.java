@@ -1,0 +1,269 @@
+package nl.routeproef.observer;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityWindowInfo;
+import java.util.ArrayDeque;
+import java.util.List;
+import org.json.JSONObject;
+
+/** Separate instrumentation package. Never reads app files, model content,
+ * fixtures or arbitrary windows. Only actual AI-knop UI is selected.
+ * Owned CI AVD only. Fixed synthetic read tasks only; never selects fixture controls or approves images. */
+public final class StudyObserver extends Instrumentation {
+    private static final String AGENT="nl.lokaal.aiknop";
+    private static final String CANONICAL="Lees op dit scherm de waarden bij ‘Versie’ en ‘Aantal’.";
+    private static final String QUESTION="Wat staat er op dit scherm bij ‘Versie’ en ‘Aantal’?";
+    private static final java.util.regex.Pattern FACTS=java.util.regex.Pattern.compile(
+        "Android geeft op dit scherm door: Versie: [0-9]{1,6}(?:[.][0-9]{1,6}){0,3}; Aantal: [0-9]{1,6}[.]");
+    private static boolean submit(AccessibilityNodeInfo n){
+        return n.isClickable()&&"Opdracht versturen".equals(text(n.getContentDescription()));
+    }
+    private static boolean resultTitle(AccessibilityNodeInfo n){
+        String t=text(n.getText());
+        return "Gecontroleerd".equals(t)||"Volgens Codex".equals(t)||"Niet afgerond".equals(t);
+    }
+    private static boolean fact(AccessibilityNodeInfo n){
+        return FACTS.matcher(text(n.getText())).matches();
+    }
+    private UiAutomation ui;
+    private boolean readyOnly;
+    private String variant="";
+    private int observedWindows,observedOverlays,observedAgentOverlays,observedNodes,observedMatches;
+    private volatile long submittedAt;
+    private final java.util.LinkedHashMap<String,Long> states=new java.util.LinkedHashMap<>();
+    private synchronized void note(String kind){
+        long start=submittedAt;
+        if(start>0&&states.size()<80&&!states.containsKey(kind))
+            states.put(kind,Math.max(0,SystemClock.elapsedRealtimeNanos()-start));
+    }
+    private synchronized boolean seen(String kind){return states.containsKey(kind);}
+    private synchronized JSONObject stateReport()throws Exception{
+        JSONObject out=new JSONObject();
+        for(java.util.Map.Entry<String,Long> row:states.entrySet())out.put(row.getKey(),row.getValue());
+        return out;
+    }
+    // Closed diagnostic categories only. No raw view tree, other app content,
+    // message text, account details, screenshots or clipboard are recorded.
+    private static String category(String t){
+        if(t==null||t.isEmpty()||t.length()>250)return null;
+        switch(t){
+            case "Gecontroleerd":return "verified_title";
+            case "Volgens Codex":return "model_title";
+            case "Niet afgerond":return "refused_title";
+            case "Hele opdracht":return "consent_card";
+            case "Deel + start":return "image_consent";
+            case "Voorstel":return "proposal";
+            case "Kies je apps":return "app_picker";
+            case "Codex maakt een voorstel":return "planning";
+            case "Even kijken…":return "prepare";
+            case "Pauze":return "pause_button";
+            case "Start":return "start";
+            case "Kijken":return "scan";
+            case "Controle":return "verify";
+            case "Vraag AI":case "AI":case "Typ je opdracht…":return "idle";
+            case "Zichtbare tekst wijst op privégegevens. Live is gestopt.":return "privacy_refusal";
+            case "Zichtbare tekst wijst op privégegevens. Ik heb de lokale leesopdracht gestopt. Geen vensterbeeld of zichtbare schermtekst gedeeld.":return "privacy_text_notice";
+            case "Ik kan de gevraagde waarden niet onafhankelijk controleren. Geen beeld gedeeld.":return "exact_refusal";
+            case "Oorspronkelijk scherm gewijzigd. Gestopt.":return "original_window_refusal";
+            case "Ander startscherm. Live gestopt.":return "start_window_refusal";
+            case "Controleer het scherm en de koppeling.":return "entry_refusal";
+            case "Voor deze pagina is vensterbeeld nodig. Ik heb geen beeld gedeeld.":return "image_required_refusal";
+            case "Open eerst een gewone app.":return "ordinary_app_refusal";
+            case "Ik zie de gekozen app niet meer. Live gestopt.":return "target_missing_refusal";
+            case "De app reageerde anders dan verwacht.":return "unexpected_refusal";
+        }
+        if(FACTS.matcher(t).matches())return "literal_fact";
+        if(t.startsWith("LIVE  ·  "))return "live_status";
+        if(t.startsWith("BEELD  ·  "))return "vision_status";
+        return null;
+    }
+    private void noteNode(AccessibilityNodeInfo n,boolean visible){
+        if(submittedAt<=0)return;
+        String kind=category(text(n.getText()));
+        if(kind!=null)note((visible?"visible_":"hidden_")+kind);
+        if(editor(n))note(visible?"visible_editor":"hidden_editor");
+    }
+    private void noteEvent(AccessibilityEvent event){
+        if(event==null||submittedAt<=0||!AGENT.equals(text(event.getPackageName())))return;
+        if(event.getEventType()!=AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED)return;
+        for(CharSequence item:event.getText()){
+            String kind=category(text(item));
+            if(kind!=null&&kind.endsWith("_refusal"))note("notification_"+kind);
+        }
+    }
+    private interface Match { boolean ok(AccessibilityNodeInfo node); }
+    @Override public void onCreate(Bundle args){super.onCreate(args);readyOnly=args!=null&&"ready".equals(args.getString("mode"));variant=args==null?"":args.getString("variant","");start();}
+    private static String text(CharSequence s){return s==null?"":s.toString();}
+    private static boolean owner(AccessibilityNodeInfo n){return AGENT.equals(text(n.getPackageName()));}
+    private static boolean editor(AccessibilityNodeInfo n){
+        return "android.widget.EditText".equals(text(n.getClassName()))&&
+            "Vraag of opdracht aan AI-knop".equals(text(n.getContentDescription()));
+    }
+    private static boolean idle(AccessibilityNodeInfo n){
+        String t=text(n.getText());
+        return n.isClickable()&&("Vraag AI".equals(t)||"AI".equals(t)||"Typ je opdracht…".equals(t));
+    }
+    private static boolean stop(AccessibilityNodeInfo n){
+        String d=text(n.getContentDescription()),t=text(n.getText());
+        return n.isClickable()&&("Stop alle acties".equals(d)||"Stop Live, alle tikken en swipes".equals(d)||
+            "■ STOP".equals(t)||"Gestopt".equals(t));
+    }
+    private AccessibilityNodeInfo find(Match match){
+        List<AccessibilityWindowInfo> windows=ui.getWindows();
+        if(windows==null||windows.size()>32)return null;
+        observedWindows=windows.size();observedOverlays=observedAgentOverlays=observedNodes=observedMatches=0;
+        AccessibilityNodeInfo hit=null;
+        int visited=0;
+        for(AccessibilityWindowInfo w:windows){
+            if(w==null||w.getType()!=AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY)continue;
+            observedOverlays++;
+            AccessibilityNodeInfo root=w.getRoot();
+            if(root==null||!owner(root))continue;
+            observedAgentOverlays++;
+            ArrayDeque<AccessibilityNodeInfo> q=new ArrayDeque<>();q.add(root);
+            while(!q.isEmpty()){
+                AccessibilityNodeInfo n=q.removeFirst();
+                observedNodes++;
+                if(++visited>512||!owner(n))return null;
+                boolean visible=n.isVisibleToUser();noteNode(n,visible);
+                if(visible&&match.ok(n)){
+                    observedMatches++;
+                    if(hit!=null)return null;
+                    hit=n;
+                }
+                int count=n.getChildCount();
+                if(count<0||count>128||q.size()+count>512)return null;
+                for(int i=0;i<count;i++){
+                    AccessibilityNodeInfo child=n.getChild(i);
+                    if(child!=null)q.add(child);
+                }
+            }
+        }
+        return hit;
+    }
+    private AccessibilityNodeInfo waitFor(Match match,long timeout){
+        long end=SystemClock.elapsedRealtime()+timeout;
+        do{
+            AccessibilityNodeInfo n=find(match);
+            if(n!=null)return n;
+            SystemClock.sleep(40);
+        }while(SystemClock.elapsedRealtime()<end);
+        return null;
+    }
+    private static void require(boolean passed,String stage){
+        if(!passed)throw new IllegalStateException(stage);
+    }
+    private static boolean click(AccessibilityNodeInfo n){
+        return n!=null&&n.refresh()&&owner(n)&&n.isVisibleToUser()&&n.isEnabled()&&
+            n.isClickable()&&n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    }
+    @Override public void onStart(){
+        JSONObject report=new JSONObject();Bundle result=new Bundle();String stage="guard";
+        int code=Activity.RESULT_CANCELED;
+        try{
+            require("nl.routeproef.observer".equals(getTargetContext().getPackageName())&&Build.VERSION.SDK_INT==35&&
+                ("ranchu".equals(Build.HARDWARE)||"goldfish".equals(Build.HARDWARE))&&
+                Build.PRODUCT.startsWith("sdk"),stage);
+            stage="connect";
+            // Default UiAutomation would suppress the actual accessibility
+            // service. The observer MUST leave it running.
+            ui=getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+            require(ui!=null,stage);
+            AccessibilityServiceInfo info=ui.getServiceInfo();require(info!=null,stage);
+            info.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+            ui.setServiceInfo(info);
+            ui.setOnAccessibilityEventListener(this::noteEvent);
+            stage="initial_overlay";
+            require(waitFor(StudyObserver::stop,10000)!=null,stage);
+            AccessibilityNodeInfo first=waitFor(StudyObserver::idle,5000);
+            require(first!=null,stage);
+            report.put("initial_overlay",true);
+            if(readyOnly){report.put("ready_only",true);code=Activity.RESULT_OK;return;}
+            require(variant.matches("canonical|question_direct|linked|mixed|distractor|reordered|unlinked|reverse|extra|desc|clickable|hidden|duplicate_same|duplicate_conflict|missing|invalid_count|private|stop"),"variant");
+            final String sample="canonical".equals(variant)?CANONICAL:QUESTION;
+            report.put("variant",variant);
+            stage="open_editor";long opened=SystemClock.elapsedRealtimeNanos();
+            require(click(first),stage);
+            AccessibilityNodeInfo field=waitFor(StudyObserver::editor,5000);
+            require(field!=null,stage);report.put("editor_open",true);
+            report.put("open_to_editor_observed_ns",SystemClock.elapsedRealtimeNanos()-opened);
+            stage="set_text";
+            Bundle argument=new Bundle();
+            argument.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,sample);
+            require(field.refresh()&&owner(field)&&editor(field)&&field.isEditable()&&
+                field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,argument),stage);
+            require(waitFor(n->editor(n)&&sample.equals(text(n.getText())),5000)!=null,stage);
+            report.put("text_verified",true);
+            stage="submit";
+            AccessibilityNodeInfo send=waitFor(StudyObserver::submit,5000);
+            long submitted=SystemClock.elapsedRealtimeNanos();submittedAt=submitted;
+            require(click(send),stage);
+            report.put("actual_task_submitted",true).put("submission_clock_ns",submitted);
+            if("stop".equals(variant)){
+                stage="actual_stop";SystemClock.sleep(25);
+                AccessibilityNodeInfo button=waitFor(StudyObserver::stop,3000);
+                long stopping=SystemClock.elapsedRealtimeNanos();
+                require(click(button),stage);
+                report.put("stop_clicked",true).put("stop_after_submission_ns",stopping-submitted);
+                require(waitFor(StudyObserver::idle,5000)!=null&&find(StudyObserver::editor)==null,stage);
+                long end=SystemClock.elapsedRealtime()+1200;boolean late=false;
+                do{
+                    if(find(StudyObserver::resultTitle)!=null||find(StudyObserver::fact)!=null)late=true;
+                    SystemClock.sleep(40);
+                }while(SystemClock.elapsedRealtime()<end);
+                report.put("status","stopped").put("idle_restored",find(StudyObserver::idle)!=null)
+                    .put("late_result",late);
+            }else{
+                stage="observe_actual_result";
+                // External polling is intentionally slower than the agent's
+                // native scan; do not make a 40ms accessibility query storm.
+                long end=SystemClock.elapsedRealtime()+14000;
+                AccessibilityNodeInfo title=null;
+                boolean privateRefusal=false;
+                do{
+                    SystemClock.sleep(120);
+                    title=find(StudyObserver::resultTitle);
+                    if(title!=null)break;
+                    if(seen("notification_privacy_refusal")&&find(StudyObserver::idle)!=null&&find(StudyObserver::fact)==null){
+                        privateRefusal=true;break;
+                    }
+                }while(SystemClock.elapsedRealtime()<end);
+                long observed=SystemClock.elapsedRealtimeNanos();
+                if(privateRefusal){
+                    report.put("status","explicit_privacy_refusal").put("idle_restored",true)
+                        .put("submission_to_observation_ns",observed-submitted);
+                }else if(title==null){
+                    report.put("status","unobserved_result").put("submission_to_observation_ns",observed-submitted);
+                }else{
+                    String header=text(title.getText());
+                    AccessibilityNodeInfo value=waitFor(StudyObserver::fact,750);
+                    observed=SystemClock.elapsedRealtimeNanos();
+                    report.put("status","result").put("header",header)
+                        .put("rendered",value==null?JSONObject.NULL:text(value.getText()))
+                        .put("submission_to_observation_ns",observed-submitted);
+                }
+            }
+            report.put("ui_state_first_seen_ns",stateReport());
+            report.put("actual_model_calls",0).put("physical_device",false);
+            code=Activity.RESULT_OK;
+        }catch(Exception|LinkageError failure){
+            try{report.put("failed_stage",stage).put("error_class",failure.getClass().getSimpleName())
+                .put("window_count",observedWindows).put("overlay_count",observedOverlays)
+                .put("agent_overlay_count",observedAgentOverlays).put("node_count",observedNodes)
+                .put("match_count",observedMatches);}catch(Exception ignored){}
+        }finally{
+            try{if(submittedAt>0)report.put("ui_state_first_seen_ns",stateReport());}catch(Exception ignored){}
+            try{if(ui!=null)ui.setOnAccessibilityEventListener(null);}catch(RuntimeException ignored){}
+            result.putString("json",report.toString());
+            finish(code,result);
+        }
+    }
+}

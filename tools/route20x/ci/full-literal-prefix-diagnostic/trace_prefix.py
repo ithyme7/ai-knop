@@ -1,0 +1,29 @@
+"""Categorical own-PID and bounded trial parser; no raw log retention."""
+import re
+CODES=frozenset(["session_rejected","session_aborted","observe_context_refused","observe_shape_refused","observe_epoch_refused","begin_refused","begin_ok","memory_observe_refused","memory_observe_ok","no_cached_offer","cached_offer","offer_sent_to_original_dispatch","preflight_refused","claim_refused","claim_ok","preflight_ready","receipt_refused","named_receipt_ok","named_receipt_refused","training_receipt_ok","replay_receipt_ok","structural_receipt_refused","publish_ok","publish_refused","native_node_guard","native_click_refused","native_exception","shape_refused","shape_ok","native_foreign","native_invisible","shape_tree_guard","shape_container_guard","shape_leaf_guard","shape_heading_guard","shape_button_guard","shape_finish_guard","native_null","native_security","native_illegal_state","native_illegal_argument","native_unsupported","native_other_exception","native_read_text","native_role","native_node_flags","native_metadata","native_state","native_sharing","native_actions","native_canonicalize","native_guard_geometry","native_guard_flags","native_guard_metadata","native_guard_state","native_guard_sharing","shape_leaf_flags","shape_leaf_children","shape_leaf_text","shape_leaf_description","shape_finish_invalid","shape_finish_unsafe","shape_finish_incomplete","shape_finish_headings","shape_finish_buttons"])
+LINE=re.compile(r'^[IVDW]/LiteralPrefixDiag\(\s*([1-9][0-9]*)\): LP ([1-9][0-9]{0,18}) ([a-z_]+)\s*$')
+def trace(raw,pid,lower,upper):
+    if type(lower) is not int or type(upper) is not int or not 0<lower<=upper or not re.fullmatch(r'[1-9][0-9]*',str(pid)):
+        raise ValueError('bad trace bound')
+    out=[]
+    for line in raw.splitlines():
+        if 'LiteralPrefixDiag(' not in line:continue
+        m=LINE.fullmatch(line)
+        if not m or m[1]!=str(pid) or m[3] not in CODES:raise ValueError('unexpected diagnostic category or process')
+        at=int(m[2])
+        if lower<=at<=upper:out.append(dict(elapsed_ns=at,category=m[3]))
+    return sorted(out,key=lambda t:t['elapsed_ns'])
+def confirmed_replay(events,steps):
+    if type(steps) is not int or not 1<=steps<=4:return False
+    wanted=('cached_offer','claim_ok','replay_receipt_ok')
+    chains=[]
+    for code in wanted:
+        hits=[e['elapsed_ns'] for e in events if e['category']==code]
+        if len(hits)!=steps:return False
+        chains.append(hits)
+    if any(not a<b<c for a,b,c in zip(*chains)):return False
+    if any(chains[2][i]>=chains[0][i+1] for i in range(steps-1)):return False
+    named=[e['elapsed_ns'] for e in events if e['category']=='named_receipt_ok']
+    publish=[e['elapsed_ns'] for e in events if e['category']=='publish_ok']
+    return len(named)==len(publish)==1 and chains[2][-1]<named[0]<publish[0] and not any(
+        e['category'] in ('session_rejected','claim_refused','receipt_refused','structural_receipt_refused') for e in events)

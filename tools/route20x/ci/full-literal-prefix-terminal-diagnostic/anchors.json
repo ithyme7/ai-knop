@@ -1,0 +1,66 @@
+{
+  "LiveAgent.java": [
+    [
+      "    private boolean retryLiteralProof(LiveScreen first,LiveScreen second){\n        if(!experimentalLiteralRecovery",
+      "    private boolean retryLiteralProof(LiveScreen first,LiveScreen second){\n        LiteralReplacementDiag.mark(second==null?\"replacement_initial\":\"replacement_second\");\n        if(!experimentalLiteralRecovery"
+    ],
+    [
+      "(second==null&&literalAttempted)||(second!=null&&!literalAttempted))return false;",
+      "(second==null&&literalAttempted)||(second!=null&&!literalAttempted)){LiteralReplacementDiag.mark(\"replacement_guard_refused\");return false;}"
+    ],
+    [
+      "!first.literalProof.same(second.literalProof)||!first.key().equals(second.key())))return false;",
+      "!first.literalProof.same(second.literalProof)||!first.key().equals(second.key()))){LiteralReplacementDiag.mark(\"replacement_second_refused\");return false;}"
+    ],
+    [
+      "first.literalUnsafeWindows,literalUnsafeWindows,first.literalUnsafeContents,literalUnsafeContents)||last.window!=c.targetId||!last.bounds.equals(c.targetBounds))return false;",
+      "first.literalUnsafeWindows,literalUnsafeWindows,first.literalUnsafeContents,literalUnsafeContents)||last.window!=c.targetId||!last.bounds.equals(c.targetBounds)){LiteralReplacementDiag.mark(\"replacement_event_refused\");return false;}"
+    ],
+    [
+      "        literalRecoveryUsed=true;literalAttempted=true;literalRecoveryTicket=ticket;",
+      "        literalRecoveryUsed=true;literalAttempted=true;literalRecoveryTicket=ticket;\n        LiteralReplacementDiag.mark(\"replacement_scheduled\");"
+    ],
+    [
+      "        if(literalRecoveryTicket!=ticket)return;\n        literalRecoveryTicket=null;",
+      "        if(literalRecoveryTicket!=ticket){LiteralReplacementDiag.mark(\"replacement_stale\");return;}\n        literalRecoveryTicket=null;"
+    ],
+    [
+      "if(!root){c.cancel(\"Het oorspronkelijke scherm is veranderd. Gestopt.\");return;}",
+      "if(!root){LiteralReplacementDiag.mark(\"replacement_root_refused\");c.cancel(\"Het oorspronkelijke scherm is veranderd. Gestopt.\");return;}"
+    ],
+    [
+      "            literalDestination=null;observe();return;\n        }\n        literalAttempted=false;observe();",
+      "            LiteralReplacementDiag.mark(\"replacement_ticket_refused\");\n            literalDestination=null;observe();return;\n        }\n        LiteralReplacementDiag.mark(\"replacement_resumed\");\n        literalAttempted=false;observe();"
+    ],
+    [
+      "        if(literalAttempted||literalNamedPending!=null||literalNamedTicket!=null||!literalAllowed()||first.literalProof==null)return false;\n        if(!literalFresh(first))return retryLiteralProof(first,null);\n        literalAttempted=true;",
+      "        if(literalAttempted||literalNamedPending!=null||literalNamedTicket!=null||!literalAllowed()||first.literalProof==null){\n            if(literalDestination!=null)LiteralReplacementDiag.mark(first.literalProof==null?\"terminal_no_proof\":\"terminal_initial_guard\");\n            return false;\n        }\n        if(!literalFresh(first)){LiteralReplacementDiag.mark(\"initial_dirty\");return retryLiteralProof(first,null);}\n        LiteralReplacementDiag.mark(\"initial_fresh\");\n        literalAttempted=true;"
+    ],
+    [
+      "                checkedFact=\"Paginatitel tweemaal lokaal gecontroleerd\";interpreted=false;",
+      "                LiteralReplacementDiag.mark(literalRecoveryUsed?\"terminal_verified_after_replacement\":\"terminal_verified_without_replacement\");\n                checkedFact=\"Paginatitel tweemaal lokaal gecontroleerd\";interpreted=false;"
+    ],
+    [
+      "            // Otherwise use the original fresh fallback without either proof.\n            abortPrefix(true);literalDestination=null;observe();",
+      "            // Otherwise use the original fresh fallback without either proof.\n            LiteralReplacementDiag.mark(\"terminal_fallback\");\n            abortPrefix(true);literalDestination=null;observe();"
+    ],
+    [
+      "        if(literalRecoveryTicket!=null){literalRecoveryTicket=null;literalDestination=null;literalAttempted=true;}",
+      "        if(literalRecoveryTicket!=null){LiteralReplacementDiag.mark(\"replacement_refresh_cancelled\");literalRecoveryTicket=null;literalDestination=null;literalAttempted=true;}"
+    ],
+    [
+      "    private void clearWork(){\n        abortPrefix(false);prefixStarted=true;\n        literalRecoveryTicket=null;",
+      "    private void clearWork(){\n        abortPrefix(false);prefixStarted=true;\n        if(literalRecoveryTicket!=null)LiteralReplacementDiag.mark(\"replacement_cancelled\");\n        literalRecoveryTicket=null;"
+    ],
+    [
+      "            if(literalDestination==request&&second!=null&&retryLiteralProof(first,second))return;",
+      "            if(second==null)LiteralReplacementDiag.mark(\"second_missing\");\n            else if(second.literalProof==null)LiteralReplacementDiag.mark(\"second_no_proof\");\n            else if(first.literalWindowEvents!=literalWindowEvents||second.literalWindowEvents!=literalWindowEvents)\n                LiteralReplacementDiag.mark(\"second_window_epoch\");\n            else if(first.literalContent!=contentEvents||second.literalContent!=contentEvents)\n                LiteralReplacementDiag.mark(\"second_content_epoch\");\n            else LiteralReplacementDiag.mark(\"second_other_refusal\");\n            if(literalDestination==request&&second!=null&&retryLiteralProof(first,second))return;"
+    ]
+  ],
+  "LiteralProofRecovery.java": [
+    [
+      "            owner=request=null;return allowed;",
+      "            if(!allowed){\n                if(now>=queued&&now-queued>MAX_QUEUE_MS)LiteralReplacementDiag.mark(\"ticket_queue_expired\");\n                if(currentWindows!=windows)LiteralReplacementDiag.mark(\"ticket_window_epoch\");\n                if(currentContents!=contents)LiteralReplacementDiag.mark(\"ticket_content_epoch\");\n                if(badWindows!=unsafeWindows||badContents!=unsafeContents)LiteralReplacementDiag.mark(\"ticket_unsafe_epoch\");\n                if(epoch!=stop||currentTag!=tag||r!=owner||q!=request||!scope||!root)LiteralReplacementDiag.mark(\"ticket_scope_refused\");\n                if(currentWindow!=window||moved!=movement||count!=actions||modelTurns!=turns)LiteralReplacementDiag.mark(\"ticket_motion_refused\");\n            }\n            owner=request=null;return allowed;"
+    ]
+  ]
+}

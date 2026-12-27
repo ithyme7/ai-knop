@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="nl.routeproef.agent" android:versionCode="66" android:versionName="10.6">
+  <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+  <queries><package android:name="com.termux"/></queries>
+  <application android:label="Route20x isolated handshake client" android:debuggable="true"
+      android:allowBackup="false" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar">
+    <activity android:name="nl.lokaal.aiknop.Main" android:exported="true"/>
+    <service android:name="nl.lokaal.aiknop.ConnectionService" android:exported="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Disposable synthetic link validation"/>
+    </service>
+  </application>
+</manifest>

@@ -1,0 +1,21 @@
+name: Route 20x full named review presentation native same-seed shell argument correction
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-named-review-presentation-quoted/**'
+      - '.github/workflows/route-20x-full-named-review-presentation-quoted.yml'
+permissions:
+  contents: read
+jobs:
+  alternatives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run exact named approval and STOP with independent visible UI and journal on owned AVD
+        shell: bash
+        run: bash tools/route20x/ci/full-named-review-presentation-quoted/presentation_smoke.sh

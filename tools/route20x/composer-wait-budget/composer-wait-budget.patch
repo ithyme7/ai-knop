@@ -1,0 +1,98 @@
+diff --git a/ai-knop/LivePanel.java b/ai-knop/LivePanel.java
+--- a/ai-knop/LivePanel.java
++++ b/ai-knop/LivePanel.java
+@@ -13,7 +13,7 @@
+  * selected app names and the reviewed settings belong to a live task. */
+ final class LivePanel {
+     private final Controls c;private final Companion h;
+-    private final boolean experimentalComposerHandoff;
++    private final boolean experimentalComposerHandoff,experimentalComposerWaitBudget;
+     private boolean composerPending;private int composerExpected=-1;
+     private static final int LIGHT=0xffc7dae3;
+     private final List<Phone.Entry> selected=new ArrayList<>();
+@@ -27,8 +27,10 @@
+     private String proposal="",missing="";
+     private int generation;
+     LivePanel(Controls service){this(service,false);}
+-    LivePanel(Controls service,boolean composerHandoff){
++    LivePanel(Controls service,boolean composerHandoff){this(service,composerHandoff,false);}
++    LivePanel(Controls service,boolean composerHandoff,boolean waitBudget){
+         c=service;h=service.helper;experimentalComposerHandoff=composerHandoff;
++        experimentalComposerWaitBudget=composerHandoff&&waitBudget;
+     }
+     void clear(){
+         composerPending=false;composerExpected=-1;
+@@ -59,7 +61,7 @@
+             // The original composer is focusable. Close it via the normal
+             // verification layout before attempting the original-window root.
+             c.preparing("Even kijken…");
+-            c.actions.post(()->completeComposerHandoff(text,expected,pkg,ticket,epoch,started,0));
++            c.actions.post(()->completeComposerHandoff(text,expected,pkg,ticket,epoch,started,-1,0));
+             return;
+         }
+         if(!c.startWindow()){c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;}
+@@ -70,24 +72,26 @@
+             !c.closing&&c.stopReady(),c.direct(),ModelLink.live(),c.live.active(),
+             c.targetId==expected&&pkg.equals(c.targetPackage));
+     }
+-    private void completeComposerHandoff(String text,int expected,String pkg,int ticket,long epoch,long started,int retries){
++    private void completeComposerHandoff(String text,int expected,String pkg,int ticket,long epoch,long started,long firstWait,int retries){
+         if(!composerPending||composerExpected!=expected||ticket!=generation||!c.gate.current(epoch)||c.mode!=VERIFY)return;
+         long now=android.os.SystemClock.elapsedRealtime();
+-        if(!ownsComposerHandoff(ticket,epoch,expected,pkg)||!ExactComposerHandoff.inTime(started,now)||
++        if(!ownsComposerHandoff(ticket,epoch,expected,pkg)||!ComposerWaitBudget.within(experimentalComposerWaitBudget,started,firstWait,now)||
+            !c.live.exactReadsEnabled()){
+             c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
+         }
+         int state=c.exactComposerWindow(expected,pkg);
+         now=android.os.SystemClock.elapsedRealtime();
+-        if(!ownsComposerHandoff(ticket,epoch,expected,pkg)||!ExactComposerHandoff.inTime(started,now)){
++        if(!ownsComposerHandoff(ticket,epoch,expected,pkg)||!ComposerWaitBudget.within(experimentalComposerWaitBudget,started,firstWait,now)){
+             c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
+         }
+         if(state==ExactComposerHandoff.READY){
+             preview(text,false,null,false,true,true,true);return;
+         }
+-        long wait=state==ExactComposerHandoff.WAIT?ExactComposerHandoff.delay(retries,started,now):0;
++        final long witnessedWait=ComposerWaitBudget.first(experimentalComposerWaitBudget,started,firstWait,now,
++            state==ExactComposerHandoff.WAIT);
++        long wait=state==ExactComposerHandoff.WAIT?ComposerWaitBudget.delay(experimentalComposerWaitBudget,retries,started,witnessedWait,now):0;
+         if(wait>0){
+-            c.actions.postDelayed(()->completeComposerHandoff(text,expected,pkg,ticket,epoch,started,retries+1),wait);
++            c.actions.postDelayed(()->completeComposerHandoff(text,expected,pkg,ticket,epoch,started,witnessedWait,retries+1),wait);
+             return;
+         }
+         c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");
+diff --git a/ai-knop/ComposerWaitBudget.java b/ai-knop/ComposerWaitBudget.java
+new file mode 100644
+--- /dev/null
++++ b/ai-knop/ComposerWaitBudget.java
+@@ -0,0 +1,28 @@
++package nl.lokaal.aiknop;
++
++/** Default-off, single witnessed WAIT extension for focus handoff. No effects. */
++final class ComposerWaitBudget {
++    // A valid first WAIT must have been observed within the original 240ms
++    // budget. The immutable witness permits at most 240ms from that WAIT,
++    // never beyond 480ms from the original submission handoff.
++    static long limit(boolean enabled,long start,long firstWait){
++        if(!enabled||firstWait<0)return ExactComposerHandoff.LIMIT_MS;
++        return ExactComposerHandoff.inTime(start,firstWait)?
++            ExactComposerHandoff.LIMIT_MS+(firstWait-start):-1;
++    }
++    static boolean within(boolean enabled,long start,long firstWait,long now){
++        long limit=limit(enabled,start,firstWait);
++        return start>=0&&now>=start&&limit>=0&&now-start<=limit&&
++            (!enabled||firstWait<0||now>=firstWait);
++    }
++    static long first(boolean enabled,long start,long old,long now,boolean wait){
++        // No extension after a READY, REFUSE, late first callback or
++        // repeated WAIT. The immutable witness comes from actual metadata.
++        return enabled&&old<0&&wait&&ExactComposerHandoff.inTime(start,now)?now:old;
++    }
++    static long delay(boolean enabled,int retries,long start,long firstWait,long now){
++        if(retries<0||retries>=3||!within(enabled,start,firstWait,now))return 0;
++        long remaining=limit(enabled,start,firstWait)-(now-start);
++        return remaining>=20?Math.min(40,remaining):0;
++    }
++}

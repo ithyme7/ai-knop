@@ -1,0 +1,3 @@
+# Portable prefix gate diagnostic
+
+Uses the same baseline, exact seven ordered patches and fixture-scoped composition as the uninstrumented portable-prefix study, reports the pre-instrumentation source identity and applies 35 exact categorical anchors only to the disposable candidate. No raw text, label, coordinates, digest, exception message or stack trace. Scope and epoch fail reasons are coarse, finite categories; original short-circuit predicates and action authority are preserved. No new permission or guard relaxation. The synthetic external oracle must independently check actual review, STOP and native terminal path. No timing ratio from this diagnostic. Compare its pre-instrumentation hash to the uninstrumented candidate before relating observations.

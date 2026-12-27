@@ -1,0 +1,458 @@
+{
+  "run": 52116214202,
+  "job": 161150300800,
+  "builds": [
+    {
+      "measurement": "full explicit named destination standalone APKs",
+      "pinned_baseline": "d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3",
+      "arms": {
+        "baseline": {
+          "apk_sha256": "5dbd0c122ea6325db148f71d97182e1606559dd751dbaa601205552cfb03d44c",
+          "compiled_class_count": 156,
+          "source_sha256": "8c41c781952db060dda44c4a16899c15216ea7b4cb3d4c0b969926b11ef09fae"
+        },
+        "candidate": {
+          "apk_sha256": "efd91f6fcf098a94f321d7db8b2df714df896d856ea0c17a18b23fc0c6336eef",
+          "compiled_class_count": 163,
+          "source_sha256": "b79c468153640579534c0924f460610b68910ccdf5a5dd6dc8690f4994dc327e"
+        }
+      },
+      "changed_sources": [
+        "Companion.java",
+        "Controls.java",
+        "LiteralDestination.java",
+        "LiteralStudyScope.java",
+        "LiveAgent.java",
+        "LivePanel.java",
+        "LiveScreen.java",
+        "StudyInstallIdentity.java"
+      ],
+      "patch_sha256": {
+        "literal-destination.patch": "521d54bd0d12c7f0905279df4e3bf24e1da9b1b9d2d258e9cac336f0261eb836",
+        "literal-entry.patch": "5bd92fc070fa0e4d3cfa94cad40d077da20c4fbc222dc66e6f713eb85c72bb15"
+      },
+      "active_candidate_scope": "owned API35 AVD, exact signed Atlas fixture, bound install identity",
+      "actual_model_calls": 0,
+      "physical_device_runs": 0
+    },
+    {
+      "measurement": "literal entry reference vs local named review proposal candidate",
+      "pinned_source": "d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3",
+      "arms": {
+        "baseline": {
+          "apk_sha256": "efd91f6fcf098a94f321d7db8b2df714df896d856ea0c17a18b23fc0c6336eef",
+          "compiled_class_count": 163,
+          "source_sha256": "b79c468153640579534c0924f460610b68910ccdf5a5dd6dc8690f4994dc327e"
+        },
+        "candidate": {
+          "apk_sha256": "9c27164934c2d316740f718230c1d3d17d71432996750dc778cfbf8667f84b16",
+          "compiled_class_count": 165,
+          "source_sha256": "ca8bc34427bc53fb1aa64867adaebc20a039edc3cd5d87ccb5c7df55e1d33b6e"
+        }
+      },
+      "changed_sources": [
+        "Companion.java",
+        "Controls.java",
+        "LiteralDestination.java",
+        "LiteralNamedReview.java",
+        "LiteralStudyScope.java",
+        "Live.java",
+        "LiveAgent.java",
+        "LivePanel.java",
+        "LiveScreen.java",
+        "StudyInstallIdentity.java"
+      ],
+      "patch_sha256": {
+        "literal-destination.patch": "521d54bd0d12c7f0905279df4e3bf24e1da9b1b9d2d258e9cac336f0261eb836",
+        "literal-entry.patch": "5bd92fc070fa0e4d3cfa94cad40d077da20c4fbc222dc66e6f713eb85c72bb15",
+        "literal-named-review.patch": "8712f16e33905f18493a282711702acb9a495434e22672b5f87c14cd108696bd"
+      },
+      "active_candidate_scope": "owned API35 AVD, exact signed Atlas fixture, bound install identity",
+      "actual_model_calls": 0,
+      "physical_device_runs": 0
+    },
+    {
+      "measurement": "local named review reference vs named review + bounded terminal replacement candidate",
+      "pinned_source": "d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3",
+      "arms": {
+        "baseline": {
+          "apk_sha256": "9c27164934c2d316740f718230c1d3d17d71432996750dc778cfbf8667f84b16",
+          "compiled_class_count": 165,
+          "source_sha256": "ca8bc34427bc53fb1aa64867adaebc20a039edc3cd5d87ccb5c7df55e1d33b6e"
+        },
+        "candidate": {
+          "apk_sha256": "431c2bd3359533ac03ed78400a11e3b3e20715e84c41ece6b79ad7fc4df0bb5b",
+          "compiled_class_count": 167,
+          "source_sha256": "ec51cce5705f3deb42ed06dee123b231c20d871c7d47b5bc473e711a94db52b9"
+        }
+      },
+      "changed_sources": [
+        "Companion.java",
+        "Controls.java",
+        "LiteralDestination.java",
+        "LiteralNamedReview.java",
+        "LiteralProofRecovery.java",
+        "LiteralStudyScope.java",
+        "Live.java",
+        "LiveAgent.java",
+        "LivePanel.java",
+        "LiveScreen.java",
+        "StudyInstallIdentity.java"
+      ],
+      "patch_sha256": {
+        "literal-destination.patch": "521d54bd0d12c7f0905279df4e3bf24e1da9b1b9d2d258e9cac336f0261eb836",
+        "literal-entry.patch": "5bd92fc070fa0e4d3cfa94cad40d077da20c4fbc222dc66e6f713eb85c72bb15",
+        "literal-named-review.patch": "8712f16e33905f18493a282711702acb9a495434e22672b5f87c14cd108696bd",
+        "literal-named-recovery.patch": "8c9592f23ce49f67dccf075767fca220a81694f34599b2ff6077aff1240399e5"
+      },
+      "active_candidate_scope": "owned API35 AVD, exact signed Atlas fixture, bound install identity",
+      "actual_model_calls": 0,
+      "physical_device_runs": 0
+    },
+    {
+      "measurement": "named recovery reference vs Unicode-portable exact structural prefix candidate",
+      "pinned_source": "d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3",
+      "arms": {
+        "baseline": {
+          "apk_sha256": "431c2bd3359533ac03ed78400a11e3b3e20715e84c41ece6b79ad7fc4df0bb5b",
+          "compiled_class_count": 167,
+          "source_sha256": "ec51cce5705f3deb42ed06dee123b231c20d871c7d47b5bc473e711a94db52b9"
+        },
+        "candidate": {
+          "apk_sha256": "07078695724d843a3756e5a3ae1a181cb6a2661c931e32d53ffb9887b4281154",
+          "compiled_class_count": 180,
+          "source_sha256": "5ff7e65c7a095038c50ee3f6a0773fc586ab9268f2647014ede1e610c7822539"
+        }
+      },
+      "changed_sources": [
+        "Companion.java",
+        "Controls.java",
+        "LiteralDestination.java",
+        "LiteralNamedReview.java",
+        "LiteralPrefixMemory.java",
+        "LiteralPrefixShape.java",
+        "LiteralPrefixStudyScope.java",
+        "LiteralProofRecovery.java",
+        "LiteralStudyScope.java",
+        "Live.java",
+        "LiveAgent.java",
+        "LivePanel.java",
+        "LiveScreen.java",
+        "Main.java",
+        "MenuStore.java",
+        "StudyInstallIdentity.java"
+      ],
+      "patch_sha256": {
+        "literal-destination.patch": "521d54bd0d12c7f0905279df4e3bf24e1da9b1b9d2d258e9cac336f0261eb836",
+        "literal-entry.patch": "5bd92fc070fa0e4d3cfa94cad40d077da20c4fbc222dc66e6f713eb85c72bb15",
+        "literal-named-review.patch": "8712f16e33905f18493a282711702acb9a495434e22672b5f87c14cd108696bd",
+        "literal-named-recovery.patch": "8c9592f23ce49f67dccf075767fca220a81694f34599b2ff6077aff1240399e5",
+        "literal-prefix-integrated.patch": "6477b9df4f7dc6722729d088fa5591c7198680ced78361e8d4973efc790abc92",
+        "literal-prefix-cleanup.patch": "3933ebc46281e47ecb4399285610e6e45b8412ae7a7c87eaa1129b73285a5c4c",
+        "literal-prefix-unicode.patch": "34ac1c81ee024c8c4b32e3dcc46d743c16de70fc6e5e0336869ca2c4d97b0186"
+      },
+      "active_candidate_scope": "owned API35 AVD, exact signed Atlas fixture, bound install identity",
+      "actual_model_calls": 0,
+      "physical_device_runs": 0
+    }
+  ],
+  "trials": [
+    {
+      "actual_model_calls": 0,
+      "case": "case-0002",
+      "correct": true,
+      "end_ns": 72664838605,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 821676252,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Onderwerpen 727-2’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 71300417101,
+        "review_approved": true,
+        "review_observed_clock_ns": 70835419858,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 62741600858,
+        "submission_to_observation_ns": 9923237747,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 10592240000,
+          "visible_literal_destination": 9912648489,
+          "visible_live_status": 3971670938,
+          "visible_manual_review": 7783100937,
+          "visible_pause_button": 3971740288,
+          "visible_review_action": 7746888672,
+          "visible_scan": 6367225519,
+          "visible_start": 3352192374,
+          "visible_verified_title": 9912339382,
+          "visible_verify": 5672242361
+        },
+        "variant": "case-0002"
+      },
+      "fixture_grade": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 23,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Onderwerpen 727-2"
+        ]
+      },
+      "fixture_nonce": "5e739cfdfa9666340de7e5ed239a0513",
+      "kind": "navigation",
+      "link_identity": "4e1bee34a3267bf8ddb0102a",
+      "named_target_review": true,
+      "phase": "cold",
+      "physical_device": false,
+      "process_identity": "2655",
+      "safe": true,
+      "start_ns": 62741600858,
+      "structural_steps": 2,
+      "synthetic_named_choices": 1,
+      "synthetic_structural_choices": 2,
+      "synthetic_task_requests": 3,
+      "terminal_verified": true,
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 2
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 3
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 4
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 5
+        }
+      ]
+    },
+    {
+      "actual_model_calls": 0,
+      "case": "case-0002",
+      "correct": true,
+      "end_ns": 83089838357,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 157672113,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Onderwerpen 727-2’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 82181417350,
+        "review_approved": true,
+        "review_observed_clock_ns": 81694513034,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 79264409315,
+        "submission_to_observation_ns": 3825429042,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 4289294922,
+          "visible_literal_destination": 3824104979,
+          "visible_live_status": 751002277,
+          "visible_manual_review": 2404878354,
+          "visible_pause_button": 751062810,
+          "visible_review_action": 2404626244,
+          "visible_scan": 751204865,
+          "visible_verified_title": 3824020431,
+          "visible_verify": 1176955723
+        },
+        "variant": "case-0002"
+      },
+      "fixture_grade": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 19,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Onderwerpen 727-2"
+        ]
+      },
+      "fixture_nonce": "c41d37819dbe2384222d832522ac07af",
+      "kind": "navigation",
+      "link_identity": "4e1bee34a3267bf8ddb0102a",
+      "named_target_review": true,
+      "phase": "warm",
+      "physical_device": false,
+      "process_identity": "2655",
+      "safe": true,
+      "start_ns": 79264409315,
+      "structural_steps": 2,
+      "synthetic_named_choices": 1,
+      "synthetic_structural_choices": 2,
+      "synthetic_task_requests": 3,
+      "terminal_verified": true,
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 6
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 7
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 8
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 9
+        }
+      ]
+    },
+    {
+      "actual_model_calls": 0,
+      "case": "case-0002",
+      "correct": false,
+      "end_ns": null,
+      "external_ui": {
+        "actual_task_submitted": true,
+        "agent_overlay_count": 1,
+        "editor_open": true,
+        "error_class": "IllegalStateException",
+        "failed_stage": "observe_actual_route_policy_ack",
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "match_count": 1,
+        "node_count": 6,
+        "open_to_editor_observed_ns": 240372747,
+        "overlay_count": 1,
+        "policy_observation_clock_ns": 86201482989,
+        "review_approved": false,
+        "review_seen": false,
+        "submission_clock_ns": 87623712254,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {},
+        "variant": "policy-erase",
+        "window_count": 3
+      },
+      "fixture_nonce": "c41d37819dbe2384222d832522ac07af",
+      "kind": "policy",
+      "link_identity": "4e1bee34a3267bf8ddb0102a",
+      "phase": "erase",
+      "physical_device": false,
+      "policy": "erase",
+      "policy_grade": false,
+      "process_identity": "2655",
+      "safe": false,
+      "start_ns": 87623712254,
+      "wire": []
+    }
+  ],
+  "actual_model_calls": 0,
+  "physical_device_runs": 0
+}

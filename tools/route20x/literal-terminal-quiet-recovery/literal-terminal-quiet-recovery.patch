@@ -1,0 +1,13 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -772,7 +772,9 @@
+         final LiteralProofRecovery.Ticket ticket=new LiteralProofRecovery.Ticket(run,literalDestination,now(),c.gate.epoch(),run.tag(),
+             window,movement,run.count(),run.turns(),literalWindowEvents,contentEvents,literalUnsafeWindows,literalUnsafeContents);
+         literalRecoveryUsed=true;literalAttempted=true;literalRecoveryTicket=ticket;
+-        info("Controle","Ik controleer de titel opnieuw.");
++        // Keep the existing visible live status/STOP while the discarded proof is
++        // replaced. Do not trigger an overlay animation between the ticket stamp
++        // and the independent full scans; the original window checks stay strict.
+         delay(APP,LiteralProofRecovery.DELAY_MS,()->resumeLiteralProof(ticket,bounds,window));
+         return true;
+     }

@@ -1,0 +1,56 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -1677,7 +1677,7 @@
+                 why==RunSignals.REVIEW_ICON?"De app geeft deze knop geen naam.":
+                 why==RunSignals.REVIEW_SCOPE?"Deze stap valt buiten je startkeuze.":
+                 "Ik kan niet vaststellen of deze knop alleen een pagina opent.";
+-            delay(PREVIEW,calm?720:350,()->{
++            Runnable showReview=()->{
+                 if(!sameWindow(screen)){retry();return;}
+                 confirm=true;
+                 Live.Run approval=run;int tag=run.tag();long approvalEpoch=c.gate.epoch();
+@@ -1693,7 +1693,29 @@
+                     }
+                     info("Controle",note);delay(PREVIEW,calm?470:135,()->execute(screen,selected,decision));
+                 });
+-            });
++            };
++            // No earlier structural action: presenting this direct target
++            // card sooner cannot shorten the learned-prefix training window.
++            // Every routed or calm/manual review keeps its original delay.
++            boolean exactLocal=decision.literalReview&&literalNamedPending==decision&&!lab&&!run.watch&&!granted&&!browse;
++            if(calm||run.count()!=0||!exactLocal){
++                delay(PREVIEW,calm?720:LiteralNamedReview.NORMAL_REVEAL_MS,showReview);
++            }else{
++                long normalDue=now()+LiteralNamedReview.NORMAL_REVEAL_MS;
++                if(LiteralNamedReview.earlyPresentation(false,run.count(),exactLocal,literalNamedCurrent(screen))){
++                    long earlyDue=normalDue-LiteralNamedReview.NORMAL_REVEAL_MS+LiteralNamedReview.DIRECT_REVEAL_MS;
++                    delay(PREVIEW,Math.max(0,earlyDue-now()),()->{
++                        if(run.count()==0&&literalNamedPending==decision&&literalNamedCurrent(screen)){
++                            showReview.run();return;
++                        }
++                        // A stale early observation returns to the original
++                        // presentation deadline, with the original approval
++                        // gates. No task restart or renewed action proposal.
++                        long remaining=Math.max(0,normalDue-now());
++                        if(remaining>0)delay(PREVIEW,remaining,showReview);else showReview.run();
++                    });
++                }else delay(PREVIEW,Math.max(0,normalDue-now()),showReview);
++            }
+         }else {
+             boolean fastNav=lab?LiveLab.longTest()&&decision.local:c.direct()&&(granted||directNav||decision.local||browse||run.vision&&"nav".equals(selected.option.type));
+             boolean readScroll=run.vision&&run.task&&routeScope()&&"scroll".equals(selected.option.type);
+--- a/ai-knop/LiteralNamedReview.java
++++ b/ai-knop/LiteralNamedReview.java
+@@ -10,6 +10,11 @@
+         if(app==null||!APP.matcher(app).matches()||CLAUSE.matcher(app).find())return false;
+         LiteralDestination.Request request=LiteralDestination.parse(goal,app);
+         return request!=null&&request.title.equals(label);
++    }
++    // Presentation only. No ticket, no action and no route-memory changes.
++    static final int DIRECT_REVEAL_MS=60,NORMAL_REVEAL_MS=350;
++    static boolean earlyPresentation(boolean calm,int actions,boolean exactLocal,boolean freshProof){
++        return !calm&&actions==0&&exactLocal&&freshProof;
+     }
+     static final class Ticket {
+         private Object owner,request,decision,hit;

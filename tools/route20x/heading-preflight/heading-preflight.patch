@@ -1,0 +1,25 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -1515,6 +1515,11 @@
+             if(after==null||!sameWindow(after)||!after.masks.equals(before.masks)){
+                 retry();return;
+             }
++            // A dirty heading preflight did not attempt an Android action.
++            // Refuse it before reserve() writes the repetition history;
++            // an independent ordinary fallback must still be able to act.
++            if(!RouteHeadingRecovery.preflight(experimentHeading,d.routeCandidate,
++                before.structuralHeading(),after.structuralHeading())){retry();return;}
+             if(d.verified){
+                 if(!routeScope()){c.cancel("Directe bediening staat uit.");return;}
+                 if(!before.sameLookaheadMenu(after,d)||!c.stopReady()||c.mode!=LIVE){retry();return;}
+--- a/ai-knop/RouteHeadingRecovery.java
++++ b/ai-knop/RouteHeadingRecovery.java
+@@ -14,4 +14,8 @@
+         return NONE;
+     }
++    static boolean preflight(boolean bound,boolean routeCandidate,int before,int after){
++        return !bound||!routeCandidate||(before>0&&before==after);
++    }
++
+     private RouteHeadingRecovery(){}
+ }

@@ -1,0 +1,101 @@
+diff --git a/ai-knop/LiveAgent.java b/ai-knop/LiveAgent.java
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -180,4 +180,7 @@
+     private final RouteKernelBridge experiment;
+     private final RouteKernelBridge.ScopeProof experimentScope;
++    private final boolean experimentalReceiptWait;
++    private long experimentReceiptAt=-1;
++    private boolean experimentReceiptWaitUsed;
+     private boolean experimentTried,experimentAwaiting;
+     private Object experimentLease;
+@@ -217,3 +220,8 @@
+     LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs,
+               RouteKernelBridge.ScopeProof verifiedScope,boolean allowTransfer){
++        this(service,experimentalExactRead,experimentalExactPairs,verifiedScope,allowTransfer,false);
++    }
++    LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs,
++              RouteKernelBridge.ScopeProof verifiedScope,boolean allowTransfer,boolean receiptWait){
++        experimentalReceiptWait=verifiedScope!=null&&receiptWait;
+         c=service;this.experimentalExactRead=experimentalExactRead;
+@@ -761,4 +769,5 @@
+     private void abandonExperiment(){
+         if(experiment!=null)experiment.stop();
+         experimentLease=null;experimentProposal=null;experimentTerminal=null;experimentAwaiting=false;
++        experimentReceiptAt=-1;experimentReceiptWaitUsed=false;
+     }
+@@ -815,3 +824,20 @@
+             if(experimentAwaiting){
+-                experimentAwaiting=false;
++                // One fresh scan only after an actually accepted local checked action.
++                // No action, extra model call, or stale node is held by this delay.
++                if(experimentReceiptWaitUsed&&!RouteReceiptWait.within(experimentReceiptAt,now())){
++                    abandonExperiment();return false;
++                }
++                long waitMs=experimentalReceiptWait?RouteReceiptWait.next(experimentReceiptAt,now(),experimentReceiptWaitUsed):0;
++                if(waitMs>0&&experimentRevision==MenuStore.experimentalRevision()&&sameWindow(screen)&&
++                   experiment.unchangedAcceptedSource(experimentLease,screen)){
++                    waitMs=RouteReceiptWait.next(experimentReceiptAt,now(),experimentReceiptWaitUsed);
++                    if(waitMs>0&&experimentPermitted()&&experimentRevision==MenuStore.experimentalRevision()&&sameWindow(screen)){
++                        waitMs=RouteReceiptWait.next(experimentReceiptAt,now(),experimentReceiptWaitUsed);
++                        if(waitMs>0){
++                            experimentReceiptWaitUsed=true;delay(APP,waitMs,this::observe);return true;
++                        }
++                    }
++                }
++                experimentAwaiting=false;
++                experimentReceiptAt=-1;experimentReceiptWaitUsed=false;
+                 int mode=experiment.observed(experimentLease,screen);
+@@ -864,4 +890,6 @@
+             if(experimentTerminal.at==0&&h.option.label.equals(experimentTerminal.destination()))
+                 experimentTerminal.committed(after); // physical accepted receipt, not a proposal
+             experimentAwaiting=true;
++            experimentReceiptAt=experimentalReceiptWait&&d.routeCandidate&&experiment.mode()==RouteKernelBridge.REPLAY?now():-1;
++            experimentReceiptWaitUsed=false;
+         }catch(RuntimeException invalidScope){abandonExperiment();}
+diff --git a/ai-knop/RouteKernel.java b/ai-knop/RouteKernel.java
+--- a/ai-knop/RouteKernel.java
++++ b/ai-knop/RouteKernel.java
+@@ -498,3 +498,8 @@
+             } finally { dispatching=false; }
+         }
++        // Non-consuming inspection of the still visible source, no new permit.
++        synchronized boolean awaitingSource(Task task,Receipt receipt,Frame fresh) {
++            return !dispatching&&valid(task)&&receipt!=null&&task.awaiting==receipt
++                &&fresh!=null&&fresh.trusted&&fresh.plain&&!fresh.evidence&&receipt.source.sameSource(fresh);
++        }
+         synchronized int observe(Task task,Receipt receipt,Frame after) {
+diff --git a/ai-knop/RouteKernelBridge.java b/ai-knop/RouteKernelBridge.java
+--- a/ai-knop/RouteKernelBridge.java
++++ b/ai-knop/RouteKernelBridge.java
+@@ -186,3 +186,11 @@
+
++    /** No mutation or new action: actual replay receipt and same fresh source. */
++    boolean unchangedAcceptedSource(Object lease,LiveScreen screen) {
++        if(!owns(lease)||mode!=REPLAY||receipt==null||acceptedFrom==null||screen==null
++            ||!acceptedFrom.key().equals(screen.key()))return false;
++        Capture fresh=frame(screen,tick);
++        return fresh!=null&&owner.awaitingSource(task,receipt,fresh.frame);
++    }
++
+     /**
+      * Consume an accepted receipt on the next independently scanned frame.
+      * A still-changing page must be handled by the existing receipt/load clock.
+diff --git a/ai-knop/RouteReceiptWait.java b/ai-knop/RouteReceiptWait.java
+new file mode 100644
+--- /dev/null
++++ b/ai-knop/RouteReceiptWait.java
+@@ -0,0 +1,13 @@
++package nl.lokaal.aiknop;
++
++/** Bounded, monotonic, single-use re-observation budget. No clocks or effects here. */
++final class RouteReceiptWait {
++    static boolean within(long at,long now){
++        return at>=0&&now>=at&&now-at<=240;
++    }
++    static long next(long at,long now,boolean used){
++        if(used||!within(at,now))return 0;
++        long left=240-(now-at);
++        return left>=20?Math.min(100,left):0;
++    }
++}

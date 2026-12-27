@@ -1,0 +1,56 @@
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -249,6 +249,8 @@
+     private ExactViewportRead.Request exactRequest;
+     private boolean exactOnly;
+     private ExactTreeStamp exactStamp;
++    // Disposable component-profiling build only; numeric phase durations.
++    final long[] phaseTrace=new long[7];
+     private ExactViewportRead.Frame<ReadSource> exactFrame;
+     private ExactViewportRead.Proof<ReadSource> exactVerified;
+     int exactEvents=-1;
+@@ -418,9 +420,12 @@
+     }
+     private static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,
+                                       boolean granted,int misses,boolean pinned,ExactViewportRead.Request read,boolean exactOnly,Callback cb){
++        final long traceStart=SystemClock.elapsedRealtimeNanos();
+         AccessibilityNodeInfo root=c.window(!pinned,apps[index].pkg,true);
++        final long rootDone=SystemClock.elapsedRealtimeNanos();
+         if(root==null){ui.post(()->cb.done(null,null));return null;}
+         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
++        scan.phaseTrace[0]=rootDone-traceStart;
+         scan.approved=granted&&run.vision&&!demo&&!run.watch;
+         if(read!=null&&granted&&!demo&&!run.watch&&run.task){
+             scan.exactRequest=read;
+@@ -430,17 +435,30 @@
+         }
+         return worker.submit(()->{
+             try{
++                long stamp=SystemClock.elapsedRealtimeNanos();
++                scan.phaseTrace[1]=stamp-rootDone;
+                 if(misses>0||pinned||scan.exactFrame!=null){
+                     if(Build.VERSION.SDK_INT>=33)try{c.clearCachedSubtree(root);}catch(RuntimeException ignored){}
+                     if(!root.refresh())throw new Incomplete(MISSING);
+                 }
++                long mark=SystemClock.elapsedRealtimeNanos();
++                scan.phaseTrace[2]=mark-stamp;stamp=mark;
+                 scan.collect(root);
++                mark=SystemClock.elapsedRealtimeNanos();
++                scan.phaseTrace[3]=mark-stamp;stamp=mark;
+                 if(Thread.currentThread().isInterrupted())return;
+                 if(scan.exactOnly)scan.exactScene();else scan.addGeneral(c,apps);
++                mark=SystemClock.elapsedRealtimeNanos();
++                scan.phaseTrace[4]=mark-stamp;stamp=mark;
+                 if(Thread.currentThread().isInterrupted())return;
+                 if(scan.exactFrame!=null)scan.verifyExact();
++                final long proofDone=SystemClock.elapsedRealtimeNanos();
++                scan.phaseTrace[5]=proofDone-stamp;
+                 if(Thread.currentThread().isInterrupted())return;
+-                ui.post(()->cb.done(scan,null));
++                ui.post(()->{
++                    scan.phaseTrace[6]=SystemClock.elapsedRealtimeNanos()-proofDone;
++                    cb.done(scan,null);
++                });
+             }catch(Sensitive e){String reason=e.reason;ui.post(()->cb.done(null,reason));}
+             catch(Incomplete e){ui.post(()->cb.done(null,e.reason));}
+             catch(IllegalStateException e){ui.post(()->cb.done(null,PARTIAL));}

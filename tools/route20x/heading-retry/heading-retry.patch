@@ -1,0 +1,114 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -24,7 +24,9 @@
+     private final RouteKernelBridge.ScopeProof experimentScope;
+     private final boolean experimentHeading;
+     private boolean experimentHeadingGoal;
+-    private long experimentWindowEpoch;
++    private long experimentWindowEpoch,experimentRecoverableWindow=-1;
++    private int experimentRecoverableContent=-1;
++    private boolean experimentInitialRetryUsed,experimentTerminalRetryUsed;
+     private boolean experimentTried,experimentAwaiting;
+     private Object experimentLease;
+     private RouteKernelBridge.Proposal experimentProposal;
+@@ -263,6 +265,8 @@
+         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
+         apps=approved.clone();index=0;lab=demo;spoken=read;report="";autoInspect=openedSearch=typedSearch=false;
+         experimentHeadingGoal=false;
++        experimentInitialRetryUsed=experimentTerminalRetryUsed=false;
++        experimentRecoverableWindow=-1;experimentRecoverableContent=-1;
+         if(experimentHeading&&approved.length==1&&!demo&&!watch&&!vision){
+             try{ReflexPath requested=ReflexPath.compile(goal,approved[0]);
+                 experimentHeadingGoal=requested!=null&&StructuralRows.code(requested.destination())!=0;}catch(RuntimeException refused){experimentHeadingGoal=false;}
+@@ -475,21 +479,69 @@
+             if(s!=null){
+                 s.movement=position;
+                 if(captureHeading&&(headingEvents!=contentEvents||headingWindows!=experimentWindowEpoch||
+-                        position!=movement||s.window!=c.targetId||!s.bounds.equals(c.targetBounds)||!s.pkg.equals(c.targetPackage)))
++                        position!=movement||s.window!=c.targetId||!s.bounds.equals(c.targetBounds)||!s.pkg.equals(c.targetPackage))){
++                    int invalidHeading=s.structuralHeading();
+                     s.invalidateRouteHeading();
++                    if(recoverHeading(r,tag,s,pendingDecision,invalidHeading,headingEvents,headingWindows,position))return;
++                }
+                 if(incomplete>0)signal(RunSignals.PART_OK);
+             }
+             if(checking&&!privacyReady(s))return;
+             try{cb.done(s,null);}catch(RuntimeException e){c.cancel("De app reageerde anders dan verwacht.");}
+         });
+     }
++    // A discarded scan never authorizes an action or completion. Permit a
++    // fresh scan only on one precise dirty initial notification or after
++    // an already accepted explicit destination action. Never retry a
++    // pending action preview, repeat a receipt, or resume a stopped task.
++    private boolean recoverHeading(Live.Run owner,int tag,LiveScreen discarded,boolean pendingDecision,
++                                   int oldHeading,int observedEvents,long observedWindows,int position){
++        if(pendingDecision||oldHeading==0||!valid(owner,tag)||!experimentPermitted()||
++            position!=movement||!sameWindow(discarded))return false;
++        boolean initial=!experimentTried&&experimentLease==null&&!hasShared&&owner.count()==0&&owner.turns()==0;
++        boolean terminal=experimentLease!=null&&experimentAwaiting&&experimentTerminal!=null&&
++            experimentTerminal.at==1&&experimentTerminal.steps.size()==1&&
++            oldHeading==StructuralRows.code(experimentTerminal.steps.get(0));
++        int recovery=RouteHeadingRecovery.select(initial,terminal,experimentInitialRetryUsed,experimentTerminalRetryUsed,
++            observedEvents,contentEvents,experimentRecoverableContent,observedWindows,experimentWindowEpoch,
++            experimentRecoverableWindow);
++        if(recovery==RouteHeadingRecovery.NONE)return false;
++        if(recovery==RouteHeadingRecovery.INITIAL)experimentInitialRetryUsed=true;
++        else experimentTerminalRetryUsed=true;
++        final Object lease=experimentLease;
++        final int count=owner.count(),turns=owner.turns(),events=contentEvents,window=discarded.window;
++        final long windows=experimentWindowEpoch,stopEpoch=c.gate.epoch(),revision=MenuStore.experimentalRevision();
++        final String pkg=discarded.pkg;
++        final Rect bounds=new Rect(discarded.bounds);
++        // Only a categorical retry ticket survives. The old native scan,
++        // heading code and node references are not captured by the timer.
++        delay(APP,35,()->{
++            if(!valid(owner,tag)||!c.gate.current(stopEpoch)||!c.stopReady())return;
++            boolean eligible=experimentPermitted()&&lease==experimentLease&&
++                count==owner.count()&&turns==owner.turns()&&events==contentEvents&&windows==experimentWindowEpoch&&
++                position==movement&&window==c.targetId&&pkg.equals(c.targetPackage)&&bounds.equals(c.targetBounds)&&
++                revision==MenuStore.experimentalRevision()&&
++                (recovery==RouteHeadingRecovery.INITIAL?!experimentTried&&!hasShared:experimentAwaiting);
++            if(!eligible||c.window(false,pkg,true)==null){
++                abandonExperiment();experimentTried=true;reread();return;
++            }
++            observe(); // independently refresh and traverse the entire current native tree
++        });
++        return true;
++    }
+     void event(AccessibilityEvent e){
+         if(!active()||run.paused())return;
+         int kind=e.getEventType();
+-        if(experimentHeading&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
++        if(experimentHeading&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)){
+             experimentWindowEpoch++;
++            CharSequence source=e.getPackageName();
++            experimentRecoverableWindow=kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED&&e.getWindowId()!=c.targetId&&
++                (source==null||c.getPackageName().contentEquals(source))?experimentWindowEpoch:-1;
++        }
+         if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
+             lastChange=now();contentEvents++;
++            if(experimentHeading)experimentRecoverableContent=kind==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED&&
++                e.getPackageName()!=null&&apps[index].pkg.contentEquals(e.getPackageName())?contentEvents:-1;
+             receiptClock.event(e);pageClock.event(e);
+             if(pageJob!=null&&!accelerated&&kind==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED&&
+                     e.getEventTime()>=loadSince&&e.getPackageName()!=null&&
+--- /dev/null
++++ b/ai-knop/RouteHeadingRecovery.java
+@@ -0,0 +1,17 @@
++package nl.lokaal.aiknop;
++
++/** Only a categorical trigger for a new scan, never itself a proof. */
++final class RouteHeadingRecovery {
++    static final int NONE=0,INITIAL=1,TERMINAL=2;
++    static int select(boolean initial,boolean terminal,boolean initialUsed,boolean terminalUsed,
++                      int beforeContent,int content,int recoverableContent,
++                      long beforeWindow,long window,long recoverableWindow){
++        if(initial==terminal||beforeContent<0||content<0||beforeWindow<0||window<0)return NONE;
++        if(initial&&!initialUsed&&content==beforeContent&&beforeWindow<Long.MAX_VALUE&&
++            window==beforeWindow+1&&recoverableWindow==window)return INITIAL;
++        if(terminal&&!terminalUsed&&window==beforeWindow&&beforeContent<Integer.MAX_VALUE&&
++            content==beforeContent+1&&recoverableContent==content)return TERMINAL;
++        return NONE;
++    }
++    private RouteHeadingRecovery(){}
++}

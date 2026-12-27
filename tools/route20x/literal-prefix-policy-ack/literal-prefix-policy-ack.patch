@@ -1,0 +1,38 @@
+--- a/ai-knop/Controls.java
++++ b/ai-knop/Controls.java
+@@ -136,7 +136,15 @@
+   return true;
+  }
+  int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
+- void hint(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
++ void hint(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
++ // For the isolated default-off route-learning experiment, make the
++ // existing exact user-command acknowledgement accessible as well as a Toast.
++ // Never announce raw input, or use an announcement as an action permit.
++ void routePolicyAcknowledged(String message){
++  if(!live.prefixEnabled()||mode!=IDLE||!stopReady()||
++    !("Routes gewist".equals(message)||"Routes gewist en uitgeschakeld".equals(message)||"Routegeheugen aan".equals(message)))return;
++  try{root.announceForAccessibility(message);}catch(RuntimeException unavailable){/* original Toast already shown */}
++ }
+  boolean unlocked(){
+   return getSystemService(PowerManager.class).isInteractive() &&
+    !getSystemService(KeyguardManager.class).isKeyguardLocked();
+--- a/ai-knop/Companion.java
++++ b/ai-knop/Companion.java
+@@ -405,10 +405,12 @@
+             ModelLink.forgetImages();c.cancel("Automatisch meekijken uit");return;
+         }
+         if(answering){c.hint("Even wachten op het antwoord of tik op STOP.");return;}
+-        if(attachment==null&&!c.live.active()&&MenuStore.command(c,s)){
+-            c.cancel(s.equalsIgnoreCase("routes aan")?"Routegeheugen aan":
+-                s.equalsIgnoreCase("routes uit")?"Routes gewist en uitgeschakeld":"Routes gewist");return;
+-        }
++        if(attachment==null&&!c.live.active()&&MenuStore.command(c,s)){
++            String acknowledgement=s.equalsIgnoreCase("routes aan")?"Routegeheugen aan":
++                s.equalsIgnoreCase("routes uit")?"Routes gewist en uitgeschakeld":"Routes gewist";
++            c.cancel(acknowledgement);
++            c.routePolicyAcknowledged(acknowledgement);return;
++        }
+         int history=RunSignals.command(s);
+         if(history!=0&&attachment==null&&!c.live.active()){
+             if(!ModelLink.live()){c.hint("Open in Termux ai logs of koppel met AI → l.");return;}

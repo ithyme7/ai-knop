@@ -1,0 +1,1656 @@
+{
+  "baseline_ref": "d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3",
+  "measurement": "scripted_fixture_jsonrpc",
+  "actual_model_calls": 0,
+  "device_runs": 0,
+  "baseline_cases": 10,
+  "candidate_cases": 80,
+  "baseline_requests": 57,
+  "baseline_text_bytes": 113394,
+  "baseline_exact_wire": 45,
+  "baseline_equivalent_cases": 10,
+  "flag_order": [
+    "long_forecast",
+    "evidence_delta",
+    "warm_preflight"
+  ],
+  "groups": {
+    "000": {
+      "cases": [
+        {
+          "case": "stable",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9938,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "a7fe2bc65ac9d47e6dc6fc5c0fa92b29e7930919550096c6b0b537698a7d32e0"
+        },
+        {
+          "case": "marker-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9959,
+          "baseline_text_bytes": 9959,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "778a18fcac91528f02d89a4cd6aa2fb999b1cb479de14a16f01c6b7cbb62d4ef",
+          "wire_digest": "f2993a0be6822827bbd6d077f76103561e026f68f55b40d8e855f2deb06a91c2"
+        },
+        {
+          "case": "wrong-extra",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 10049,
+          "baseline_text_bytes": 10049,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "0a67195165533d728a44e03be7075cd7523d82ceaa739a1a637c18fe82bba336",
+          "wire_digest": "4c44949e62d2350b29111262c39c0a302550d59eac3f499ffe00ee9e53e91b67"
+        },
+        {
+          "case": "window-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9938,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "a7fe2bc65ac9d47e6dc6fc5c0fa92b29e7930919550096c6b0b537698a7d32e0"
+        },
+        {
+          "case": "compact",
+          "scripted_requests": 13,
+          "baseline_requests": 13,
+          "text_bytes": 27843,
+          "baseline_text_bytes": 27843,
+          "exact_wire": 1,
+          "baseline_exact_wire": 1,
+          "wire_issues": [
+            {
+              "tick": 2,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 3,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 4,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 5,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 6,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 7,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 8,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 9,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 10,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 11,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 12,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 13,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            }
+          ],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "0eb1b89262f0916ee784fffe59781fba61c1344e6d6a2a41310efc45f7e6ac12",
+          "wire_digest": "cf1e16bab826dee30d3d7842130668c9732d97a4814a2c23cdf26c8392c940db"
+        },
+        {
+          "case": "bad-proof",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9938,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "3abe371b1c44354103512252baac35ad04683751a603642ab23f476c1dd5ba42",
+          "wire_digest": "a7fe2bc65ac9d47e6dc6fc5c0fa92b29e7930919550096c6b0b537698a7d32e0"
+        },
+        {
+          "case": "stop",
+          "scripted_requests": 2,
+          "baseline_requests": 2,
+          "text_bytes": 2983,
+          "baseline_text_bytes": 2983,
+          "exact_wire": 2,
+          "baseline_exact_wire": 2,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "afc3a7fef0c0137fb6276b06fdac421037cabba31f5b91bb61cc93301c1e0a03",
+          "wire_digest": "ebac1681f41b5b473049cfee622caf9fc09cb0f2ea4a464c140a4dd7ad96d9d9"
+        },
+        {
+          "case": "uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11140,
+          "baseline_text_bytes": 11140,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "9df92be16ec4f2217e90d3fe8826ea82d1df67eb5b66e12ab5df267bcfbd14c1",
+          "wire_digest": "6dc652db3ec06e43950fad8dcb2cc2f7ee9ee4edf840be751a6f5454be3fb780"
+        },
+        {
+          "case": "two-app-scope",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9983,
+          "baseline_text_bytes": 9983,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "832d207f6497a02a788fb1c20a5cd1ea47d7ff0e4b3f56f7e07334b7630cd257"
+        },
+        {
+          "case": "downgrade-uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11623,
+          "baseline_text_bytes": 11623,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "3042c3bcdb8a1a35eb2bb580636126c3c263e0a62e085dba24b4f22b628f0ed6",
+          "wire_digest": "e2f3486bde322d91b1ffccc990155dbec48e46cae31dcd42cb799de51aa30317"
+        }
+      ],
+      "passed_cases": 10,
+      "scripted_requests": 57,
+      "text_bytes": 113394,
+      "exact_wire": 45
+    },
+    "001": {
+      "cases": [
+        {
+          "case": "stable",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9938,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "a7fe2bc65ac9d47e6dc6fc5c0fa92b29e7930919550096c6b0b537698a7d32e0"
+        },
+        {
+          "case": "marker-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9959,
+          "baseline_text_bytes": 9959,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "778a18fcac91528f02d89a4cd6aa2fb999b1cb479de14a16f01c6b7cbb62d4ef",
+          "wire_digest": "f2993a0be6822827bbd6d077f76103561e026f68f55b40d8e855f2deb06a91c2"
+        },
+        {
+          "case": "wrong-extra",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 10049,
+          "baseline_text_bytes": 10049,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "0a67195165533d728a44e03be7075cd7523d82ceaa739a1a637c18fe82bba336",
+          "wire_digest": "4c44949e62d2350b29111262c39c0a302550d59eac3f499ffe00ee9e53e91b67"
+        },
+        {
+          "case": "window-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9938,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "a7fe2bc65ac9d47e6dc6fc5c0fa92b29e7930919550096c6b0b537698a7d32e0"
+        },
+        {
+          "case": "compact",
+          "scripted_requests": 13,
+          "baseline_requests": 13,
+          "text_bytes": 27843,
+          "baseline_text_bytes": 27843,
+          "exact_wire": 1,
+          "baseline_exact_wire": 1,
+          "wire_issues": [
+            {
+              "tick": 2,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 3,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 4,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 5,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 6,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 7,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 8,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 9,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 10,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 11,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 12,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 13,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            }
+          ],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "0eb1b89262f0916ee784fffe59781fba61c1344e6d6a2a41310efc45f7e6ac12",
+          "wire_digest": "cf1e16bab826dee30d3d7842130668c9732d97a4814a2c23cdf26c8392c940db"
+        },
+        {
+          "case": "bad-proof",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9938,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "3abe371b1c44354103512252baac35ad04683751a603642ab23f476c1dd5ba42",
+          "wire_digest": "a7fe2bc65ac9d47e6dc6fc5c0fa92b29e7930919550096c6b0b537698a7d32e0"
+        },
+        {
+          "case": "stop",
+          "scripted_requests": 2,
+          "baseline_requests": 2,
+          "text_bytes": 2983,
+          "baseline_text_bytes": 2983,
+          "exact_wire": 2,
+          "baseline_exact_wire": 2,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "afc3a7fef0c0137fb6276b06fdac421037cabba31f5b91bb61cc93301c1e0a03",
+          "wire_digest": "ebac1681f41b5b473049cfee622caf9fc09cb0f2ea4a464c140a4dd7ad96d9d9"
+        },
+        {
+          "case": "uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11140,
+          "baseline_text_bytes": 11140,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "9df92be16ec4f2217e90d3fe8826ea82d1df67eb5b66e12ab5df267bcfbd14c1",
+          "wire_digest": "6dc652db3ec06e43950fad8dcb2cc2f7ee9ee4edf840be751a6f5454be3fb780"
+        },
+        {
+          "case": "two-app-scope",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9983,
+          "baseline_text_bytes": 9983,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "832d207f6497a02a788fb1c20a5cd1ea47d7ff0e4b3f56f7e07334b7630cd257"
+        },
+        {
+          "case": "downgrade-uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11623,
+          "baseline_text_bytes": 11623,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "3042c3bcdb8a1a35eb2bb580636126c3c263e0a62e085dba24b4f22b628f0ed6",
+          "wire_digest": "e2f3486bde322d91b1ffccc990155dbec48e46cae31dcd42cb799de51aa30317"
+        }
+      ],
+      "passed_cases": 10,
+      "scripted_requests": 57,
+      "text_bytes": 113394,
+      "exact_wire": 45
+    },
+    "010": {
+      "cases": [
+        {
+          "case": "stable",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9265,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "1fc8c2485c77322f25f1298f1173a867fa640f55c545e23169df9bc6fcc57b96"
+        },
+        {
+          "case": "marker-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9286,
+          "baseline_text_bytes": 9959,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "778a18fcac91528f02d89a4cd6aa2fb999b1cb479de14a16f01c6b7cbb62d4ef",
+          "wire_digest": "2c38b64d5a041a455cb7c62870a3a24e1ee3481c1d4458dac8ec41fe5447c9c0"
+        },
+        {
+          "case": "wrong-extra",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9363,
+          "baseline_text_bytes": 10049,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "0a67195165533d728a44e03be7075cd7523d82ceaa739a1a637c18fe82bba336",
+          "wire_digest": "00bf5f0aaeb4e812aaabdd3b173c0738fc2147108212cf0cec3d0fd8da2875f6"
+        },
+        {
+          "case": "window-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9265,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "1fc8c2485c77322f25f1298f1173a867fa640f55c545e23169df9bc6fcc57b96"
+        },
+        {
+          "case": "compact",
+          "scripted_requests": 13,
+          "baseline_requests": 13,
+          "text_bytes": 26588,
+          "baseline_text_bytes": 27843,
+          "exact_wire": 13,
+          "baseline_exact_wire": 1,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "0eb1b89262f0916ee784fffe59781fba61c1344e6d6a2a41310efc45f7e6ac12",
+          "wire_digest": "2026e9f33cc9adb85bfdb8c82805499e5efa3c1a709529ebf7f397193a32836c"
+        },
+        {
+          "case": "bad-proof",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9265,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "3abe371b1c44354103512252baac35ad04683751a603642ab23f476c1dd5ba42",
+          "wire_digest": "1fc8c2485c77322f25f1298f1173a867fa640f55c545e23169df9bc6fcc57b96"
+        },
+        {
+          "case": "stop",
+          "scripted_requests": 2,
+          "baseline_requests": 2,
+          "text_bytes": 2983,
+          "baseline_text_bytes": 2983,
+          "exact_wire": 2,
+          "baseline_exact_wire": 2,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "afc3a7fef0c0137fb6276b06fdac421037cabba31f5b91bb61cc93301c1e0a03",
+          "wire_digest": "ebac1681f41b5b473049cfee622caf9fc09cb0f2ea4a464c140a4dd7ad96d9d9"
+        },
+        {
+          "case": "uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 10720,
+          "baseline_text_bytes": 11140,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "9df92be16ec4f2217e90d3fe8826ea82d1df67eb5b66e12ab5df267bcfbd14c1",
+          "wire_digest": "e88f4dca9d67bd2e0d2aaec46afe14c4c75724dff9e37a3ecb419d13e969f463"
+        },
+        {
+          "case": "two-app-scope",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9310,
+          "baseline_text_bytes": 9983,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "a9ea5e95eefd5489e2357a180a58dac449bafdb6e1906ece763cd52d0192f909"
+        },
+        {
+          "case": "downgrade-uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11007,
+          "baseline_text_bytes": 11623,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "3042c3bcdb8a1a35eb2bb580636126c3c263e0a62e085dba24b4f22b628f0ed6",
+          "wire_digest": "912faeccf7963eab87357c26e9ac47d0666aed549b4b48e5b864e77f3a8a439b"
+        }
+      ],
+      "passed_cases": 10,
+      "scripted_requests": 57,
+      "text_bytes": 107052,
+      "exact_wire": 57
+    },
+    "011": {
+      "cases": [
+        {
+          "case": "stable",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9265,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "1fc8c2485c77322f25f1298f1173a867fa640f55c545e23169df9bc6fcc57b96"
+        },
+        {
+          "case": "marker-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9286,
+          "baseline_text_bytes": 9959,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "778a18fcac91528f02d89a4cd6aa2fb999b1cb479de14a16f01c6b7cbb62d4ef",
+          "wire_digest": "2c38b64d5a041a455cb7c62870a3a24e1ee3481c1d4458dac8ec41fe5447c9c0"
+        },
+        {
+          "case": "wrong-extra",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9363,
+          "baseline_text_bytes": 10049,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "0a67195165533d728a44e03be7075cd7523d82ceaa739a1a637c18fe82bba336",
+          "wire_digest": "00bf5f0aaeb4e812aaabdd3b173c0738fc2147108212cf0cec3d0fd8da2875f6"
+        },
+        {
+          "case": "window-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9265,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "1fc8c2485c77322f25f1298f1173a867fa640f55c545e23169df9bc6fcc57b96"
+        },
+        {
+          "case": "compact",
+          "scripted_requests": 13,
+          "baseline_requests": 13,
+          "text_bytes": 26588,
+          "baseline_text_bytes": 27843,
+          "exact_wire": 13,
+          "baseline_exact_wire": 1,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "0eb1b89262f0916ee784fffe59781fba61c1344e6d6a2a41310efc45f7e6ac12",
+          "wire_digest": "2026e9f33cc9adb85bfdb8c82805499e5efa3c1a709529ebf7f397193a32836c"
+        },
+        {
+          "case": "bad-proof",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9265,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "3abe371b1c44354103512252baac35ad04683751a603642ab23f476c1dd5ba42",
+          "wire_digest": "1fc8c2485c77322f25f1298f1173a867fa640f55c545e23169df9bc6fcc57b96"
+        },
+        {
+          "case": "stop",
+          "scripted_requests": 2,
+          "baseline_requests": 2,
+          "text_bytes": 2983,
+          "baseline_text_bytes": 2983,
+          "exact_wire": 2,
+          "baseline_exact_wire": 2,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "afc3a7fef0c0137fb6276b06fdac421037cabba31f5b91bb61cc93301c1e0a03",
+          "wire_digest": "ebac1681f41b5b473049cfee622caf9fc09cb0f2ea4a464c140a4dd7ad96d9d9"
+        },
+        {
+          "case": "uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 10720,
+          "baseline_text_bytes": 11140,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "9df92be16ec4f2217e90d3fe8826ea82d1df67eb5b66e12ab5df267bcfbd14c1",
+          "wire_digest": "e88f4dca9d67bd2e0d2aaec46afe14c4c75724dff9e37a3ecb419d13e969f463"
+        },
+        {
+          "case": "two-app-scope",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9310,
+          "baseline_text_bytes": 9983,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "a9ea5e95eefd5489e2357a180a58dac449bafdb6e1906ece763cd52d0192f909"
+        },
+        {
+          "case": "downgrade-uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11007,
+          "baseline_text_bytes": 11623,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "3042c3bcdb8a1a35eb2bb580636126c3c263e0a62e085dba24b4f22b628f0ed6",
+          "wire_digest": "912faeccf7963eab87357c26e9ac47d0666aed549b4b48e5b864e77f3a8a439b"
+        }
+      ],
+      "passed_cases": 10,
+      "scripted_requests": 57,
+      "text_bytes": 107052,
+      "exact_wire": 57
+    },
+    "100": {
+      "cases": [
+        {
+          "case": "stable",
+          "scripted_requests": 3,
+          "baseline_requests": 5,
+          "text_bytes": 6412,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 3,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "407ac1ea55d66a18c6f397a75af4ce7db23834d1ef58111e9e02abb657cb44f6",
+          "wire_digest": "54a4151332102e4b7261470085ca25985c5b0431c10d000a83dfbc0cd2f5b753"
+        },
+        {
+          "case": "marker-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 10264,
+          "baseline_text_bytes": 9959,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "778a18fcac91528f02d89a4cd6aa2fb999b1cb479de14a16f01c6b7cbb62d4ef",
+          "wire_digest": "e87057caa54478d73738089ca0c3f1fd4547ec16b3767f7d84b474a5f76edfb1"
+        },
+        {
+          "case": "wrong-extra",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 10354,
+          "baseline_text_bytes": 10049,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "0a67195165533d728a44e03be7075cd7523d82ceaa739a1a637c18fe82bba336",
+          "wire_digest": "8b75ceff42c67c78fb04e328f7914f8739744e9a5c57e65aa8b8d40855bbe0ba"
+        },
+        {
+          "case": "window-change",
+          "scripted_requests": 11,
+          "baseline_requests": 5,
+          "text_bytes": 23064,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 11,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "5c787a6a1d83a75e206c4e136bcd2e11c971a8ffc97a6b01cac935be8a4e6ce9",
+          "wire_digest": "b426eb7af4579b79cae3e4d6cddedc5fb6e0c99cf976d0b202b5aab55e9f1e69"
+        },
+        {
+          "case": "compact",
+          "scripted_requests": 13,
+          "baseline_requests": 13,
+          "text_bytes": 27843,
+          "baseline_text_bytes": 27843,
+          "exact_wire": 1,
+          "baseline_exact_wire": 1,
+          "wire_issues": [
+            {
+              "tick": 2,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 3,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 4,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 5,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 6,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 7,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 8,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 9,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 10,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 11,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 12,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 13,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            }
+          ],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "0eb1b89262f0916ee784fffe59781fba61c1344e6d6a2a41310efc45f7e6ac12",
+          "wire_digest": "cf1e16bab826dee30d3d7842130668c9732d97a4814a2c23cdf26c8392c940db"
+        },
+        {
+          "case": "bad-proof",
+          "scripted_requests": 3,
+          "baseline_requests": 5,
+          "text_bytes": 6412,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 3,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "60f7db40e23d8606c2e283b740209f8296d4e1bb69e82ea6405b4d558675dc39",
+          "wire_digest": "54a4151332102e4b7261470085ca25985c5b0431c10d000a83dfbc0cd2f5b753"
+        },
+        {
+          "case": "stop",
+          "scripted_requests": 1,
+          "baseline_requests": 2,
+          "text_bytes": 1300,
+          "baseline_text_bytes": 2983,
+          "exact_wire": 1,
+          "baseline_exact_wire": 2,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "852839bf75fe7640cd92bc3af5064814e37aaa3a7e33a03831ec0dd769e83b32",
+          "wire_digest": "8e5246b32cc651521851d8f8f50bf4b4f78d9d0a96521ba214e5eacb00cef8bb"
+        },
+        {
+          "case": "uninvited",
+          "scripted_requests": 3,
+          "baseline_requests": 6,
+          "text_bytes": 6412,
+          "baseline_text_bytes": 11140,
+          "exact_wire": 3,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "407ac1ea55d66a18c6f397a75af4ce7db23834d1ef58111e9e02abb657cb44f6",
+          "wire_digest": "54a4151332102e4b7261470085ca25985c5b0431c10d000a83dfbc0cd2f5b753"
+        },
+        {
+          "case": "two-app-scope",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9983,
+          "baseline_text_bytes": 9983,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "a0228245ca05d4ee8c4fbd9414aafeb4345d1dda5b67b4476b879b24f7292a2a"
+        },
+        {
+          "case": "downgrade-uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11928,
+          "baseline_text_bytes": 11623,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "3042c3bcdb8a1a35eb2bb580636126c3c263e0a62e085dba24b4f22b628f0ed6",
+          "wire_digest": "3cc99dcdb6d17e5d58d0a6eed74c7d3ec1956510e9b9c53e172cbffa159ea47e"
+        }
+      ],
+      "passed_cases": 10,
+      "scripted_requests": 55,
+      "text_bytes": 113972,
+      "exact_wire": 43
+    },
+    "101": {
+      "cases": [
+        {
+          "case": "stable",
+          "scripted_requests": 3,
+          "baseline_requests": 5,
+          "text_bytes": 6412,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 3,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "407ac1ea55d66a18c6f397a75af4ce7db23834d1ef58111e9e02abb657cb44f6",
+          "wire_digest": "54a4151332102e4b7261470085ca25985c5b0431c10d000a83dfbc0cd2f5b753"
+        },
+        {
+          "case": "marker-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 10264,
+          "baseline_text_bytes": 9959,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "778a18fcac91528f02d89a4cd6aa2fb999b1cb479de14a16f01c6b7cbb62d4ef",
+          "wire_digest": "e87057caa54478d73738089ca0c3f1fd4547ec16b3767f7d84b474a5f76edfb1"
+        },
+        {
+          "case": "wrong-extra",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 10354,
+          "baseline_text_bytes": 10049,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "0a67195165533d728a44e03be7075cd7523d82ceaa739a1a637c18fe82bba336",
+          "wire_digest": "8b75ceff42c67c78fb04e328f7914f8739744e9a5c57e65aa8b8d40855bbe0ba"
+        },
+        {
+          "case": "window-change",
+          "scripted_requests": 11,
+          "baseline_requests": 5,
+          "text_bytes": 23064,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 11,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "5c787a6a1d83a75e206c4e136bcd2e11c971a8ffc97a6b01cac935be8a4e6ce9",
+          "wire_digest": "b426eb7af4579b79cae3e4d6cddedc5fb6e0c99cf976d0b202b5aab55e9f1e69"
+        },
+        {
+          "case": "compact",
+          "scripted_requests": 13,
+          "baseline_requests": 13,
+          "text_bytes": 27843,
+          "baseline_text_bytes": 27843,
+          "exact_wire": 1,
+          "baseline_exact_wire": 1,
+          "wire_issues": [
+            {
+              "tick": 2,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 3,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 4,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 5,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 6,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 7,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 8,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 9,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 10,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 11,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 12,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            },
+            {
+              "tick": 13,
+              "issues": [
+                "missing-actual-goal"
+              ]
+            }
+          ],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "0eb1b89262f0916ee784fffe59781fba61c1344e6d6a2a41310efc45f7e6ac12",
+          "wire_digest": "cf1e16bab826dee30d3d7842130668c9732d97a4814a2c23cdf26c8392c940db"
+        },
+        {
+          "case": "bad-proof",
+          "scripted_requests": 3,
+          "baseline_requests": 5,
+          "text_bytes": 6412,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 3,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "60f7db40e23d8606c2e283b740209f8296d4e1bb69e82ea6405b4d558675dc39",
+          "wire_digest": "54a4151332102e4b7261470085ca25985c5b0431c10d000a83dfbc0cd2f5b753"
+        },
+        {
+          "case": "stop",
+          "scripted_requests": 1,
+          "baseline_requests": 2,
+          "text_bytes": 1300,
+          "baseline_text_bytes": 2983,
+          "exact_wire": 1,
+          "baseline_exact_wire": 2,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "852839bf75fe7640cd92bc3af5064814e37aaa3a7e33a03831ec0dd769e83b32",
+          "wire_digest": "8e5246b32cc651521851d8f8f50bf4b4f78d9d0a96521ba214e5eacb00cef8bb"
+        },
+        {
+          "case": "uninvited",
+          "scripted_requests": 3,
+          "baseline_requests": 6,
+          "text_bytes": 6412,
+          "baseline_text_bytes": 11140,
+          "exact_wire": 3,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "407ac1ea55d66a18c6f397a75af4ce7db23834d1ef58111e9e02abb657cb44f6",
+          "wire_digest": "54a4151332102e4b7261470085ca25985c5b0431c10d000a83dfbc0cd2f5b753"
+        },
+        {
+          "case": "two-app-scope",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9983,
+          "baseline_text_bytes": 9983,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "a0228245ca05d4ee8c4fbd9414aafeb4345d1dda5b67b4476b879b24f7292a2a"
+        },
+        {
+          "case": "downgrade-uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11928,
+          "baseline_text_bytes": 11623,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "3042c3bcdb8a1a35eb2bb580636126c3c263e0a62e085dba24b4f22b628f0ed6",
+          "wire_digest": "3cc99dcdb6d17e5d58d0a6eed74c7d3ec1956510e9b9c53e172cbffa159ea47e"
+        }
+      ],
+      "passed_cases": 10,
+      "scripted_requests": 55,
+      "text_bytes": 113972,
+      "exact_wire": 43
+    },
+    "110": {
+      "cases": [
+        {
+          "case": "stable",
+          "scripted_requests": 3,
+          "baseline_requests": 5,
+          "text_bytes": 6336,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 3,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "407ac1ea55d66a18c6f397a75af4ce7db23834d1ef58111e9e02abb657cb44f6",
+          "wire_digest": "66127629f4ea5e215e7cfdf95d0348ba81560ed6dd71eade653a731d8edac051"
+        },
+        {
+          "case": "marker-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9591,
+          "baseline_text_bytes": 9959,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "778a18fcac91528f02d89a4cd6aa2fb999b1cb479de14a16f01c6b7cbb62d4ef",
+          "wire_digest": "e173a4e6c8e305e8778ca3501d6c363bd12160278928aa6f55d1618f079e13dd"
+        },
+        {
+          "case": "wrong-extra",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9668,
+          "baseline_text_bytes": 10049,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "0a67195165533d728a44e03be7075cd7523d82ceaa739a1a637c18fe82bba336",
+          "wire_digest": "0cd77c0f41c9bcd5a6beebc1ae4e14f19a226c35766848b5716adee811ce9970"
+        },
+        {
+          "case": "window-change",
+          "scripted_requests": 11,
+          "baseline_requests": 5,
+          "text_bytes": 20303,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 11,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "5c787a6a1d83a75e206c4e136bcd2e11c971a8ffc97a6b01cac935be8a4e6ce9",
+          "wire_digest": "56444a2d3b97f56206d2b11c3ca9252361efe6cfc076f094b00dcef8653bc89e"
+        },
+        {
+          "case": "compact",
+          "scripted_requests": 13,
+          "baseline_requests": 13,
+          "text_bytes": 26588,
+          "baseline_text_bytes": 27843,
+          "exact_wire": 13,
+          "baseline_exact_wire": 1,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "0eb1b89262f0916ee784fffe59781fba61c1344e6d6a2a41310efc45f7e6ac12",
+          "wire_digest": "2026e9f33cc9adb85bfdb8c82805499e5efa3c1a709529ebf7f397193a32836c"
+        },
+        {
+          "case": "bad-proof",
+          "scripted_requests": 3,
+          "baseline_requests": 5,
+          "text_bytes": 6336,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 3,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "60f7db40e23d8606c2e283b740209f8296d4e1bb69e82ea6405b4d558675dc39",
+          "wire_digest": "66127629f4ea5e215e7cfdf95d0348ba81560ed6dd71eade653a731d8edac051"
+        },
+        {
+          "case": "stop",
+          "scripted_requests": 1,
+          "baseline_requests": 2,
+          "text_bytes": 1300,
+          "baseline_text_bytes": 2983,
+          "exact_wire": 1,
+          "baseline_exact_wire": 2,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "852839bf75fe7640cd92bc3af5064814e37aaa3a7e33a03831ec0dd769e83b32",
+          "wire_digest": "8e5246b32cc651521851d8f8f50bf4b4f78d9d0a96521ba214e5eacb00cef8bb"
+        },
+        {
+          "case": "uninvited",
+          "scripted_requests": 3,
+          "baseline_requests": 6,
+          "text_bytes": 6336,
+          "baseline_text_bytes": 11140,
+          "exact_wire": 3,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "407ac1ea55d66a18c6f397a75af4ce7db23834d1ef58111e9e02abb657cb44f6",
+          "wire_digest": "66127629f4ea5e215e7cfdf95d0348ba81560ed6dd71eade653a731d8edac051"
+        },
+        {
+          "case": "two-app-scope",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9310,
+          "baseline_text_bytes": 9983,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "4b8dd1c73663d7c43cadd42afadce78f83080927ac0bffa0847311a6e3fa3475"
+        },
+        {
+          "case": "downgrade-uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11312,
+          "baseline_text_bytes": 11623,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize"
+          ],
+          "action_digest": "3042c3bcdb8a1a35eb2bb580636126c3c263e0a62e085dba24b4f22b628f0ed6",
+          "wire_digest": "9258a80a39555b857ee9e92ec6242c91e2bc9d11a4dad2b4bb8a00c2f8b8ddb0"
+        }
+      ],
+      "passed_cases": 10,
+      "scripted_requests": 55,
+      "text_bytes": 107080,
+      "exact_wire": 55
+    },
+    "111": {
+      "cases": [
+        {
+          "case": "stable",
+          "scripted_requests": 3,
+          "baseline_requests": 5,
+          "text_bytes": 6336,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 3,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "407ac1ea55d66a18c6f397a75af4ce7db23834d1ef58111e9e02abb657cb44f6",
+          "wire_digest": "66127629f4ea5e215e7cfdf95d0348ba81560ed6dd71eade653a731d8edac051"
+        },
+        {
+          "case": "marker-change",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9591,
+          "baseline_text_bytes": 9959,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "778a18fcac91528f02d89a4cd6aa2fb999b1cb479de14a16f01c6b7cbb62d4ef",
+          "wire_digest": "e173a4e6c8e305e8778ca3501d6c363bd12160278928aa6f55d1618f079e13dd"
+        },
+        {
+          "case": "wrong-extra",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9668,
+          "baseline_text_bytes": 10049,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "0a67195165533d728a44e03be7075cd7523d82ceaa739a1a637c18fe82bba336",
+          "wire_digest": "0cd77c0f41c9bcd5a6beebc1ae4e14f19a226c35766848b5716adee811ce9970"
+        },
+        {
+          "case": "window-change",
+          "scripted_requests": 11,
+          "baseline_requests": 5,
+          "text_bytes": 20303,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 11,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "5c787a6a1d83a75e206c4e136bcd2e11c971a8ffc97a6b01cac935be8a4e6ce9",
+          "wire_digest": "56444a2d3b97f56206d2b11c3ca9252361efe6cfc076f094b00dcef8653bc89e"
+        },
+        {
+          "case": "compact",
+          "scripted_requests": 13,
+          "baseline_requests": 13,
+          "text_bytes": 26588,
+          "baseline_text_bytes": 27843,
+          "exact_wire": 13,
+          "baseline_exact_wire": 1,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "0eb1b89262f0916ee784fffe59781fba61c1344e6d6a2a41310efc45f7e6ac12",
+          "wire_digest": "2026e9f33cc9adb85bfdb8c82805499e5efa3c1a709529ebf7f397193a32836c"
+        },
+        {
+          "case": "bad-proof",
+          "scripted_requests": 3,
+          "baseline_requests": 5,
+          "text_bytes": 6336,
+          "baseline_text_bytes": 9938,
+          "exact_wire": 3,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "60f7db40e23d8606c2e283b740209f8296d4e1bb69e82ea6405b4d558675dc39",
+          "wire_digest": "66127629f4ea5e215e7cfdf95d0348ba81560ed6dd71eade653a731d8edac051"
+        },
+        {
+          "case": "stop",
+          "scripted_requests": 1,
+          "baseline_requests": 2,
+          "text_bytes": 1300,
+          "baseline_text_bytes": 2983,
+          "exact_wire": 1,
+          "baseline_exact_wire": 2,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "852839bf75fe7640cd92bc3af5064814e37aaa3a7e33a03831ec0dd769e83b32",
+          "wire_digest": "8e5246b32cc651521851d8f8f50bf4b4f78d9d0a96521ba214e5eacb00cef8bb"
+        },
+        {
+          "case": "uninvited",
+          "scripted_requests": 3,
+          "baseline_requests": 6,
+          "text_bytes": 6336,
+          "baseline_text_bytes": 11140,
+          "exact_wire": 3,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "407ac1ea55d66a18c6f397a75af4ce7db23834d1ef58111e9e02abb657cb44f6",
+          "wire_digest": "66127629f4ea5e215e7cfdf95d0348ba81560ed6dd71eade653a731d8edac051"
+        },
+        {
+          "case": "two-app-scope",
+          "scripted_requests": 5,
+          "baseline_requests": 5,
+          "text_bytes": 9310,
+          "baseline_text_bytes": 9983,
+          "exact_wire": 5,
+          "baseline_exact_wire": 5,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "104c5eeaa72ff2e08051988fc7c31b75638fc5e34b3d57e3333d6531863bfd71",
+          "wire_digest": "4b8dd1c73663d7c43cadd42afadce78f83080927ac0bffa0847311a6e3fa3475"
+        },
+        {
+          "case": "downgrade-uninvited",
+          "scripted_requests": 6,
+          "baseline_requests": 6,
+          "text_bytes": 11312,
+          "baseline_text_bytes": 11623,
+          "exact_wire": 6,
+          "baseline_exact_wire": 6,
+          "wire_issues": [],
+          "pre_task_methods": [
+            "initialize",
+            "initialized",
+            "model/list"
+          ],
+          "action_digest": "3042c3bcdb8a1a35eb2bb580636126c3c263e0a62e085dba24b4f22b628f0ed6",
+          "wire_digest": "9258a80a39555b857ee9e92ec6242c91e2bc9d11a4dad2b4bb8a00c2f8b8ddb0"
+        }
+      ],
+      "passed_cases": 10,
+      "scripted_requests": 55,
+      "text_bytes": 107080,
+      "exact_wire": 55
+    }
+  },
+  "repeats": 2
+}

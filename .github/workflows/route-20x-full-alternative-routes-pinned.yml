@@ -1,0 +1,21 @@
+name: Route 20x full verified alternative route vs pinned 10.6 native paired study
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-alternative-routes-pinned/**'
+      - '.github/workflows/route-20x-full-alternative-routes-pinned.yml'
+permissions:
+  contents: read
+jobs:
+  alternatives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run independent native exact-goal two-route retention trials on owned AVD
+        shell: bash
+        run: bash tools/route20x/ci/full-alternative-routes-pinned/alternative_smoke.sh

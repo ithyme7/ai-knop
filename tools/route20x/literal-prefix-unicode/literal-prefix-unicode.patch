@@ -1,0 +1,36 @@
+--- a/ai-knop/LiteralPrefixShape.java
++++ b/ai-knop/LiteralPrefixShape.java
+@@ -53,10 +53,29 @@
+             }
+             return true;
+         }
+-        private static String key(String label){
+-            return java.text.Normalizer.normalize(label,java.text.Normalizer.Form.NFKC)
+-                .toLowerCase(java.util.Locale.ROOT).replaceAll("(?U)\\s+"," ").trim();
+-        }
++        // Java SE's embedded UNICODE_CHARACTER_CLASS flag (?U) is not
++        // portable to Android's ICU-backed regex engine. Use the same
++        // Unicode White_Space set explicitly, only for ambiguity detection.
++        // The serialized scene still contains the original exact bounded text.
++        private static boolean unicodeSpace(char c){
++            return c>=9&&c<=13||c==' '||c==0x0085||c==0x00a0||
++                c==0x1680||c>=0x2000&&c<=0x200a||c==0x2028||c==0x2029||
++                c==0x202f||c==0x205f||c==0x3000;
++        }
++        private static String key(String label){
++            String normalized=java.text.Normalizer.normalize(label,java.text.Normalizer.Form.NFKC)
++                .toLowerCase(java.util.Locale.ROOT);
++            StringBuilder key=new StringBuilder(normalized.length());
++            boolean space=false;
++            for(int i=0;i<normalized.length();i++){
++                char c=normalized.charAt(i);
++                if(unicodeSpace(c)){
++                    if(!space)key.append(' ');
++                    space=true;
++                }else{key.append(c);space=false;}
++            }
++            return key.toString().trim();
++        }
+         private boolean contains(int[] parent,int l,int t,int r,int b){
+             return l>=parent[0]&&t>=parent[1]&&r<=parent[2]&&b<=parent[3];
+         }

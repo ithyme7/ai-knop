@@ -1,0 +1,21 @@
+name: Route 20x native two signed fixture scope isolation
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-two-fixture-scope/**'
+      - '.github/workflows/route-20x-full-two-fixture-scope.yml'
+permissions:
+  contents: read
+jobs:
+  alternatives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run exact two-fixture APK with independent journals of both test apps
+        shell: bash
+        run: bash tools/route20x/ci/full-two-fixture-scope/two_fixture_smoke.sh

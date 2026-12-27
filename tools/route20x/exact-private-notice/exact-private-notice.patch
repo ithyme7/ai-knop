@@ -1,0 +1,74 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -18,7 +18,7 @@
+     private final Controls c;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private final ReceiptClock receiptClock=new ReceiptClock();
+-    private final boolean experimentalExactRead,experimentalExactPairs;
++    private final boolean experimentalExactRead,experimentalExactPairs,experimentalPrivateNotice;
+     private ExactViewportRead.Request exactRead;
+     private int exactWindow=-1;
+     private boolean exactTried;
+@@ -237,6 +237,11 @@
+     LiveAgent(Controls service,RouteKernelBridge.ScopeProof verifiedScope){this(service,false,false,verifiedScope,false);}
+     LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs,
+               RouteKernelBridge.ScopeProof verifiedScope,boolean allowTransfer){
++        this(service,experimentalExactRead,experimentalExactPairs,verifiedScope,allowTransfer,false);
++    }
++    LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs,
++              RouteKernelBridge.ScopeProof verifiedScope,boolean allowTransfer,boolean privateNotice){
++        experimentalPrivateNotice=experimentalExactRead&&privateNotice;
+         c=service;this.experimentalExactRead=experimentalExactRead;
+         this.experimentalExactPairs=experimentalExactRead&&experimentalExactPairs;
+         experimentScope=verifiedScope;
+@@ -617,7 +622,14 @@
+                     info("Laden","Ik wacht tot de pagina klaar is.");
+                     delay(RECOVERY,delay,this::observe);return;
+                 }
+-                report=transientPage?"onvolledig":"controle";c.cancel(err);return;
++                report=transientPage?"onvolledig":"controle";
++                boolean privateNotice=ExactPrivateNotice.allowed(experimentalPrivateNotice,r.localExactOnly,
++                    reason==RunSignals.VIEW_TEXT,hasShared,r.vision,r.count(),r.turns());
++                // Keep the entire original cancellation/STOP invalidation.
++                // Only afterwards show a fixed, non-resumable local notice.
++                c.cancel(err);
++                if(privateNotice)c.helper.localPrivateNotice();
++                return;
+             }
+             if(exact!=null&&s==null)dropExactRead();
+             if(s!=null){
+--- a/ai-knop/Companion.java
++++ b/ai-knop/Companion.java
+@@ -916,6 +916,17 @@
+         text(a,details,16,LIGHT);
+         text(a,"Ik controleer de knop opnieuw voordat ik tik.",15,LIGHT);
+     }
++    // After the original cancellation, no current target, live run,
++    // task, prior conversation or actionable result can survive.
++    void localPrivateNotice(){
++        if(!ExactPrivateNotice.cancelled(c.mode==IDLE,c.closing,c.stopReady(),
++            c.gate.ready(SystemClock.uptimeMillis()),c.live.active(),c.task.active(),
++            c.targetId<0&&c.targetPackage.isEmpty()))return;
++        LinearLayout a=card("Niet afgerond","Sluit",()->c.cancel(null),"",null);
++        TextView notice=text(a,ExactPrivateNotice.TEXT,16,LIGHT);
++        notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
++        // No copy, retry, follow-up, or model/fixture action.
++    }
+     void liveResult(String goal,String message,boolean ok,int count,int turns,int milliseconds,boolean audio,boolean demo,String basis,boolean inference){
+         hush();
+         Live.Prior context=demo?null:Live.Prior.from(goal,message);
+--- /dev/null
++++ b/ai-knop/ExactPrivateNotice.java
+@@ -0,0 +1,12 @@
++package nl.lokaal.aiknop;
++
++/** Only a final, local-only, unshared text-privacy refusal can show this notice. */
++final class ExactPrivateNotice {
++    static final String TEXT="Zichtbare tekst wijst op privégegevens. Ik heb de lokale leesopdracht gestopt. Geen vensterbeeld of zichtbare schermtekst gedeeld.";
++    static boolean allowed(boolean enabled,boolean localOnly,boolean textPrivacy,boolean shared,boolean vision,int actions,int turns){
++        return enabled&&localOnly&&textPrivacy&&!shared&&!vision&&actions==0&&turns==0;
++    }
++    static boolean cancelled(boolean idle,boolean closing,boolean ready,boolean gateReady,boolean live,boolean task,boolean targetCleared){
++        return idle&&!closing&&ready&&gateReady&&!live&&!task&&targetCleared;
++    }
++}

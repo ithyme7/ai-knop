@@ -1,0 +1,206 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -16,7 +16,10 @@
+  * exact run and interval between pauses. No reply is an Android command. */
+ final class LiveAgent {
+     private final Controls c;
+-    private final boolean experimentalLiteralDestination;
++    private final boolean experimentalLiteralDestination,experimentalLiteralRecovery;
++    private LiteralProofRecovery.Ticket literalRecoveryTicket;
++    private boolean literalRecoveryUsed;
++    private long literalUnsafeWindows,literalUnsafeContents;
+     private LiteralDestination.Request literalDestination;
+     private boolean literalAttempted,literalDirect;
+     private long literalWindowEvents;
+@@ -215,7 +218,11 @@
+        AccessibilityEvent.TYPE_VIEW_SCROLLED|AccessibilityEvent.TYPE_VIEW_CLICKED;
+     LiveAgent(Controls service){this(service,false);}
+     LiveAgent(Controls service,boolean experimentalLiteralDestination){
++        this(service,experimentalLiteralDestination,false);
++    }
++    LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralRecovery){
+         c=service;this.experimentalLiteralDestination=experimentalLiteralDestination;
++        this.experimentalLiteralRecovery=experimentalLiteralDestination&&experimentalLiteralRecovery;
+     }
+     boolean active(){return run!=null;}
+     boolean paused(){return active()&&run.paused();}
+@@ -264,6 +271,7 @@
+             }
+         }
+         literalDestination=null;literalAttempted=literalDirect=false;literalWindowEvents=0;
++        literalRecoveryTicket=null;literalRecoveryUsed=false;literalUnsafeWindows=literalUnsafeContents=0;
+         approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
+         apps=approved.clone();index=0;lab=demo;spoken=read;report="";autoInspect=openedSearch=typedSearch=false;
+@@ -430,8 +438,47 @@
+             s.literalContent,s.literalContent,contentEvents,s.literalStop,s.literalStop,c.gate.epoch())&&
+             sameWindow(s)&&literalAllowed();
+     }
++    private boolean retryLiteralProof(LiveScreen first,LiveScreen second){
++        if(!experimentalLiteralRecovery||literalRecoveryUsed||literalRecoveryTicket!=null||
++            !literalEnabled()||!literalAllowed()||first==null||first.literalProof==null||
++            (second==null&&literalAttempted)||(second!=null&&!literalAttempted))return false;
++        if(second!=null&&(second.literalProof==null||first.window!=second.window||!first.pkg.equals(second.pkg)||
++            !first.bounds.equals(second.bounds)||first.movement!=second.movement||
++            first.literalStop!=second.literalStop||first.literalUnsafeWindows!=second.literalUnsafeWindows||
++            first.literalUnsafeContents!=second.literalUnsafeContents||
++            second.literalWindowEvents<first.literalWindowEvents||second.literalContent<first.literalContent||
++            second.literalWindowEvents>literalWindowEvents||second.literalContent>contentEvents||
++            !first.literalProof.same(second.literalProof)||!first.key().equals(second.key())))return false;
++        LiveScreen last=second==null?first:second;
++        if(!LiteralProofRecovery.eligible(true,literalAllowed(),sameWindow(last),first.literalStop==c.gate.epoch(),
++            first.literalScanTime,now(),first.literalWindowEvents,literalWindowEvents,first.literalContent,contentEvents,
++            first.literalUnsafeWindows,literalUnsafeWindows,first.literalUnsafeContents,literalUnsafeContents)||last.window!=c.targetId||!last.bounds.equals(c.targetBounds))return false;
++        // The discarded screen/node/heading is NOT captured by this timer.
++        // The original run and view must still hold, and both scans restart.
++        final Rect bounds=new Rect(last.bounds);
++        final int window=last.window;
++        final LiteralProofRecovery.Ticket ticket=new LiteralProofRecovery.Ticket(run,literalDestination,now(),c.gate.epoch(),run.tag(),
++            window,movement,run.count(),run.turns(),literalWindowEvents,contentEvents,literalUnsafeWindows,literalUnsafeContents);
++        literalRecoveryUsed=true;literalAttempted=true;literalRecoveryTicket=ticket;
++        info("Controle","Ik controleer de titel opnieuw.");
++        delay(APP,LiteralProofRecovery.DELAY_MS,()->resumeLiteralProof(ticket,bounds,window));
++        return true;
++    }
++    private void resumeLiteralProof(LiteralProofRecovery.Ticket ticket,Rect bounds,int window){
++        if(literalRecoveryTicket!=ticket)return;
++        literalRecoveryTicket=null;
++        boolean root=literalEnabled()&&literalAllowed()&&window==c.targetId&&bounds.equals(c.targetBounds)&&
++            c.window(false,apps[0].pkg,true)!=null&&window==c.targetId&&bounds.equals(c.targetBounds);
++        if(!root){c.cancel("Het oorspronkelijke scherm is veranderd. Gestopt.");return;}
++        if(!ticket.take(run,literalDestination,now(),c.gate.epoch(),run.tag(),c.targetId,movement,run.count(),run.turns(),
++            literalWindowEvents,contentEvents,literalUnsafeWindows,literalUnsafeContents,literalAllowed(),root)){
++            literalDestination=null;observe();return;
++        }
++        literalAttempted=false;observe();
++    }
+     private boolean verifyLiteral(LiveScreen first){
+-        if(literalAttempted||!literalAllowed()||first.literalProof==null||!literalFresh(first))return false;
++        if(literalAttempted||!literalAllowed()||first.literalProof==null)return false;
++        if(!literalFresh(first))return retryLiteralProof(first,null);
+         literalAttempted=true;
+         final Live.Run owner=run;final int tag=owner.tag();final LiteralDestination.Request request=literalDestination;
+         inspect(false,null,true,(second,unused)->{
+@@ -447,8 +494,9 @@
+                 menus=null; // no new route witness from a terminal proof alone
+                 finish("Paginatitel ‘"+request.title+"’ zichtbaar.",true);return;
+             }
+-            // No second local attempt; do not send either failed proof.
+-            // The original agent observes afresh under its unchanged grant.
++            // A single bounded replacement may discard BOTH old proofs.
++            if(literalDestination==request&&second!=null&&retryLiteralProof(first,second))return;
++            // Otherwise use the original fresh fallback without either proof.
+             literalDestination=null;observe();
+         });
+         return true;
+@@ -469,6 +517,8 @@
+         final int position=movement;
+         final LiteralDestination.Request requested=literal&&literalAllowed()?literalDestination:null;
+         final long windowEvents=literalWindowEvents,stopEpoch=c.gate.epoch();final int content=contentEvents;
++        final long badWindows=literalUnsafeWindows,badContents=literalUnsafeContents,
++            scanTime=requested!=null&&experimentalLiteralRecovery?now():-1;
+         phase(SCAN);
+         scrollPath.beforeScan(LiveScreen.worker);
+         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
+@@ -512,7 +562,8 @@
+             }
+             if(s!=null){
+                 s.movement=position;
+-                if(requested!=null){s.literalWindowEvents=windowEvents;s.literalContent=content;s.literalStop=stopEpoch;}
++                if(requested!=null){s.literalWindowEvents=windowEvents;s.literalContent=content;s.literalStop=stopEpoch;
++                    s.literalUnsafeWindows=badWindows;s.literalUnsafeContents=badContents;s.literalScanTime=scanTime;}
+                 if(incomplete>0)signal(RunSignals.PART_OK);
+             }
+             if(checking&&!privacyReady(s))return;
+@@ -522,10 +573,15 @@
+     void event(AccessibilityEvent e){
+         if(!active()||run.paused())return;
+         int kind=e.getEventType();
+-        if(literalDestination!=null&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
++        if(literalDestination!=null&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)){
+             literalWindowEvents++;
++            if(experimentalLiteralRecovery&&(kind!=AccessibilityEvent.TYPE_WINDOWS_CHANGED||
++                e.getPackageName()!=null&&!c.getPackageName().contentEquals(e.getPackageName())))literalUnsafeWindows++;
++        }
+         if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
+             lastChange=now();contentEvents++;
++            if(experimentalLiteralRecovery&&literalDestination!=null&&(kind!=AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED||
++                e.getPackageName()==null||!apps[index].pkg.contentEquals(e.getPackageName())))literalUnsafeContents++;
+             receiptClock.event(e);pageClock.event(e);
+             if(pageJob!=null&&!accelerated&&kind==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED&&
+                     e.getEventTime()>=loadSince&&e.getPackageName()!=null&&
+@@ -786,7 +842,7 @@
+     }
+     private void observe(){observe(false);}
+     private void observe(boolean redrawn){
+-        if(!active())return;
++        if(!active()||literalRecoveryTicket!=null)return;
+         if(fast!=null){if(fastIssued)verifyFast();else dispatchFast();return;}
+         if(run.turns()>=run.maxTurns){report="limiet";finish("Ik bereik het doel nog niet binnen de staplimiet.",false);return;}
+         if(arriving){
+@@ -961,6 +1017,7 @@
+     private void reread(){refresh(false);}
+     private void refresh(boolean pending){
+         if(!active())return;
++        if(literalRecoveryTicket!=null){literalRecoveryTicket=null;literalDestination=null;literalAttempted=true;}
+         dropPath();
+         signal(pending?RunSignals.STALE:RunSignals.REOBSERVE);
+         if(pending)discardDecision();
+@@ -1734,6 +1791,7 @@
+         c.helper.liveContinue(text,earlier);return true;
+     }
+     private void clearWork(){
++        literalRecoveryTicket=null;
+         privacy=null;sharedBounds=null;
+         scrollPath.clear();readOrigin=null;
+         receiptClock.cancel();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -134,6 +134,7 @@
+     private LiteralDestination.Frame<LiteralHeading> literalFrame;
+     LiteralHeading literalProof;
+     long literalWindowEvents=-1,literalStop=-1;
++    long literalUnsafeWindows=-1,literalUnsafeContents=-1,literalScanTime=-1;
+     int literalContent=-1;
+     static final class LiteralHeading {
+         final AccessibilityNodeInfo node; final Rect box;
+--- /dev/null
++++ b/ai-knop/LiteralProofRecovery.java
+@@ -0,0 +1,37 @@
++package nl.lokaal.aiknop;
++
++/** Replace one discarded terminal proof, never relax its epoch equality.
++ * Only primitive counters and the immutable owner/request may cross the timer. */
++final class LiteralProofRecovery {
++    static final int DELAY_MS=35, MAX_AGE_MS=500, MAX_QUEUE_MS=240;
++    static boolean eligible(boolean proven,boolean scope,boolean sameView,boolean sameStop,
++                            long start,long now,long initialWindow,long currentWindow,int initialContent,int currentContent,
++                            long initialUnsafeWindow,long currentUnsafeWindow,long initialUnsafeContent,long currentUnsafeContent){
++        if(!proven||!scope||!sameView||!sameStop||start<0||now<start||now-start>MAX_AGE_MS||
++            initialWindow<0||currentWindow<initialWindow||initialContent<0||currentContent<initialContent||
++            initialUnsafeWindow<0||initialUnsafeContent<0||initialUnsafeWindow!=currentUnsafeWindow||
++            initialUnsafeContent!=currentUnsafeContent)return false;
++        long windows=currentWindow-initialWindow,contents=(long)currentContent-initialContent;
++        return windows<=2&&contents<=2&&windows+contents>=1&&windows+contents<=3;
++    }
++    static final class Ticket {
++        private Object owner,request;
++        private final long queued,stop,windows,unsafeWindows,unsafeContents;
++        private final int tag,window,movement,actions,turns,contents;
++        Ticket(Object owner,Object request,long queued,long stop,int tag,int window,int movement,int actions,int turns,
++               long windows,int contents,long unsafeWindows,long unsafeContents){
++            this.owner=owner;this.request=request;this.queued=queued;this.stop=stop;
++            this.tag=tag;this.window=window;this.movement=movement;this.actions=actions;this.turns=turns;
++            this.windows=windows;this.contents=contents;this.unsafeWindows=unsafeWindows;this.unsafeContents=unsafeContents;
++        }
++        boolean take(Object r,Object q,long now,long epoch,int currentTag,int currentWindow,int moved,int count,int modelTurns,
++                     long currentWindows,int currentContents,long badWindows,long badContents,boolean scope,boolean root){
++            boolean allowed=scope&&root&&owner!=null&&request!=null&&r==owner&&q==request&&queued>=0&&now>=queued&&
++                now-queued<=MAX_QUEUE_MS&&stop>=0&&epoch==stop&&tag>0&&currentTag==tag&&window>=0&&currentWindow==window&&
++                movement>=0&&moved==movement&&actions>=0&&count==actions&&turns>=0&&modelTurns==turns&&
++                windows>=0&&currentWindows==windows&&contents>=0&&currentContents==contents&&
++                unsafeWindows>=0&&badWindows==unsafeWindows&&unsafeContents>=0&&badContents==unsafeContents;
++            owner=request=null;return allowed;
++        }
++    }
++}

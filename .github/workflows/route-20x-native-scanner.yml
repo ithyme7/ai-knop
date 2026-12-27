@@ -1,0 +1,37 @@
+name: Route 20x pinned native scanner smoke
+on:
+  push:
+    branches: ["feat/route-20x"]
+    paths:
+      - 'tools/route20x/ci/scanner/**'
+      - 'tools/route20x/exact-read/exact-read.patch'
+      - '.github/workflows/route-20x-native-scanner.yml'
+permissions:
+  contents: read
+concurrency:
+  group: route-20x-scanner-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Fetch exact public branch commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = ithyme7/ai-knop
+          test "$GITHUB_REF" = refs/heads/feat/route-20x
+          work="$RUNNER_TEMP/ai-knop-scanner"
+          git init "$work"
+          git -C "$work" remote add origin https://github.com/ithyme7/ai-knop.git
+          git -C "$work" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git -C "$work" checkout --detach FETCH_HEAD
+          test "$(git -C "$work" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C "$work" fetch --no-tags --depth=1 origin d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3
+      - name: Build and test stripped pinned scanner against owned synthetic fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ai-knop-scanner"
+          bash tools/route20x/ci/emulator/smoke.sh scanner profile

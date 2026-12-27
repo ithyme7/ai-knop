@@ -1,0 +1,128 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -1571,6 +1571,27 @@
+         };
+         ui.postDelayed(redraw,fallback);
+     }
++    // The existing repetition guard runs exactly once, either for a
++    // normal choice or inside the route kernel's final accepted preflight.
++    private void repeatedCheckedAction(){
++        if(!active())return;
++        dropPath();scrollPath.clear();
++        signal(RunSignals.REPEAT);
++        if(run.task&&blockedMoves++<3&&run.turns()<run.maxTurns&&run.count()<run.maxActions){
++            previous="";last="De navigatiestap lukte niet. Herhaling tegengehouden. Kies een andere ingang.";
++            cursor.hide();info("Andere route","Ik controleer een andere ingang.");
++            delay(RECOVERY,100,this::observe);return;
++        }
++        report=run.count()>=run.maxActions?"limiet":"vastgelopen";
++        finish("Ik dreig dezelfde stap te herhalen. Controleer het scherm.",false);return;
++    }
++    private long checkedDispatchStart(LiveScreen.Hit h,Live.Decision d){
++        cursor.hide();last=actionText(h,d.value);if(last.length()>145)last=last.substring(0,142)+"…";
++        long dispatched=SystemClock.uptimeMillis();
++        if(!"scroll".equals(h.option.type))scrollPath.clear();
++        ownClick=now();changing=true;
++        return dispatched;
++    }
+     private void executeChecked(LiveScreen before,LiveScreen.Hit expected,Live.Decision d,boolean granted){
+         executeChecked(before,expected,d,granted,before,0);
+     }
+@@ -1688,22 +1709,15 @@
+             }
+             AccessibilityNodeInfo jump=find&&!jumpUsed?after.page.jump(before.page,h):null;
+             if(!c.stopReady()||c.mode!=LIVE||!ModelLink.live()){c.cancel("Bediening gestopt.");return;}
+-            if(!run.reserve(run.tag(),now(),after.visualKey(pixels)+(jump!=null?"#show":""),h.option,advanced)){
+-                dropPath();scrollPath.clear();
+-                signal(RunSignals.REPEAT);
+-                if(run.task&&blockedMoves++<3&&run.turns()<run.maxTurns&&run.count()<run.maxActions){
+-                    previous="";last="De navigatiestap lukte niet. Herhaling tegengehouden. Kies een andere ingang.";
+-                    cursor.hide();info("Andere route","Ik controleer een andere ingang.");
+-                    delay(RECOVERY,100,this::observe);return;
+-                }
+-                report=run.count()>=run.maxActions?"limiet":"vastgelopen";
+-                finish("Ik dreig dezelfde stap te herhalen. Controleer het scherm.",false);return;
++            if(d.routeCandidate&&(experimentProposal==null||experimentProposal.decision!=d||!"nav".equals(h.option.type))){
++                retry();return;
++            }
++            final String dispatchScene=after.visualKey(pixels)+(jump!=null?"#show":"");
++            if(!d.routeCandidate&&!run.reserve(run.tag(),now(),dispatchScene,h.option,advanced)){
++                repeatedCheckedAction();return;
+             }
+             if(lab&&!LiveLab.accepts(h.option.label)){c.cancel("Oefening gestopt.");return;}
+-            cursor.hide();last=actionText(h,d.value);if(last.length()>145)last=last.substring(0,142)+"…";
+-            long dispatched=SystemClock.uptimeMillis();
+-            if(!"scroll".equals(h.option.type))scrollPath.clear();
+-            ownClick=now();changing=true;
++            long dispatched=d.routeCandidate?0:checkedDispatchStart(h,d);
+             if(h.option.type.equals("app")){switchApp(h.app);return;}
+             if("write".equals(h.option.type)){
+                 if(!TextCommand.proposal(run.goal,d.value)||!h.option.manual()||!after.fresh(h)||!c.stopReady()){
+@@ -1719,29 +1733,37 @@
+             }
+             boolean success=false;
+             if(d.routeCandidate){
+-                // All preceding preflight and run.reserve checks are the
+-                // original runner's. No stale permit has a normal nav path.
++                // Do not write a phantom reservation or receipt clock when
++                // the kernel rejects this fresh frame before its callback.
+                 if(experimentProposal==null||experimentProposal.decision!=d||!"nav".equals(h.option.type)){
+                     retry();return;
+                 }
+                 RouteKernelBridge.Proposal proposal=experimentProposal;experimentProposal=null;
+-                final boolean[] attempted={false};
++                final RouteDispatchGate reservation=new RouteDispatchGate();
++                final long[] actionAt={0};
+                 try{
+                     success=experiment.dispatch(proposal,after,actual->{
+                         if(actual!=h||!experimentPermitted())return false;
+-                        attempted[0]=true;
+-                        return actual.control.performAction(actual.action);
++                        return reservation.commit(
++                            ()->run.reserve(run.tag(),now(),dispatchScene,h.option,advanced),
++                            ()->{
++                                actionAt[0]=checkedDispatchStart(h,d);
++                                if(!experimentPermitted()||!c.stopReady()||c.mode!=LIVE)return false;
++                                return actual.control.performAction(actual.action);
++                            });
+                     });
+                 }catch(RuntimeException invalidScope){success=false;}
+                 if(!success){
+                     abandonExperiment();
+-                    if(attempted[0]){
+-                        // Android may have acted before throwing or returning
+-                        // false. Never retry an uncertain accepted effect.
++                    if(reservation.refused()){repeatedCheckedAction();return;}
++                    if(reservation.uncertain()){
++                        // A reservation or Android effect may have happened.
++                        // Never retry an uncertain effect, even on false/throw.
+                         report="controle";finish("Ik kan de navigatiestap niet bevestigen. Controleer het scherm.",false);return;
+                     }
+-                    run.failedNavigation();retry();return;
++                    retry();return; // true no-attempt: history and clock untouched
+                 }
++                dispatched=actionAt[0];
+             }else switch(h.option.type){
+                 case "nav":case "review":case "named":case "compose":
+                     success=h.control.performAction(h.action);break;
+--- /dev/null
++++ b/ai-knop/RouteDispatchGate.java
+@@ -0,0 +1,18 @@
++package nl.lokaal.aiknop;
++
++import java.util.function.BooleanSupplier;
++
++/** One synchronous checked effect, only inside the kernel acceptance callback. */
++final class RouteDispatchGate {
++    private boolean called,refused;
++    boolean commit(BooleanSupplier reserve,BooleanSupplier effect){
++        if(called)return false;
++        called=true;
++        if(!reserve.getAsBoolean()){refused=true;return false;}
++        return effect.getAsBoolean();
++    }
++    boolean refused(){return refused;}
++    // Called with no definite refusal: even a throwing reserve/effect may
++    // have changed state. Never classify that as safe to replay.
++    boolean uncertain(){return called&&!refused;}
++}

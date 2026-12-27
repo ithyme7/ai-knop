@@ -1,0 +1,197 @@
+--- a/termux/live_verified.py
++++ b/termux/live_verified.py
+@@ -29,24 +29,30 @@
+     'Bij inhoud, eindresultaat, keuze, twijfel, scrollen of laden: []. Geen bewijs of eindbeslissing.'
+ )
+ 
++def distinct_rows(req):
++    # No ambiguous visible labels, including otherwise allowed chrome.
++    labels=[o['label'].casefold() for o in req['opties']]
++    return len(set(labels))==len(labels)
++
++
+ def long_context(req,plan,offering=False):
+     # No persistent app identity or previous task is used: long predictions
+     # are strictly for one current app and a single typed read/open outcome.
+     # Avoid visual tasks and hidden content not represented by the tree.
+     if (plan is None or not plan.typed or plan.corrected or req.get('beeld') is not False
+         or req.get('gekozen_apps')!=[req.get('actief')]
+-        or any(o['type']=='app' for o in req['opties'])):return False
++        or any(o['type']=='app' for o in req['opties']) or not distinct_rows(req)):return False
+     if not plan.items:return offering
+     return (len(plan.items)==1 and len(plan.proofs)==1 and not plan.proofs[0]
+             and pending_read(req,plan))
+ 
+ 
+-def instruction(req,plan=None):
++def instruction(req,plan=None,short_only=False):
+     # Only public structural labels, never free text, node IDs or future pages.
+     anchors=[name for name in PAGES if unique(req,name)]
+     if len(anchors)<2:return INSTRUCTION
+     stable=[name for name in LONG_ANCHORS if unique(req,name)]
+-    if stable and long_context(req,plan,offering=True):
++    if not short_only and stable and long_context(req,plan,offering=True):
+         return ('LANGE VOORUIT-INSTRUCTIE: bij precies één lees- of opendoel in deze app mag vooruit '
+                 'maximaal zes volgende menukeuzes bevatten. Alleen als je een duidelijk pad verwacht. '
+                 'Gebruik in alle stappen één en dezelfde AL ZICHTBARE vaste marker uit '+', '.join(stable)+'. '
+@@ -146,9 +152,10 @@
+     visited_shapes: frozenset = frozenset()
+ 
+     @classmethod
+-    def stage(cls,req,plan,choice,raw,window):
++    def stage(cls,req,plan,choice,raw,window,short_only=False):
+         steps=parse(raw)
+-        if not steps or not eligible(req,plan,window) or not pending_read(req,plan):return
++        if (not steps or (short_only and len(steps)>SHORT_HORIZON)
++            or not eligible(req,plan,window) or not pending_read(req,plan)):return
+         if choice['action']!='choose' or choice.get('value') or choice.get('browse'):return
+         first=req['opties'][choice['index']-1]
+         label=first['label']
+@@ -166,17 +173,50 @@
+                    source,present,steps,frozenset((label,)),anchor,
+                    frozenset((source,)) if anchor else frozenset())
+ 
+-    def resolve(self,req,plan,progress,window):
+-        """Return at most one current index and a one-use remainder."""
++    def fresh_transition(self,req,plan,progress,window):
++        """All baseline non-target checks, shared by resolve and recovery."""
+         if (window!=self.window or req['beurt']!=self.tick or req['actief']!=self.app
+             or not eligible(req,plan,window) or not pending_read(req,plan)
+             or req['vorige_stap']!=self.previous or not progress.confirmed
+             or progress.change or progress.forbidden or progress.arrived or progress.end
+             or progress.missing or relevant(req,plan) or progress.delta.get('zelfde_vensterbeeld') is True
+-            or signature(req)==self.source):return None,None
+-        if not progress.trail:return None,None
++            or signature(req)==self.source):return False
++        if not progress.trail:return False
+         last=progress.trail[-1]
+-        if last['app']!=self.app or last['actie']!='nav' or last['effect']!='uitgevoerd':return None,None
++        return last['app']==self.app and last['actie']=='nav' and last['effect']=='uitgevoerd'
++
++    def fresh_target(self,req,progress):
++        """Baseline target guards. No actuation or state changes."""
++        step=self.steps[0]
++        if step.label in self.old_names or step.label in self.visited:return None,None
++        if any(row['app']==self.app and row['keuze']==step.label for row in progress.trail):return None,None
++        return unique(req,step.label),unique(req,step.marker)
++
++    def can_replan_short(self,req,plan,progress,window):
++        """A long-only structural miss may return to a fresh model choice.
++
++        Never resume this suffix. Never relax baseline short-chain failures,
++        receipt, window, result, task, or permission gates. One-way downgrade.
++        """
++        if (not self.anchor or not self.fresh_transition(req,plan,progress,window)
++            or not long_context(req,plan) or signature(req) in self.visited_shapes):return False
++        if not any(unique(req,anchor) for anchor in LONG_ANCHORS):return False
++        target,marker=self.fresh_target(req,progress)
++        # A long-only miss that would have passed all original short target
++        # guards: seeing more structural options makes prediction uncertain.
++        # The model now sees them, rather than taking either stale choice.
++        if target and marker:return True
++        # A structural marker disappearance precisely at a natural short
++        # forecast boundary. The original two-step planner would need a new
++        # model decision there anyway. Do not recover absent/ambiguous targets,
++        # missing receipts, repeated frames, or arbitrary unknown content.
++        issued=len(self.visited)-1
++        return bool(target and not marker and self.anchor not in names(req)
++                    and issued>=SHORT_HORIZON and issued%SHORT_HORIZON==0)
++
++    def resolve(self,req,plan,progress,window):
++        """Return at most one current index and a one-use remainder."""
++        if not self.fresh_transition(req,plan,progress,window):return None,None
+         step=self.steps[0]
+         if self.anchor:
+             # Longer horizon carries stricter proof obligations: a single
+@@ -186,10 +226,12 @@
+             current=names(req)
+             if (not long_context(req,plan) or not unique(req,self.anchor)
+                 or signature(req) in self.visited_shapes or current&self.visited
+-                or any(s.label in current for s in self.steps[1:])):return None,None
+-        if step.label in self.old_names or step.label in self.visited:return None,None
+-        if any(row['app']==self.app and row['keuze']==step.label for row in progress.trail):return None,None
+-        target,marker=unique(req,step.label),unique(req,step.marker)
++                or any(s.label in current for s in self.steps[1:])
++                # An additional structural destination is a genuine choice,
++                # not proof that the speculative branch is the desired one.
++                # Do not let a longer horizon hide it from the model.
++                or current-{self.anchor,step.label,*CHROME}):return None,None
++        target,marker=self.fresh_target(req,progress)
+         if not target or not marker:return None,None
+         result=dict(action='choose',index=target['index'],x=0,y=0,value='',answer='Ik open ‘'+step.label+'’.',verified=True,markerIndex=marker['index'])
+         remainder=None
+--- a/termux/live_brain.py
++++ b/termux/live_brain.py
+@@ -331,6 +331,7 @@
+         self.allow_ahead=False;self.ahead=None;self.draft_app=""
+         self.chain_capable=False;self.chain_window=None
+         self.chain_missed=False
++        self.chain_short_only=False
+         self.chain_stats=None
+         self.group=None;self.scan_gate=''
+         self.ranking=None;self.math_reason="";self.listing=None
+@@ -537,7 +538,7 @@
+             if self.chain_stats is not None:self.chain_stats['offered']+=1
+             form['properties'][live_verified.FIELD]=live_verified.SCHEMA
+             form['required'].append(live_verified.FIELD)
+-            data['vooruit_instructie']=live_verified.instruction(request,goals)
++            data['vooruit_instructie']=live_verified.instruction(request,goals,self.chain_short_only)
+             if anticipate:
+                 data['vervolgstap']='Geef bij voorkeur vooruit. Alleen voor één stap zonder herkenningspunt kun je na_openen gebruiken.'
+         if goals.corrected:
+@@ -573,7 +574,7 @@
+                 self.listing=live_return.Listing.capture(request,choice,goals)
+             if chain and chain_raw:
+                 if self.chain_stats is not None:self.chain_stats['proposed']+=1
+-                self.ahead=live_verified.Chain.stage(request,goals,choice,chain_raw,self.chain_window) if not target else None
++                self.ahead=live_verified.Chain.stage(request,goals,choice,chain_raw,self.chain_window,self.chain_short_only) if not target else None
+                 if self.chain_stats is not None:
+                     self.chain_stats['armed']+=int(self.ahead is not None)
+                     self.chain_stats['rejected']+=int(self.ahead is None)
+@@ -773,11 +774,17 @@
+         old=self.server
+         plan=getattr(old,'objectives',None)
+         facts=getattr(old,'observed',None)
++        chain_missed=getattr(old,'chain_missed',False)
++        chain_short_only=getattr(old,'chain_short_only',False)
+         old.close()
+         self.opening=self.route=self.followup=None
+         self.server=self.new_server()
+         if isinstance(self.server,Server):
+             self.server.task=True
++            # A transport reset is not a fresh user task. No suffix survives;
++            # neither does it reset an earlier fail-closed downgrade.
++            self.server.chain_missed=chain_missed
++            self.server.chain_short_only=chain_short_only
+             if self.task:self.task.forget_images()
+             if facts is not None:
+                 facts.forget_images()
+@@ -984,18 +991,24 @@
+                     not request.get('bezig_met_laden') else None)
+             if not chain_pending and result is None and self.followup:result=self.followup.next(request,self.progress.trail)
+             if chain_pending:
++                replan_short=False
+                 if (self.server.allow_ahead and self.task and not self.itinerary and
+                         not self.task.pending and not self.task.answers and not self.task.writing
+                         and 'clarify' not in op and not self.read_gap and not self.task.limits.unresolved
+                         and not self.task.choices and not self.task.answer):
+                     current=self.task.describe(self.progress.describe(conditions(request,self.conditions)))
+                     result,self.server.ahead=forecast.resolve(current,self.server.objectives,self.progress,self.server.chain_window)
++                    if result is None and not self.server.chain_short_only:
++                        replan_short=forecast.can_replan_short(current,self.server.objectives,self.progress,self.server.chain_window)
+                 self.verified_counts['issued' if result else 'rejected']+=1
+                 if result is None:
+-                    # Cancel the entire suffix. A changed menu gets a real
+-                    # decision on this observation. Do not request further
+-                    # multi-step predictions on this unreliable route.
+-                    self.server.chain_missed=True
++                    # Discard the entire suffix; always ask the model to
++                    # decide from the real current frame. The only exception
++                    # to task-wide prediction disablement is a long-only
++                    # structural miss. Permanently downgrade to the original
++                    # two-step limit; another miss disables all chains.
++                    if replan_short:self.server.chain_short_only=True
++                    else:self.server.chain_missed=True
+                 # A failed or superseded chain cannot fall back to another prediction.
+                 forecast=None
+             if (not result and forecast and key[3] and self.server.allow_ahead and self.task

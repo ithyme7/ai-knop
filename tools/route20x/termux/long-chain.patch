@@ -1,0 +1,158 @@
+--- a/termux/live_verified.py
++++ b/termux/live_verified.py
+@@ -6,6 +6,10 @@
+ from live_progress import receipt, signature
+ 
+ FIELD = 'vooruit'
++SHORT_HORIZON = 2
++MAX_HORIZON = 6
++# Long forecasts are only anchored to a witnessed, passive structural label.
++LONG_ANCHORS = ('Help','Info','Informatie')
+ # A conservative subset of the existing navigation vocabulary. Preferences,
+ # result rows and filters are not speculative targets.
+ PAGES = tuple(x for x in live_ahead.PAGES if x not in ('Filters','Weergave','Details','Kaart','Tabbladen'))
+@@ -18,18 +22,41 @@
+     required=['label','marker']))
+ INSTRUCTION = (
+     'Bij vooruit_instructie en choose in een tussenmenu: gebruik bij voorkeur vooruit, met na_openen="". '
+-    'Plan maximaal twee volgende menukeuzes in volgorde, alleen binnen dezelfde app. '
+-    'Een label hoeft nog niet zichtbaar te zijn. Geef per stap een andere verwachte knop als marker. '
++    'Plan normaal maximaal twee volgende menukeuzes in volgorde, alleen binnen dezelfde app. '
++    'Alleen bij een expliciete lange vooruit-instructie: maximaal zes, met dezelfde al zichtbare vaste marker. '
++    'Een label hoeft nog niet zichtbaar te zijn. De marker moet een andere knop dan het actielabel zijn. '
+     'De telefoon vereist beide unieke knoppen en een nieuw leeg tussenmenu voor elke stap. '
+     'Bij inhoud, eindresultaat, keuze, twijfel, scrollen of laden: []. Geen bewijs of eindbeslissing.'
+ )
+ 
+-def instruction(req):
++def long_context(req,plan,offering=False):
++    # No persistent app identity or previous task is used: long predictions
++    # are strictly for one current app and a single typed read/open outcome.
++    # Avoid visual tasks and hidden content not represented by the tree.
++    if (plan is None or not plan.typed or plan.corrected or req.get('beeld') is not False
++        or req.get('gekozen_apps')!=[req.get('actief')]
++        or any(o['type']=='app' for o in req['opties'])):return False
++    if not plan.items:return offering
++    return (len(plan.items)==1 and len(plan.proofs)==1 and not plan.proofs[0]
++            and pending_read(req,plan))
++
++
++def instruction(req,plan=None):
+     # Only public structural labels, never free text, node IDs or future pages.
+     anchors=[name for name in PAGES if unique(req,name)]
+     if len(anchors)<2:return INSTRUCTION
++    stable=[name for name in LONG_ANCHORS if unique(req,name)]
++    if stable and long_context(req,plan,offering=True):
++        return ('LANGE VOORUIT-INSTRUCTIE: bij precies één lees- of opendoel in deze app mag vooruit '
++                'maximaal zes volgende menukeuzes bevatten. Alleen als je een duidelijk pad verwacht. '
++                'Gebruik in alle stappen één en dezelfde AL ZICHTBARE vaste marker uit '+', '.join(stable)+'. '
++                'Tik die marker niet aan. Alle voorspelde labels moeten verschillend zijn en nu nog '
++                'onzichtbaar; noem de huidige actie niet. Kies alleen structurele tussenmenu’s. '
++                'De telefoon controleert elke stap opnieuw, en stopt het hele pad bij afwijking, '
++                'zichtbare informatie of twijfel. Korter of [] is beter als je niet zeker bent. '
++                'Toegestane labels: '+', '.join(PAGES)+'.')
+     return ('Dit is een leeg navigatiemenu. Vul vooruit in voor een herkenbaar pad: eerst de brede '
+-            'rubriek, daarna zo mogelijk de specifieke subrubriek. Geef alleen voorwaardelijke '
++            'rubriek, daarna zo mogelijk de specifieke subrubriek (maximaal twee). Geef alleen voorwaardelijke '
+             'namen, nooit de huidige actie. Kies ook nog onzichtbare labels uit: '+', '.join(x for x in PAGES if x not in anchors)+'. '
+             'Kies voor BEIDE stappen dezelfde vaste marker uit '+', '.join(anchors)+'. '
+             'De knop waarop je nu tikt verdwijnt doorgaans, gebruik die dus niet als marker. '
+@@ -42,14 +69,18 @@
+ 
+ def parse(raw):
+     """Reject the entire optional proposal, including its otherwise valid prefix."""
+-    if not isinstance(raw,list) or not 1<=len(raw)<=2:return ()
++    if not isinstance(raw,list) or not 1<=len(raw)<=MAX_HORIZON:return ()
+     steps=[]
+     for item in raw:
+         if not isinstance(item,dict) or set(item)!={'label','marker'}:return ()
+         label,marker=item['label'],item['marker']
+         if label not in PAGES or marker not in PAGES or label==marker:return ()
+         steps.append(Step(label,marker))
+-    if len({s.label for s in steps})!=len(steps):return ()
++    labels={s.label for s in steps}
++    if len(labels)!=len(steps):return ()
++    if len(steps)>SHORT_HORIZON:
++        anchor=steps[0].marker
++        if anchor not in LONG_ANCHORS or anchor in labels or any(s.marker!=anchor for s in steps):return ()
+     return tuple(steps)
+ 
+ def window_token(op):
+@@ -110,6 +141,9 @@
+     old_names: frozenset
+     steps: tuple
+     visited: frozenset
++    # Retain strict long-mode guards even after the suffix shrinks to two.
++    anchor: str = ''
++    visited_shapes: frozenset = frozenset()
+ 
+     @classmethod
+     def stage(cls,req,plan,choice,raw,window):
+@@ -119,9 +153,18 @@
+         first=req['opties'][choice['index']-1]
+         label=first['label']
+         if label not in PAGES or unique(req,label)!=first:return
+-        if steps[0].label in names(req) or label in {s.label for s in steps}:return
++        present=names(req)
++        labels={s.label for s in steps}
++        if steps[0].label in present or label in labels:return
++        anchor=''
++        source=signature(req)
++        if len(steps)>SHORT_HORIZON:
++            anchor=steps[0].marker
++            if (not long_context(req,plan) or not unique(req,anchor) or label==anchor
++                or labels&present):return
+         return cls(req['beurt']+1,req['actief'],window,receipt('nav',label,'',req['actief']),
+-                   signature(req),names(req),steps,frozenset((label,)))
++                   source,present,steps,frozenset((label,)),anchor,
++                   frozenset((source,)) if anchor else frozenset())
+ 
+     def resolve(self,req,plan,progress,window):
+         """Return at most one current index and a one-use remainder."""
+@@ -135,13 +178,24 @@
+         last=progress.trail[-1]
+         if last['app']!=self.app or last['actie']!='nav' or last['effect']!='uitgevoerd':return None,None
+         step=self.steps[0]
++        if self.anchor:
++            # Longer horizon carries stricter proof obligations: a single
++            # stable landmark, no repeated scene, no old route buttons or
++            # out-of-order future destination appearing ahead of the plan.
++            # All checks persist throughout the entire suffix.
++            current=names(req)
++            if (not long_context(req,plan) or not unique(req,self.anchor)
++                or signature(req) in self.visited_shapes or current&self.visited
++                or any(s.label in current for s in self.steps[1:])):return None,None
+         if step.label in self.old_names or step.label in self.visited:return None,None
+         if any(row['app']==self.app and row['keuze']==step.label for row in progress.trail):return None,None
+         target,marker=unique(req,step.label),unique(req,step.marker)
+         if not target or not marker:return None,None
+         result=dict(action='choose',index=target['index'],x=0,y=0,value='',answer='Ik open ‘'+step.label+'’.',verified=True,markerIndex=marker['index'])
+         remainder=None
+-        if len(self.steps)==2:
++        if len(self.steps)>1:
++            source=signature(req)
+             remainder=Chain(self.tick+1,self.app,self.window,receipt('nav',step.label,'',self.app),
+-                            signature(req),names(req),self.steps[1:],self.visited|{step.label})
++                            source,names(req),self.steps[1:],self.visited|{step.label},self.anchor,
++                            self.visited_shapes|{source} if self.anchor else frozenset())
+         return result,remainder
+--- a/termux/live_brain.py
++++ b/termux/live_brain.py
+@@ -537,7 +537,7 @@
+             if self.chain_stats is not None:self.chain_stats['offered']+=1
+             form['properties'][live_verified.FIELD]=live_verified.SCHEMA
+             form['required'].append(live_verified.FIELD)
+-            data['vooruit_instructie']=live_verified.instruction(request)
++            data['vooruit_instructie']=live_verified.instruction(request,goals)
+             if anticipate:
+                 data['vervolgstap']='Geef bij voorkeur vooruit. Alleen voor één stap zonder herkenningspunt kun je na_openen gebruiken.'
+         if goals.corrected:
+@@ -994,7 +994,7 @@
+                 if result is None:
+                     # Cancel the entire suffix. A changed menu gets a real
+                     # decision on this observation. Do not request further
+-                    # two-step predictions on this unreliable route.
++                    # multi-step predictions on this unreliable route.
+                     self.server.chain_missed=True
+                 # A failed or superseded chain cannot fall back to another prediction.
+                 forecast=None

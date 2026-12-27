@@ -1,0 +1,21 @@
+name: Route 20x full verified suffix observer-admission replay
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-suffix-replay-admission/**'
+      - '.github/workflows/route-20x-full-suffix-replay-admission.yml'
+permissions:
+  contents: read
+jobs:
+  suffix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run independent native exact-goal suffix trials on owned AVD
+        shell: bash
+        run: bash tools/route20x/ci/full-suffix-replay-admission/suffix_smoke.sh

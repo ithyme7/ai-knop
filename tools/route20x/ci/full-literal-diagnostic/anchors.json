@@ -1,0 +1,100 @@
+{
+  "LiveAgent.java": [
+    [
+      "if(literalAttempted||!literalAllowed()||first.literalProof==null||!literalFresh(first))return false;",
+      "if(LiteralDiagnostic.bad(\"attempt_used\",literalAttempted)||!LiteralDiagnostic.check(\"scope_refused\",literalAllowed())||\n            !LiteralDiagnostic.check(\"initial_proof_missing\",first.literalProof!=null)||!LiteralDiagnostic.check(\"initial_fresh_refused\",literalFresh(first)))return false;\n        LiteralDiagnostic.mark(\"initial_proof_accepted\");"
+    ],
+    [
+      "return s!=null&&LiteralDestination.same(s.literalWindowEvents,s.literalWindowEvents,literalWindowEvents,",
+      "return LiteralDiagnostic.check(\"fresh_missing_screen\",s!=null)&&LiteralDiagnostic.same(s.literalWindowEvents,s.literalWindowEvents,literalWindowEvents,"
+    ],
+    [
+      "sameWindow(s)&&literalAllowed();",
+      "LiteralDiagnostic.check(\"fresh_window_refused\",sameWindow(s))&&LiteralDiagnostic.check(\"fresh_scope_refused\",literalAllowed());"
+    ],
+    [
+      "if(literalDestination==request&&literalAllowed()&&second!=null&&first!=second&&",
+      "if(LiteralDiagnostic.check(\"second_request_changed\",literalDestination==request)&&\n                LiteralDiagnostic.check(\"second_scope_refused\",literalAllowed())&&LiteralDiagnostic.check(\"second_screen_missing\",second!=null&&first!=second)&&"
+    ],
+    [
+      "LiteralDestination.same(first.literalWindowEvents,second.literalWindowEvents,literalWindowEvents,",
+      "LiteralDiagnostic.same(first.literalWindowEvents,second.literalWindowEvents,literalWindowEvents,"
+    ],
+    [
+      "first.literalProof.same(second.literalProof)&&first.key().equals(second.key())&&",
+      "LiteralDiagnostic.check(\"second_source_changed\",first.literalProof.same(second.literalProof))&&\n                LiteralDiagnostic.check(\"second_scene_changed\",first.key().equals(second.key()))&&"
+    ],
+    [
+      "literalFresh(second)&&valid(owner,tag)&&literalAllowed()&&",
+      "LiteralDiagnostic.check(\"second_fresh_refused\",literalFresh(second))&&LiteralDiagnostic.check(\"second_run_refused\",valid(owner,tag))&&\n                LiteralDiagnostic.check(\"second_final_scope_refused\",literalAllowed())&&"
+    ],
+    [
+      "checkedFact=\"Paginatitel tweemaal lokaal gecontroleerd\";interpreted=false;",
+      "LiteralDiagnostic.mark(\"local_terminal_confirmed\");\n                checkedFact=\"Paginatitel tweemaal lokaal gecontroleerd\";interpreted=false;"
+    ],
+    [
+      "literalDestination=null;observe();",
+      "LiteralDiagnostic.mark(\"local_terminal_fallback\");literalDestination=null;observe();"
+    ],
+    [
+      "final LiteralDestination.Request requested=literal&&literalAllowed()?literalDestination:null;",
+      "final LiteralDestination.Request requested=literal&&literalAllowed()?literalDestination:null;\n        if(requested!=null)LiteralDiagnostic.mark(\"terminal_scan_requested\");"
+    ],
+    [
+      "if(requested!=null){s.literalWindowEvents=windowEvents;s.literalContent=content;s.literalStop=stopEpoch;}",
+      "if(requested!=null){s.literalWindowEvents=windowEvents;s.literalContent=content;s.literalStop=stopEpoch;\n                    LiteralDiagnostic.mark(s.literalProof!=null?\"terminal_scan_proof_present\":\"terminal_scan_proof_absent\");}"
+    ],
+    [
+      "if(literalDestination!=null&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))\n            literalWindowEvents++;",
+      "if(literalDestination!=null&&(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)){\n            literalWindowEvents++;\n            CharSequence source=e.getPackageName();\n            LiteralDiagnostic.mark(source==null?\"window_event_unknown\":c.getPackageName().contentEquals(source)?\"window_event_own\":\n                c.targetPackage!=null&&c.targetPackage.contentEquals(source)?\"window_event_target\":\"window_event_foreign\");\n        }"
+    ],
+    [
+      "lastChange=now();contentEvents++;",
+      "lastChange=now();contentEvents++;\n            if(literalDestination!=null)LiteralDiagnostic.mark(\"target_extra_event\");"
+    ],
+    [
+      "success=h.control.performAction(h.action);break;",
+      "success=h.control.performAction(h.action);\n                    if(literalDestination!=null&&\"named\".equals(h.option.type)&&literalDestination.title.equals(h.option.label))\n                        LiteralDiagnostic.mark(success?\"named_action_accepted\":\"named_action_rejected\");\n                    break;"
+    ]
+  ],
+  "LiveScreen.java": [
+    [
+      "n.getClassName()==null||!\"android.widget.TextView\".contentEquals(n.getClassName())||n.getChildCount()!=0)return false;",
+      "n.getClassName()==null||!\"android.widget.TextView\".contentEquals(n.getClassName())||n.getChildCount()!=0){LiteralDiagnostic.mark(\"passive_native_refused\");return false;}"
+    ],
+    [
+      "parent.isEditable()||!parent.isVisibleToUser()||!parent.isEnabled())return false;",
+      "parent.isEditable()||!parent.isVisibleToUser()||!parent.isEnabled()){LiteralDiagnostic.mark(\"passive_parent_refused\");return false;}"
+    ],
+    [
+      "boolean ok=passiveLiteral(n,box);\n            literalFrame.see",
+      "boolean ok=passiveLiteral(n,box);\n            LiteralDiagnostic.mark(ok?\"related_passive_seen\":\"related_not_passive\");\n            literalFrame.see"
+    ],
+    [
+      "LiteralHeading proof=plainPage()&&!loadingCaption()&&!vision&&!web&&masks.isEmpty()&&!drafting&&\n            !controls.containsKey(literalDestination.title.toLowerCase(Locale.ROOT))?literalFrame.proof():null;",
+      "boolean gate=plainPage()&&!loadingCaption()&&!vision&&!web&&masks.isEmpty()&&!drafting&&\n            !controls.containsKey(literalDestination.title.toLowerCase(Locale.ROOT));\n        if(!gate)LiteralDiagnostic.mark(\"terminal_page_gate_refused\");\n        LiteralHeading proof=gate?literalFrame.proof():null;"
+    ],
+    [
+      "if(proof==null)return;\n        long end=SystemClock.uptimeMillis()+200;",
+      "if(proof==null){LiteralDiagnostic.mark(\"terminal_frame_no_proof\");return;}\n        long end=SystemClock.uptimeMillis()+200;"
+    ],
+    [
+      "if(!proof.node.refresh())return;",
+      "if(!proof.node.refresh()){LiteralDiagnostic.mark(\"terminal_source_refresh_refused\");return;}"
+    ],
+    [
+      "SystemClock.uptimeMillis()>end)return;\n            literalProof=proof;\n        }catch(RuntimeException refused){literalProof=null;}",
+      "SystemClock.uptimeMillis()>end){LiteralDiagnostic.mark(\"terminal_source_recheck_refused\");return;}\n            literalProof=proof;LiteralDiagnostic.mark(\"terminal_source_verified\");\n        }catch(RuntimeException refused){LiteralDiagnostic.mark(\"terminal_source_exception\");literalProof=null;}"
+    ]
+  ],
+  "LiteralDestination.java": [
+    [
+      "void invalidate(){invalid=true;found=null;}",
+      "void invalidate(){LiteralDiagnostic.mark(\"frame_invalidated\");invalid=true;found=null;}"
+    ],
+    [
+      "if(seen||!passive||source==null||!request.exact(text,desc)){invalidate();return;}",
+      "if(LiteralDiagnostic.bad(\"related_duplicate\",seen)||LiteralDiagnostic.bad(\"related_passive_refused\",!passive)||\n                LiteralDiagnostic.bad(\"related_source_missing\",source==null)||LiteralDiagnostic.bad(\"related_exact_refused\",!request.exact(text,desc))){invalidate();return;}"
+    ]
+  ]
+}

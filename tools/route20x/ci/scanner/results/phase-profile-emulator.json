@@ -1,0 +1,1566 @@
+{
+  "measurement": "instrumented general exact-read emulator scanner component only",
+  "phase_clock": "elapsedRealtimeNanos; instrumentation overhead included",
+  "warmup_proofs": 2,
+  "measured_proofs": 24,
+  "scan_records": 52,
+  "groups": [
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "phase": "first",
+      "n": 6,
+      "scan": {
+        "median_ms": 113.1813355,
+        "empirical_p95_ms": 240.463203
+      },
+      "phases": {
+        "window_root": {
+          "median_ms": 18.706436,
+          "empirical_p95_ms": 52.055359
+        },
+        "setup_queue": {
+          "median_ms": 0.594307,
+          "empirical_p95_ms": 1.593142
+        },
+        "root_refresh": {
+          "median_ms": 9.577793,
+          "empirical_p95_ms": 32.740774
+        },
+        "collect_tree": {
+          "median_ms": 32.3573855,
+          "empirical_p95_ms": 115.090298
+        },
+        "option_or_stamp": {
+          "median_ms": 4.821513,
+          "empirical_p95_ms": 22.625864
+        },
+        "source_refresh": {
+          "median_ms": 30.467392,
+          "empirical_p95_ms": 38.735878
+        },
+        "callback_queue": {
+          "median_ms": 0.572264,
+          "empirical_p95_ms": 3.335036
+        },
+        "outside_instrumented_scope": {
+          "median_ms": 0.0073665,
+          "empirical_p95_ms": 0.057337
+        }
+      }
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "phase": "second",
+      "n": 6,
+      "scan": {
+        "median_ms": 64.349969,
+        "empirical_p95_ms": 183.412541
+      },
+      "phases": {
+        "window_root": {
+          "median_ms": 14.4695255,
+          "empirical_p95_ms": 32.080944
+        },
+        "setup_queue": {
+          "median_ms": 0.5399055,
+          "empirical_p95_ms": 23.826492
+        },
+        "root_refresh": {
+          "median_ms": 4.07341,
+          "empirical_p95_ms": 14.254388
+        },
+        "collect_tree": {
+          "median_ms": 26.201412,
+          "empirical_p95_ms": 101.585591
+        },
+        "option_or_stamp": {
+          "median_ms": 1.1589795,
+          "empirical_p95_ms": 9.544288
+        },
+        "source_refresh": {
+          "median_ms": 4.2007005,
+          "empirical_p95_ms": 33.947921
+        },
+        "callback_queue": {
+          "median_ms": 0.438123,
+          "empirical_p95_ms": 1.45254
+        },
+        "outside_instrumented_scope": {
+          "median_ms": 0.0075665,
+          "empirical_p95_ms": 0.011227
+        }
+      }
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "phase": "first",
+      "n": 6,
+      "scan": {
+        "median_ms": 7.2476825,
+        "empirical_p95_ms": 11.306328
+      },
+      "phases": {
+        "window_root": {
+          "median_ms": 1.7243785,
+          "empirical_p95_ms": 3.426669
+        },
+        "setup_queue": {
+          "median_ms": 0.225138,
+          "empirical_p95_ms": 0.396435
+        },
+        "root_refresh": {
+          "median_ms": 0.3230825,
+          "empirical_p95_ms": 0.835164
+        },
+        "collect_tree": {
+          "median_ms": 2.162023,
+          "empirical_p95_ms": 4.761192
+        },
+        "option_or_stamp": {
+          "median_ms": 0.3346875,
+          "empirical_p95_ms": 5.24949
+        },
+        "source_refresh": {
+          "median_ms": 1.406306,
+          "empirical_p95_ms": 2.082256
+        },
+        "callback_queue": {
+          "median_ms": 0.0384425,
+          "empirical_p95_ms": 0.326836
+        },
+        "outside_instrumented_scope": {
+          "median_ms": 0.0057185,
+          "empirical_p95_ms": 0.007171
+        }
+      }
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "phase": "second",
+      "n": 6,
+      "scan": {
+        "median_ms": 6.981986,
+        "empirical_p95_ms": 12.086203
+      },
+      "phases": {
+        "window_root": {
+          "median_ms": 1.5831615,
+          "empirical_p95_ms": 3.638863
+        },
+        "setup_queue": {
+          "median_ms": 0.245163,
+          "empirical_p95_ms": 0.944848
+        },
+        "root_refresh": {
+          "median_ms": 0.4172415,
+          "empirical_p95_ms": 1.124048
+        },
+        "collect_tree": {
+          "median_ms": 2.4297025,
+          "empirical_p95_ms": 4.780296
+        },
+        "option_or_stamp": {
+          "median_ms": 0.4503305,
+          "empirical_p95_ms": 2.912412
+        },
+        "source_refresh": {
+          "median_ms": 0.90731,
+          "empirical_p95_ms": 1.583097
+        },
+        "callback_queue": {
+          "median_ms": 0.030696,
+          "empirical_p95_ms": 0.561232
+        },
+        "outside_instrumented_scope": {
+          "median_ms": 0.0056335,
+          "empirical_p95_ms": 0.005928
+        }
+      }
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "phase": "first",
+      "n": 6,
+      "scan": {
+        "median_ms": 87.468781,
+        "empirical_p95_ms": 133.144861
+      },
+      "phases": {
+        "window_root": {
+          "median_ms": 27.44087,
+          "empirical_p95_ms": 35.160792
+        },
+        "setup_queue": {
+          "median_ms": 0.2657965,
+          "empirical_p95_ms": 0.623786
+        },
+        "root_refresh": {
+          "median_ms": 8.0347115,
+          "empirical_p95_ms": 17.316255
+        },
+        "collect_tree": {
+          "median_ms": 32.1648715,
+          "empirical_p95_ms": 52.655574
+        },
+        "option_or_stamp": {
+          "median_ms": 1.555886,
+          "empirical_p95_ms": 2.132992
+        },
+        "source_refresh": {
+          "median_ms": 16.1826475,
+          "empirical_p95_ms": 31.360192
+        },
+        "callback_queue": {
+          "median_ms": 0.0754055,
+          "empirical_p95_ms": 0.284648
+        },
+        "outside_instrumented_scope": {
+          "median_ms": 0.0069305,
+          "empirical_p95_ms": 0.008041
+        }
+      }
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "phase": "second",
+      "n": 6,
+      "scan": {
+        "median_ms": 10.881492,
+        "empirical_p95_ms": 120.745959
+      },
+      "phases": {
+        "window_root": {
+          "median_ms": 1.6432045,
+          "empirical_p95_ms": 31.753952
+        },
+        "setup_queue": {
+          "median_ms": 0.2413745,
+          "empirical_p95_ms": 0.400972
+        },
+        "root_refresh": {
+          "median_ms": 0.8901765,
+          "empirical_p95_ms": 15.665746
+        },
+        "collect_tree": {
+          "median_ms": 3.7716315,
+          "empirical_p95_ms": 71.738406
+        },
+        "option_or_stamp": {
+          "median_ms": 0.3396705,
+          "empirical_p95_ms": 5.398259
+        },
+        "source_refresh": {
+          "median_ms": 0.719099,
+          "empirical_p95_ms": 3.952954
+        },
+        "callback_queue": {
+          "median_ms": 0.034913,
+          "empirical_p95_ms": 0.045072
+        },
+        "outside_instrumented_scope": {
+          "median_ms": 0.005618,
+          "empirical_p95_ms": 0.00691
+        }
+      }
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "phase": "first",
+      "n": 6,
+      "scan": {
+        "median_ms": 5.509621,
+        "empirical_p95_ms": 11.036172
+      },
+      "phases": {
+        "window_root": {
+          "median_ms": 0.7043425,
+          "empirical_p95_ms": 1.0659
+        },
+        "setup_queue": {
+          "median_ms": 0.2157615,
+          "empirical_p95_ms": 0.25641
+        },
+        "root_refresh": {
+          "median_ms": 0.2787835,
+          "empirical_p95_ms": 0.3966
+        },
+        "collect_tree": {
+          "median_ms": 2.7154565,
+          "empirical_p95_ms": 3.624081
+        },
+        "option_or_stamp": {
+          "median_ms": 0.3800305,
+          "empirical_p95_ms": 0.991959
+        },
+        "source_refresh": {
+          "median_ms": 0.9523445,
+          "empirical_p95_ms": 5.174847
+        },
+        "callback_queue": {
+          "median_ms": 0.034962,
+          "empirical_p95_ms": 0.12697
+        },
+        "outside_instrumented_scope": {
+          "median_ms": 0.005653,
+          "empirical_p95_ms": 0.006201
+        }
+      }
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "phase": "second",
+      "n": 6,
+      "scan": {
+        "median_ms": 5.2627505,
+        "empirical_p95_ms": 8.61945
+      },
+      "phases": {
+        "window_root": {
+          "median_ms": 0.67295,
+          "empirical_p95_ms": 1.681674
+        },
+        "setup_queue": {
+          "median_ms": 0.2375835,
+          "empirical_p95_ms": 0.318849
+        },
+        "root_refresh": {
+          "median_ms": 0.3239415,
+          "empirical_p95_ms": 0.401608
+        },
+        "collect_tree": {
+          "median_ms": 2.814421,
+          "empirical_p95_ms": 4.259915
+        },
+        "option_or_stamp": {
+          "median_ms": 0.3788135,
+          "empirical_p95_ms": 0.905369
+        },
+        "source_refresh": {
+          "median_ms": 0.76916,
+          "empirical_p95_ms": 1.161914
+        },
+        "callback_queue": {
+          "median_ms": 0.025488,
+          "empirical_p95_ms": 0.038497
+        },
+        "outside_instrumented_scope": {
+          "median_ms": 0.006014,
+          "empirical_p95_ms": 0.00682
+        }
+      }
+    }
+  ],
+  "physical_device_runs": 0,
+  "actual_model_calls": 0,
+  "jarvis_task_runs": 0,
+  "physical_speedup_measured": false,
+  "records": [
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 0,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 174763548,
+      "phase_ns": {
+        "window_root": 39659586,
+        "setup_queue": 809846,
+        "root_refresh": 9067782,
+        "collect_tree": 73517140,
+        "option_or_stamp": 22625864,
+        "source_refresh": 28466324,
+        "callback_queue": 609124,
+        "outside_instrumented_scope": 7882
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 0,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 149218089,
+      "phase_ns": {
+        "window_root": 30651892,
+        "setup_queue": 8847552,
+        "root_refresh": 9714433,
+        "collect_tree": 57926757,
+        "option_or_stamp": 9544288,
+        "source_refresh": 31069400,
+        "callback_queue": 1452540,
+        "outside_instrumented_scope": 11227
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 1,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 149335131,
+      "phase_ns": {
+        "window_root": 29915287,
+        "setup_queue": 1593142,
+        "root_refresh": 16989384,
+        "collect_tree": 45403577,
+        "option_or_stamp": 17556666,
+        "source_refresh": 34484702,
+        "callback_queue": 3335036,
+        "outside_instrumented_scope": 57337
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 1,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 61279380,
+      "phase_ns": {
+        "window_root": 14404513,
+        "setup_queue": 23826492,
+        "root_refresh": 3546314,
+        "collect_tree": 5474848,
+        "option_or_stamp": 9184293,
+        "source_refresh": 4795699,
+        "callback_queue": 38808,
+        "outside_instrumented_scope": 8413
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 2,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 77027540,
+      "phase_ns": {
+        "window_root": 5487397,
+        "setup_queue": 326499,
+        "root_refresh": 10087804,
+        "collect_tree": 19311194,
+        "option_or_stamp": 8723946,
+        "source_refresh": 32468460,
+        "callback_queue": 615720,
+        "outside_instrumented_scope": 6520
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 2,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 67420558,
+      "phase_ns": {
+        "window_root": 14534538,
+        "setup_queue": 437672,
+        "root_refresh": 4600506,
+        "collect_tree": 42648201,
+        "option_or_stamp": 425890,
+        "source_refresh": 3605702,
+        "callback_queue": 1160727,
+        "outside_instrumented_scope": 7322
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 3,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 240463203,
+      "phase_ns": {
+        "window_root": 52055359,
+        "setup_queue": 378768,
+        "root_refresh": 32740774,
+        "collect_tree": 115090298,
+        "option_or_stamp": 919080,
+        "source_refresh": 38735878,
+        "callback_queue": 535404,
+        "outside_instrumented_scope": 7642
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 3,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 19088735,
+      "phase_ns": {
+        "window_root": 3527305,
+        "setup_queue": 409144,
+        "root_refresh": 769976,
+        "collect_tree": 9754623,
+        "option_or_stamp": 1590067,
+        "source_refresh": 2623919,
+        "callback_queue": 406170,
+        "outside_instrumented_scope": 7531
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 4,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 31648560,
+      "phase_ns": {
+        "window_root": 7497585,
+        "setup_queue": 291478,
+        "root_refresh": 738899,
+        "collect_tree": 10647884,
+        "option_or_stamp": 328764,
+        "source_refresh": 12093614,
+        "callback_queue": 43245,
+        "outside_instrumented_scope": 7091
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 4,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 183412541,
+      "phase_ns": {
+        "window_root": 32080944,
+        "setup_queue": 338127,
+        "root_refresh": 14254388,
+        "collect_tree": 101585591,
+        "option_or_stamp": 727892,
+        "source_refresh": 33947921,
+        "callback_queue": 470076,
+        "outside_instrumented_scope": 7602
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 5,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 18154017,
+      "phase_ns": {
+        "window_root": 5669665,
+        "setup_queue": 940608,
+        "root_refresh": 3376188,
+        "collect_tree": 5678234,
+        "option_or_stamp": 282734,
+        "source_refresh": 2152061,
+        "callback_queue": 47936,
+        "outside_instrumented_scope": 6591
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "newly_launched",
+      "index": 5,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 11870865,
+      "phase_ns": {
+        "window_root": 7489082,
+        "setup_queue": 642139,
+        "root_refresh": 546570,
+        "collect_tree": 1529646,
+        "option_or_stamp": 573091,
+        "source_refresh": 1055744,
+        "callback_queue": 28523,
+        "outside_instrumented_scope": 6070
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 0,
+      "phase": "first",
+      "warmup": true,
+      "scan_ns": 15542752,
+      "phase_ns": {
+        "window_root": 4381507,
+        "setup_queue": 198198,
+        "root_refresh": 406200,
+        "collect_tree": 7009262,
+        "option_or_stamp": 275072,
+        "source_refresh": 2331400,
+        "callback_queue": 935094,
+        "outside_instrumented_scope": 6019
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 0,
+      "phase": "second",
+      "warmup": true,
+      "scan_ns": 8797787,
+      "phase_ns": {
+        "window_root": 2386152,
+        "setup_queue": 445999,
+        "root_refresh": 496926,
+        "collect_tree": 2798842,
+        "option_or_stamp": 986331,
+        "source_refresh": 1657137,
+        "callback_queue": 21052,
+        "outside_instrumented_scope": 5348
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 1,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 11306328,
+      "phase_ns": {
+        "window_root": 2202396,
+        "setup_queue": 396435,
+        "root_refresh": 835164,
+        "collect_tree": 4761192,
+        "option_or_stamp": 927793,
+        "source_refresh": 2082256,
+        "callback_queue": 93921,
+        "outside_instrumented_scope": 7171
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 1,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 6879997,
+      "phase_ns": {
+        "window_root": 2262626,
+        "setup_queue": 226350,
+        "root_refresh": 481643,
+        "collect_tree": 1427883,
+        "option_or_stamp": 331468,
+        "source_refresh": 1583097,
+        "callback_queue": 561232,
+        "outside_instrumented_scope": 5698
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 2,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 8250480,
+      "phase_ns": {
+        "window_root": 3426669,
+        "setup_queue": 267086,
+        "root_refresh": 496435,
+        "collect_tree": 2191119,
+        "option_or_stamp": 266731,
+        "source_refresh": 1270106,
+        "callback_queue": 326836,
+        "outside_instrumented_scope": 5498
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 2,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 10222507,
+      "phase_ns": {
+        "window_root": 3638863,
+        "setup_queue": 216415,
+        "root_refresh": 410807,
+        "collect_tree": 4780296,
+        "option_or_stamp": 277657,
+        "source_refresh": 867202,
+        "callback_queue": 25478,
+        "outside_instrumented_scope": 5789
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 3,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 11189487,
+      "phase_ns": {
+        "window_root": 1125159,
+        "setup_queue": 185779,
+        "root_refresh": 327522,
+        "collect_tree": 2635226,
+        "option_or_stamp": 5249490,
+        "source_refresh": 1623738,
+        "callback_queue": 37596,
+        "outside_instrumented_scope": 4977
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 3,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 7083975,
+      "phase_ns": {
+        "window_root": 903697,
+        "setup_queue": 944848,
+        "root_refresh": 423676,
+        "collect_tree": 2658260,
+        "option_or_stamp": 1409286,
+        "source_refresh": 707422,
+        "callback_queue": 31217,
+        "outside_instrumented_scope": 5569
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 4,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 5250191,
+      "phase_ns": {
+        "window_root": 1246361,
+        "setup_queue": 205148,
+        "root_refresh": 299590,
+        "collect_tree": 2022165,
+        "option_or_stamp": 301813,
+        "source_refresh": 1132470,
+        "callback_queue": 36435,
+        "outside_instrumented_scope": 6209
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 4,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 12086203,
+      "phase_ns": {
+        "window_root": 3009237,
+        "setup_queue": 263976,
+        "root_refresh": 1124048,
+        "collect_tree": 3227755,
+        "option_or_stamp": 2912412,
+        "source_refresh": 1510818,
+        "callback_queue": 32519,
+        "outside_instrumented_scope": 5438
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 5,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 6244885,
+      "phase_ns": {
+        "window_root": 2651170,
+        "setup_queue": 245128,
+        "root_refresh": 304928,
+        "collect_tree": 1164938,
+        "option_or_stamp": 291107,
+        "source_refresh": 1542506,
+        "callback_queue": 39289,
+        "outside_instrumented_scope": 5819
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 5,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 4561848,
+      "phase_ns": {
+        "window_root": 435964,
+        "setup_queue": 203987,
+        "root_refresh": 255573,
+        "collect_tree": 2201145,
+        "option_or_stamp": 522674,
+        "source_refresh": 907012,
+        "callback_queue": 30175,
+        "outside_instrumented_scope": 5318
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 6,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 4878724,
+      "phase_ns": {
+        "window_root": 1070047,
+        "setup_queue": 199685,
+        "root_refresh": 318643,
+        "collect_tree": 2132927,
+        "option_or_stamp": 367562,
+        "source_refresh": 753221,
+        "callback_queue": 31021,
+        "outside_instrumented_scope": 5618
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "small",
+      "stratum": "stable_foreground",
+      "index": 6,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 4533139,
+      "phase_ns": {
+        "window_root": 812620,
+        "setup_queue": 282028,
+        "root_refresh": 389230,
+        "collect_tree": 1728930,
+        "option_or_stamp": 377987,
+        "source_refresh": 907608,
+        "callback_queue": 28808,
+        "outside_instrumented_scope": 5928
+      },
+      "shape": [
+        6,
+        6,
+        0
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 0,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 133144861,
+      "phase_ns": {
+        "window_root": 35160792,
+        "setup_queue": 289149,
+        "root_refresh": 13601298,
+        "collect_tree": 50971961,
+        "option_or_stamp": 1660914,
+        "source_refresh": 31360192,
+        "callback_queue": 92514,
+        "outside_instrumented_scope": 8041
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 0,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 4356540,
+      "phase_ns": {
+        "window_root": 653961,
+        "setup_queue": 240306,
+        "root_refresh": 308198,
+        "collect_tree": 2035500,
+        "option_or_stamp": 349385,
+        "source_refresh": 731347,
+        "callback_queue": 32134,
+        "outside_instrumented_scope": 5709
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 1,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 130966305,
+      "phase_ns": {
+        "window_root": 29423133,
+        "setup_queue": 357306,
+        "root_refresh": 17316255,
+        "collect_tree": 51270515,
+        "option_or_stamp": 1638139,
+        "source_refresh": 30895489,
+        "callback_queue": 57977,
+        "outside_instrumented_scope": 7491
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 1,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 6464363,
+      "phase_ns": {
+        "window_root": 634492,
+        "setup_queue": 242443,
+        "root_refresh": 984979,
+        "collect_tree": 3585723,
+        "option_or_stamp": 316736,
+        "source_refresh": 653631,
+        "callback_queue": 41051,
+        "outside_instrumented_scope": 5308
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 2,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 12890711,
+      "phase_ns": {
+        "window_root": 1760082,
+        "setup_queue": 223351,
+        "root_refresh": 961874,
+        "collect_tree": 6509331,
+        "option_or_stamp": 910788,
+        "source_refresh": 2383377,
+        "callback_queue": 136871,
+        "outside_instrumented_scope": 5037
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 2,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 37377228,
+      "phase_ns": {
+        "window_root": 31180938,
+        "setup_queue": 341592,
+        "root_refresh": 795374,
+        "collect_tree": 3957540,
+        "option_or_stamp": 363436,
+        "source_refresh": 706851,
+        "callback_queue": 24587,
+        "outside_instrumented_scope": 6910
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 3,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 43971257,
+      "phase_ns": {
+        "window_root": 25458607,
+        "setup_queue": 242444,
+        "root_refresh": 2468125,
+        "collect_tree": 13357782,
+        "option_or_stamp": 1473633,
+        "source_refresh": 678107,
+        "callback_queue": 284648,
+        "outside_instrumented_scope": 7911
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 3,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 9056775,
+      "phase_ns": {
+        "window_root": 2567074,
+        "setup_queue": 216164,
+        "root_refresh": 1014463,
+        "collect_tree": 4323120,
+        "option_or_stamp": 214272,
+        "source_refresh": 682584,
+        "callback_queue": 33571,
+        "outside_instrumented_scope": 5527
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 4,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 131637063,
+      "phase_ns": {
+        "window_root": 32392081,
+        "setup_queue": 623786,
+        "root_refresh": 15370624,
+        "collect_tree": 52655574,
+        "option_or_stamp": 577366,
+        "source_refresh": 29981918,
+        "callback_queue": 29344,
+        "outside_instrumented_scope": 6370
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 4,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 12706209,
+      "phase_ns": {
+        "window_root": 719335,
+        "setup_queue": 239634,
+        "root_refresh": 276912,
+        "collect_tree": 2077773,
+        "option_or_stamp": 5398259,
+        "source_refresh": 3952954,
+        "callback_queue": 36255,
+        "outside_instrumented_scope": 5087
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 5,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 11776568,
+      "phase_ns": {
+        "window_root": 1143918,
+        "setup_queue": 238097,
+        "root_refresh": 527492,
+        "collect_tree": 5779936,
+        "option_or_stamp": 2132992,
+        "source_refresh": 1890158,
+        "callback_queue": 58297,
+        "outside_instrumented_scope": 5678
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "newly_launched",
+      "index": 5,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 120745959,
+      "phase_ns": {
+        "window_root": 31753952,
+        "setup_queue": 400972,
+        "root_refresh": 15665746,
+        "collect_tree": 71738406,
+        "option_or_stamp": 329956,
+        "source_refresh": 805454,
+        "callback_queue": 45072,
+        "outside_instrumented_scope": 6401
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 0,
+      "phase": "first",
+      "warmup": true,
+      "scan_ns": 5881689,
+      "phase_ns": {
+        "window_root": 879621,
+        "setup_queue": 236484,
+        "root_refresh": 394223,
+        "collect_tree": 2855906,
+        "option_or_stamp": 428664,
+        "source_refresh": 1054664,
+        "callback_queue": 26659,
+        "outside_instrumented_scope": 5468
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 0,
+      "phase": "second",
+      "warmup": true,
+      "scan_ns": 6566417,
+      "phase_ns": {
+        "window_root": 508674,
+        "setup_queue": 228503,
+        "root_refresh": 257947,
+        "collect_tree": 4542409,
+        "option_or_stamp": 272169,
+        "source_refresh": 729725,
+        "callback_queue": 21572,
+        "outside_instrumented_scope": 5418
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 1,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 5763862,
+      "phase_ns": {
+        "window_root": 1065900,
+        "setup_queue": 245934,
+        "root_refresh": 396600,
+        "collect_tree": 2725857,
+        "option_or_stamp": 415544,
+        "source_refresh": 881754,
+        "callback_queue": 26394,
+        "outside_instrumented_scope": 5879
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 1,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 4772995,
+      "phase_ns": {
+        "window_root": 517377,
+        "setup_queue": 229529,
+        "root_refresh": 401608,
+        "collect_tree": 1995400,
+        "option_or_stamp": 905369,
+        "source_refresh": 694323,
+        "callback_queue": 22569,
+        "outside_instrumented_scope": 6820
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 2,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 4362960,
+      "phase_ns": {
+        "window_root": 702775,
+        "setup_queue": 164552,
+        "root_refresh": 276831,
+        "collect_tree": 1862701,
+        "option_or_stamp": 306039,
+        "source_refresh": 1023176,
+        "callback_queue": 21768,
+        "outside_instrumented_scope": 5118
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 2,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 5838383,
+      "phase_ns": {
+        "window_root": 604998,
+        "setup_queue": 245638,
+        "root_refresh": 319070,
+        "collect_tree": 3556559,
+        "option_or_stamp": 322724,
+        "source_refresh": 745199,
+        "callback_queue": 38497,
+        "outside_instrumented_scope": 5698
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 3,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 5255380,
+      "phase_ns": {
+        "window_root": 671167,
+        "setup_queue": 213486,
+        "root_refresh": 280736,
+        "collect_tree": 2705056,
+        "option_or_stamp": 344517,
+        "source_refresh": 990687,
+        "callback_queue": 43530,
+        "outside_instrumented_scope": 6201
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 3,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 4288938,
+      "phase_ns": {
+        "window_root": 752750,
+        "setup_queue": 225949,
+        "root_refresh": 258628,
+        "collect_tree": 2000493,
+        "option_or_stamp": 307512,
+        "source_refresh": 714973,
+        "callback_queue": 23395,
+        "outside_instrumented_scope": 5238
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 4,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 11036172,
+      "phase_ns": {
+        "window_root": 624117,
+        "setup_queue": 256410,
+        "root_refresh": 312649,
+        "collect_tree": 3624081,
+        "option_or_stamp": 991959,
+        "source_refresh": 5174847,
+        "callback_queue": 46371,
+        "outside_instrumented_scope": 5738
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 4,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 8619450,
+      "phase_ns": {
+        "window_root": 1681674,
+        "setup_queue": 318849,
+        "root_refresh": 381733,
+        "collect_tree": 4259915,
+        "option_or_stamp": 780051,
+        "source_refresh": 1161914,
+        "callback_queue": 28984,
+        "outside_instrumented_scope": 6330
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 5,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 4249299,
+      "phase_ns": {
+        "window_root": 807592,
+        "setup_queue": 202574,
+        "root_refresh": 241042,
+        "collect_tree": 1962235,
+        "option_or_stamp": 319410,
+        "source_refresh": 687712,
+        "callback_queue": 23166,
+        "outside_instrumented_scope": 5568
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 5,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 4740015,
+      "phase_ns": {
+        "window_root": 565539,
+        "setup_queue": 210376,
+        "root_refresh": 255062,
+        "collect_tree": 2591712,
+        "option_or_stamp": 295964,
+        "source_refresh": 793121,
+        "callback_queue": 22873,
+        "outside_instrumented_scope": 5368
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 6,
+      "phase": "first",
+      "warmup": false,
+      "scan_ns": 5977533,
+      "phase_ns": {
+        "window_root": 705910,
+        "setup_queue": 218037,
+        "root_refresh": 265549,
+        "collect_tree": 3062246,
+        "option_or_stamp": 679531,
+        "source_refresh": 914002,
+        "callback_queue": 126970,
+        "outside_instrumented_scope": 5288
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    },
+    {
+      "scene": "dense",
+      "stratum": "stable_foreground",
+      "index": 6,
+      "phase": "second",
+      "warmup": false,
+      "scan_ns": 5752506,
+      "phase_ns": {
+        "window_root": 740902,
+        "setup_queue": 265299,
+        "root_refresh": 328813,
+        "collect_tree": 3037130,
+        "option_or_stamp": 434903,
+        "source_refresh": 911227,
+        "callback_queue": 27581,
+        "outside_instrumented_scope": 6651
+      },
+      "shape": [
+        15,
+        15,
+        6
+      ]
+    }
+  ],
+  "run_id": 52053650637,
+  "job_id": 160950302737,
+  "commit": "f580b0bcd558fee62306e85b1f507bc9dc8c1ed1"
+}
