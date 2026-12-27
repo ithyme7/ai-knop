@@ -1,0 +1,280 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -16,7 +16,9 @@
+  * exact run and interval between pauses. No reply is an Android command. */
+ final class LiveAgent {
+     private final Controls c;
+-    private final boolean experimentalLiteralDestination,experimentalClosedNav;
++    private final boolean experimentalLiteralDestination,experimentalClosedNav,experimentalLiteralLoading;
++    private LiteralLoadWait.Receipt literalLoadingReceipt;
++    private Rect literalLoadingBounds;
+     private ClosedNavReview.Ticket closedReviewTicket;
+     private LiteralDestination.Request literalDestination;
+     private boolean literalAttempted,literalDirect;
+@@ -221,8 +223,12 @@
+         this(service,experimentalLiteralDestination,false);
+     }
+     LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalClosedNav){
++        this(service,experimentalLiteralDestination,experimentalClosedNav,false);
++    }
++    LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalClosedNav,boolean experimentalLiteralLoading){
+         c=service;this.experimentalLiteralDestination=experimentalLiteralDestination;
+         this.experimentalClosedNav=experimentalLiteralDestination&&experimentalClosedNav;
++        this.experimentalLiteralLoading=experimentalLiteralDestination&&experimentalLiteralLoading;
+     }
+     boolean active(){return run!=null;}
+     boolean paused(){return active()&&run.paused();}
+@@ -426,6 +432,39 @@
+     // A named destination is a passive terminal observation, never a new
+     // action policy. Existing prior consent and review rules are unchanged.
+     private boolean closedNavAllowed(){return experimentalClosedNav&&literalEnabled()&&literalAllowed();}
++    private void clearLiteralLoading(){literalLoadingReceipt=null;literalLoadingBounds=null;}
++    private void armLiteralLoading(LiveScreen screen,LiveScreen.Hit hit){
++        if(!experimentalLiteralLoading)return;
++        clearLiteralLoading();
++        if(!literalEnabled()||!literalAllowed()||
++            !("nav".equals(hit.option.type)&&!Live.player(hit.option.label)||hit.option.closedReview||
++                "named".equals(hit.option.type)&&literalDestination.title.equals(hit.option.label))||
++            screen.window!=c.targetId||!screen.bounds.equals(c.targetBounds))return;
++        literalLoadingReceipt=new LiteralLoadWait.Receipt(run,literalDestination,now(),c.gate.epoch(),run.tag(),
++            screen.window,movement,run.count(),run.turns());
++        literalLoadingBounds=new Rect(screen.bounds);
++    }
++    private boolean literalLoadingActive(){
++        return literalLoadingReceipt!=null&&literalLoadingBounds!=null&&experimentalLiteralLoading&&
++            literalEnabled()&&literalAllowed()&&literalLoadingBounds.equals(c.targetBounds)&&
++            literalLoadingReceipt.current(run,literalDestination,now(),c.gate.epoch(),run.tag(),c.targetId,movement,
++                run.count(),run.turns(),true);
++    }
++    private boolean waitLiteralLoading(LiveScreen screen){
++        if(!experimentalLiteralLoading)return false;
++        if(!literalLoadingActive()||!screen.literalBareLoading){clearLiteralLoading();return false;}
++        boolean fresh=literalFresh(screen);
++        // Changed content/window revision never becomes fresh evidence.
++        // At most one short, non-action re-observation under the exact
++        // live receipt is permitted; no old source is reused.
++        boolean dirty=!fresh&&screen.literalStop==c.gate.epoch()&&screen.literalWindowEvents>=0&&screen.literalContent>=0&&
++            (screen.literalWindowEvents!=literalWindowEvents||screen.literalContent!=contentEvents)&&sameWindow(screen)&&literalLoadingActive();
++        int ms=literalLoadingReceipt.next(run,literalDestination,now(),c.gate.epoch(),run.tag(),c.targetId,movement,
++            run.count(),run.turns(),literalLoadingActive(),true,fresh,dirty);
++        if(ms<=0){clearLiteralLoading();return false;}
++        // Existing interruptible timer, with only a NEW scan on wake.
++        info("Laden","Ik wacht op het nieuwe scherm.");waitPage(ms);return true;
++    }
+     private boolean literalAllowed(){
+         return literalDestination!=null&&(scope()||literalDirect&&routeScope())&&prior==null&&!spoken&&!run.vision&&!run.reading&&
+             !run.paused()&&!run.waiting()&&!confirm&&question.isEmpty()&&questions==0&&privacy==null&&
+@@ -477,11 +516,12 @@
+         final int position=movement;
+         final LiteralDestination.Request requested=literal&&literalAllowed()?literalDestination:null;
+         final boolean closedNav=closedNavAllowed();
++        final boolean bareLoading=requested!=null&&literalLoadingActive();
+         final long windowEvents=literalWindowEvents,stopEpoch=c.gate.epoch();final int content=contentEvents;
+         phase(SCAN);
+         scrollPath.beforeScan(LiveScreen.worker);
+         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
+-        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,requested,closedNav,(s,err)->{
++        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,requested,closedNav,bareLoading,(s,err)->{
+             if(!valid(r,tag))return;
+             scanning=null;phase(CORE);scans++;
+             if(checking&&!privacyWindow())return;
+@@ -845,6 +885,7 @@
+             }else if(loadSpins!=0){
+                 signal(RunSignals.LOADED);loadSpins=0;
+             }
++            if(waitLiteralLoading(screen))return;
+             if(verifyLiteral(screen))return;
+             if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
+                 if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
+@@ -967,7 +1008,7 @@
+     // for execution can be rejected as stale. During a rescan keep the
+     // previous action receipt and its comparison baseline, never the
+     // invalidated capture, node or proposed index.
+-    private void retry(){closedReviewTicket=null;refresh(true);}
++    private void retry(){closedReviewTicket=null;clearLiteralLoading();refresh(true);}
+     private void reread(){refresh(false);}
+     private void refresh(boolean pending){
+         if(!active())return;
+@@ -1166,7 +1207,7 @@
+         signal(RunSignals.SHARE);phase(SHARE);c.helper.liveVision(reason,names.toString(),proceed,remember);
+     }
+     private void respond(LiveScreen screen,Live.Decision decision){
+-        closedReviewTicket=null;
++        closedReviewTicket=null;clearLiteralLoading();
+         if(run.reading&&!readLocation(screen)){
+             report="onvolledig";finish("De gekozen pagina is niet meer in beeld.",false);return;
+         }
+@@ -1608,6 +1649,7 @@
+             signal("input".equals(h.option.type)?RunSignals.FIELD:"search".equals(h.option.type)?RunSignals.SEARCH:
+                 "scroll".equals(h.option.type)?RunSignals.SCROLL:"back".equals(h.option.type)?RunSignals.BACK:RunSignals.TOUCH);
+             run.progressed(now());blockedMoves=recoveries=0;
++            armLiteralLoading(after,h);
+             openedRow=d.browse?h.option.label:null;
+             if(d.browse&&h.kind==PhoneUI.PAGE)signal(RunSignals.TASK_ROW);
+             if("input".equals(h.option.type)||"search".equals(h.option.type)){
+@@ -1757,7 +1799,7 @@
+         c.helper.liveContinue(text,earlier);return true;
+     }
+     private void clearWork(){
+-        closedReviewTicket=null;
++        closedReviewTicket=null;clearLiteralLoading();
+         privacy=null;sharedBounds=null;
+         scrollPath.clear();readOrigin=null;
+         receiptClock.cancel();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -167,6 +167,9 @@
+     private final Set<String> ambiguous=new HashSet<>();
+     private final Set<String> headings=new TreeSet<>();
+     private LiteralDestination.Request literalDestination;
++    private LiteralLoadWait.Frame<LiteralHeading> bareLoadingFrame;
++    private boolean bareLoadingForeign;
++    boolean literalBareLoading;
+     private LiteralDestination.Frame<LiteralHeading> literalFrame;
+     LiteralHeading literalProof;
+     long literalWindowEvents=-1,literalStop=-1;
+@@ -187,6 +190,41 @@
+         }
+         return true;
+     }
++    private boolean passiveBareLoading(AccessibilityNodeInfo n,Rect box){
++        if(!own(n)||box==null||!bounds.contains(box)||!n.isVisibleToUser()||!n.isEnabled()||
++            secret(n)||n.isClickable()||n.isCheckable()||n.isEditable()||n.isScrollable()||
++            n.getClassName()==null||!"android.widget.TextView".contentEquals(n.getClassName())||n.getChildCount()!=0)return false;
++        Rect original=new Rect();n.getBoundsInScreen(original);if(!original.equals(box))return false;
++        AccessibilityNodeInfo parent=n.getParent();
++        for(int i=0;parent!=null;i++,parent=parent.getParent()){
++            if(i>=16||!own(parent)||secret(parent)||parent.isClickable()||parent.isCheckable()||
++                parent.isEditable()||!parent.isVisibleToUser()||!parent.isEnabled()||parent.getClassName()==null||
++                "android.webkit.WebView".contentEquals(parent.getClassName()))return false;
++        }
++        return true;
++    }
++    private void bareLoadingNode(AccessibilityNodeInfo n,Rect box){
++        if(bareLoadingFrame==null)return;
++        CharSequence text=n.getText(),desc=n.getContentDescription();
++        boolean exact=LiteralLoadWait.exact(text,desc)&&passiveBareLoading(n,box);
++        bareLoadingFrame.see(text,desc,exact,exact?new LiteralHeading(n,box):null);
++    }
++    private void verifyBareLoading(){
++        if(bareLoadingFrame==null)return;
++        LiteralHeading proof=bareLoadingFrame.proof();bareLoadingFrame=null;
++        boolean optionsBusy=!options.isEmpty()&&!(options.size()==1&&"back".equals(options.get(0).type));
++        if(!LiteralLoadWait.eligible(!vision&&!watch&&!demo&&!reading&&!drafting,true,
++            plainPage()&&!web&&!loadingCaption()&&surfaces==0&&horizontalSurfaces==0,
++            bareLoadingForeign,!masks.isEmpty(),clickable!=0,!seenTargets.isEmpty()||literalProof!=null,
++            optionsBusy,proof!=null))return;
++        try{
++            long end=SystemClock.uptimeMillis()+200;
++            if(!proof.node.refresh())return;
++            Rect box=position(proof.node);
++            literalBareLoading=passiveBareLoading(proof.node,box)&&proof.box.equals(box)&&
++                LiteralLoadWait.exact(proof.node.getText(),proof.node.getContentDescription())&&SystemClock.uptimeMillis()<=end;
++        }catch(RuntimeException refused){literalBareLoading=false;}
++    }
+     private void literalDestinationNode(AccessibilityNodeInfo n,Rect box){
+         if(literalFrame==null)return;
+         try{
+@@ -389,6 +427,9 @@
+         return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,literal,false,cb);
+     }
+     static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,LiteralDestination.Request literal,boolean closedNav,Callback cb){
++        return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,literal,closedNav,false,cb);
++    }
++    static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,LiteralDestination.Request literal,boolean closedNav,boolean bareLoading,Callback cb){
+         AccessibilityNodeInfo root=c.window(!pinned,apps[index].pkg,true);
+         if(root==null){ui.post(()->cb.done(null,null));return null;}
+         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
+@@ -396,6 +437,8 @@
+         scan.closedNav=closedNav&&granted&&!run.vision&&!run.watch&&!demo&&run.task&&!run.reading&&apps.length==1;
+         if(scan.closedNav){scan.closedCounts=new HashMap<>();scan.closedCandidates=new ArrayList<>();}
+         if(literal!=null){scan.literalDestination=literal;scan.literalFrame=new LiteralDestination.Frame<>(literal);}
++        if(bareLoading&&literal!=null&&granted&&run.task&&!run.vision&&!run.watch&&!run.reading&&!demo&&apps.length==1)
++            scan.bareLoadingFrame=new LiteralLoadWait.Frame<>();
+         return worker.submit(()->{
+             try{
+                 if(misses>0||pinned||literal!=null||scan.closedNav){
+@@ -406,6 +449,7 @@
+                 if(Thread.currentThread().isInterrupted())return;
+                 scan.addGeneral(c,apps);
+                 scan.verifyLiteralDestination();
++                scan.verifyBareLoading();
+                 if(Thread.currentThread().isInterrupted())return;
+                 ui.post(()->cb.done(scan,null));
+             }catch(Sensitive e){String reason=e.reason;ui.post(()->cb.done(null,reason));}
+@@ -529,6 +573,7 @@
+             if(!own(n)){
+                 if(literalFrame!=null&&n.isVisibleToUser())literalFrame.invalidate();
+                 if(closedNav&&n.isVisibleToUser())closedForeign=true;
++                if(bareLoadingFrame!=null&&n.isVisibleToUser())bareLoadingForeign=true;
+                 if(vision&&n.isVisibleToUser())throw new Sensitive(FOREIGN);
+                 continue;
+             }
+@@ -575,6 +620,7 @@
+                 continue;
+             }
+             if(Live.privateText(n.getText()))throw new Sensitive(TEXT);
++            bareLoadingNode(n,box);
+             literalDestinationNode(n,box);
+             // Once ruled out, skip further menu classification. The full
+             // privacy and content traversal always continues.
+--- /dev/null
++++ b/ai-knop/LiteralLoadWait.java
+@@ -0,0 +1,57 @@
++package nl.lokaal.aiknop;
++
++/** A bare, native loading indication can justify a bounded wait only after
++ * an actually accepted action in the same explicitly approved literal task.
++ * No action, model message, new grant or cached source can be produced here. */
++final class LiteralLoadWait {
++    static final int LIMIT_MS=900,MAX_WAITS=4,MAX_DELAY=250,MIN_DELAY=35;
++    static String related(CharSequence value){
++        if(value==null||value.length()>64)return null;
++        String s=value.toString().trim();
++        if("Laden".equalsIgnoreCase(s))return "Laden";
++        if("Loading".equalsIgnoreCase(s))return "Loading";
++        return null;
++    }
++    static boolean exact(CharSequence text,CharSequence desc){
++        String tag=related(text);
++        return tag!=null&&tag.contentEquals(text)&&(desc==null||desc.length()==0||tag.contentEquals(desc));
++    }
++    static final class Frame<T> {
++        private T found;private boolean matched,invalid;
++        void invalidate(){invalid=true;found=null;}
++        void see(CharSequence text,CharSequence desc,boolean passive,T source){
++            if(invalid)return;
++            if(text!=null&&text.length()>256||desc!=null&&desc.length()>256){invalidate();return;}
++            if(related(text)==null&&related(desc)==null)return;
++            if(matched||!passive||source==null||!exact(text,desc)){invalidate();return;}
++            matched=true;found=source;
++        }
++        T proof(){return invalid?null:found;}
++    }
++    static boolean eligible(boolean scope,boolean full,boolean plain,boolean foreign,boolean masked,
++                            boolean actualControl,boolean targetSeen,boolean actionOptions,boolean marker){
++        return scope&&full&&plain&&!foreign&&!masked&&!actualControl&&!targetSeen&&!actionOptions&&marker;
++    }
++    static final class Receipt {
++        private final Object owner,request;
++        private final long accepted,stop;
++        private final int tag,window,movement,actions,turns;
++        private int waits;private boolean dirtyUsed,spent;
++        Receipt(Object owner,Object request,long accepted,long stop,int tag,int window,int movement,int actions,int turns){
++            this.owner=owner;this.request=request;this.accepted=accepted;this.stop=stop;
++            this.tag=tag;this.window=window;this.movement=movement;this.actions=actions;this.turns=turns;
++        }
++        boolean current(Object r,Object q,long now,long epoch,int currentTag,int currentWindow,int moved,int count,int modelTurns,boolean scope){
++            return !spent&&scope&&owner!=null&&request!=null&&r==owner&&q==request&&accepted>=0&&now>=accepted&&
++                now-accepted<=LIMIT_MS-MIN_DELAY&&stop>=0&&epoch==stop&&tag>0&&currentTag==tag&&window>=0&&
++                currentWindow==window&&movement>=0&&moved==movement&&actions>0&&count==actions&&turns>=0&&modelTurns==turns&&waits<MAX_WAITS;
++        }
++        int next(Object r,Object q,long now,long epoch,int currentTag,int currentWindow,int moved,int count,int modelTurns,
++                 boolean scope,boolean marker,boolean fresh,boolean dirty){
++            if(!marker||fresh==dirty||!current(r,q,now,epoch,currentTag,currentWindow,moved,count,modelTurns,scope)){spent=true;return 0;}
++            if(dirty){if(dirtyUsed){spent=true;return 0;}dirtyUsed=true;waits++;return MIN_DELAY;}
++            waits++;
++            return (int)Math.min(MAX_DELAY,LIMIT_MS-(now-accepted));
++        }
++    }
++}
