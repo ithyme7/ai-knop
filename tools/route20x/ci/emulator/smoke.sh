@@ -10,7 +10,8 @@ sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
 adb="$sdk/platform-tools/adb"
 emu="$sdk/emulator/emulator"
 bt="$sdk/build-tools/35.0.0"
-test -x "$adb" && test -x "$emu" && test -x "$bt/apksigner"
+test -x "$adb"
+test -x "$bt/apksigner"
 test -f "$sdk/platforms/android-35/android.jar"
 export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
 tmp=$(mktemp -d)
@@ -32,16 +33,27 @@ if "$adb" devices | awk 'NR>1 && NF {found=1} END{exit !found}'; then
     exit 2
 fi
 echo '=== KVM availability ==='
-"$emu" -accel-check
+if [ ! -c /dev/kvm ]; then
+    echo 'No KVM device exposed to runner. No emulator run.' >&2
+    exit 2
+fi
 if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
-    echo 'KVM is not accessible without changing runner privileges. No emulator run.' >&2
+    echo 'KVM is not accessible to the runner user. No emulator run.' >&2
+    ls -l /dev/kvm >&2
     exit 2
 fi
 sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
 avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
 if [ ! -x "$sdkmanager" ]; then sdkmanager=$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -1); fi
 if [ ! -x "$avdmanager" ]; then avdmanager=$(find "$sdk/cmdline-tools" -type f -path '*/bin/avdmanager' | sort -V | tail -1); fi
-test -x "$sdkmanager" && test -x "$avdmanager"
+test -x "$sdkmanager"
+test -x "$avdmanager"
+if [ ! -x "$emu" ]; then
+    echo '=== Obtain official emulator binary using existing runner SDK licenses ==='
+    timeout 240 "$sdkmanager" --sdk_root="$sdk" --install emulator </dev/null
+fi
+test -x "$emu"
+"$emu" -accel-check
 image='system-images;android-35;google_apis;x86_64'
 if [ ! -f "$sdk/system-images/android-35/google_apis/x86_64/system.img" ]; then
     echo '=== Obtain official API 35 emulator system image using existing runner SDK licenses ==='
