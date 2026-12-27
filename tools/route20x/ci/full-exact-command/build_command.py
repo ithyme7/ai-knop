@@ -40,8 +40,27 @@ def main():
         reference=changed
         recipe.require(reference['sha256']=='fd31f298e1781ff2aaf772a8d734a31fd1585546a3855f929f88819b7b3f2498','unexpected full notice reference source')
         budget=HERE.parent.parent/'exact-command-only'/'exact-command-only.patch'
-        recipe.run(('git','apply','--check',budget),candidate.parent)
-        recipe.run(('git','apply',budget),candidate.parent)
+        # The frozen full study has stronger fixture-scope entry checks
+        # than the generic host-only overlay. Adapt ONLY context lines in
+        # this temporary patch; never replace the actual stronger guard.
+        scoped=budget.read_text()
+        contexts=(
+            ('     boolean exactReadsEnabled(){return experimentalExactRead;}',
+             '     boolean exactReadsEnabled(){return experimentalExactRead&&experimentScope instanceof StudyScope&&((StudyScope)experimentScope).exactTarget();}'),
+            ('         if(!experimentalExactRead||active()||calm||!c.direct()||!c.stopReady()||',
+             '         if(!exactReadsEnabled()||active()||calm||!c.direct()||!c.stopReady()||'),
+            ('         if(localExactOnly&&(!experimentalExactRead||watch||vision||read||demo||local!=null||context!=null||',
+             '         if(localExactOnly&&(!exactReadsEnabled()||watch||vision||read||demo||local!=null||context!=null||'),
+        )
+        for before,after in contexts:scoped=recipe.replace_one(scoped,before,after)
+        adapted=temp/'scoped-exact-command.patch';adapted.write_text(scoped)
+        recipe.run(('git','apply','--check',adapted),candidate.parent)
+        recipe.run(('git','apply',adapted),candidate.parent)
+        live=(candidate/'LiveAgent.java').read_text()
+        recipe.require(all(after[1:] in live for _,after in contexts) and
+            'return exactReadsEnabled()&&ExactViewportRead.parse(goal)!=null&&' in live and
+            'if(!exactReadsEnabled()||!c.stopReady()||!c.direct()||!run.goal.equals(goal)||' in live and
+            'active()&&exactReadsEnabled()&&routeScope()' in live,'full StudyScope check no longer intact')
         controls.write_text(recipe.replace_one(controls.read_text(),
             'final LiveAgent live=new LiveAgent(this,true,true,new StudyScope(this),true,true);','final LiveAgent live=new LiveAgent(this,true,true,new StudyScope(this),true,true,true);'))
         updated=recipe.source_inputs(candidate)

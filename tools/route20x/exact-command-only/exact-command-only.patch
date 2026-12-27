@@ -69,7 +69,7 @@ diff --git a/ai-knop/LiveAgent.java b/ai-knop/LiveAgent.java
      }
      boolean exactReadsEnabled(){return experimentalExactRead;}
 +    boolean localExactGoal(String goal){
-+        return experimentalExactRead&&ExactViewportRead.parse(goal)!=null&&
++        return exactReadsEnabled()&&ExactViewportRead.parse(goal)!=null&&
 +            (Live.readHere(goal)||experimentalExactCommands&&ExactViewportRead.explicitCommand(goal));
 +    }
      // Called only by the explicit current-screen entry, after the existing

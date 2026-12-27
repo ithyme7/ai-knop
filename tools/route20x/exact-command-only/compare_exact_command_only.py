@@ -38,6 +38,7 @@ def main():
             'this(goal,watch,vision,now,assisted,localExactOnly,false);' in run_src,
             '(!readHere(goal)&&!localCommand)' in run_src,
             'experimentalExactCommands&&ExactViewportRead.explicitCommand(goal)' in live,
+            'return exactReadsEnabled()&&ExactViewportRead.parse(goal)!=null&&' in live,
             'reason==RunSignals.VIEW_TEXT,hasShared,r.vision,r.count(),r.turns()' in live,
             'c.cancel(err);\n                if(privateNotice)c.helper.localPrivateNotice();' in live,
             'c.targetId<0&&c.targetPackage.isEmpty()' in companion,
