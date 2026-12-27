@@ -1,0 +1,30 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -583,7 +583,9 @@
+         if(!prefixStarted){
+             prefixStarted=true;
+             if(run.count()!=0||run.turns()!=0)return;
+-            prefixSession=prefixMemory.begin(context.token,context.revision,run,run.goal,now(),true);
++            String routeKey=LiteralNamedReview.routeKey(run.goal,apps[0].label,literalDestination.title);
++            if(routeKey==null)return;
++            prefixSession=prefixMemory.begin(context.token,context.revision,run,routeKey,now(),true);
+         }
+         if(prefixSession!=null&&!prefixMemory.observe(prefixSession,run,context.token,context.revision,
+             screen.literalPrefixShape,now(),prefixSceneCurrent(screen)&&prefixSame(context))){
+--- a/ai-knop/LiteralNamedReview.java
++++ b/ai-knop/LiteralNamedReview.java
+@@ -16,6 +16,14 @@
+     static boolean earlyPresentation(boolean calm,int actions,boolean exactLocal,boolean freshProof){
+         return !calm&&actions==0&&exactLocal&&freshProof;
+     }
++    // Closed grammar only: the exact selected app and exact destination
++    // are the identity; the accepted verb/quote spelling is not. The caller
++    // hashes this transient key inside the unchanged process-local memory.
++    static String routeKey(String command,String activeApp,String currentTitle){
++        if(activeApp==null||!activeApp.equals(LiteralDestination.namedApp(command))||
++            !goal(command,currentTitle))return null;
++        return "literal-route-v1|"+activeApp.length()+":"+activeApp+"|"+currentTitle.length()+":"+currentTitle;
++    }
+     static final class Ticket {
+         private Object owner,request,decision,hit;
+         private final long stop;
