@@ -1,0 +1,195 @@
+--- a/ai-knop/Controls.java
++++ b/ai-knop/Controls.java
+@@ -434,6 +434,50 @@
+   int id=targetId;String pkg=targetPackage;
+   return id>=0&&window(true,null,true)!=null&&targetId==id&&pkg.equals(targetPackage);
+  }
++ // Test-only composer handoff: metadata-only eligibility before a fresh
++ // root of the original package. Never read a foreign foreground root.
++ int exactComposerWindow(int expected,String pkg){
++  if(mode!=VERIFY||!stopReady()||!direct()||expected<0||targetId!=expected||
++     pkg==null||pkg.isEmpty()||!pkg.equals(targetPackage))return ExactComposerHandoff.REFUSE;
++  boolean present=false,foreground=false,foreign=false;
++  try{
++   java.util.List<AccessibilityWindowInfo> windows=getWindows();
++   if(windows==null||windows.size()>64)return ExactComposerHandoff.REFUSE;
++   for(AccessibilityWindowInfo w:windows){
++    if(w==null)return ExactComposerHandoff.REFUSE;
++    if(w.getType()==AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY||
++       w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)continue;
++    boolean original=w.getId()==expected&&w.getType()==AccessibilityWindowInfo.TYPE_APPLICATION&&
++        w.getDisplayId()==Display.DEFAULT_DISPLAY&&!w.isInPictureInPictureMode();
++    boolean focused=w.isFocused()||w.isActive();
++    if(original){
++     if(present)return ExactComposerHandoff.REFUSE;
++     present=true;foreground=focused;
++    }else if(focused)foreign=true;
++   }
++   int state=ExactComposerHandoff.foreground(true,present,foreground,foreign);
++   if(state!=ExactComposerHandoff.READY)return state;
++   // Same original package (not null) and original window must survive
++   // the actual fresh pin. No action, proof, or model request here.
++   return window(true,pkg,true)!=null&&targetId==expected&&pkg.equals(targetPackage)?
++       ExactComposerHandoff.READY:ExactComposerHandoff.REFUSE;
++  }catch(RuntimeException refused){return ExactComposerHandoff.REFUSE;}
++ }
++ // Event-time metadata only; keyboard and accessibility overlay transitions
++ // are expected during the composer close. Other active surfaces revoke it.
++ boolean exactComposerForeignEvent(int id){
++  if(id<0)return false;
++  try{
++   java.util.List<AccessibilityWindowInfo> windows=getWindows();
++   if(windows==null||windows.size()>64)return true;
++   for(AccessibilityWindowInfo w:windows){
++    if(w==null)return true;
++    if(w.getId()==id&&w.getType()!=AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY&&
++       w.getType()!=AccessibilityWindowInfo.TYPE_INPUT_METHOD&&(w.isActive()||w.isFocused()))return true;
++   }
++  }catch(RuntimeException refused){return true;}
++  return false;
++ }
+  AccessibilityNodeInfo window(boolean pin){return window(pin,null,false);}
+  AccessibilityNodeInfo window(boolean pin,String expected,boolean allowKeyboard){
+   if(!stopReady())return null;
+@@ -684,6 +728,7 @@
+  @Override public void onAccessibilityEvent(AccessibilityEvent e){
+   DeviceCheck.event(e);
+   if(e.getEventType()==AccessibilityEvent.TYPE_WINDOWS_CHANGED||e.getEventType()==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)dock.changed();
++  if(livePanel.composerEvent(e))return;
+   if(live.active()){live.event(e);return;}
+   if(mode==TASK||mode==PAUSED){task.event(e);return;}
+   if(mode==IDLE || closing || targetId<0)return;
+--- a/ai-knop/LivePanel.java
++++ b/ai-knop/LivePanel.java
+@@ -13,6 +13,8 @@
+  * selected app names and the reviewed settings belong to a live task. */
+ final class LivePanel {
+     private final Controls c;private final Companion h;
++    private final boolean experimentalComposerHandoff;
++    private boolean composerPending;private int composerExpected=-1;
+     private static final int LIGHT=0xffc7dae3;
+     private final List<Phone.Entry> selected=new ArrayList<>();
+     private List<Phone.Entry> catalog=Collections.emptyList();
+@@ -24,8 +26,12 @@
+     private int exactWindow=-1;
+     private String proposal="",missing="";
+     private int generation;
+-    LivePanel(Controls service){c=service;h=service.helper;}
++    LivePanel(Controls service){this(service,false);}
++    LivePanel(Controls service,boolean composerHandoff){
++        c=service;h=service.helper;experimentalComposerHandoff=composerHandoff;
++    }
+     void clear(){
++        composerPending=false;composerExpected=-1;
+         generation++;if(lookup!=null)lookup.cancel(true);lookup=null;selected.clear();
+         if(planning)ModelLink.stop();
+         planning=advisedVision=quick=fromBar=exactCurrent=false;exactWindow=-1;proposal=missing="";
+@@ -44,9 +50,63 @@
+            c.live.active()||ExactViewportRead.parse(text)==null||c.targetId<0||c.targetPackage.isEmpty()){
+             c.cancel("Controleer het scherm en de koppeling.");return;
+         }
++        if(experimentalComposerHandoff){
++            if(c.mode!=WRITE){c.cancel("Controleer het scherm en de koppeling.");return;}
++            final int expected=c.targetId;final String pkg=c.targetPackage;
++            clear();final int ticket=generation;final long epoch=c.gate.epoch();
++            final long started=android.os.SystemClock.elapsedRealtime();
++            composerPending=true;composerExpected=expected;
++            // The original composer is focusable. Close it via the normal
++            // verification layout before attempting the original-window root.
++            c.preparing("Even kijken…");
++            c.actions.post(()->completeComposerHandoff(text,expected,pkg,ticket,epoch,started,0));
++            return;
++        }
+         if(!c.startWindow()){c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;}
+         preview(text,false,null,false,true,true);
+     }
++    private boolean ownsComposerHandoff(int ticket,long epoch,int expected,String pkg){
++        return ExactComposerHandoff.current(ticket,generation,epoch,c.gate.epoch(),c.mode==VERIFY,
++            !c.closing&&c.stopReady(),c.direct(),ModelLink.live(),c.live.active(),
++            c.targetId==expected&&pkg.equals(c.targetPackage));
++    }
++    private void completeComposerHandoff(String text,int expected,String pkg,int ticket,long epoch,long started,int retries){
++        if(!composerPending||composerExpected!=expected||ticket!=generation||!c.gate.current(epoch)||c.mode!=VERIFY)return;
++        long now=android.os.SystemClock.elapsedRealtime();
++        if(!ownsComposerHandoff(ticket,epoch,expected,pkg)||!ExactComposerHandoff.inTime(started,now)||
++           !c.live.exactReadsEnabled()){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++        }
++        int state=c.exactComposerWindow(expected,pkg);
++        now=android.os.SystemClock.elapsedRealtime();
++        if(!ownsComposerHandoff(ticket,epoch,expected,pkg)||!ExactComposerHandoff.inTime(started,now)){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++        }
++        if(state==ExactComposerHandoff.READY){
++            preview(text,false,null,false,true,true,true);return;
++        }
++        long wait=state==ExactComposerHandoff.WAIT?ExactComposerHandoff.delay(retries,started,now):0;
++        if(wait>0){
++            c.actions.postDelayed(()->completeComposerHandoff(text,expected,pkg,ticket,epoch,started,retries+1),wait);
++            return;
++        }
++        c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");
++    }
++    // A removed original window or an observed foreign active surface
++    // invalidates the pending handoff. No event text or foreign root is read.
++    boolean composerEvent(android.view.accessibility.AccessibilityEvent e){
++        if(!composerPending||e==null)return false;
++        int type=e.getEventType();
++        if(type==android.view.accessibility.AccessibilityEvent.TYPE_WINDOWS_CHANGED&&e.getWindowId()==composerExpected&&
++           (e.getWindowChanges()&android.view.accessibility.AccessibilityEvent.WINDOWS_CHANGE_REMOVED)!=0){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return true;
++        }
++        if(type==android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED&&
++           e.getWindowId()!=composerExpected&&c.exactComposerForeignEvent(e.getWindowId())){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return true;
++        }
++        return false;
++    }
+     private boolean exactStart(){
+         if(!exactCurrent)return true;
+         return ExactSubmissionGate.same(c.stopReady(),c.direct(),exactWindow,c.targetId,current.equals(c.targetPackage))&&
+@@ -116,6 +176,9 @@
+         preview(text,observe,context,image,direct,false);
+     }
+     private void preview(String text,boolean observe,Live.Prior context,boolean image,boolean direct,boolean currentOnly){
++        preview(text,observe,context,image,direct,currentOnly,false);
++    }
++    private void preview(String text,boolean observe,Live.Prior context,boolean image,boolean direct,boolean currentOnly,boolean prepared){
+         clear();prior=context;goal=text;current=c.targetPackage;watch=observe;vision=image;
+         exactCurrent=currentOnly;exactWindow=currentOnly?c.targetId:-1;
+         quick=direct&&c.direct()&&!watch&&!image;
+@@ -126,7 +189,7 @@
+             h.text(a,local,16,LIGHT);h.copyButton(a,local);return;
+         }
+         int turn=generation;
+-        if(quick)c.preparing("Even kijken…");
++        if(quick){if(!prepared)c.preparing("Even kijken…");}
+         else{
+             LinearLayout loading=h.card("Kies je apps","Even…",null,"Sluit",()->c.cancel(null));
+             h.text(loading,"Ik zoek alleen op deze telefoon.",16,LIGHT);
+--- /dev/null
++++ b/ai-knop/ExactComposerHandoff.java
+@@ -0,0 +1,23 @@
++package nl.lokaal.aiknop;
++
++/** Pure guard for the explicit composer-to-visible-app focus handoff. */
++final class ExactComposerHandoff {
++    static final int REFUSE=-1, WAIT=0, READY=1;
++    static final long LIMIT_MS=240;
++    static int foreground(boolean valid,boolean originalPresent,boolean originalForeground,boolean foreignForeground){
++        if(!valid||!originalPresent||foreignForeground)return REFUSE;
++        return originalForeground?READY:WAIT;
++    }
++    static boolean current(int ticket,int generation,long epoch,long currentEpoch,boolean verifying,
++                           boolean ready,boolean direct,boolean link,boolean active,boolean samePin){
++        return ticket==generation&&epoch==currentEpoch&&verifying&&ready&&direct&&link&&!active&&samePin;
++    }
++    static boolean inTime(long started,long now){
++        return started>=0&&now>=started&&now-started<=LIMIT_MS;
++    }
++    static long delay(int retries,long started,long now){
++        if(retries<0||retries>=3||!inTime(started,now))return 0;
++        long left=LIMIT_MS-(now-started);
++        return left>=20?Math.min(40,left):0;
++    }
++}
