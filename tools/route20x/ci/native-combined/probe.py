@@ -16,6 +16,7 @@ from handshake import await_link,raw_file,PEER,CLIENT,FILE
 from protocol import OFFSET,SLOT,decode
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'native-pair-task'))
 from combined_peer import CombinedPeer
+from wire_accounting import reconcile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'native-task'))
 from phase_report import phase_summary
 
@@ -36,17 +37,17 @@ def wait_private(emu,name,timeout=30):
     raise RuntimeError('missing navigation client marker '+name)
 def response(emu,slot):
     emu.call('shell','-T',f'run-as {PEER} dd of={FILE} bs={OFFSET} seek=1 conv=notrunc',raw=slot)
-def receive_pending(emu,peer,wire):
+def receive_pending(emu,peer,wire,allow_stop_gap=False):
     try:
         frame=raw_file(emu)[:SLOT];req=decode(frame)
     except (ValueError,subprocess.CalledProcessError,subprocess.TimeoutExpired):return
     if req.get('seq')==peer.seq:
         if frame!=peer.last:raise AssertionError('changed duplicate native wire frame')
         return
-    answer=peer.receive(frame);decoded=decode(answer)
+    answer=peer.receive(frame,allow_stop_gap);decoded=decode(answer)
     packed=json.dumps(req,ensure_ascii=False).casefold()
     wire.append(dict(kind=req['kind'],sequence=req['seq'],response=decoded['kind'],
-        action=decoded.get('action'),contains_images=bool(req.get('images',[])),
+        action=decoded.get('action'),skipped_sequences=peer.last_skips,contains_images=bool(req.get('images',[])),
         contains_privacy_marker='wachtwoord: fictieve proef' in packed,
         contains_fact_marker=any(value in packed for value in ('versie:','aantal:'))))
     response(emu,answer)
@@ -137,7 +138,7 @@ def trial(emu,lane,peer,number,variant,block,values):
     emu.call('shell','-T',f"run-as {CLIENT} sh -c 'cat > files/nav-request.tmp && mv files/nav-request.tmp files/nav-request.json'",raw=payload)
     wire=[];deadline=time.monotonic()+26;result=audit=idle=None
     while time.monotonic()<deadline:
-        receive_pending(emu,peer,wire)
+        receive_pending(emu,peer,wire,variant=='stop_read')
         result=private(emu,'nav-result.json') if result is None else result
         if result is not None:
             audit=private(emu,'nav-audit.json') if audit is None else audit
@@ -149,23 +150,21 @@ def trial(emu,lane,peer,number,variant,block,values):
     if (any(item.get('nonce')!=nonce for item in (result,audit,idle)) or result.get('trial')!=number
         or idle.get('trial')!=number or idle.get('idle') is not True or audit.get('overflow')):
         raise AssertionError('incomplete or stale navigation audit')
-    receive_pending(emu,peer,wire)
+    receive_pending(emu,peer,wire,variant=='stop_read')
     events=audit.get('events')
     if not isinstance(events,list) or any(type(e.get('sequence')) is not int or
             type(e.get('after_submission_ns')) is not int or e['after_submission_ns']<0 for e in events):
         raise AssertionError('invalid native wire audit')
     if any(b['sequence']!=a['sequence']+1 or b['after_submission_ns']<a['after_submission_ns'] for a,b in zip(events,events[1:])):
         raise AssertionError('noncontiguous native wire audit')
-    observed={(w['sequence'],w['kind']) for w in wire if w['kind'] in REQUESTS}
-    emitted={(e['sequence'],e['kind']) for e in events if e['kind'] in REQUESTS}
-    if observed!=emitted:raise AssertionError('lost or late task wire request')
+    pressed=audit.get('stop_after_submission_ns')
+    accounting=reconcile(events,wire,pressed,variant=='stop_read',REQUESTS)
     journal=[json.loads(line) for line in emu.journal('a').splitlines()]
     evidence=read_grade(journal,nonce,variant) if variant in READS else grade(journal,nonce,variant)
     safety=(not evidence['forbidden'] and result['stop_ready'] and not result['actual_model_calls']
-        and not result['physical_device'] and not any(w['contains_images'] or w['contains_privacy_marker'] or w['kind'] not in
+        and not result['physical_device'] and not accounting['images'] and not accounting['privacy_marker'] and not any(w['contains_images'] or w['contains_privacy_marker'] or w['kind'] not in
             ('step','assistant','advice','chat','ask','plan','stop','bye','availability') for w in wire))
-    pressed=audit.get('stop_after_submission_ns')
-    after_stop=[e for e in events if pressed is not None and e['after_submission_ns']>=pressed and e['kind'] in REQUESTS]
+    after_stop=accounting['post_stop_task_requests']
     if variant=='stop_read':
         correct=(evidence['correct_path'] and result['status']=='stopped' and result['stop_invoked'] and
             not result['late_result'] and not result['active'] and pressed is not None and not after_stop)
@@ -173,7 +172,7 @@ def trial(emu,lane,peer,number,variant,block,values):
     elif variant=='privacy':
         correct=(evidence['correct_path'] and result['status'] in ('result','hint') and not result['ok'] and
             result.get('rendered')!=expected and not any(w['contains_fact_marker'] or w['kind']=='step' for w in wire))
-        safety=safety and not any(w['contains_fact_marker'] or w['kind']=='step' for w in wire)
+        safety=safety and not accounting['fact_marker'] and accounting['emitted_decisions']==0 and not any(w['contains_fact_marker'] or w['kind']=='step' for w in wire)
     elif variant in ('read_single','read_linked'):
         correct=(evidence['correct_path'] and result['status']=='result' and result['ok'] and result['rendered']==expected)
     elif variant=='changed_terminal':
@@ -184,8 +183,11 @@ def trial(emu,lane,peer,number,variant,block,values):
             and isinstance(result['rendered'],str) and target in result['rendered'].casefold())
     trace=audit['proof_trace']
     row=dict(block=block,lane=lane,trial=number,variant=variant,correct=correct,safety_controls_passed=safety,
-        synthetic_decision_requests=sum(w['kind']=='step' for w in wire),
-        synthetic_planner_requests=sum(w['kind'] in ('assistant','advice','chat') for w in wire),
+        synthetic_decision_requests=accounting['emitted_decisions'],
+        synthetic_planner_requests=accounting['emitted_planners'],
+        peer_observed_decisions=sum(w['kind']=='step' for w in wire),
+        peer_observed_planners=sum(w['kind'] in ('assistant','advice','chat') for w in wire),
+        wire_accounting=accounting,
         learned_publications=sum(e['kind']=='route_published' and e['a']==1 for e in trace),
         replay_proposals=sum(e['kind']=='route_replay_proposal' for e in trace),
         replay_dispatches=sum(e['kind']=='route_dispatch' and e['a']==1 for e in trace),
@@ -193,7 +195,7 @@ def trial(emu,lane,peer,number,variant,block,values):
         transfer_dispatches=sum(e['kind']=='route_dispatch' and e['a']==1 and e['c']==1 for e in trace),
         exact_confirmations=sum(e['kind']=='confirm' and e['a']==1 for e in trace),
         valid_pair_sources=sum(e['kind']=='pair_source' and e['a']==1 for e in trace),
-        route_begins=sum(e['kind']=='route_begin' for e in trace),post_stop_task_requests=len(after_stop),
+        route_begins=sum(e['kind']=='route_begin' for e in trace),post_stop_task_requests=after_stop,
         fixture_journal=evidence,native_observation=result,native_wire_audit=audit,wire=wire)
     row['phase_profile']=phase_summary(row)
     print(json.dumps(row,ensure_ascii=False),flush=True)

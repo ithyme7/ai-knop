@@ -28,7 +28,7 @@ for lane in baseline combined; do
     for name in Companion.java LivePanel.java; do
         sed -i -e 's/new InputFilter\[\]/new android.text.InputFilter[]/g' -e 's/new InputFilter.LengthFilter/new android.text.InputFilter.LengthFilter/g' "$src/$name"
     done
-    cp tools/route20x/ci/native-combined/RouteNavProbe.java tools/route20x/ci/native-task/TaskWireAudit.java "$src/"
+    cp tools/route20x/ci/native-combined/RouteNavProbe.java tools/route20x/ci/native-combined/TaskWireAudit.java "$src/"
     cp tools/route20x/ci/native-route/AndroidManifest.xml "$src/AndroidManifest.xml"
     cp tools/route20x/ci/native-route/route_nav_probe.xml "$src/res/xml/"
     python3 - "$src" "$lane" <<'PY'
@@ -53,7 +53,7 @@ p.write_text(s.replace(old,'''        resultVisible=true;
 p=src/'ModelLink.java';s=p.read_text()
 old='if(Os.pwrite(file.getFileDescriptor(),slot,0,slot.length,0)!=slot.length)throw new IOException();'
 assert s.count(old)==1
-p.write_text(s.replace(old,old+'\n            TaskWireAudit.record(kind,seq);'))
+p.write_text(s.replace(old,old+'\n            TaskWireAudit.record(kind,seq,raw,payload);'))
 if sys.argv[2]=='combined':
     p=src/'Controls.java';s=p.read_text()
     old='final LiveAgent live=new LiveAgent(this);'

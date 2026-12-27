@@ -4,6 +4,7 @@ This fixed policy is intentionally simpler than a real model.
 """
 from protocol import KEY,decode,encode,greeting
 from pair_peer import GOAL as READ,observation_answer,valid_observation
+from wire_accounting import stop_gap
 LIBRARY="Open Routeproef Atlas, daarna navigeer naar Bibliotheek."
 COLLECTIONS="Open Routeproef Atlas, daarna navigeer naar Collecties."
 GOALS={LIBRARY:"Bibliotheek",COLLECTIONS:"Collecties"}
@@ -44,8 +45,8 @@ def decision(req):
 class CombinedPeer:
     def __init__(self,key,expires):
         greeting(key,expires);self.key=key;self.expires=expires;self.seq=0
-        self.last=None;self.response=None;self.requests=[]
-    def receive(self,slot):
+        self.last=None;self.response=None;self.requests=[];self.last_skips=[]
+    def receive(self,slot,allow_stop_gap=False):
         req=decode(slot)
         if (type(req.get('v')) is not int or req['v']!=1 or req.get('key')!=self.key or
             type(req.get('seq')) is not int):raise ValueError('wrong fixture session')
@@ -53,8 +54,8 @@ class CombinedPeer:
         if sequence==self.seq and self.last is not None:
             if slot!=self.last:raise ValueError('changed duplicate')
             return self.response
-        if sequence!=self.seq+1:raise ValueError('lost or reordered fixture request')
         kind=req.get('kind')
+        skipped=stop_gap(self.seq,sequence,kind,allow_stop_gap)
         if self.seq==0:
             if kind!='link' or req.get('client')!=66 or req.get('controls') is not True or req.get('capture') is not False:
                 raise ValueError('unexpected fixture client')
@@ -75,7 +76,7 @@ class CombinedPeer:
             if step is None:answer=dict(kind='error',answer=UNAVAILABLE)
             else:answer=dict(kind='decision',run=run,tick=tick,x=0,y=0,value='',local=False,**step)
         else:answer=dict(kind='error',answer=UNAVAILABLE)
-        self.seq=sequence;self.last=slot
+        self.seq=sequence;self.last=slot;self.last_skips=skipped
         self.response=encode(dict(v=1,key=self.key,expires=self.expires,seq=sequence,**answer))
         self.requests.append(dict(kind=kind,sequence=sequence,response=answer['kind'],action=answer.get('action')))
         return self.response
