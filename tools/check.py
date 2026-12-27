@@ -80,6 +80,10 @@ def check(args):
                 "-d", "classes", *sorted(p.name for p in app.glob("*.java")))
             run("javac", "-cp", "classes", "-d", "classes", "tests/TestSignals.java")
             run("java", "-ea", "-cp", "classes", "nl.lokaal.aiknop.TestSignals")
+            run("javac", "-cp", "classes", "-d", "classes", "tests/TestPerception.java",
+                "tests/TestRecoveryWake.java", "tests/TestRecoveryJourney.java")
+            for test in ("TestPerception", "TestRecoveryWake", "TestRecoveryJourney"):
+                run("java", "-ea", "-cp", "classes", "nl.lokaal.aiknop."+test)
             run(sys.executable, "-B", "tests/check_live_runner.py")
             run(sys.executable, "-B", "tests/check_live_runner.py", "--itinerary")
             if args.apk:

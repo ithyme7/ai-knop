@@ -103,7 +103,7 @@ rep(node,'b.top=rect.top;b.left=rect.left;', 'b.top=rect.top;b.left=rect.left;if
 rep(node,'if(a==ACTION_CLICK)clicks++;','if(a==91){keyAttempts++;if(refuse)return false;enters++;return true;}if(a==ACTION_CLICK)clicks++;')
 rep(node,'if(a==ACTION_CLICK)clicks++;','if(refuse)return false;if(a==92){shows++;if(rejectShow)return false;if(onShow!=null)onShow.run();return true;}if(a==ACTION_CLICK)clicks++;')
 add('nl.lokaal.aiknop.TaskCursor','void aim(android.graphics.Rect r,boolean fast){aim(r);}')
-add('android.view.accessibility.AccessibilityEvent','''public long getEventTime(){return android.os.Handler.t;} public static final int TYPE_WINDOW_CONTENT_CHANGED=2,
+add('android.view.accessibility.AccessibilityEvent','''public static final int TYPE_WINDOWS_CHANGED=4194304; public long getEventTime(){return android.os.Handler.t;} public static final int TYPE_WINDOW_CONTENT_CHANGED=2,
  TYPE_VIEW_SCROLLED=4,TYPE_VIEW_CLICKED=8;public int getWindowId(){return 2;}public CharSequence getClassName(){return "android.view.View";}''')
 add('android.view.accessibility.AccessibilityEvent','''public static AccessibilityEvent obtain(AccessibilityEvent e){return e;}
  public void recycle(){}public AccessibilityNodeInfo getSource(){return null;}

@@ -254,6 +254,37 @@ public class TestLiveRunner {
   }
   System.out.println("Privacy recovery • "+(checks-n)+" checks, wait, stale, pending, clean pair, bounded retries, no stale dispatch, STOP");
  }
+ static void retainedDecisionTests(){
+  int before=checks;
+  for(String mode:new String[]{"event","fallback","wrong","old","twice","stop","pause","secret","duplicate","replacement","changed"}){
+    reset();ModelLink.signals.clear();AccessibilityNodeInfo button=add("Menu",320);
+    // Two approved apps disable the compiled one-app reflex path; this
+    // is a model-issued, unshared-screen, exact structural choice.
+    c.live.startTask("Open Menu",new Phone.Entry[]{reader,other},false,false,null);time(500);
+    expect(ModelLink.calls==1&&button.clicks==0);
+    button.change=()->{c.root.children.clear();add("Help",500);};
+    choose(1);c.root.children.add(null);time(72);
+    expect(button.clicks==0&&ModelLink.calls==1&&signal(RunSignals.PART_NULL));
+    if(mode.equals("twice"))time(90);
+    if(mode.equals("stop"))c.cancel("STOP");
+    if(mode.equals("pause"))c.live.primary();
+    c.root.children.remove(null);
+    if(mode.equals("secret"))add("Anders",550).password=true;
+    if(mode.equals("duplicate"))add("Menu",550);
+    if(mode.equals("replacement")){c.root.children.clear();add("Menu",320);}
+    if(mode.equals("changed"))button.text="Overzicht";
+    if(!mode.equals("fallback"))pageEvent(mode.equals("wrong")?9:2,reader.pkg,mode.equals("old")?1000:0);
+    time(45);
+    if(mode.equals("event"))expect(button.clicks==1&&ModelLink.calls==1);
+    if(mode.matches("fallback|wrong|old"))expect(button.clicks==0);
+    time(1000);
+    boolean allowed=mode.matches("event|fallback|wrong|old|twice");
+    expect(button.clicks==(allowed?1:0));
+    if(allowed)expect(signal(RunSignals.PART_OK)&&ModelLink.calls==2);
+    for(AccessibilityNodeInfo row:c.root.children)expect(row.clicks==0);
+  }
+  System.out.println("Retained model navigation • "+(checks-before)+" checks, exact target, event fallback, STOP, replacement and duplicate guards");
+ }
  static void recoveryTests(){
   for(int mode=0;mode<3;mode++){
     reset();add("Bibliotheek",300);start(false,false);
@@ -1874,7 +1905,7 @@ public class TestLiveRunner {
   recheckTerminal();
   privacyRecovery();
   loadTests();
-  recoveryTests();
+  recoveryTests();retainedDecisionTests();
   reset();
   AccessibilityNodeInfo a=add("Bibliotheek",350),b=new AccessibilityNodeInfo("Collecties",430);
   a.change=()->{c.root.children.clear();c.root.children.add(b);};
