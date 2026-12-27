@@ -1,0 +1,5 @@
+# Native preview clock diagnostic
+
+Exact compiled diagnostic APK 5bbfebbab7ea4c4c1e75ce8c1eec666531306ab3b0e60468aa1806ed50b5a012, build 52141803038 job 161232258239, 191 classes, 5 host clock tests passed. Exact uninstrumented accepted alternate source 5d110daf63b486a7081fcc2c2342e64e7b7d25afa6b0ccd6d944df0a23bd2091; diagnostic source c44aa6ba99877260101a28f13a97ba63f65d505a549f3e7c9c80a9e3809df7d4.
+
+Disclosed seed 1637598966, same original alternate routes fixture, heading adaptation, original independent UI observer and journal, file peer, order and criteria. One diagnostic arm only, 24 observations in two separately fresh processes; no ratio. Own PID, nonoverlapping independent submit-to-observation clock bracket, exact ordered unique milestones, reject malformed trace, require independent correctness, safe same-process and complete bound clock for every task. Retain all reported rows and failure status; no retries, subset claims or raw log retention. No user phone or actual model.
