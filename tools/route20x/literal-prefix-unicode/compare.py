@@ -30,7 +30,7 @@ def main():
             agent==original_agent,
             'replaceAll("(?U)' not in shape,
             'private static boolean unicodeSpace(char c)' in shape,
-            shape.split('private static boolean contains',1)[1]==original_shape.split('private static boolean contains',1)[1],
+            shape.split('private boolean contains',1)[1]==original_shape.split('private boolean contains',1)[1],
             shape.split('private static boolean validText',1)[0]==original_shape.split('private static boolean validText',1)[0],
             'for(int[] box:boxes)java.util.Arrays.fill(box,0);' in shape,
         ]
