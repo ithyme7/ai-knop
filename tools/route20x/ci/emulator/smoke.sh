@@ -86,6 +86,10 @@ assert s.count(old)==1
 p.write_text(s.replace(old,old.replace('root.addView(header);','header.setAccessibilityHeading(true);root.addView(header);')))
 PY
     sh "$tmp/route-fixture-source/build-fixtures.sh" "$sdk" 35.0.0 "$tmp/apks"
+elif [ "${1:-fixtures}" = pair ]; then
+    cp -R tools/route20x/corpus/android "$tmp/pair-fixture-source"
+    python3 tools/route20x/ci/native-pair/prepare_fixture.py "$tmp/pair-fixture-source/FixtureActivity.java"
+    sh "$tmp/pair-fixture-source/build-fixtures.sh" "$sdk" 35.0.0 "$tmp/apks"
 else
     sh tools/route20x/corpus/android/build-fixtures.sh "$sdk" 35.0.0 "$tmp/apks"
 fi
@@ -134,6 +138,11 @@ case "${1:-fixtures}" in
     echo '=== Actual learned-route hooks with fixed synthetic navigation peer ==='
     bash tools/route20x/ci/native-route/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/native-route/probe.py "$adb" "$serial" "$avd" "$tmp/nav-baseline.apk" "$tmp/nav-candidate.apk" "$tmp/nav-peer.apk"
+    ;;
+  pair)
+    echo '=== Actual native semantic pair proof scanner component ==='
+    bash tools/route20x/ci/native-pair/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-pair/probe.py "$adb" "$serial" "$avd" "$tmp/scanner.apk"
     ;;
   *) echo 'Unknown isolated smoke mode' >&2; exit 2 ;;
 esac
