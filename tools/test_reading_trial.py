@@ -8,6 +8,15 @@ data += "".join("row %d %d %d 62 0\n" % row for row in rows)
 data += ("turn 1 0 1 0 1500 0 1 1600 0\nmoved 0 1 840 1603 0\nturn 2 1 1 1 4 0 1 1610 0\nmoved 1 2 1680 1616 0\n"
          "turn 3 2 3 0 1700 1 1 3340 0\nscore 7 103 33 6 1 3340 0\nverified 3350 0\n")
 assert parse(data, header)["success"]
+pixels = data.replace(" 1600 0", " 0 1600 0").replace(" 1610 0", " 1 1610 0").replace(" 3340 0\nscore", " 1 3340 0\nscore")
+tested = parse(pixels, header)
+assert tested["success"] and tested["pixels_verified"] == 3 and tested["translations"] == 2
+for invalid in [pixels.replace(" 1 1610 0", " 2 1610 0"), pixels.replace(" 0 1600 0", " 1600 0")]:
+    try:
+        parse(invalid, header)
+    except ValueError:
+        continue
+    raise AssertionError("Inconsistent viewport check accepted")
 for cut in range(len(header), len(data)):
     assert parse(data[:cut], header) is None
 for source, target in [("103 33 6", "107 37 6"), (" 33 6 1 ", " 33 6 0 "), ("score 7", "score 5"),

@@ -39,7 +39,7 @@ def parse(data, header):
         records.append((kind, list(map(int, numbers[:-2]))))
     end = records.pop()
     require(end[0] in ("verified", "failed", "power", "busy", "unavailable", "io", "stop",
-                       "motion", "bad_layout", "timeout", "invalid", "stale", "incomplete") and not end[1])
+                       "motion", "bad_layout", "limit", "timeout", "invalid", "stale", "incomplete") and not end[1])
     summary = dict(channel="android-detached", status=end[0], success=False, elapsed_ms=ms)
     if not records:
         require(end[0] in ("busy", "stop", "io"))
@@ -78,10 +78,15 @@ def parse(data, header):
     expected = ordered[rank-1][:2] + [len(options)]
     summary.update(expected=expected, rows=rows)
     turns = []
+    translated = []
     page = visited = 0
     moves = []
     while records and records[0][0] == "turn":
         turn = records.pop(0)[1]
+        if len(turn) == 8:
+            flag = turn.pop()
+            require(flag in (0, 1))
+            translated.append(flag)
         require(len(turn) == 7)
         tick, current, action, local, elapsed, reached, total = turn
         require(current == page and 0 <= page < n and tick == len(turns)+1 <= n*2+3)
@@ -97,6 +102,9 @@ def parse(data, header):
                     break
                 require(records and records.pop(0) == ("moved", [current, page, height*page]))
                 moves.append(height*page)
+    if translated:
+        require(len(translated) == len(turns))
+        summary.update(pixels_verified=len(translated), translations=sum(translated))
     summary.update(moves=moves, turns=turns, model=sum(1-t[3] for t in turns), local=sum(t[3] for t in turns),
                    wait_ms=sum(t[4] for t in turns if not t[3]), coverage=visited)
     require(sum(t[4] for t in turns) <= ms)

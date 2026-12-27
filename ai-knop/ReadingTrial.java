@@ -30,7 +30,7 @@ final class ReadingTrial {
     private final Live.Run run=new Live.Run(puzzle.goal,false,true,started,true);
     private final int style=new Random().nextInt(2);
     private int page,visited,model,turns,confirmed;
-    private boolean closed,shared,success;
+    private boolean closed,shared,success,translated;
     private String previous="";
     private static long now(){return SystemClock.elapsedRealtime();}
     ReadingTrial(Main context,DeviceCheck host){
@@ -85,7 +85,22 @@ final class ReadingTrial {
         if(sheet.isAttachedToWindow()||sheet.getScrollY()!=page*HEIGHT)throw new IllegalStateException();
         Bitmap image=Bitmap.createBitmap(WIDTH,HEIGHT,Bitmap.Config.ARGB_8888);
         try{
-            sheet.draw(new Canvas(image));
+            // A detached view has no parent to translate the viewport for
+            // scrollY. Verify the actual pixels before sending a page.
+            Bitmap expected=Bitmap.createBitmap(WIDTH,HEIGHT,Bitmap.Config.ARGB_8888);
+            try{
+                expected.eraseColor(PAPER[style]);
+                drawPage(new Canvas(expected),page);
+                sheet.draw(new Canvas(image));
+                translated=!image.sameAs(expected);
+                if(translated){
+                    image.eraseColor(PAPER[style]);
+                    Canvas canvas=new Canvas(image);
+                    canvas.translate(0,-sheet.getScrollY());
+                    sheet.getChildAt(0).draw(canvas);
+                    if(!image.sameAs(expected))throw new IllegalStateException("viewport");
+                }
+            }finally{expected.recycle();}
             ByteArrayOutputStream out=new ByteArrayOutputStream();
             if(!image.compress(Bitmap.CompressFormat.JPEG,88,out)||out.size()>MediaPlan.MAX_BYTES)throw new IllegalStateException();
             Frames frames=new Frames();
@@ -125,7 +140,8 @@ final class ReadingTrial {
         rows.add(new Live.Choice("scroll",label,label));
     }
     private void observe(){
-        if(!valid()||!ModelLink.trialReady()||turns>=puzzle.pages*2+3){host.close("stop");return;}
+        if(!valid()||!ModelLink.trialReady()){host.close("stop");return;}
+        if(turns>=puzzle.pages*2+3){host.close("limit");return;}
         List<Live.Choice> rows=new ArrayList<>();
         JSONArray options=new JSONArray();
         Frames frames=null;
@@ -156,7 +172,7 @@ final class ReadingTrial {
                     if(!d.allowed(run.goal,rows,false,true)){host.close("invalid");return;}
                     int kind="done".equals(d.action)?3:"wait".equals(d.action)?4:"ask".equals(d.action)?5:
                         !"choose".equals(d.action)?6:"Omlaag".equals(rows.get(d.index-1).label)?1:2;
-                    if(!host.exerciseLine("turn",tick,page,kind,d.local?1:0,now()-sent,d.reached,d.total)){host.close("io");return;}
+                    if(!host.exerciseLine("turn",tick,page,kind,d.local?1:0,now()-sent,d.reached,d.total,translated?1:0)){host.close("io");return;}
                     if(kind==3){
                         int[] numbers=ReadingPuzzle.numbers(d.text);
                         boolean format=ReadingPuzzle.format(d.text);
