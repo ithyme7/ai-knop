@@ -1,0 +1,74 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -677,6 +677,12 @@
+         if(prefixReobserve!=ticket)return;
+         PrefixContext context=prefixContext();
+         boolean root=context!=null&&literalAllowed()&&c.window(false,apps[index].pkg,true)!=null;
++        // An event does not authorize an action. If exactly one safe epoch
++        // increment invalidated the pending observation, discard that scan
++        // and run one fresh full scan under the original ticket deadline.
++        if(prefixReobserve==ticket&&ticket.requeueScene(prefixStamp(context),null,root)){
++            delay(APP,LiteralProofRecovery.DELAY_MS,()->resumePrefixScene(ticket));return;
++        }
+         if(prefixReobserve!=ticket||!ticket.start(prefixStamp(context),root)){
+             abortPrefix(true);prefixStarted=true;
+             if(active())observe();
+@@ -687,6 +693,12 @@
+             PrefixContext current=prefixContext();
+             boolean eligible=prefixReobserve==ticket&&current!=null&&prefixSceneCurrent(fresh)&&
+                 fresh.window==c.targetId&&fresh.movement==movement&&fresh.bounds.equals(c.targetBounds)&&fresh.pkg.equals(c.targetPackage);
++            boolean sameRoot=prefixReobserve==ticket&&current!=null&&fresh!=null&&fresh.literalPrefixShape!=null&&
++                literalAllowed()&&sameWindow(fresh)&&fresh.literalStop==c.gate.epoch()&&
++                fresh.literalUnsafeWindows==literalUnsafeWindows&&fresh.literalUnsafeContents==literalUnsafeContents;
++            if(sameRoot&&ticket.requeueScene(prefixStamp(current),fresh.literalPrefixShape,true)){
++                delay(APP,LiteralProofRecovery.DELAY_MS,()->resumePrefixScene(ticket));return;
++            }
+             boolean accepted=ticket.complete(prefixStamp(current),fresh==null?null:fresh.literalPrefixShape,eligible);
+             prefixReobserve=null;
+             if(!accepted){abortPrefix(true);prefixStarted=true;}
+--- a/ai-knop/LiteralPrefixReobserve.java
++++ b/ai-knop/LiteralPrefixReobserve.java
+@@ -23,12 +23,16 @@
+             return owner!=null&&request!=null&&scope!=null&&revision>=0&&now>=0&&stop>=0&&tag>0&&window>=0&&movement>=0&&
+                 actions>=0&&turns>=0&&windows>=0&&contents>=0&&unsafeWindows>=0&&unsafeContents>=0&&right>left&&bottom>top;
+         }
+-        private boolean same(Stamp x){
++        private boolean sameAuthority(Stamp x){
+             return x!=null&&valid()&&x.valid()&&owner==x.owner&&request==x.request&&scope==x.scope&&session==x.session&&
+                 revision==x.revision&&stop==x.stop&&tag==x.tag&&window==x.window&&movement==x.movement&&actions==x.actions&&turns==x.turns&&
+-                windows==x.windows&&contents==x.contents&&unsafeWindows==x.unsafeWindows&&unsafeContents==x.unsafeContents&&
++                unsafeWindows==x.unsafeWindows&&unsafeContents==x.unsafeContents&&
+                 left==x.left&&top==x.top&&right==x.right&&bottom==x.bottom;
+         }
++        private boolean same(Stamp x){return sameAuthority(x)&&windows==x.windows&&contents==x.contents;}
++        private boolean exactlyOneSafeEvent(Stamp x){return sameAuthority(x)&&
++            ((x.windows>windows&&x.windows-windows==1&&x.contents==contents)||
++             (x.windows==windows&&x.contents>contents&&x.contents-contents==1));}
+     }
+     static Ticket create(Stamp current,LiteralPrefixMemory.Fingerprint scene,long scanStart,long scannedWindows,int scannedContents,
+                          long scannedUnsafeWindows,long scannedUnsafeContents){
+@@ -41,10 +45,22 @@
+         private Stamp queued;
+         private LiteralPrefixMemory.Fingerprint expected;
+         private long started=-1;
+-        private Ticket(Stamp s,LiteralPrefixMemory.Fingerprint f){queued=s;expected=f;}
++        private final long originalQueued;
++        private boolean requeued;
++        private Ticket(Stamp s,LiteralPrefixMemory.Fingerprint f){queued=s;expected=f;originalQueued=s.now;}
++        // Scene-only retry. A changed own-window/content notification is not
++        // evidence: it only permits one more full independent scan. The
++        // original queue deadline and exact HMAC anchor never move. The
++        // preflight caller never calls this method.
++        boolean requeueScene(Stamp s,LiteralPrefixMemory.Fingerprint discarded,boolean sameRoot){
++            if(queued==null||requeued||!sameRoot||!queued.exactlyOneSafeEvent(s)||
++                s.now<queued.now||s.now-originalQueued>LiteralProofRecovery.MAX_QUEUE_MS||
++                (started<0?discarded!=null:discarded==null||!expected.equals(discarded)||s.now<started))return false;
++            queued=s;started=-1;requeued=true;return true;
++        }
+         boolean start(Stamp s,boolean sameRoot){
+             boolean ok=queued!=null&&started<0&&sameRoot&&queued.same(s)&&s.now>=queued.now&&
+-                s.now-queued.now<=LiteralProofRecovery.MAX_QUEUE_MS;
++                s.now-originalQueued<=LiteralProofRecovery.MAX_QUEUE_MS;
+             if(!ok){clear();return false;}
+             started=s.now;return true;
+         }
