@@ -9,6 +9,7 @@ from learned_routes.session import TASK_SECONDS,serialized
 from .journal import Ledger
 from .offer import Offer
 from .chain import Chain
+from .dispatch import Permit
 
 
 @dataclass(frozen=True,repr=False)
@@ -68,7 +69,9 @@ class AdaptiveSession:
                 or ticket.generation is not self.current.generation):
             self._drop('stale_decision');return False
         self.ticket=None
-        self.chain=Chain.arm(ticket.offer.select(code,action))
+        choice=ticket.offer.select(code,action)
+        if choice and not all(self.store.contains(self.current.scope,path,self.current_time(),self.epoch) for path in choice.paths):choice=None
+        self.chain=Chain.arm(choice)
         self.status='selected' if self.chain else 'declined'
         return self.chain is not None
 
@@ -95,6 +98,14 @@ class AdaptiveSession:
         return self.chain is not None
 
     def local(self,fresh,actuator):
+        """Simulator convenience wrapper. Production uses dispatch() and re-scans."""
+        def accepted(permit):
+            indexes=permit.take(fresh)
+            return indexes is not None and not permit.cancelled and actuator(*indexes) is True
+        return self.dispatch(fresh,accepted)
+
+    def dispatch(self,fresh,actuator):
+        """Actuator must consume permit on its final scan under the real STOP gate."""
         with self.store.lock:
             chain=self.chain;s=self.current
             if not self.valid() or self.dispatching or self.pending is not None or chain is None or chain.stage==0:
@@ -115,14 +126,18 @@ class AdaptiveSession:
             index,anchor=fresh.index(action),fresh.index(marker)
             if index is None or anchor is None or index==anchor:
                 self._drop('missing_anchor');return False
-            self.current=self.ledger.current=fresh
+            def still_valid():
+                return (self.valid() and self.chain is chain and self.pending is None
+                        and self.store.contains(s.scope,path,self.current_time(),self.epoch))
+            permit=Permit(fresh,action,marker,still_valid,self.cancelled)
             self.dispatching=True
-            try:accepted=not self.cancelled.is_set() and actuator(index,anchor) is True
+            try:accepted=not self.cancelled.is_set() and actuator(permit) is True
             except Exception:accepted=False
-            finally:self.dispatching=False
-            if not accepted or not self.valid() or self.chain is not chain:
+            finally:self.dispatching=False;permit.close()
+            if not accepted or permit.frame is None or not self.valid() or self.chain is not chain:
                 self._disable('dispatch_rejected');return False
-            return self.executed(Executed.on(fresh,action,True))
+            self.current=self.ledger.current=permit.frame
+            return self.executed(Executed.on(permit.frame,action,True))
 
     def finish(self,proof,now):
         with self.store.lock:
