@@ -167,6 +167,7 @@ final class LiveAgent {
     private String previous="",last="",summary="",report="";
     private int[] pixels;
     private int contentEvents;
+    private long observationRevision;
     private Future<?> scanning;
     private long scanGeneration;
     private TaskCursor cursor;
@@ -404,7 +405,7 @@ final class LiveAgent {
         final long generation=++scanGeneration;
         final boolean checking=privacy!=null;
         if(checking&&!privacyWindow())return;
-        final int position=movement;phase(SCAN);
+        final int position=movement;final long revision=observationRevision;phase(SCAN);
         scrollPath.beforeScan(LiveScreen.worker);
         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
         scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,(s,err)->{
@@ -446,7 +447,7 @@ final class LiveAgent {
                 report=transientPage?"onvolledig":"controle";c.cancel(err);return;
             }
             if(s!=null){
-                s.movement=position;
+                s.movement=position;s.observationRevision=revision;
                 if(incomplete>0)signal(RunSignals.PART_OK);
             }
             if(checking&&!privacyReady(s))return;
@@ -456,6 +457,8 @@ final class LiveAgent {
     void event(AccessibilityEvent e){
         if(!active()||run.paused())return;
         int kind=e.getEventType();
+        if(kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED||kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||
+            e.getWindowId()==c.targetId&&(kind&EXTRA)!=0)observationRevision++;
         if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
             lastChange=now();contentEvents++;
             receiptClock.event(e);pageClock.event(e);
@@ -742,7 +745,7 @@ final class LiveAgent {
         // A recovery probe may already have produced the complete fresh
         // observation on this very callback. Never save it for later use;
         // a settle delay above discards it and takes a new full scan.
-        if(ready!=null&&routeScope()&&sameWindow(ready))observed(ready);
+        if(ready!=null&&routeScope()&&ready.observationRevision==observationRevision&&sameWindow(ready))observed(ready);
         else inspect((screen,unused)->observed(screen));
     }
     private void observed(LiveScreen screen){

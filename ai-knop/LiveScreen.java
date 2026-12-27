@@ -246,6 +246,7 @@ final class LiveScreen {
     }
     private String scene;
     int movement;
+    long observationRevision;
     private LiveScreen(int idx,String packageName,int windowId,Rect b,Live.Run task,boolean lab,String query,boolean draftHere){
         evidence=new LiveFast.Evidence(query);
         targets=task.targets;
