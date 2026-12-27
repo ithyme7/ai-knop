@@ -38,7 +38,8 @@ def instruction(req):
             'Plan alleen het herkenbare deel van de route tot je iets moet lezen of beoordelen. Geef voorwaardelijke '
             'namen, nooit de huidige actie. Kies ook nog onzichtbare labels uit: '+', '.join(x for x in PAGES if x not in anchors)+'. '
             'Kies één vaste marker uit '+', '.join(anchors)+'. Gebruik diezelfde marker in elke stap. '
-            'Laat de knop die je nu kiest buiten de markers, die verdwijnt doorgaans. '
+            'Neem een algemene hulpfunctie of ander vast onderdeel dat in elk submenu blijft staan. '
+            'Sla de huidige knop en andere rubrieken van dit niveau over als marker. '
             'Een ontbrekende knop geeft jou meteen de nieuwe waarneming. [] als er geen vervolgstap is.')
 
 @dataclass(frozen=True)
