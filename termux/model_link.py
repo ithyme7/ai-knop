@@ -648,7 +648,9 @@ class Session:
                 if self.client<29 and 'task' in op:raise LinkError('Werk AI-knop bij voor lange taken.')
                 if self.client<76:op.pop('navEcho',None)
                 if self.client<81:op.pop('readout',None)
-                if self.client<82:op.pop('afterShield',None)
+                if self.client<82:
+                    op.pop('afterShield',None)
+                    op.pop('regions',None)
                 if 'pageLane' in op and self.client<48:raise LinkError('Werk AI-knop bij voor meerdere schermdelen.')
                 if 'pageRead' in op and self.client<46:raise LinkError('Werk AI-knop bij voor lange pagina’s.')
                 if self.client>=29 and type(op.get('tick')) is int and 1<=op['tick']<=live_brain.TASK_STEPS:

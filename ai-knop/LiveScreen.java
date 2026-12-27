@@ -20,7 +20,7 @@ final class LiveScreen {
     interface Callback {void done(LiveScreen s,String failure);}
     static final class Hit {
         final Live.Choice option;final AccessibilityNodeInfo control;final Rect box;
-        final int app,action,kind;
+        final int app,action,kind,region;
         final AccessibilityNodeInfo origin;
         final String field,caption,description,sourceText,sourceDescription;
         final boolean multiline,resultButton;
@@ -28,7 +28,10 @@ final class LiveScreen {
             this(type,name,control,box,app,action,control,false);
         }
         Hit(String type,String name,AccessibilityNodeInfo control,Rect box,int app,int action,AccessibilityNodeInfo origin,boolean task){
-            this.origin=origin;
+            this(type,name,control,box,app,action,origin,task,0);
+        }
+        Hit(String type,String name,AccessibilityNodeInfo control,Rect box,int app,int action,AccessibilityNodeInfo origin,boolean task,int region){
+            this.origin=origin;this.region=region;
             kind=("named".equals(type)||"review".equals(type))&&control!=null?
                 PhoneUI.contentKind(control,origin,name,task):0;
             resultButton=action==ACTION_CLICK&&((task&&"review".equals(type))||"named".equals(type))&&
@@ -46,7 +49,7 @@ final class LiveScreen {
             return other!=null&&option.same(other.option)&&sameTarget(other);
         }
         boolean sameTarget(Hit other){
-            return other!=null&&app==other.app&&action==other.action&&option.label.equals(other.option.label)&&
+            return other!=null&&app==other.app&&action==other.action&&region==other.region&&option.label.equals(other.option.label)&&
                 option.type.equals(other.option.type)&&multiline==other.multiline&&field.equals(other.field)&&Objects.equals(control,other.control)
                 &&sourceText.equals(other.sourceText)&&sourceDescription.equals(other.sourceDescription)
                 &&resultButton==other.resultButton&&kind==other.kind&&Objects.equals(origin,other.origin)&&caption.equals(other.caption)&&description.equals(other.description);
@@ -411,18 +414,43 @@ final class LiveScreen {
     // Retain a requested text child of a clickable row even when the
     // visual review list is full. Preserve the existing review type and
     // every ownership, approval and duplicate check. Never stop walking.
-    private void offerReview(ArrayList<Hit> rows,String name,AccessibilityNodeInfo button,Rect box,AccessibilityNodeInfo origin){
-        boolean requested=approved&&targets.match(name)!=null;
+    private static final int WEB=1,LIST=2,TOOLBAR=3,OUTSIDE=4;
+    // Inherit one structural region during the bounded breadth-first scan.
+    // No ancestor IPC, raw class, view ID or package is needed by the model.
+    private static int region(int parent,CharSequence cls){
+        if(parent==WEB||"android.webkit.WebView".equals(cls))return WEB;
+        if(parent==TOOLBAR||"android.widget.Toolbar".equals(cls)||
+           "androidx.appcompat.widget.Toolbar".equals(cls))return TOOLBAR;
+        if("android.widget.ListView".equals(cls)||"android.widget.GridView".equals(cls)||
+           "android.widget.ScrollView".equals(cls)||"androidx.recyclerview.widget.RecyclerView".equals(cls))
+            return LIST;
+        return parent;
+    }
+    private int priority(String name,int area){
+        if(targets.match(name)!=null)return 3;
+        if("Pictogram".equals(name))return 0;
+        return area==WEB||area==LIST?2:1;
+    }
+    // Preserve order on ties. Even an off-catalogue duplicate still goes
+    // through track() and the final duplicate and approval checks.
+    private int lowest(ArrayList<Hit> rows,int below){
+        int replace=-1;
+        for(int i=rows.size()-1;i>=0&&below>0;i--){
+            Hit h=rows.get(i);
+            int score=priority(h.option.label,h.region);
+            if(score<below){replace=i;below=score;}
+        }
+        return replace;
+    }
+    private void offerReview(ArrayList<Hit> rows,String name,AccessibilityNodeInfo button,Rect box,AccessibilityNodeInfo origin,int area){
         if(rows.size()>=20){
-            if(!requested)return;
-            int replace=rows.size()-1;
+            if(!approved)return;
             for(Hit row:rows)if(name.equalsIgnoreCase(row.option.label))return;
-            while(replace>=0&&targets.match(rows.get(replace).option.label)!=null)replace--;
+            int replace=lowest(rows,priority(name,area));
             if(replace<0)return;
             rows.remove(replace);
         }
-        Hit hit=new Hit(watch?"mark":"review",name,button,box,index,ACTION_CLICK,origin,approved);
-        rows.add(hit);
+        rows.add(new Hit(watch?"mark":"review",name,button,box,index,ACTION_CLICK,origin,approved,area));
     }
     // Closed vocabulary. No arbitrary class names, IDs, field values,
     // paths or off-screen text are serialized.
@@ -448,6 +476,8 @@ final class LiveScreen {
         // A browser may publish a large article as one flat list. Keep the
         // time and node limits even on pages with a malformed hierarchy.
         final int limit=8192;
+        final byte[] regions=readout==null?null:new byte[limit];
+        int queued=1;
         long end=SystemClock.uptimeMillis()+2400;
         ArrayList<Hit> later=new ArrayList<>();
         Hit search=null;
@@ -465,11 +495,14 @@ final class LiveScreen {
             }
             int children=n.getChildCount();
             if(children>limit-count-q.size())throw new Incomplete(LIMIT);
+            CharSequence cls=n.getClassName();
+            int region=regions==null?0:region(regions[count-1],cls);
             for(int i=0;i<children;i++){
                 if(Thread.currentThread().isInterrupted())return;
                 if(SystemClock.uptimeMillis()>end)throw new Incomplete(TIMEOUT);
                 AccessibilityNodeInfo child=n.getChild(i);
                 if(child==null)throw new Incomplete(MISSING);
+                if(regions!=null)regions[queued++]=(byte)region;
                 q.add(child);
             }
             if(!n.isVisibleToUser()){
@@ -477,7 +510,6 @@ final class LiveScreen {
                 continue;
             }
             Rect box=position(n);
-            CharSequence cls=n.getClassName();
             if(box!=null){visible++;if(n.isClickable())clickable++;}
             if(box!=null&&"android.webkit.WebView".equals(cls))web=true;
             if(page!=null)page.visit(n,box!=null);
@@ -565,7 +597,7 @@ final class LiveScreen {
             if(name.isEmpty()){
                 if(vision&&!demo&&!watch&&n.isClickable()&&n.getChildCount()==0&&
                     !n.isScrollable()&&later.size()<20&&!box.isEmpty())
-                    later.add(new Hit("review","Pictogram",n,box,index,ACTION_CLICK));
+                    later.add(new Hit("review","Pictogram",n,box,index,ACTION_CLICK,n,false,region));
                 continue;
             }
             String approved=words.standard(name);
@@ -594,11 +626,11 @@ final class LiveScreen {
             if(compose!=null&&hits.size()<20){
                 add(new Hit("compose",compose,button,box,index,ACTION_CLICK));
             }else if(approved!=null&&hits.size()<20){
-                add(new Hit(watch?"mark":"nav",approved,button,box,index,ACTION_CLICK,n,false));
+                add(new Hit(watch?"mark":"nav",approved,button,box,index,ACTION_CLICK,n,false,region));
             }else if(named!=null&&hits.size()<24){
-                add(new Hit("named",named,button,box,index,ACTION_CLICK,n,this.approved));
+                add(new Hit("named",named,button,box,index,ACTION_CLICK,n,this.approved,region));
             }else if(!demo&&vision){
-                offerReview(later,name,button,box,n);
+                offerReview(later,name,button,box,n,region);
             }
         }
         nodes=count;
@@ -617,9 +649,10 @@ final class LiveScreen {
         // Reserve space without changing the order of the retained rows.
         // This matters for requests referring to the first or last item.
         int room=26-hits.size();
-        if(approved&&later.size()>room){
-            for(int i=later.size()-1;i>=0&&later.size()>room;i--)
-                if(targets.match(later.get(i).option.label)==null)later.remove(i);
+        while(approved&&later.size()>room){
+            int drop=lowest(later,3);
+            if(drop<0)break;
+            later.remove(drop);
         }
         for(Hit h:later)if(hits.size()<26)add(h);
     }
@@ -659,7 +692,10 @@ final class LiveScreen {
             if(!editable)add(new Hit("back","Eén scherm terug",null,null,index,0));
         }
         StringBuilder b=new StringBuilder(pkg).append('/').append(window).append('/').append(bounds.flattenToString());
-        for(Live.Choice item:options)b.append('\n').append(item.type).append(':').append(item.identity);
+        for(Hit h:hits){
+            b.append('\n').append(h.option.type).append(':').append(h.option.identity);
+            if(h.region!=0)b.append("/region/").append(h.region);
+        }
         if(loader)b.append("/loading/");
         if(!reading&&surfaces>1)b.append("/multiple-scroll/");
         if(reading)b.append("/read/").append(surfaces).append(loadingCaption()).append("/").append(readLayout);
@@ -893,6 +929,16 @@ final class LiveScreen {
         JSONObject data=new JSONObject().put("goal",run.goal).put("apps",names).put("current",index)
              .put("mode",run.watch?"watch":"assist").put("vision",run.vision).put("last",last).put("options",opts);
         if(readout!=null&&approved&&run.task&&run.vision){
+            JSONArray regions=new JSONArray();boolean known=false;
+            for(Hit h:hits){
+                int region=h.region;
+                if(region==0&&web&&h.action==ACTION_CLICK&&
+                   ("nav".equals(h.option.type)||"review".equals(h.option.type)||"named".equals(h.option.type)))
+                    region=OUTSIDE;
+                regions.put(region);
+                known|=region!=0;
+            }
+            if(known)data.put("regions",regions);
             JSONArray text=readout.payload(bounds);
             if(text!=null)data.put("readout",text);
         }

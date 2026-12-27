@@ -2107,6 +2107,75 @@ public class TestLiveRunner {
     }
     System.out.println("Return from protected page • "+(checks-start)+" checks, no dispatch or capture during pause, same scope, explicit return, STOP, timeout and changed focus");
  }
+ static void regionTests(){
+    int start=checks;
+    int controls=0,labels=0;
+    for(String container:new String[]{"android.webkit.WebView","android.widget.ListView","android.widget.GridView","androidx.recyclerview.widget.RecyclerView"}){
+        for(int bars:new int[]{0,6,13,20,22,32}){
+            reset();ModelLink.signals.clear();
+            AccessibilityNodeInfo tray=child(c.root,"",75);tray.role="android.widget.Toolbar";
+            for(int j=0;j<bars;j++){
+                AccessibilityNodeInfo item=child(tray,"Hulpmiddel "+(j+1),90+j);
+                item.clickable=true;
+            }
+            AccessibilityNodeInfo pane=child(c.root,"",290);
+            pane.role=container;
+            AccessibilityNodeInfo context=child(pane,"",305);
+            context.role="test.Row";
+            AccessibilityNodeInfo[] articles=new AccessibilityNodeInfo[8];
+            for(int j=0;j<articles.length;j++){
+                articles[j]=child(context,"Verhaal over tuinen "+(j+1),315+j*51);
+                articles[j].clickable=true;
+            }
+            c.live.startTask("Bekijk de resultaten in Reader",new Phone.Entry[]{reader},true,false,null);time(500);
+            expect(ModelLink.calls==1&&c.approval==null);
+            org.json.JSONArray rows=(org.json.JSONArray)ModelLink.packet.fields.get("options");
+            org.json.JSONArray areas=(org.json.JSONArray)ModelLink.packet.fields.get("regions");
+            expect(areas!=null&&areas.size()==rows.size());
+            int actual=0;
+            for(int i=0;i<rows.size();i++){
+                org.json.JSONObject row=(org.json.JSONObject)rows.get(i);
+                String title=(String)row.fields.get("label");
+                int zone=(Integer)areas.get(i);
+                if(title.startsWith("Verhaal")){
+                    expect(zone==(container.contains("WebView")?1:2));
+                    expect(title.equals(articles[actual++].text));
+                    expect(Boolean.TRUE.equals(row.fields.get("content")));
+                }else if(title.startsWith("Hulpmiddel"))expect(zone==3);
+                else expect(zone==0);
+            }
+            expect(actual==articles.length);
+            controls+=bars;labels+=actual;
+        }
+    }
+    for(String mode:new String[]{"ok","stop","shift","late","hidden","ambient","ask","plain","mask"}){
+        reset();ModelLink.signals.clear();
+        AccessibilityNodeInfo around=child(c.root,"Help",76);around.clickable=true;
+        AccessibilityNodeInfo header=child(c.root,"",136);header.role="androidx.appcompat.widget.Toolbar";
+        AccessibilityNodeInfo menu=child(header,"Menu",140);menu.clickable=true;
+        AccessibilityNodeInfo pane=child(c.root,"",290);pane.role="android.webkit.WebView";
+        AccessibilityNodeInfo item=child(pane,"Tuinen bij nacht",310);item.clickable=true;
+        if(mode.equals("ambient"))header.role="test.Elements";
+        if(mode.equals("ask"))item.role="android.widget.ImageButton";
+        if(mode.equals("hidden")){AccessibilityNodeInfo g=child(pane,"",630);g.password=true;}
+        if(mode.equals("mask")){AccessibilityNodeInfo g=child(pane,"",610);g.editable=true;g.clipped=true;}
+        if(mode.equals("plain"))start(false,false);
+        else{c.live.startTask("Bekijk de resultaten in Reader",new Phone.Entry[]{reader},true,false,null);time(500);}
+        if(mode.matches("hidden|mask")){expect(ModelLink.calls==0&&LiveImage.calls==0);continue;}
+        expect(ModelLink.calls==1);
+        if(mode.equals("plain")){expect(!ModelLink.params.contains("regions="));continue;}
+        expect(ModelLink.params.contains(mode.equals("ambient")?"regions=[4, 4, 1, 0]":"regions=[4, 3, 1, 0]"));
+        if(mode.equals("ask"))expect(ModelLink.params.contains("confirm=true"));
+        choose(3);
+        if(mode.equals("stop"))c.cancel("STOP");
+        if(mode.equals("shift"))pane.role="android.widget.ListView";
+        if(mode.equals("late")){pane.children.remove(item);header.children.add(item);item.parent=header;}
+        time(820);
+        expect(menu.clicks==0&&around.clicks==0&&item.clicks==(mode.matches("ok|ambient")?1:0));
+        if(mode.equals("ask"))expect(c.approval!=null);
+    }
+    System.out.println("Screen regions • "+(checks-start)+" checks, "+labels+" visible result labels beside "+controls+" toolbar controls; STOP and region drift");
+ }
  static void readoutTests(){
     int start=checks;
     for(String mode:new String[]{"ok","watch","noImage","plain","scale","unstable","secret",
@@ -2301,7 +2370,7 @@ public class TestLiveRunner {
  public static void main(String[] args){
   if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}
   if(args.length==1&&args[0].equals("permutations")){menuPermutations();return;}
-  retainedPauseTests();readoutTests();maskedInsertionTests();visualInsertionTests();browserPlanTests();
+  regionTests();retainedPauseTests();readoutTests();maskedInsertionTests();visualInsertionTests();browserPlanTests();
   verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();

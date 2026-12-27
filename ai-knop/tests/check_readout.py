@@ -109,6 +109,20 @@ class ShieldTests(unittest.TestCase):
         finally:brain.close()
 
 class ReadoutTests(unittest.TestCase):
+    def test_regions_only_describe_real_controls(self):
+        choices=[dict(type='nav',label='Menu'),dict(type='review',label='Pagina'),
+                 dict(type='scroll',label='Omlaag'),dict(type='review',label='Artikel'),
+                 dict(type='review',label='Pagina',confirm=True),dict(type='nav',label='Help')]
+        meta=[3,1,0,2,4,1]
+        op=packet(1,options=choices)
+        ordinary=observe(op)
+        mapped=observe(dict(op,regions=meta))
+        self.assertEqual(mapped.pop('gebieden'),dict(werkbalk=[1],webpagina=[2,6],lijst=[4],buiten_webpagina=[5]))
+        self.assertEqual(mapped,ordinary)
+        for bad in (None,{},[0]*7,[],[1]*6,[0,0,0,False,4,0],[1,1,0,'webpagina',0,0],[3,0,0,5,0,0]):
+            with self.assertRaises(live.InvalidObservation):observe(dict(op,regions=bad))
+        with self.assertRaises(live.InvalidObservation):observe(packet(1,regions=[3]))
+
     def test_strict_channel(self):
         for changes in (dict(mode='watch',options=[],task=False),dict(task=False),dict(vision=False),
                         dict(pageRead=True),dict(readout=[]),dict(readout='choose'),

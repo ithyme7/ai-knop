@@ -172,6 +172,9 @@ final class ModelLink {
         if(payload.has("readout")&&raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>LinkFrame.LIMIT-800){
             payload.remove("readout");raw=payload.toString();
         }
+        if(payload.has("regions")&&raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>LinkFrame.LIMIT-800){
+            payload.remove("regions");raw=payload.toString();
+        }
         if(payload.has("testShape")&&raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>LinkFrame.LIMIT-800){
             payload.remove("testShape");raw=payload.toString();
         }

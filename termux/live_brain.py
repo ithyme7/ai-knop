@@ -26,6 +26,7 @@ def require_reply(flag,category=10):
     if not flag:raise InvalidReply(category)
 
 ROLES=('','knop','beeldknop','rij met tekst','inhoudsrij','leeg veld','leeg veld met focus')
+REGIONS=('','webpagina','lijst','werkbalk','buiten_webpagina')
 class Interrupted(Exception):pass
 
 MAX_STEPS=18
@@ -235,6 +236,17 @@ def observation(op,images,checks=None):
         rows.append(row)
     req=dict(doel=goal,modus='Meekijken' if mode=='watch' else 'Bedienen',
              gekozen_apps=apps,actief=apps[current],beurt=n,beeld=vision,vorige_stap=outcome,opties=rows)
+    if 'regions' in op:
+        areas=op['regions']
+        check(task and vision and mode=='assist' and 'pageRead' not in op and
+              type(areas) is list and len(areas)==len(rows))
+        groups={}
+        for row,area in zip(rows,areas):
+            check(type(area) is int and 0<=area<len(REGIONS))
+            if area:
+                check(row['type'] in ('nav','named','review'))
+                groups.setdefault(REGIONS[area],[]).append(row['index'])
+        if groups:req['gebieden']=groups
     if 'readout' in op:
         check(task and vision and mode=='assist' and 'pageRead' not in op and
               not any(row['type'] in ('write','compose') for row in rows))
