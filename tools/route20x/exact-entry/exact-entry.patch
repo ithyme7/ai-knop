@@ -1,0 +1,262 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -22,6 +22,8 @@
+     private ExactViewportRead.Request exactRead;
+     private int exactWindow=-1;
+     private boolean exactTried;
++    private int exactSubmittedWindow=-1;
++    private String exactSubmittedPackage="";
+     private Live.Run run;
+     // A grant belongs to one run object, not to an app, a link or the
+     // instructions sent to the model. The same run can cross app boundaries.
+@@ -202,6 +204,19 @@
+     LiveAgent(Controls service,boolean experimentalExactRead){
+         c=service;this.experimentalExactRead=experimentalExactRead;
+     }
++    boolean exactReadsEnabled(){return experimentalExactRead;}
++    // Called only by the explicit current-screen entry, after the existing
++    // approved task/navigation start. Keep its original window until the
++    // delayed initial scan instead of deriving a new target from app text.
++    void bindExactSubmission(String goal,String pkg,int window){
++        if(!active())return;
++        if(!experimentalExactRead||!c.stopReady()||!c.direct()||!run.goal.equals(goal)||
++           ExactViewportRead.parse(goal)==null||apps.length!=1||!apps[0].pkg.equals(pkg)||
++           window<0||window!=c.targetId||!pkg.equals(c.targetPackage)){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++        }
++        exactSubmittedWindow=window;exactSubmittedPackage=pkg;
++    }
+     boolean active(){return run!=null;}
+     boolean paused(){return active()&&run.paused();}
+     boolean demo(){return active()&&lab;}
+@@ -250,6 +265,7 @@
+         }
+         approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+         dropExactRead();
++        exactSubmittedWindow=-1;exactSubmittedPackage="";
+         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
+         apps=approved.clone();index=0;lab=demo;spoken=read;report="";autoInspect=openedSearch=typedSearch=false;
+         loadSpins=transitionChecks=0;pageJob=null;
+@@ -272,6 +288,9 @@
+         info("Start","Ik controleer het actieve venster.");
+         delay(PREVIEW,calm?340:60,()->{
+             if(!c.startWindow()){c.cancel("Ander startscherm. Live gestopt.");return;}
++            if(exactSubmittedWindow>=0&&(exactSubmittedWindow!=c.targetId||!exactSubmittedPackage.equals(c.targetPackage))){
++                c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++            }
+             if(fast!=null){dispatchFast();return;}
+             if(experimentalExactRead&&routeScope()&&prior==null&&!spoken&&!run.reading&&run.task&&
+                run.scroll==null&&apps.length==1&&DirectAccess.ordinary(apps[0])&&apps[0].pkg.equals(c.targetPackage)){
+--- a/ai-knop/Companion.java
++++ b/ai-knop/Companion.java
+@@ -420,6 +420,16 @@
+             try{liveGoal(s);}finally{submitted=false;}
+             return;
+         }
++        // Only a freshly submitted, unmodified literal current-viewport
++        // read may use the experiment. No model proposal, inline follow-up,
++        // normalization of pasted clauses, or attachment can enable it.
++        if(c.live.exactReadsEnabled()&&ExactSubmissionGate.fresh(command,value!=null&&value.equals(s),
++                c.direct(),ModelLink.live(),c.stopReady(),c.mode==WRITE,c.live.active(),c.closing)&&
++           ExactViewportRead.parse(s)!=null){
++            endInline();forceQuestion=follow=liveInput=false;
++            c.draft=s;c.typed=true;
++            c.livePanel.requestExact(s);return;
++        }
+         // Give open-ended work to the same planner as a short question.
+         // Never infer an app from a word buried in a long list of constraints.
+         if(!liveInput&&!forceQuestion&&!follow&&earlier==null&&attachment==null&&
+--- a/ai-knop/LivePanel.java
++++ b/ai-knop/LivePanel.java
+@@ -20,14 +20,15 @@
+     private String goal="",current="";
+     private Live.Prior prior;
+     private boolean vision,watch,read,calm,partial;
+-    private boolean planning,advisedVision,quick,fromBar;
++    private boolean planning,advisedVision,quick,fromBar,exactCurrent;
++    private int exactWindow=-1;
+     private String proposal="",missing="";
+     private int generation;
+     LivePanel(Controls service){c=service;h=service.helper;}
+     void clear(){
+         generation++;if(lookup!=null)lookup.cancel(true);lookup=null;selected.clear();
+         if(planning)ModelLink.stop();
+-        planning=advisedVision=quick=fromBar=false;proposal=missing="";
++        planning=advisedVision=quick=fromBar=exactCurrent=false;exactWindow=-1;proposal=missing="";
+         catalog=Collections.emptyList();prior=null;goal=current="";vision=watch=read=calm=partial=false;
+     }
+     void preview(String text,boolean observe){
+@@ -36,6 +37,21 @@
+     void request(String text){
+         preview(text,false,null,false,true);
+     }
++    // Only Companion.submit (fresh physical user input) invokes this
++    // current-window route. The experiment is still constructor-default off.
++    void requestExact(String text){
++        if(!c.live.exactReadsEnabled()||!c.stopReady()||!c.direct()||!ModelLink.live()||
++           c.live.active()||ExactViewportRead.parse(text)==null||c.targetId<0||c.targetPackage.isEmpty()){
++            c.cancel("Controleer het scherm en de koppeling.");return;
++        }
++        if(!c.startWindow()){c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;}
++        preview(text,false,null,false,true,true);
++    }
++    private boolean exactStart(){
++        if(!exactCurrent)return true;
++        return ExactSubmissionGate.same(c.stopReady(),c.direct(),exactWindow,c.targetId,current.equals(c.targetPackage))&&
++            c.startWindow()&&ExactSubmissionGate.same(c.stopReady(),c.direct(),exactWindow,c.targetId,current.equals(c.targetPackage));
++    }
+     // No model round trip to select an app that the user has just named.
+     // An ambiguous start returns to the same composer for normal routing.
+     void named(String text,Runnable fallback){
+@@ -97,7 +113,11 @@
+         preview(text,observe,context,image,false);
+     }
+     private void preview(String text,boolean observe,Live.Prior context,boolean image,boolean direct){
++        preview(text,observe,context,image,direct,false);
++    }
++    private void preview(String text,boolean observe,Live.Prior context,boolean image,boolean direct,boolean currentOnly){
+         clear();prior=context;goal=text;current=c.targetPackage;watch=observe;vision=image;
++        exactCurrent=currentOnly;exactWindow=currentOnly?c.targetId:-1;
+         quick=direct&&c.direct()&&!watch&&!image;
+         fromBar=quick;
+         String local=GoalInput.localReason(goal);
+@@ -116,7 +136,9 @@
+             Goal simple=Goal.local(goal);
+             if(simple!=null)name=simple.app;
+         }
+-        String exact=watch||Live.thisPage(goal)?current:prior!=null||NoteRequest.needsScreen(goal)?null:Aliases.packages.get(Phone.key(name));
++        // Keep the full eligible app catalogue: DirectAccess's original
++        // label/package uniqueness and existing grant checks still matter.
++        String exact=exactCurrent?null:watch||Live.thisPage(goal)?current:prior!=null||NoteRequest.needsScreen(goal)?null:Aliases.packages.get(Phone.key(name));
+         load(turn,exact==null||exact.isEmpty()?null:exact);
+     }
+     private void load(int turn,String exact){
+@@ -127,8 +149,14 @@
+                 load(turn,null);return;
+             }
+             lookup=null;partial=exact!=null;catalog=items;
+-            if(list){
++            if(exactCurrent){
++                if(!exactStart()){c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;}
+                 useCurrent();
++                if(selected.size()!=1||!DirectAccess.ordinary(selected.get(0))){
++                    c.cancel("Open eerst een gewone app.");return;
++                }
++            }else if(list){
++                useCurrent();
+                 if(selected.isEmpty()){c.cancel("Open eerst een app met een lijst.");return;}
+             }else if(watch)useCurrent();
+             else{
+@@ -153,7 +181,7 @@
+                     });return;
+                 }
+                 if(schedule(turn,false))return;
+-                if(prior==null&&selected.isEmpty()&&!partial&&ModelLink.canAdvise()){
++                if(!exactCurrent&&prior==null&&selected.isEmpty()&&!partial&&ModelLink.canAdvise()){
+                     advise();return;
+                 }
+             }
+@@ -185,6 +213,7 @@
+     }
+     private boolean allowedNow(DirectAccess access,boolean suggested){
+         if(access==null||!fromBar||!c.direct()||!missing.isEmpty()||watch||calm)return false;
++        if(exactCurrent&&(selected.size()!=1||!current.equals(selected.get(0).pkg)||!exactStart()))return false;
+         if(prior!=null)return !vision&&c.allApps()&&selected.size()==1&&current.equals(selected.get(0).pkg)&&
+             access.allows(goal,selected,catalog,current,true,true);
+         if(suggested&&!c.allApps())return false;
+@@ -205,6 +234,7 @@
+         return c.direct()&&!watch&&!calm&&missing.isEmpty()&&DirectAccess.task(goal,selected);
+     }
+     private String taskSummary(){
++        if(exactCurrent)return "Waar mogelijk controleer ik de waarden lokaal. Anders geldt de gewone Codex-route in deze app. STOP breekt af."
+         if(Live.ScrollGoal.parse(goal)!=null)return "Ik zoek de tekst door te scrollen. Ik open de regel niet. STOP breekt af.";
+         if(Live.collection(goal))return "Ik bekijk de hele lijst als dat kan. Ik tik niets aan. STOP breekt af.";
+         if(!Live.fullPage(goal)&&Live.pageQuestion(goal))return "Ik lees de geopende pagina. Ik mag hier scrollen, ik tik nergens op. STOP breekt af.";
+@@ -285,6 +315,9 @@
+         begin(local,false,local==null&&task());
+     }
+     private void begin(LiveFast local,boolean imageIfNeeded,boolean whole){
++        if(exactCurrent&&(selected.size()!=1||!current.equals(selected.get(0).pkg)||!exactStart())){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++        }
+         if(selected.isEmpty())return;
+         if(Live.thisPage(goal)&&(selected.size()!=1||!current.equals(selected.get(0).pkg))){
+             c.cancel("Deze opdracht geldt alleen voor de geopende lijst.");return;
+@@ -300,19 +333,23 @@
+         Live.Prior earlier=prior;
+         boolean direct=local==null&&rememberable();
+         boolean approvedView=local==null&&!whole&&share&&fromBar&&earlier==null&&task();
++        final boolean bindExact=exactCurrent;
++        final int submittedWindow=exactWindow;
+         c.live.calm(calm);clear();
+         if(whole)c.live.startTask(text,approved,share,audio,earlier);
+         else if(approvedView)c.live.startNavigation(text,approved,audio);
+-        else if(direct)c.live.startApproved(text,approved,audio,imageIfNeeded);
++        else if(direct)c.live.startApproved(text,approved,audio,bindExact?false:imageIfNeeded);
+         else c.live.start(text,approved,observe,share,audio,false,local,earlier);
++        if(bindExact)c.live.bindExactSubmission(text,approved[0].pkg,submittedWindow);
+     }
+     private LiveFast local(){
++        if(exactCurrent)return null;
+         if(selected.size()!=1||watch||vision||prior!=null||Live.thisPage(goal)||NoteRequest.needsScreen(goal))return null;
+         LiveFast quick=LiveFast.parse(goal,selected.get(0));
+         return quick!=null&&(quick.query.isEmpty()||LiveScreen.searchable(c,quick.app.pkg,quick.query))?quick:null;
+     }
+     private void advise(){
+-        if(planning||watch||partial||prior!=null||(c.mode!=CARD&&c.mode!=VERIFY)||!c.stopReady())return;
++        if(exactCurrent||planning||watch||partial||prior!=null||(c.mode!=CARD&&c.mode!=VERIFY)||!c.stopReady())return;
+         int turn=generation;
+         planning=true;
+         LinearLayout a=h.card("Codex maakt een voorstel","Even…",null,"Stop",()->c.cancel("Gestopt"));
+@@ -355,7 +392,7 @@
+         final boolean whole=fast==null&&task(),images=vision;
+         boolean link=fast==null&&!ModelLink.live();
+         boolean start=missing.isEmpty()&&!selected.isEmpty()&&(!watch||selected.size()==1&&current.equals(selected.get(0).pkg));
+-        boolean suggest=fast==null&&!watch&&!partial&&prior==null&&proposal.isEmpty()&&ModelLink.canAdvise();
++        boolean suggest=!exactCurrent&&fast==null&&!watch&&!partial&&prior==null&&proposal.isEmpty()&&ModelLink.canAdvise();
+         boolean answer=!proposal.isEmpty()&&selected.isEmpty()&&missing.isEmpty();
+         LinearLayout a=h.card(answer?"Codex":watch?"Meekijken":fast!=null?"Op je telefoon":"Voorstel",
+             answer?"Sluit":link?"Termux":start?(vision?"Deel + start":"Start"):"Kies app",
+@@ -364,7 +401,7 @@
+                 if(whole)acceptTask(card,images);
+                 else if(fast==null&&task())show();
+                 else accepted(fast);
+-            }:watch?null:this::picker,
++            }:watch||exactCurrent?null:this::picker,
+             "Wijzig",this::edit);
+         h.text(a,goal,18,Color.WHITE);
+         if(link)h.text(a,"Koppel via AI → l in Termux. Je doel is nog niet gedeeld.",15,0xffffd78c);
+@@ -415,7 +452,7 @@
+             }
+         }
+         LinearLayout row=h.row(a);
+-        if(!watch&&start)h.button(row,"Apps wijzigen",false,this::picker);
++        if(!watch&&!exactCurrent&&start)h.button(row,"Apps wijzigen",false,this::picker);
+         if(!link)h.button(row,vision?"Beeld aan":"Vensterbeeld",vision,()->{
+             if(!vision&&!LiveImage.available(c)){c.hint("Vensterbeeld is niet beschikbaar.");return;}
+             vision=!vision;show();
+@@ -433,6 +470,7 @@
+         vision=false;missing="";
+     }
+     private void picker(){
++        if(exactCurrent)return;
+         generation++;
+         if(partial){
+             final int turn=generation;
+--- /dev/null
++++ b/ai-knop/ExactSubmissionGate.java
+@@ -0,0 +1,14 @@
++package nl.lokaal.aiknop;
++
++/** Pure current-submission guard. Caller still checks exact parser, scope,
++ * actual foreground and STOP through the original 10.6 owner. */
++final class ExactSubmissionGate {
++    static boolean fresh(boolean command,boolean rawSame,boolean direct,boolean link,
++                         boolean ready,boolean write,boolean active,boolean closing){
++        return command&&rawSame&&direct&&link&&ready&&write&&!active&&!closing;
++    }
++    static boolean same(boolean ready,boolean direct,int expected,int actual,boolean samePackage){
++        return ready&&direct&&expected>=0&&expected==actual&&samePackage;
++    }
++    private ExactSubmissionGate(){}
++}
