@@ -4,6 +4,14 @@ AI-knop is een Android-assistent voor tekst- en spraakopdrachten. De balk boven 
 
 [Bediening op de telefoon](ai-knop/README.md) · [Werken met meerdere modellen](CONTRIBUTING.md) · [Tests en proefbuild](tools/check.py)
 
+## Bediening in 10.9
+
+Typ boven het toetsenbord of vul je tekst aan met de microfoon. Met **Eén akkoord per opdracht** kan Jarvis gewone stappen en herkenbare resultaten achter elkaar openen. Bij twijfel pauzeert de app. STOP blijft in beeld.
+
+In het oefenvenster op een Galaxy S24 Ultra met 10.9 werden alle 50 lokale klikken gecontroleerd in 4,823 seconden. De proef gebruikt een vaste opdracht zonder modelrondes.
+
+[Toestelproeven, bevestigingen en vergelijking van de routeplanners](tools/EDGE-EN-ROUTES.md)
+
 ## Eindcontrole in 10.7
 
 Als het scherm net tijdens het afronden verandert, kan Codex bij een eenvoudige navigatie- of leestaak de bestemming opnieuw beoordelen. De eerdere tik blijft geregistreerd. De nieuwe beoordeling moet het actuele beeld als bewijs geven. Een afwijkend menu kan ook een korter vervolg krijgen. Bij het starten van een directe tekstopdracht kan Jarvis de al voorbereide verbinding meenemen.
