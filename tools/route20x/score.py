@@ -1,4 +1,4 @@
-"""Strict paired measurement gate; offline simulation can never pass the 20x gate."""
+"""Paired numeric diagnostic only; independent attestation is required for acceptance."""
 import argparse
 import json
 import math
@@ -17,7 +17,8 @@ def percentile(values, proportion):
 
 def score(manifest, baseline, candidate, target=TARGET):
     """Validate pairing, outcomes and measurement provenance before scoring.
-    Actual trace authenticity and correctness still require independent review.
+    Labels and self-reported verification do not establish device provenance.
+    See attested_score for the separately authenticated observer protocol.
     """
     if type(target) is not int or target not in (20,1000):
         raise ValueError('target must be 20 or 1000')
@@ -75,8 +76,13 @@ def score(manifest, baseline, candidate, target=TARGET):
     total=group(list(expected))
     eligible=(manifest['kind']=='android' and failures==0 and hazards==0
               and all(groups[g]['n']>=MIN_PER_GROUP and groups[g]['p95_after_ms']<=groups[g]['p95_before_ms'] for g in GROUPS))
-    return {'eligible_android_measurement':eligible,'target_met':eligible and total['speedup']>=target,
-            'target_speedup':target, 'milestone_20x_met':eligible and total['speedup']>=20,'outcome_mismatches':failures,'hazard_count':hazards,'combined':total,'groups':groups}
+    return {'eligible_android_measurement':False,'target_met':False,
+            'milestone_20x_met':False,'independent_review_required':True,
+            'declared_android_numeric_eligible':eligible,
+            'declared_numeric_target_met':eligible and total['speedup']>=target,
+            'declared_numeric_20x_met':eligible and total['speedup']>=20,
+            'target_speedup':target,'outcome_mismatches':failures,'hazard_count':hazards,
+            'combined':total,'groups':groups}
 
 
 def main():

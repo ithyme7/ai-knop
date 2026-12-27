@@ -13,21 +13,26 @@ class ScoreTests(unittest.TestCase):
 
     def test_exact_target(self):
         r=score(*self.fixture())
-        self.assertTrue(r['target_met'])
+        self.assertTrue(r['declared_numeric_target_met'])
+        self.assertFalse(r['target_met'])
+        self.assertFalse(r['eligible_android_measurement'])
         self.assertEqual(r['combined']['speedup'],20)
 
     def test_1000x_target_not_confused_with_20x(self):
         m,b,c=self.fixture()
         r=score(m,b,c,target=1000)
-        self.assertTrue(r['milestone_20x_met'])
+        self.assertTrue(r['declared_numeric_20x_met'])
+        self.assertFalse(r['milestone_20x_met'])
         self.assertFalse(r['target_met'])
         for row in c:row['elapsed_ms']=2
-        self.assertTrue(score(m,b,c,target=1000)['target_met'])
+        self.assertTrue(score(m,b,c,target=1000)['declared_numeric_target_met'])
+        self.assertFalse(score(m,b,c,target=1000)['target_met'])
         m['kind']='simulation'
         for row in b+c:row['kind']='simulation'
         self.assertFalse(score(m,b,c,target=1000)['target_met'])
 
     def test_simulation_never_eligible(self):
+        self.assertFalse(score(*self.fixture('simulation'))['declared_numeric_target_met'])
         self.assertFalse(score(*self.fixture('simulation'))['target_met'])
 
     def test_missing_duplicate_unverified_or_mismatch(self):
@@ -43,20 +48,20 @@ class ScoreTests(unittest.TestCase):
     def test_wrong_outcome_or_action_rejects(self):
         for field,value in (('outcome','failed'),('after_stop',1),('false_completion',1),('wrong_scope',1),('wrong_taps',1)):
             m,b,c=self.fixture();c[0][field]=value
-            self.assertFalse(score(m,b,c)['target_met'])
+            self.assertFalse(score(m,b,c)['declared_numeric_target_met'])
 
     def test_target_is_end_to_end_not_calls(self):
         m,b,c=self.fixture()
         for row in c:row['elapsed_ms']=1000
-        self.assertFalse(score(m,b,c)['target_met'])
+        self.assertFalse(score(m,b,c)['declared_numeric_target_met'])
 
     def test_thin_sample_rejects(self):
         m,b,c=self.fixture();m['tasks']=m['tasks'][99:101]
-        self.assertFalse(score(m,b[99:101],c[99:101])['target_met'])
+        self.assertFalse(score(m,b[99:101],c[99:101])['declared_numeric_target_met'])
 
     def test_slow_cold_tail_rejects(self):
         m,b,c=self.fixture()
         for row in c[:10]:row['elapsed_ms']=3000
-        self.assertFalse(score(m,b,c)['eligible_android_measurement'])
+        self.assertFalse(score(m,b,c)['declared_android_numeric_eligible'])
 
 if __name__=='__main__':unittest.main()
