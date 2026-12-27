@@ -1,0 +1,21 @@
+name: Route 20x combined APK prequalified cross-lane memory control
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-combined-cross-control/**'
+      - '.github/workflows/route-20x-full-combined-cross-control.yml'
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Observe actual read and matched no-task fixture reset in counterbalanced order
+        shell: bash
+        run: bash tools/route20x/ci/full-combined-cross-control/control_smoke.sh
