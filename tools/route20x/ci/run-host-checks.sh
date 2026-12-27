@@ -73,6 +73,7 @@ test -s "$tmp/fixture-output/routeproef-b-unsigned.apk"
 echo '=== Read-only deterministic task peer (no model, no device) ==='
 python3 tools/route20x/ci/native-task/test_peer.py
 python3 tools/route20x/ci/native-pair-task/test_pair_peer.py
+python3 tools/route20x/ci/native-language-task/test_language_peer.py
 python3 tools/route20x/ci/native-task/test_phase_report.py
 python3 tools/route20x/ci/native-pair/test_grade.py
 

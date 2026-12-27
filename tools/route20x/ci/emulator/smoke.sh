@@ -100,7 +100,7 @@ assert s.count(old)==1
 p.write_text(s.replace(old,old.replace('root.addView(header);','header.setAccessibilityHeading(true);root.addView(header);')))
 PY
     sh "$tmp/route-fixture-source/build-fixtures.sh" "$sdk" 35.0.0 "$tmp/apks"
-elif [ "${1:-fixtures}" = pair ] || [ "${1:-fixtures}" = pair-task ]; then
+elif [ "${1:-fixtures}" = pair ] || [ "${1:-fixtures}" = pair-task ] || [ "${1:-fixtures}" = language-task ]; then
     cp -R tools/route20x/corpus/android "$tmp/pair-fixture-source"
     python3 tools/route20x/ci/native-pair/prepare_fixture.py "$tmp/pair-fixture-source/FixtureActivity.java"
     sh "$tmp/pair-fixture-source/build-fixtures.sh" "$sdk" 35.0.0 "$tmp/apks"
@@ -157,6 +157,12 @@ case "${1:-fixtures}" in
     echo '=== Actual native semantic pair proof scanner component ==='
     bash tools/route20x/ci/native-pair/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/native-pair/probe.py "$adb" "$serial" "$avd" "$tmp/scanner.apk"
+    ;;
+  language-task)
+    echo '=== Native natural exact read task, no actual model ==='
+    python3 tools/route20x/ci/native-language-task/test_language_peer.py
+    bash tools/route20x/ci/native-language-task/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-language-task/probe.py "$adb" "$serial" "$avd" "$tmp/task-language-strict.apk" "$tmp/task-language-natural.apk" "$tmp/task-language-peer.apk"
     ;;
   pair-task)
     echo '=== Native semantic pair full read task, no actual model ==='
