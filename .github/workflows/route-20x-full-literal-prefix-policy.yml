@@ -1,0 +1,38 @@
+name: Route 20x independent route policy observer host checks
+on:
+  push:
+    branches: ["feat/route-20x"]
+    paths:
+      - 'tools/route20x/ci/full-literal-prefix-policy/**'
+      - '.github/workflows/route-20x-full-literal-prefix-policy.yml'
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch exact source and independently validate closed grader
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = ithyme7/ai-knop
+          test "$GITHUB_REF" = refs/heads/feat/route-20x
+          work="$RUNNER_TEMP/ai-knop-prefix-policy"
+          git init "$work"
+          git -C "$work" remote add origin https://github.com/ithyme7/ai-knop.git
+          git -C "$work" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git -C "$work" checkout --detach FETCH_HEAD
+          test "$(git -C "$work" rev-parse HEAD)" = "$GITHUB_SHA"
+          cd "$work/tools/route20x/ci/full-literal-prefix-policy"
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_grade_policy.py
+      - name: Compile independent API35 UI observer (no device installation)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ai-knop-prefix-policy/tools/route20x/ci/full-literal-prefix-policy"
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          test -s "$jar"
+          mkdir "$RUNNER_TEMP/policy-classes"
+          javac -encoding UTF-8 --release 8 -cp "$jar" -d "$RUNNER_TEMP/policy-classes" StudyObserver.java
+          test -s "$RUNNER_TEMP/policy-classes/nl/routeproef/observer/StudyObserver.class"
