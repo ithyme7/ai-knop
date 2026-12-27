@@ -395,7 +395,6 @@ final class LiveAgent {
         }
         return true;
     }
-    private static final int[] RECHECK={85,185,390,680,1060,1550};
     private void inspect(LiveScreen.Callback cb){inspect(false,cb);}
     private void inspect(boolean pendingDecision,LiveScreen.Callback cb){inspect(pendingDecision,null,cb);}
     private void inspect(boolean pendingDecision,Runnable validateAgain,LiveScreen.Callback cb){
@@ -425,14 +424,13 @@ final class LiveAgent {
                     if(reason!=RunSignals.VIEW_SECRET&&privacyRetry(err,pendingDecision))return;
                 }
                 else if(LiveScreen.UNAVAILABLE.equals(err))signal(RunSignals.LOST_VIEW);
-                int max=cause==RunSignals.PART_SIZE?2:cause==RunSignals.PART_TIME?2:RECHECK.length;
+                int max=PartialRecovery.limit(cause);
                 if(transientPage&&checking&&privacyRetry(err,false))return;
                 if(transientPage&&!checking&&incomplete<max&&!lab){
-                    if(pendingDecision&&validateAgain!=null&&incomplete<2&&
-                       routeScope()&&(cause==RunSignals.PART_NULL||cause==RunSignals.PART_CHANGED)){
+                    if(pendingDecision&&PartialRecovery.retain(cause,incomplete,routeScope(),validateAgain!=null)){
                         // No action has been reserved. Recheck the *same*
                         // original anchor, never a recovered screen index.
-                        int ms=RECHECK[incomplete++];
+                        int ms=PartialRecovery.delay(incomplete++);
                         info("Controle","Ik controleer de knop opnieuw.");
                         recoveryRead(ms,validateAgain);return;
                     }
@@ -440,7 +438,7 @@ final class LiveAgent {
                         dropPath();discardDecision();
                         if(cursor!=null)cursor.hide();
                     }
-                    int delay=RECHECK[incomplete++];
+                    int delay=PartialRecovery.delay(incomplete++);
                     info("Laden","Ik wacht tot de pagina klaar is.");
                     recoveryRead(delay,this::observe);return;
                 }
