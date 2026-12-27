@@ -120,6 +120,7 @@ if sys.argv[2]=='candidate':
             TaskWireAudit.note("source_verified",1,0,0);''')
     p.write_text(s)
 PY
+    python3 tools/route20x/ci/native-task/phase_instrument.py "$src"
     javac -encoding UTF-8 -source 8 -target 8 -cp "$jar" -d "$tmp/task-$lane-classes" "$src/"*.java
     "$bt/d8" --min-api 35 --lib "$jar" --output "$tmp/task-$lane-dex" "$tmp/task-$lane-classes/nl/lokaal/aiknop/"*.class
     "$bt/aapt" package -f -M "$src/AndroidManifest.xml" -S "$src/res" -I "$jar" -F "$tmp/task-$lane-unsigned.apk"

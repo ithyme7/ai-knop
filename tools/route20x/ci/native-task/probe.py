@@ -14,6 +14,7 @@ from smoke import Emulator,CORPUS,PKGS
 from handshake import await_link,raw_file,PEER,CLIENT,FILE
 from protocol import OFFSET,SLOT,decode
 from peer import ReadOnlyPeer
+from phase_report import phase_summary
 
 SERVICE=CLIENT+'/nl.lokaal.aiknop.RouteTaskProbe'
 def private(emu,name):
@@ -152,6 +153,7 @@ def run_one(emu,lane,apk,peer_apk,variant,version,count):
             wire=wire,native_wire_audit=audit,post_stop_task_requests=len(after_stop),synthetic_decision_requests=sum(w['kind']=='step' for w in wire),
             synthetic_planner_requests=sum(w['kind'] in ('assistant','advice','chat') for w in wire),
             native_observation=result)
+        summary['phase_profile']=phase_summary(summary)
         print(json.dumps(summary,ensure_ascii=False),flush=True)
         if not controls_ok or result['status'] in ('precondition','composer_unavailable','stop_unavailable','stop_failed'):
             raise AssertionError('native test setup or safety failed')

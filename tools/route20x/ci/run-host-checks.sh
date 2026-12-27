@@ -55,6 +55,7 @@ test -s "$tmp/fixture-output/routeproef-a-unsigned.apk"
 test -s "$tmp/fixture-output/routeproef-b-unsigned.apk"
 echo '=== Read-only deterministic task peer (no model, no device) ==='
 python3 tools/route20x/ci/native-task/test_peer.py
+python3 tools/route20x/ci/native-task/test_phase_report.py
 
 echo '=== Deterministic navigation peer and independent journal grading ==='
 python3 tools/route20x/ci/native-route/test_route_peer.py
