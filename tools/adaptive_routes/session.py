@@ -131,6 +131,12 @@ class AdaptiveSession:
             index,anchor=fresh.index(action),fresh.index(marker)
             if index is None or anchor is None or index==anchor:
                 self._drop('missing_anchor');return False
+            # The stored action and landmark may still match after the user
+            # changes destinations. Another visible control requires a fresh
+            # decision. Keep the observation and ledger for the planner and
+            # drop the old branch before issuing any permit.
+            if len(fresh.controls)!=2:
+                self._drop('fork');return False
             def still_valid():
                 return (self.active() and self.chain is chain and self.pending is None
                         and self.store.contains(s.scope,path,self.current_time(),self.epoch))
