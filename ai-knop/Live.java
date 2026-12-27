@@ -44,12 +44,20 @@ final class Live {
             RISK.matcher(BOOK_NOUN.matcher(s).replaceAll("lectuur")).find();
     }
     static boolean canShare(String s){return Assistant.clean(s,88)&&!restricted(s);}
+    // ASCII is the common path on Android toolbars and WebViews. Keep the
+    // original Unicode equalsIgnoreCase fallback (e.g. dotted I).
+    private static final Map<String,String> NAV_ASCII=new HashMap<>();
+    static {for(String name:NAV)NAV_ASCII.put(name.toLowerCase(Locale.ROOT),name);}
     static String standard(String s){
         if(s==null)return null;
         if(s.indexOf(0x2019)>=0)s=s.replace((char)0x2019,(char)39);
         String v=Assistant.label(s);
         if(v!=null)return NAV.contains(v)?v:null;
-        if(s.length()<=32)for(String name:NAV)if(name.equalsIgnoreCase(s))return name;
+        if(s.length()>32)return null;
+        boolean ascii=true;
+        for(int i=0;i<s.length();i++)if(s.charAt(i)>127){ascii=false;break;}
+        if(ascii)return NAV_ASCII.get(s.toLowerCase(Locale.ROOT));
+        for(String name:NAV)if(name.equalsIgnoreCase(s))return name;
         return null;
     }
     static boolean draft(String value){
