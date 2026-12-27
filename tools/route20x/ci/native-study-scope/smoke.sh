@@ -73,10 +73,11 @@ if [ ! -f "$sdk/system-images/android-35/google_apis/x86_64/system.img" ]; then
     timeout 420 "$sdkmanager" --sdk_root="$sdk" --install "$image" </dev/null
 fi
 test -f "$sdk/system-images/android-35/google_apis/x86_64/system.img"
-echo '=== Build the original full corpus fixtures ==='
+echo '=== Build explicitly versioned full corpus fixtures ==='
 sh tools/route20x/corpus/android/build-fixtures.sh "$sdk" 35.0.0 "$tmp/apks"
 keytool -genkeypair -keystore "$tmp/throwaway.p12" -storetype PKCS12 -storepass fixturetest     -keypass fixturetest -alias fixture -dname "CN=Temporary Synthetic CI Fixture" -keyalg RSA -keysize 2048 -validity 1
 for side in a b; do
+    "$bt/aapt" dump badging "$tmp/apks/routeproef-$side-unsigned.apk" | grep -q "versionCode='1'"
     "$bt/apksigner" sign --ks "$tmp/throwaway.p12" --ks-pass pass:fixturetest --key-pass pass:fixturetest         --out "$tmp/apks/fixture-$side.apk" "$tmp/apks/routeproef-$side-unsigned.apk"
     "$bt/apksigner" verify "$tmp/apks/fixture-$side.apk"
 done

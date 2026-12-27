@@ -134,9 +134,34 @@ public final class StudyScopeProbe extends Controls {
                             .put("stop_cleared_target",targetId<0&&!live.active()&&mode==IDLE)
                             .put("stop_scope_refused",!proof.exactTarget()&&proof.verify(approved,screen)==null);
                     }
+                    diagnostics(data,pkg);
                     result(data);
                 }catch(Exception e){android.util.Log.e("StudyScopeProbe","scan protocol failed",e);disableSelf();}
             });
+    }
+    // Independent categorical diagnostics, after the measured scope calls.
+    // No package paths, identifiers, certificate bytes or content are logged.
+    private void diagnostics(JSONObject data,String pkg) throws Exception{
+        try{
+            android.os.UserHandle current=android.os.Process.myUserHandle();
+            android.os.UserManager users=getSystemService(android.os.UserManager.class);
+            android.content.pm.LauncherApps launcher=getSystemService(android.content.pm.LauncherApps.class);
+            java.util.List<android.os.UserHandle> up=users==null?null:users.getUserProfiles();
+            java.util.List<android.os.UserHandle> lp=launcher==null?null:launcher.getProfiles();
+            data.put("user_manager_single",up!=null&&up.size()==1&&current.equals(up.get(0)));
+            data.put("launcher_single",lp!=null&&lp.size()==1&&current.equals(lp.get(0)));
+            android.content.pm.PackageManager pm=getPackageManager();
+            android.content.pm.PackageInfo info=pm.getPackageInfo(pkg,0);
+            android.content.pm.ApplicationInfo app=info.applicationInfo;
+            data.put("fixture_version_positive",info.getLongVersionCode()>0);
+            data.put("fixture_signer_matching",pm.checkSignatures(getPackageName(),pkg)==android.content.pm.PackageManager.SIGNATURE_MATCH);
+            String[] uidPackages=app==null?null:pm.getPackagesForUid(app.uid);
+            data.put("fixture_unique_uid",uidPackages!=null&&uidPackages.length==1&&pkg.equals(uidPackages[0]));
+            data.put("fixture_stamp_valid",users!=null&&app!=null&&new StudyInstallIdentity.Stamp(
+                users.getSerialNumberForUser(current),app.uid,info.firstInstallTime,info.lastUpdateTime,
+                info.getLongVersionCode(),app.sourceDir).valid());
+            data.put("scope_diagnostics_available",true);
+        }catch(Exception|LinkageError refused){data.put("scope_diagnostics_available",false);}
     }
     private void result(JSONObject data) throws Exception{
         data.put("model_link_inactive",!ModelLink.live());
