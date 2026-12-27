@@ -33,7 +33,10 @@ def main():
         assert {str(p) for p in before.keys()|after.keys() if before.get(p)!=after.get(p)}==CHANGED
         manifest=recipe.source_inputs(candidate);assert manifest['sha256']==CANDIDATE
         classes=work/'host-test';classes.mkdir()
-        run('javac','-encoding','UTF-8','--release','8','-d',classes,*[candidate/n for n in ('LiteralPrefixMemory.java','LiteralProofRecovery.java','LiteralPrefixReobserve.java')],HERE/'PrefixSceneRequeueTest.java',HERE.parent/'literal-prefix-reobserve/LiteralPrefixReobserveTest.java',HERE.parent/'literal-prefix-preflight-recheck/LiteralPrefixPreflightRecheckTest.java',HERE.parent/'literal-prefix-memory/LiteralPrefixMemoryTest.java')
+        run('javac','-encoding','UTF-8','--release','8','-d',classes,*[candidate/n for n in ('LiteralPrefixMemory.java','LiteralProofRecovery.java','LiteralPrefixReobserve.java')],HERE/'PrefixSceneRequeueTest.java',HERE.parent/'literal-prefix-reobserve/LiteralPrefixReobserveTest.java',HERE.parent/'literal-prefix-preflight-recheck/LiteralPrefixPreflightRecheckTest.java')
+        # The unchanged historic memory test uses Java 11 String.repeat.
+        # Candidate and new controls still compile with the Android Java 8 API.
+        run('javac','-encoding','UTF-8','--release','11','-cp',classes,'-d',classes,HERE.parent/'literal-prefix-memory/LiteralPrefixMemoryTest.java')
         run('java','-cp',classes,'nl.lokaal.aiknop.PrefixSceneRequeueTest')
         for test in ('LiteralPrefixReobserveTest','LiteralPrefixPreflightRecheckTest','LiteralPrefixMemoryTest'):run('java','-cp',classes,'nl.lokaal.aiknop.'+test)
         result=recipe.build_apk(candidate,work/'full-build',a.sdk.resolve(),output)
