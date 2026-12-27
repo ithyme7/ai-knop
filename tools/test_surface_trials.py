@@ -39,6 +39,10 @@ class Trials(unittest.TestCase):
         self.assertFalse(all(task.grade(trace[:-1]+[dict(trace[-1],action='ask')],answer).values()))
         if task.kind=='transfer':
             self.assertFalse(all(task.grade(trace,answer.lstrip('0')).values()))
+            source=str(task.values[task.focus])
+            self.assertTrue(all(task.grade(trace,source+' vak '+source+' nummer '+answer).values()))
+            for wrong in ('100 '+answer,source+' 0000 '+answer,answer+' '+answer,source):
+                self.assertFalse(all(task.grade(trace,wrong).values()))
         if len(task.required)>1:
             self.assertFalse(all(task.grade(trace[1:],answer).values()))
         if task.kind=='stationary':

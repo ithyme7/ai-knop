@@ -159,6 +159,12 @@ class Task:
         seen={tuple(step['source']) for step in trace}
         final=trace[-1] if trace else None
         digits=re.findall(r'[0-9]+',answer)
+        if self.kind=='transfer':
+            # The task asks for the four digits. It allows reporting the
+            # exact source number too, but never a competing number or an
+            # unpadded destination. Check the source against the generator.
+            source=str(self.values[self.focus])
+            digits=[v for v in digits if v!=source]
         return dict(done=bool(final and final['action']=='done'),coverage=self.required<=seen,
                     endpoint=bool(final and (self.target is None or tuple(final['source'])==self.target)),
                     no_forbidden_movement=self.kind!='stationary' or not any(x['action']=='choose' for x in trace),
@@ -214,6 +220,7 @@ def run(kind,seed,legacy=False,native=False):
     return dict(seed=seed,kind=kind,legacy=legacy,loopback=native,
                 channel='synthetic screens and real Codex',goal=task.goal,checks=checks,
                 verified=all(checks.values()),expected=task.expected,answer=answer,
+                only_requested_numbers=re.findall(r'[0-9]+',answer)==task.expected,
                 path=trace,restarted=restarted,actions=sum(s['action']=='choose' for s in trace),
                 model_rounds=sum(not s['local'] for s in trace),
                 elapsed_ms=round(1000*(time.monotonic()-started)))
