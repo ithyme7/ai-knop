@@ -62,6 +62,9 @@ public final class TestPerception {
         for(String raw:COMMON){
             if(scan.privateText(raw)!=Live.privateText(raw)||!scan.label(raw).equals(oldLabel(raw)))throw new AssertionError("text parity");
         }
+        for(String gap:new String[]{" ","  ","\t","\n","\r","\f","\u000b","\u00a0","\u2003","\u200b"})
+            for(String raw:new String[]{"A"+gap+"B",gap+"Menu"+gap,"A "+gap+" B"})
+                if(!scan.label(raw).equals(oldLabel(raw)))throw new AssertionError("whitespace parity");
         for(int i=0;i<4096;i++){
             String raw=(i%2==0?"Resultaat ":"wachtwoord ")+i;
             if(scan.privateText(raw)!=Live.privateText(raw)||!scan.label(raw).equals(oldLabel(raw)))throw new AssertionError("overflow");
