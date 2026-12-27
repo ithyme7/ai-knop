@@ -90,5 +90,15 @@ test "$("$adb" devices | awk 'NR>1 && NF {print $1}')" = "$serial"
 owned=true
 "$adb" -s "$serial" shell wm dismiss-keyguard
 for side in a b; do "$adb" -s "$serial" install "$tmp/apks/fixture-$side.apk"; done
-echo '=== Real emulator fixture smoke (not Jarvis, not physical device) ==='
-python3 tools/route20x/ci/emulator/smoke.py "$adb" "$serial" "$avd" "$tmp"
+case "${1:-fixtures}" in
+  fixtures)
+    echo '=== Real emulator fixture smoke (not Jarvis, not physical device) ==='
+    python3 tools/route20x/ci/emulator/smoke.py "$adb" "$serial" "$avd" "$tmp"
+    ;;
+  scanner)
+    echo '=== Actual pinned Java scanner proof (no Jarvis task/model) ==='
+    bash tools/route20x/ci/scanner/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/scanner/probe.py "$adb" "$serial" "$avd" "$tmp/scanner.apk"
+    ;;
+  *) echo 'Unknown isolated smoke mode' >&2; exit 2 ;;
+esac
