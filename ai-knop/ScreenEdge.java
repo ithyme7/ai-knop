@@ -42,6 +42,7 @@ final class ScreenEdge {
             view=null;
         }
     }
+    boolean showing(){return view!=null&&view.isShown()&&view.isAttachedToWindow();}
     void edit(){if(view!=null&&animate){motion.edit(SystemClock.uptimeMillis());view.invalidate();}}
     void send(){if(view!=null&&animate){motion.send(SystemClock.uptimeMillis());view.invalidate();}}
     void refresh(){clear();failed=false;mode();}

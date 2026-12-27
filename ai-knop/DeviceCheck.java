@@ -59,7 +59,7 @@ final class DeviceCheck {
                    Os.pread(fd.getFileDescriptor(),read,0,read.length,0)!=read.length)return;
                 boolean series=read[7]=='C',profile=read[7]=='H';
                 boolean input=read[7]=='I'||read[7]=='J';
-                boolean menus=read[7]>='M'&&read[7]<='Q';
+                boolean menus=read[7]>='M'&&read[7]<='R';
                 int mode=menus?18+read[7]-'M':read[7]=='L'?17:read[7]=='K'?16:input?(read[7]=='I'?14:15):read[7]=='G'?13:read[7]=='F'?12:read[7]=='E'?11:read[7]=='D'?10:(series||profile)?4:read[7]-'0';
                 if(mode<1||mode>9&&!input&&!menus&&read[7]!='L'&&read[7]!='K'&&read[7]!='D'&&read[7]!='E'&&read[7]!='F'&&read[7]!='G')return;
                 if(mode!=1)expected[7]=read[7];
@@ -140,10 +140,10 @@ final class DeviceCheck {
     }
     private InputTrial input;
     static void ownerGone(Main owner){
-        if(active!=null&&(active.input!=null||active.menu!=null)&&active.owner==owner)active.close("stop");
+        if(active!=null&&(active.input!=null||active.menu!=null||active.editor!=null)&&active.owner==owner)active.close("stop");
     }
     static void editorResult(Main owner,int result,Intent data){
-        if(active!=null&&(active.input!=null||active.menu!=null)&&active.owner==owner)active.input.result(result,data);
+        if(active!=null&&active.input!=null&&active.owner==owner)active.input.result(result,data);
     }
     boolean measure(String key,long... values){
         if(active!=this||phase<0||input==null||values.length>8||!key.matches("editor|helper|filled|manual|format|configured|tap|miss"))return false;
@@ -260,6 +260,12 @@ final class DeviceCheck {
         if(active==this)active=null;
         if(phase<0)return;
         phase=-1;
+        boolean keepEditor=editor!=null&&ownsEditor()&&!emptyEditor();
+        if(editor!=null){
+            boolean empty=emptyEditor();editor=null;
+            if(empty)bar.cancel(null);
+            bar=null;
+        }
         if(menu!=null){menu.close();menu=null;}
         if(input!=null){polls=input.seen();input.close();input=null;}
         if(reader!=null){polls=reader.size();reader.close();reader=null;}
@@ -270,11 +276,56 @@ final class DeviceCheck {
         dismiss();
         // This profile owns a fresh foreground activity opened by MEET.
         // Leave the user where they were once it ends or is stopped.
-        if(mode>=4&&ACTION.equals(owner.getIntent().getAction())&&!owner.isFinishing()&&!owner.isDestroyed())owner.finish();
+        if(!keepEditor&&mode>=4&&ACTION.equals(owner.getIntent().getAction())&&!owner.isFinishing()&&!owner.isDestroyed())owner.finish();
     }
     private void dismiss(){
         if(panel!=null){try{panel.dismiss();}catch(Exception ignored){}panel=null;}
         if(web!=null){try{web.stopLoading();web.destroy();}catch(Exception ignored){}web=null;}
+    }
+    // Authenticated foreground measurement of our own empty composer only.
+    // No injected input, speech, model prompt, screenshots or app content.
+    private Controls bar;
+    private EditText editor;
+    private boolean ownsEditor(){
+        return bar!=null&&bar==Controls.instance&&!bar.closing&&bar.mode==Controls.WRITE&&
+            editor!=null&&bar.input==editor;
+    }
+    private boolean emptyEditor(){
+        return ownsEditor()&&editor.length()==0&&bar.reply==null&&!bar.helper.dictating();
+    }
+    private void openEditor(){
+        bar=Controls.instance;
+        if(bar==null||!ModelLink.trialReady()||Controls.busy()||!bar.draft.isEmpty()||!bar.stopReady()||
+            owner!=Main.active||!owner.hasWindowFocus()||
+            bar.window(true,owner.getPackageName(),true)==null){close("busy");return;}
+        bar.write();editor=bar.input;
+        if(!emptyEditor()){close("unavailable");return;}
+        ui.postDelayed(()->measureEditor(0),1000);
+    }
+    private void measureEditor(int attempt){
+        if(active!=this||phase<0)return;
+        if(!emptyEditor()||!sprinting()||owner.isDestroyed()||owner.isFinishing()){
+            close("stop");return;
+        }
+        try{
+            KeyboardDock dock=bar.dock;
+            if(!dock.joined||dock.ime<=0||!editor.isShown()||!editor.hasFocus()){
+                if(attempt<4)ui.postDelayed(()->measureEditor(attempt+1),250);
+                else close("keyboard");
+                return;
+            }
+            int[] xy=new int[2];bar.header.getLocationOnScreen(xy);
+            int gap=dock.keyboardTop-xy[1]-bar.header.getHeight();
+            int unit=Math.max(1,bar.dp(1));
+            boolean controls=bar.stopReady()&&bar.mic.isShown()&&bar.mic.isEnabled()&&
+                bar.mic.isClickable()&&bar.mic.getWidth()>=bar.dp(44)&&editor.getWidth()>=bar.dp(80)&&
+                bar.first.isShown()&&bar.first.isEnabled()&&bar.stop.isEnabled()&&
+                bar.stop.getWidth()>=bar.dp(46)&&bar.stop.getHeight()>=bar.dp(42);
+            if(!record("dock "+gap+" "+unit+" "+(controls?1:0)+" "+(bar.edge.showing()?1:0))){
+                close("io");return;
+            }
+            close(controls&&Math.abs(gap)<=unit?"verified":"offset");
+        }catch(RuntimeException failure){close("unavailable");}
     }
     private void checkEditor(){
         // Detached, synthetic editor, same settings as the text bar.
@@ -303,6 +354,7 @@ final class DeviceCheck {
         }
         if(!record("active")){close("io");return;}
         try{
+            if(mode==23){openEditor();return;}
             if(mode>=18&&mode<=22){menu=new MenuTrial(owner,this,mode);menu.open();return;}
             if(mode==14||mode==15){input=new InputTrial(owner,this,mode==15);input.open();return;}
             if(profile)beforeProfile=profileRow();
