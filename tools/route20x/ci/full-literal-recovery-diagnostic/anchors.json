@@ -1,0 +1,54 @@
+[
+  [
+    "    private boolean retryLiteralProof(LiveScreen first,LiveScreen second){\n        if(!experimentalLiteralRecovery",
+    "    private boolean retryLiteralProof(LiveScreen first,LiveScreen second){\n        LiteralReplacementDiag.mark(second==null?\"replacement_initial\":\"replacement_second\");\n        if(!experimentalLiteralRecovery"
+  ],
+  [
+    "(second==null&&literalAttempted)||(second!=null&&!literalAttempted))return false;",
+    "(second==null&&literalAttempted)||(second!=null&&!literalAttempted)){LiteralReplacementDiag.mark(\"replacement_guard_refused\");return false;}"
+  ],
+  [
+    "!first.literalProof.same(second.literalProof)||!first.key().equals(second.key())))return false;",
+    "!first.literalProof.same(second.literalProof)||!first.key().equals(second.key()))){LiteralReplacementDiag.mark(\"replacement_second_refused\");return false;}"
+  ],
+  [
+    "first.literalUnsafeWindows,literalUnsafeWindows,first.literalUnsafeContents,literalUnsafeContents)||last.window!=c.targetId||!last.bounds.equals(c.targetBounds))return false;",
+    "first.literalUnsafeWindows,literalUnsafeWindows,first.literalUnsafeContents,literalUnsafeContents)||last.window!=c.targetId||!last.bounds.equals(c.targetBounds)){LiteralReplacementDiag.mark(\"replacement_event_refused\");return false;}"
+  ],
+  [
+    "        literalRecoveryUsed=true;literalAttempted=true;literalRecoveryTicket=ticket;",
+    "        literalRecoveryUsed=true;literalAttempted=true;literalRecoveryTicket=ticket;\n        LiteralReplacementDiag.mark(\"replacement_scheduled\");"
+  ],
+  [
+    "        if(literalRecoveryTicket!=ticket)return;\n        literalRecoveryTicket=null;",
+    "        if(literalRecoveryTicket!=ticket){LiteralReplacementDiag.mark(\"replacement_stale\");return;}\n        literalRecoveryTicket=null;"
+  ],
+  [
+    "if(!root){c.cancel(\"Het oorspronkelijke scherm is veranderd. Gestopt.\");return;}",
+    "if(!root){LiteralReplacementDiag.mark(\"replacement_root_refused\");c.cancel(\"Het oorspronkelijke scherm is veranderd. Gestopt.\");return;}"
+  ],
+  [
+    "            literalDestination=null;observe();return;\n        }\n        literalAttempted=false;observe();",
+    "            LiteralReplacementDiag.mark(\"replacement_ticket_refused\");\n            literalDestination=null;observe();return;\n        }\n        LiteralReplacementDiag.mark(\"replacement_resumed\");\n        literalAttempted=false;observe();"
+  ],
+  [
+    "        if(literalAttempted||!literalAllowed()||first.literalProof==null)return false;\n        if(!literalFresh(first))return retryLiteralProof(first,null);\n        literalAttempted=true;",
+    "        if(literalAttempted||!literalAllowed()||first.literalProof==null)return false;\n        if(!literalFresh(first)){LiteralReplacementDiag.mark(\"initial_dirty\");return retryLiteralProof(first,null);}\n        LiteralReplacementDiag.mark(\"initial_fresh\");\n        literalAttempted=true;"
+  ],
+  [
+    "                checkedFact=\"Paginatitel tweemaal lokaal gecontroleerd\";interpreted=false;",
+    "                LiteralReplacementDiag.mark(literalRecoveryUsed?\"terminal_verified_after_replacement\":\"terminal_verified_without_replacement\");\n                checkedFact=\"Paginatitel tweemaal lokaal gecontroleerd\";interpreted=false;"
+  ],
+  [
+    "            // Otherwise use the original fresh fallback without either proof.\n            literalDestination=null;observe();",
+    "            // Otherwise use the original fresh fallback without either proof.\n            LiteralReplacementDiag.mark(\"terminal_fallback\");\n            literalDestination=null;observe();"
+  ],
+  [
+    "        if(literalRecoveryTicket!=null){literalRecoveryTicket=null;literalDestination=null;literalAttempted=true;}",
+    "        if(literalRecoveryTicket!=null){LiteralReplacementDiag.mark(\"replacement_refresh_cancelled\");literalRecoveryTicket=null;literalDestination=null;literalAttempted=true;}"
+  ],
+  [
+    "    private void clearWork(){\n        literalRecoveryTicket=null;",
+    "    private void clearWork(){\n        if(literalRecoveryTicket!=null)LiteralReplacementDiag.mark(\"replacement_cancelled\");\n        literalRecoveryTicket=null;"
+  ]
+]

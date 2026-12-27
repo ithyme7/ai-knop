@@ -50,6 +50,7 @@ python3 tools/route20x/current-destination/compare_current_destination.py "$root
 python3 tools/route20x/literal-destination/compare_literal_destination.py "$root" --android-jar "$jar"
 python3 tools/route20x/literal-entry/compare_literal_entry.py "$root" --android-jar "$jar"
 python3 tools/route20x/literal-named-review/compare_literal_named_review.py "$root" --android-jar "$jar"
+python3 tools/route20x/literal-named-recovery/compare_literal_named_recovery.py "$root" --android-jar "$jar"
 python3 tools/route20x/literal-proof-recovery/compare_literal_proof_recovery.py "$root" --android-jar "$jar"
 python3 tools/route20x/closed-nav-review/compare_closed_nav_review.py "$root" --android-jar "$jar"
 python3 tools/route20x/literal-load-wait/compare_literal_load_wait.py "$root" --android-jar "$jar"
