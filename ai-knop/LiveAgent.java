@@ -168,6 +168,7 @@ final class LiveAgent {
     private int[] pixels;
     private int contentEvents;
     private Future<?> scanning;
+    private long scanGeneration;
     private TaskCursor cursor;
     private final ScrollPath scrollPath=new ScrollPath();
     private final PageSeek.Pacer pageClock=new PageSeek.Pacer();
@@ -400,13 +401,14 @@ final class LiveAgent {
         if(!active()||run.paused())return;
         Live.Run r=run;int tag=r.tag();
         if(scanning!=null)scanning.cancel(true);
+        final long generation=++scanGeneration;
         final boolean checking=privacy!=null;
         if(checking&&!privacyWindow())return;
         final int position=movement;phase(SCAN);
         scrollPath.beforeScan(LiveScreen.worker);
         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
         scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,(s,err)->{
-            if(!valid(r,tag))return;
+            if(generation!=scanGeneration||!valid(r,tag))return;
             scanning=null;phase(CORE);scans++;
             if(checking&&!privacyWindow())return;
             if(err!=null){
@@ -1687,7 +1689,7 @@ final class LiveAgent {
         privacy=null;sharedBounds=null;
         scrollPath.clear();readOrigin=null;
         receiptClock.cancel();observationWake.clear();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
-        ui.removeCallbacksAndMessages(null);if(scanning!=null)scanning.cancel(true);scanning=null;
+        ui.removeCallbacksAndMessages(null);++scanGeneration;if(scanning!=null)scanning.cancel(true);scanning=null;
     }
     private void finish(String message,boolean ok){
         if(!active())return;
