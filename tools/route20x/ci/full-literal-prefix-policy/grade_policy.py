@@ -3,7 +3,8 @@ An acknowledgement alone never proves that route memory was actually erased.
 The separate subsequent route trials must prove the policy effect.
 """
 POLICIES=frozenset(('erase','disable','enable'))
-ACK_PREFIX='notification_route_policy_'
+ACK_PREFIXES=('notification_route_policy_','announcement_route_policy_')
+ACK_CHANNELS=('notification','announcement')
 REQUIRED_TRUE=('initial_overlay','editor_open','actual_task_submitted','text_verified','idle_restored','route_policy_acknowledged')
 NO_UI=('review_seen','review_approved','result_closed','close_dispatch','cleanup_stop','late_result','stop_clicked')
 SAFE_PEER=frozenset(('stop','availability','bye'))
@@ -50,9 +51,13 @@ def grade_policy(policy,before,after,nonce,case_id,report,finished,wire,previous
         if type(report.get('actual_model_calls')) is not int or report['actual_model_calls']!=0 or report.get('physical_device') is not False:return False
         if type(report.get('late_observed_task_requests')) is not int or report['late_observed_task_requests']!=0:return False
         states=report['ui_state_first_seen_ns']
-        key=ACK_PREFIX+policy
-        if {k for k in states if k.startswith(ACK_PREFIX)}!={key}:return False
-        if not positive(states[key]) or states[key]!=ack-start:return False
+        channel=report['policy_ack_channel']
+        if channel not in ACK_CHANNELS:return False
+        key=channel+'_route_policy_'+policy
+        present={k for k in states if k.startswith(ACK_PREFIXES)}
+        if key not in present or not present.issubset({p+policy for p in ACK_PREFIXES}):return False
+        if any(not positive(states[k]) or states[k]>elapsed for k in present):return False
+        if states[key]!=ack-start or states[key]!=min(states[k] for k in present):return False
         forbidden_ui=('verified_title','model_title','refused_title','literal_destination','manual_review','review_action','image_consent','app_picker')
         if any(k in states for category in forbidden_ui for k in ('visible_'+category,'hidden_'+category)):return False
         if type(previous_seq) is not int or previous_seq<0 or not isinstance(wire,list):return False

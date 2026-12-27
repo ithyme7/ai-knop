@@ -118,8 +118,8 @@ def main(emu,candidate,observer,peer):
         raise RuntimeError('unexpected existing accessibility service')
     seed=secrets.randbelow(2147483648)
     corpus=json.loads(subprocess.check_output(['node',str(task.CORPUS/'corpus.mjs'),str(seed)],text=True,timeout=30))
-    case=next(c for c in corpus['evaluation'] if c['id']=='case-0002')
-    if set(case['start_state']['apps'])!={'a'} or case['category']!='named_navigation' or len(prefix.expected_path(case)[0])!=3:
+    case=next(c for c in corpus['evaluation'] if c['id']=='case-0001')
+    if set(case['start_state']['apps'])!={'a'} or case['category']!='named_navigation' or len(prefix.expected_path(case)[0])!=2:
         raise AssertionError('unexpected independently generated test case')
     print(json.dumps(dict(independent_synthetic_seed=seed,selected_ids=[case['id']])),flush=True)
     installed=False

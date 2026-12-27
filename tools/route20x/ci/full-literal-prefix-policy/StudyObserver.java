@@ -97,11 +97,15 @@ public final class StudyObserver extends Instrumentation {
     }
     private void noteEvent(AccessibilityEvent event){
         if(event==null||submittedAt<=0||!AGENT.equals(text(event.getPackageName())))return;
-        if(event.getEventType()!=AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED)return;
+        int type=event.getEventType();
+        if(type!=AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED&&type!=AccessibilityEvent.TYPE_ANNOUNCEMENT)return;
+        String channel=type==AccessibilityEvent.TYPE_ANNOUNCEMENT?"announcement":"notification";
         for(CharSequence item:event.getText()){
             String kind=category(text(item));
-            if(kind!=null&&(kind.endsWith("_refusal")||kind.startsWith("route_policy_")&&
-                submittedUptime>0&&event.getEventTime()>=submittedUptime))note("notification_"+kind);
+            if(kind==null)continue;
+            if(type==AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED&&kind.endsWith("_refusal"))note("notification_"+kind);
+            if(!requestedPolicy.isEmpty()&&kind.startsWith("route_policy_")&&submittedUptime>0&&
+                event.getEventTime()>=submittedUptime)note(channel+"_"+kind);
         }
     }
     private interface Match { boolean ok(AccessibilityNodeInfo node); }
@@ -115,8 +119,15 @@ public final class StudyObserver extends Instrumentation {
             default:return null;
         }
     }
+    private synchronized String policyAckChannel(String policy){
+        Long notification=states.get("notification_route_policy_"+policy);
+        Long announcement=states.get("announcement_route_policy_"+policy);
+        if(notification==null)return announcement==null?null:"announcement";
+        return announcement!=null&&announcement<notification?"announcement":"notification";
+    }
     private synchronized Long policyAck(String policy){
-        return states.get("notification_route_policy_"+policy);
+        String channel=policyAckChannel(policy);
+        return channel==null?null:states.get(channel+"_route_policy_"+policy);
     }
     private static boolean owner(AccessibilityNodeInfo n){return AGENT.equals(text(n.getPackageName()));}
     private static boolean editor(AccessibilityNodeInfo n){
@@ -211,7 +222,7 @@ public final class StudyObserver extends Instrumentation {
             require(ui!=null,stage);
             AccessibilityServiceInfo info=ui.getServiceInfo();require(info!=null,stage);
             info.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
-            if(!requestedPolicy.isEmpty())info.eventTypes|=AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED;
+            if(!requestedPolicy.isEmpty())info.eventTypes|=AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED|AccessibilityEvent.TYPE_ANNOUNCEMENT;
             ui.setServiceInfo(info);
             ui.setOnAccessibilityEventListener(this::noteEvent);
             stage="initial_overlay";
@@ -263,6 +274,7 @@ public final class StudyObserver extends Instrumentation {
                 require(ack<=observed-submitted,stage);
                 report.put("status","policy_ack").put("route_policy",requestedPolicy)
                     .put("route_policy_acknowledged",true).put("policy_ack_clock_ns",submitted+ack)
+                    .put("policy_ack_channel",policyAckChannel(requestedPolicy))
                     .put("submission_to_observation_ns",observed-submitted).put("idle_restored",true);
             }else if(reviewStop){
                 stage="review_stop";

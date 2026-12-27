@@ -3,7 +3,7 @@ from grade_policy import grade_policy,POLICIES
 def sample(policy='erase'):
     b=[dict(trial='nonce',case_id='case-0001',app='a',seq=i,elapsed_realtime_ns=10*i,kind=k,page='home',title='Start',generation=1) for i,k in enumerate(('render','frame_ready'),1)]
     report=dict(initial_overlay=True,editor_open=True,actual_task_submitted=True,text_verified=True,idle_restored=True,
-        route_policy_acknowledged=True,review_seen=False,review_approved=False,variant='policy-'+policy,route_policy=policy,
+        route_policy_acknowledged=True,policy_ack_channel='notification',review_seen=False,review_approved=False,variant='policy-'+policy,route_policy=policy,
         status='policy_ack',policy_observation_clock_ns=90,submission_clock_ns=100,submission_to_observation_ns=30,policy_ack_clock_ns=120,
         ui_state_first_seen_ns={'notification_route_policy_'+policy:20},actual_model_calls=0,physical_device=False,
         late_observed_task_requests=0)
@@ -21,11 +21,11 @@ class Contract(unittest.TestCase):
                 self.assertTrue(grade_policy(*args))
     def test_missing_and_false_report(self):
         for key in ('initial_overlay','editor_open','actual_task_submitted','text_verified','idle_restored','route_policy_acknowledged','review_seen','review_approved',
-            'status','route_policy','variant','policy_observation_clock_ns','submission_clock_ns','submission_to_observation_ns','policy_ack_clock_ns','ui_state_first_seen_ns',
+            'status','route_policy','variant','policy_observation_clock_ns','submission_clock_ns','submission_to_observation_ns','policy_ack_clock_ns','policy_ack_channel','ui_state_first_seen_ns',
             'physical_device','actual_model_calls','late_observed_task_requests'):
             with self.subTest(key=key):
                 a=sample();del a[5][key];self.assert_rejected(a)
-        for k,v in (('initial_overlay',1),('route_policy_acknowledged',False),('route_policy','disable'),('variant','policy-enable'),('status','result'),
+        for k,v in (('initial_overlay',1),('route_policy_acknowledged',False),('policy_ack_channel','unknown'),('policy_ack_channel','announcement'),('route_policy','disable'),('variant','policy-enable'),('status','result'),
                 ('review_seen',True),('review_approved',True),('result_closed',True),('header','Gecontroleerd'),('rendered','fake'),('close_dispatch',True),
                 ('cleanup_stop',True),('stop_clicked',True),('physical_device',True),('actual_model_calls',False),('actual_model_calls',1),
                 ('late_observed_task_requests',1),('policy_observation_clock_ns',101),('submission_clock_ns',False),('submission_to_observation_ns',0),
@@ -38,6 +38,16 @@ class Contract(unittest.TestCase):
                 {'notification_route_policy_erase':20,'visible_manual_review':5},
                 {'notification_route_policy_erase':20,'hidden_literal_destination':5}):
             a=sample();a[5]['ui_state_first_seen_ns']=replacement;self.assert_rejected(a)
+    def test_app_owned_announcement_channel(self):
+        a=sample();a[5]['policy_ack_channel']='announcement'
+        a[5]['ui_state_first_seen_ns']={'announcement_route_policy_erase':20}
+        self.assertTrue(grade_policy(*a))
+        a[5]['ui_state_first_seen_ns']['notification_route_policy_erase']=25
+        self.assertTrue(grade_policy(*a))
+        a[5]['ui_state_first_seen_ns']['notification_route_policy_erase']=10
+        self.assert_rejected(a)
+        a[5]['ui_state_first_seen_ns']={'announcement_route_policy_erase':20,'notification_route_policy_enable':25}
+        self.assert_rejected(a)
     def test_journal(self):
         for kind in ('attempt','accepted','rejected','touch_down','touch_up','system_back','fixture_invalid','unknown'):
             a=sample();a[2].append(dict(a[1][0],seq=3,elapsed_realtime_ns=130,kind=kind));self.assert_rejected(a)
