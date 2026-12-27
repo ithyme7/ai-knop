@@ -149,6 +149,11 @@ case "${1:-fixtures}" in
     bash tools/route20x/ci/native-pair-task/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/native-pair-task/probe.py "$adb" "$serial" "$avd" "$tmp/task-pair-strict.apk" "$tmp/task-pair-semantic.apk" "$tmp/task-pair-peer.apk"
     ;;
+  catalog-overlap)
+    echo '=== Native catalogue preparation overlap task path ==='
+    bash tools/route20x/ci/native-catalog-overlap/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/native-catalog-overlap/probe.py "$adb" "$serial" "$avd" "$tmp/task-overlap-sequential.apk" "$tmp/task-overlap-overlap.apk" "$tmp/task-overlap-peer.apk"
+    ;;
   destination)
     echo '=== Native already-visible destination proof scanner ==='
     bash tools/route20x/ci/native-destination/build.sh "$sdk" "$tmp"

@@ -103,6 +103,16 @@ def install(emu,apk):
         emu.call('shell','settings','put','secure','accessibility_enabled','1')
         if not private(emu,'scanner-ready.json',45).get('ready'):raise RuntimeError('scanner service unavailable')
         cases(emu)
+    except Exception:
+        # Owned synthetic emulator only. Capture only the scanner/runtime
+        # error tags before cleanup, not general logcat or user information.
+        try:
+            emu.guard()
+            print('Scanner service startup/runtime diagnostics:',flush=True)
+            print(emu.call('logcat','-d','-t','150','-s','RouteScannerSmoke:V','AndroidRuntime:E')[-12000:],flush=True)
+            print('Enabled service:',emu.call('shell','settings','get','secure','enabled_accessibility_services').strip(),flush=True)
+        except RuntimeError as err:print('Owned diagnostic unavailable:',err,flush=True)
+        raise
     finally:
         had_error=sys.exc_info()[0] is not None
         try:
