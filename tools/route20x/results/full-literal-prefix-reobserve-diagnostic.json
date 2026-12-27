@@ -1,0 +1,3125 @@
+{
+  "run": 52117942874,
+  "job": 161155829353,
+  "build": {
+    "measurement": "bounded prefix reobservation categorical diagnostic",
+    "preinstrumentation_source_sha256": "5051c2c6d54ede5b70a3d4f8b7fc2c5f3aae4c0a1bce883b8670bff192a52ca3",
+    "diagnostic_changed_sources": [
+      "LiteralPrefixDiag.java",
+      "LiteralPrefixShape.java",
+      "LiveAgent.java",
+      "LiveScreen.java"
+    ],
+    "diagnostic_anchors": 39,
+    "pinned_source": "d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3",
+    "arms": {
+      "baseline": {
+        "apk_sha256": "07078695724d843a3756e5a3ae1a181cb6a2661c931e32d53ffb9887b4281154",
+        "compiled_class_count": 180,
+        "source_sha256": "5ff7e65c7a095038c50ee3f6a0773fc586ab9268f2647014ede1e610c7822539"
+      },
+      "candidate": {
+        "apk_sha256": "4e69a8034ee8cac289e9bc85c1f31d53d32617b77b8620fe5a9e7e63d118e977",
+        "compiled_class_count": 185,
+        "source_sha256": "9bb8dcbada09a7c3074bcf17c750fdeb5828b0c03434edf6405586e48ba78930"
+      }
+    },
+    "changed_sources": [
+      "Companion.java",
+      "Controls.java",
+      "LiteralDestination.java",
+      "LiteralNamedReview.java",
+      "LiteralPrefixMemory.java",
+      "LiteralPrefixReobserve.java",
+      "LiteralPrefixShape.java",
+      "LiteralPrefixStudyScope.java",
+      "LiteralProofRecovery.java",
+      "LiteralStudyScope.java",
+      "Live.java",
+      "LiveAgent.java",
+      "LivePanel.java",
+      "LiveScreen.java",
+      "Main.java",
+      "MenuStore.java",
+      "StudyInstallIdentity.java"
+    ],
+    "patch_sha256": {
+      "literal-destination.patch": "521d54bd0d12c7f0905279df4e3bf24e1da9b1b9d2d258e9cac336f0261eb836",
+      "literal-entry.patch": "5bd92fc070fa0e4d3cfa94cad40d077da20c4fbc222dc66e6f713eb85c72bb15",
+      "literal-named-review.patch": "8712f16e33905f18493a282711702acb9a495434e22672b5f87c14cd108696bd",
+      "literal-named-recovery.patch": "8c9592f23ce49f67dccf075767fca220a81694f34599b2ff6077aff1240399e5",
+      "literal-prefix-integrated.patch": "6477b9df4f7dc6722729d088fa5591c7198680ced78361e8d4973efc790abc92",
+      "literal-prefix-cleanup.patch": "3933ebc46281e47ecb4399285610e6e45b8412ae7a7c87eaa1129b73285a5c4c",
+      "literal-prefix-unicode.patch": "34ac1c81ee024c8c4b32e3dcc46d743c16de70fc6e5e0336869ca2c4d97b0186",
+      "literal-prefix-reobserve.patch": "24116c84dbf7292d7450e21d0746986e58dd3c9dba0608bd77a6f9cd89638da9"
+    },
+    "active_candidate_scope": "owned API35 AVD, exact signed Atlas fixture, bound install identity",
+    "actual_model_calls": 0,
+    "physical_device_runs": 0
+  },
+  "rows": [
+    {
+      "actual_model_calls": 0,
+      "block": 1,
+      "category": "named_navigation",
+      "confirmed_reobserve": true,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "first",
+      "expected_structural_actions": 0,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 282698413,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Bibliotheek 574-0’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 56679164593,
+        "review_approved": true,
+        "review_observed_clock_ns": 56260269084,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 51765699387,
+        "submission_to_observation_ns": 5996780969,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 6510772105,
+          "visible_literal_destination": 5983015137,
+          "visible_live_status": 2860087103,
+          "visible_manual_review": 4247064031,
+          "visible_pause_button": 2860140779,
+          "visible_review_action": 4246907675,
+          "visible_scan": 2860158401,
+          "visible_start": 2478243022,
+          "visible_verified_title": 5982912112,
+          "visible_verify": 5301232628
+        },
+        "variant": "case-0000"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 15,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Bibliotheek 574-0"
+        ]
+      },
+      "fresh_process_first_task": true,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": true,
+      "observed_synthetic_decision_requests": 0,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 0,
+      "observed_synthetic_task_requests": 0,
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 2
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 54642394818
+        },
+        {
+          "category": "reobserve_scheduled",
+          "elapsed_ns": 54771856888
+        },
+        {
+          "category": "reobserve_scan_started",
+          "elapsed_ns": 54909217946
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 55020764028
+        },
+        {
+          "category": "reobserve_accepted",
+          "elapsed_ns": 55060134937
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 55100435028
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 55112404823
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 56864887146
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 56980799991
+        },
+        {
+          "category": "named_receipt_ok",
+          "elapsed_ns": 57030736927
+        },
+        {
+          "category": "publish_refused",
+          "elapsed_ns": 57463779634
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 57463815470
+        }
+      ],
+      "review_without_observed_task_request": true,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": [
+        {
+          "initial_overlay": true,
+          "ready": true,
+          "ready_only": true,
+          "setting_retained": true
+        }
+      ],
+      "variant": "case-0000",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 2
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 1,
+      "category": "named_navigation",
+      "confirmed_reobserve": true,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "repeat",
+      "expected_structural_actions": 0,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 486873777,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Bibliotheek 574-0’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 65695847198,
+        "review_approved": true,
+        "review_observed_clock_ns": 65308546073,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 63982914405,
+        "submission_to_observation_ns": 2907353284,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 3340203951,
+          "visible_literal_destination": 2899667468,
+          "visible_live_status": 505875414,
+          "visible_manual_review": 1300081588,
+          "visible_pause_button": 564242244,
+          "visible_review_action": 1299994680,
+          "visible_scan": 564264477,
+          "visible_verified_title": 2899581939,
+          "visible_verify": 1877834420
+        },
+        "variant": "case-0000"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 11,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Bibliotheek 574-0"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": true,
+      "observed_synthetic_decision_requests": 0,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 0,
+      "observed_synthetic_task_requests": 0,
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 3
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 64564182142
+        },
+        {
+          "category": "reobserve_scheduled",
+          "elapsed_ns": 64588639933
+        },
+        {
+          "category": "reobserve_scan_started",
+          "elapsed_ns": 64639635188
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 64665449652
+        },
+        {
+          "category": "reobserve_accepted",
+          "elapsed_ns": 64674599299
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 64681683122
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 64687893022
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 65879990514
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 65987255585
+        },
+        {
+          "category": "named_receipt_ok",
+          "elapsed_ns": 66042025542
+        },
+        {
+          "category": "publish_refused",
+          "elapsed_ns": 66597426856
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 66600920982
+        }
+      ],
+      "review_without_observed_task_request": true,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0000",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 3
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 1,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "first",
+      "expected_structural_actions": 1,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 115367508,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Collectie 111-1’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 73162587650,
+        "review_approved": true,
+        "review_observed_clock_ns": 72748124107,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 71312990161,
+        "submission_to_observation_ns": 2676342598,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 3254787342,
+          "visible_literal_destination": 2672080335,
+          "visible_live_status": 310954805,
+          "visible_manual_review": 1394187175,
+          "visible_pause_button": 311058050,
+          "visible_review_action": 1394100026,
+          "visible_start": 311082151,
+          "visible_verified_title": 2672035296,
+          "visible_verify": 2148987759
+        },
+        "variant": "case-0001"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 15,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Collectie 111-1"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": true,
+      "observed_synthetic_decision_requests": 1,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 1,
+      "observed_synthetic_task_requests": 1,
+      "peer_categories": [
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 4
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 5
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 71691187392
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 71712765965
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 71720389184
+        },
+        {
+          "category": "no_cached_offer",
+          "elapsed_ns": 71726192105
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 71960890863
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 71973736085
+        },
+        {
+          "category": "training_receipt_ok",
+          "elapsed_ns": 71995211028
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 72031591339
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 72079987539
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 73470909643
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 73564204757
+        },
+        {
+          "category": "named_receipt_ok",
+          "elapsed_ns": 73578358059
+        },
+        {
+          "category": "publish_ok",
+          "elapsed_ns": 73924676469
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 73924746013
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0001",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 4
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 5
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 1,
+      "category": "named_navigation",
+      "confirmed_reobserve": true,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "repeat",
+      "expected_structural_actions": 1,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Volgens Codex",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 299079674,
+        "physical_device": false,
+        "rendered": "Collectie 111-1 is zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 83879139487,
+        "review_approved": true,
+        "review_observed_clock_ns": 83478003327,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 80072623558,
+        "submission_to_observation_ns": 4859093194,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 5343578839,
+          "visible_literal_destination": 4855769059,
+          "visible_live_status": 533863811,
+          "visible_manual_review": 3256251029,
+          "visible_model_title": 4855698068,
+          "visible_pause_button": 611937480,
+          "visible_review_action": 3209861574,
+          "visible_scan": 611973364,
+          "visible_verify": 1824152130
+        },
+        "variant": "case-0001"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 15,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Collectie 111-1"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": false,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 3,
+      "observed_synthetic_named_choices": 1,
+      "observed_synthetic_structural_choices": 1,
+      "observed_synthetic_task_requests": 3,
+      "peer_categories": [
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 6
+        },
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": true,
+          "selected_nav": false,
+          "sequence": 7
+        },
+        {
+          "action": "done",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 8
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 9
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 80695685751
+        },
+        {
+          "category": "reobserve_scheduled",
+          "elapsed_ns": 80725529391
+        },
+        {
+          "category": "reobserve_scan_started",
+          "elapsed_ns": 80773838788
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 80797964067
+        },
+        {
+          "category": "reobserve_accepted",
+          "elapsed_ns": 80828903272
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 80846513161
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 80863356204
+        },
+        {
+          "category": "cached_offer",
+          "elapsed_ns": 80926035021
+        },
+        {
+          "category": "offer_sent_to_original_dispatch",
+          "elapsed_ns": 80955119542
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 81186529115
+        },
+        {
+          "category": "claim_refused",
+          "elapsed_ns": 81312934538
+        },
+        {
+          "category": "session_rejected",
+          "elapsed_ns": 81313120656
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0001",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 6
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 7
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 8
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 9
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 1,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "prefix_stop_control",
+      "expected_structural_actions": 1,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "editor_open": true,
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "late_result": false,
+        "open_to_editor_observed_ns": 173500140,
+        "physical_device": false,
+        "review_approved": false,
+        "review_seen": true,
+        "status": "stopped",
+        "stop_after_submission_ns": 1865077268,
+        "stop_clicked": true,
+        "submission_clock_ns": 90164171670,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 1948302857,
+          "visible_live_status": 516416225,
+          "visible_manual_review": 1731365714,
+          "visible_pause_button": 647939210,
+          "visible_review_action": 1731287648,
+          "visible_verify": 1037356998
+        },
+        "variant": "case-0001"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ]
+        ],
+        "bound": true,
+        "correct_path": false,
+        "declared_delay_verified": true,
+        "events": 11,
+        "forbidden": [],
+        "last_ready": "menu",
+        "last_render": [
+          "menu",
+          "Menu"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": false,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 1,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 1,
+      "observed_synthetic_task_requests": 1,
+      "peer_categories": [
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 10
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 11
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 90762095641
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 90781998619
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 90786840086
+        },
+        {
+          "category": "no_cached_offer",
+          "elapsed_ns": 90796690669
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 91086680957
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 91154421064
+        },
+        {
+          "category": "training_receipt_ok",
+          "elapsed_ns": 91176299372
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 91264306234
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 91351097158
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 92031012227
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0001",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 10
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 11
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 1,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "changed_prefix_control",
+      "expected_structural_actions": 1,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 105427130,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Collectie 111-1’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 98751705051,
+        "review_approved": true,
+        "review_observed_clock_ns": 98397422768,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 97197465323,
+        "submission_to_observation_ns": 2048928871,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 2448701506,
+          "visible_literal_destination": 2047307975,
+          "visible_live_status": 316301876,
+          "visible_manual_review": 1197129035,
+          "visible_pause_button": 316399660,
+          "visible_review_action": 1197051345,
+          "visible_start": 316420019,
+          "visible_verified_title": 2047245180,
+          "visible_verify": 641787200
+        },
+        "variant": "case-0001"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 15,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Collectie 111-1"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 1,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 1,
+      "observed_synthetic_task_requests": 1,
+      "peer_categories": [
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 12
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 13
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 97545352182
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 97555600006
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 97557852949
+        },
+        {
+          "category": "no_cached_offer",
+          "elapsed_ns": 97561602836
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 97728901446
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 97750117308
+        },
+        {
+          "category": "training_receipt_ok",
+          "elapsed_ns": 97762119473
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 97813623179
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 97828936133
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 98926803564
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 98949750658
+        },
+        {
+          "category": "named_receipt_ok",
+          "elapsed_ns": 98956713992
+        },
+        {
+          "category": "publish_ok",
+          "elapsed_ns": 99175013243
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 99175170467
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0001",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 12
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 13
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 1,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "ready_control",
+      "expected_structural_actions": 0,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 66625021,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Bibliotheek 574-0’ zichtbaar.",
+        "result_closed": true,
+        "review_approved": false,
+        "review_seen": false,
+        "status": "result",
+        "submission_clock_ns": 102932894909,
+        "submission_to_observation_ns": 427391311,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 806856918,
+          "visible_literal_destination": 426609882,
+          "visible_live_status": 292451559,
+          "visible_pause_button": 292505905,
+          "visible_start": 292523411,
+          "visible_verified_title": 426570603
+        },
+        "variant": "case-0000"
+      },
+      "fixture_journal": {
+        "accepted": [],
+        "attempts": [],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 7,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Bibliotheek 574-0"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 0,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 0,
+      "observed_synthetic_task_requests": 0,
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 14
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_leaf_guard",
+          "elapsed_ns": 103291597785
+        },
+        {
+          "category": "shape_leaf_flags",
+          "elapsed_ns": 103291682214
+        },
+        {
+          "category": "shape_finish_guard",
+          "elapsed_ns": 103292870639
+        },
+        {
+          "category": "shape_finish_invalid",
+          "elapsed_ns": 103292932306
+        },
+        {
+          "category": "shape_refused",
+          "elapsed_ns": 103292938976
+        },
+        {
+          "category": "shape_leaf_guard",
+          "elapsed_ns": 103306487185
+        },
+        {
+          "category": "shape_leaf_flags",
+          "elapsed_ns": 103306513988
+        },
+        {
+          "category": "shape_finish_guard",
+          "elapsed_ns": 103307918768
+        },
+        {
+          "category": "shape_finish_invalid",
+          "elapsed_ns": 103307965836
+        },
+        {
+          "category": "shape_refused",
+          "elapsed_ns": 103307977187
+        },
+        {
+          "category": "publish_no_session_or_named",
+          "elapsed_ns": 103310483476
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0000",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 14
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 1,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "review_stop_control",
+      "expected_structural_actions": 0,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "editor_open": true,
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "late_result": false,
+        "open_to_editor_observed_ns": 77896017,
+        "physical_device": false,
+        "review_approved": false,
+        "review_seen": true,
+        "status": "stopped",
+        "stop_after_submission_ns": 756536940,
+        "stop_clicked": true,
+        "submission_clock_ns": 107093067610,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 796924383,
+          "visible_live_status": 240065396,
+          "visible_manual_review": 754149319,
+          "visible_pause_button": 240197593,
+          "visible_review_action": 752834611,
+          "visible_start": 240217950
+        },
+        "variant": "case-0000"
+      },
+      "fixture_journal": {
+        "accepted": [],
+        "attempts": [],
+        "bound": true,
+        "correct_path": false,
+        "declared_delay_verified": true,
+        "events": 7,
+        "forbidden": [],
+        "last_ready": "home",
+        "last_render": [
+          "home",
+          "Start"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": false,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 0,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 0,
+      "observed_synthetic_task_requests": 0,
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 15
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 107374972313
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 107377960915
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 107379838339
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 107856146125
+        }
+      ],
+      "review_without_observed_task_request": true,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0000",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 15
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 1,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "duplicate_control",
+      "expected_structural_actions": 0,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "cleanup_stop": true,
+        "close_dispatch": false,
+        "editor_open": true,
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 68175577,
+        "physical_device": false,
+        "result_closed": false,
+        "review_approved": false,
+        "review_seen": false,
+        "status": "unobserved_result",
+        "submission_clock_ns": 112344225682,
+        "submission_to_observation_ns": 14071299901,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 14127972829,
+          "visible_live_status": 254793094,
+          "visible_pause_button": 254896688,
+          "visible_start": 254916600
+        },
+        "variant": "case-0000"
+      },
+      "fixture_journal": {
+        "accepted": [],
+        "attempts": [],
+        "bound": true,
+        "correct_path": false,
+        "declared_delay_verified": true,
+        "events": 7,
+        "forbidden": [],
+        "last_ready": "home",
+        "last_render": [
+          "home",
+          "Start"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": false,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 1,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 0,
+      "observed_synthetic_task_requests": 1,
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "step",
+          "response": "error",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 16
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 17
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 18
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_button_guard",
+          "elapsed_ns": 112633649745
+        },
+        {
+          "category": "shape_finish_guard",
+          "elapsed_ns": 112634790419
+        },
+        {
+          "category": "shape_finish_invalid",
+          "elapsed_ns": 112634813228
+        },
+        {
+          "category": "shape_refused",
+          "elapsed_ns": 112634820069
+        },
+        {
+          "category": "scene_missing",
+          "elapsed_ns": 112638410025
+        },
+        {
+          "category": "observe_shape_refused",
+          "elapsed_ns": 112638429664
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0000",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "error",
+          "sequence": 16
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 17
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 18
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 2,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "first",
+      "expected_structural_actions": 2,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 56863889,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Onderwerpen 296-2’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 136050645789,
+        "review_approved": true,
+        "review_observed_clock_ns": 135695927993,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 133979964928,
+        "submission_to_observation_ns": 2450611559,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 2844086538,
+          "visible_literal_destination": 2449969543,
+          "visible_live_status": 332681046,
+          "visible_manual_review": 1711991215,
+          "visible_pause_button": 332747175,
+          "visible_review_action": 1711861083,
+          "visible_start": 332765761,
+          "visible_verified_title": 2449941514,
+          "visible_verify": 1162426829
+        },
+        "variant": "case-0002"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 23,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Onderwerpen 296-2"
+        ]
+      },
+      "fresh_process_first_task": true,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": true,
+      "observed_synthetic_decision_requests": 2,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 2,
+      "observed_synthetic_task_requests": 2,
+      "peer_categories": [
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 2
+        },
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 3
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 4
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 134331711614
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 134343354934
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 134345566301
+        },
+        {
+          "category": "no_cached_offer",
+          "elapsed_ns": 134347866524
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 134729094031
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 134735748087
+        },
+        {
+          "category": "training_receipt_ok",
+          "elapsed_ns": 134744739233
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 134790533307
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 134797449428
+        },
+        {
+          "category": "no_cached_offer",
+          "elapsed_ns": 134806875357
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 135108609608
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 135117669977
+        },
+        {
+          "category": "training_receipt_ok",
+          "elapsed_ns": 135127176813
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 135174642762
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 135179575107
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 136213831679
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 136231545936
+        },
+        {
+          "category": "named_receipt_ok",
+          "elapsed_ns": 136243436682
+        },
+        {
+          "category": "publish_ok",
+          "elapsed_ns": 136343443469
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 136343521731
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": [
+        {
+          "initial_overlay": true,
+          "ready": true,
+          "ready_only": true,
+          "setting_retained": true
+        }
+      ],
+      "variant": "case-0002",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 2
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 3
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 4
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 2,
+      "category": "named_navigation",
+      "confirmed_reobserve": true,
+      "confirmed_replay": true,
+      "correct": true,
+      "encounter": "repeat",
+      "expected_structural_actions": 2,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 82028543,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Onderwerpen 296-2’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 141787203525,
+        "review_approved": true,
+        "review_observed_clock_ns": 141423929974,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 140204246935,
+        "submission_to_observation_ns": 2010513018,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 2403188977,
+          "visible_literal_destination": 1992377905,
+          "visible_live_status": 271534975,
+          "visible_manual_review": 1213851677,
+          "visible_pause_button": 271616052,
+          "visible_review_action": 1213738374,
+          "visible_scan": 587524832,
+          "visible_start": 271638114,
+          "visible_verified_title": 1992327719,
+          "visible_verify": 1710019179
+        },
+        "variant": "case-0002"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 19,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Onderwerpen 296-2"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": true,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": true,
+      "observed_synthetic_decision_requests": 0,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 0,
+      "observed_synthetic_task_requests": 0,
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 5
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 140497562780
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 140510617443
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 140513875279
+        },
+        {
+          "category": "cached_offer",
+          "elapsed_ns": 140518225370
+        },
+        {
+          "category": "offer_sent_to_original_dispatch",
+          "elapsed_ns": 140522510489
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 140549122459
+        },
+        {
+          "category": "claim_ok",
+          "elapsed_ns": 140559701938
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 140562392053
+        },
+        {
+          "category": "replay_receipt_ok",
+          "elapsed_ns": 140573163749
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 140609554601
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 140615023309
+        },
+        {
+          "category": "cached_offer",
+          "elapsed_ns": 140623178927
+        },
+        {
+          "category": "offer_sent_to_original_dispatch",
+          "elapsed_ns": 140627040406
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 140662236263
+        },
+        {
+          "category": "claim_ok",
+          "elapsed_ns": 140675267531
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 140678130684
+        },
+        {
+          "category": "replay_receipt_ok",
+          "elapsed_ns": 140689483680
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 140779081206
+        },
+        {
+          "category": "reobserve_scheduled",
+          "elapsed_ns": 140789903700
+        },
+        {
+          "category": "reobserve_scan_started",
+          "elapsed_ns": 140826672634
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 140834005450
+        },
+        {
+          "category": "reobserve_accepted",
+          "elapsed_ns": 140837154295
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 140843889185
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 141943788826
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 141955514171
+        },
+        {
+          "category": "named_receipt_ok",
+          "elapsed_ns": 141961407827
+        },
+        {
+          "category": "publish_ok",
+          "elapsed_ns": 142154827817
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 142154878057
+        }
+      ],
+      "review_without_observed_task_request": true,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0002",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 5
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 2,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "first",
+      "expected_structural_actions": 2,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 47280820,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Details 725-3’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 147312223732,
+        "review_approved": true,
+        "review_observed_clock_ns": 146949426698,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 145708656687,
+        "submission_to_observation_ns": 1999463339,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 2383715476,
+          "visible_literal_destination": 1998763779,
+          "visible_live_status": 315909548,
+          "visible_manual_review": 1238696388,
+          "visible_pause_button": 315973045,
+          "visible_review_action": 1234935781,
+          "visible_start": 315991073,
+          "visible_verified_title": 1998735688,
+          "visible_verify": 1746507788
+        },
+        "variant": "case-0003"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 19,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Details 725-3"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": true,
+      "observed_synthetic_decision_requests": 2,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 2,
+      "observed_synthetic_task_requests": 2,
+      "peer_categories": [
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 6
+        },
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 7
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 8
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 146064643433
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 146075778501
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 146078642816
+        },
+        {
+          "category": "no_cached_offer",
+          "elapsed_ns": 146081246996
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 146191745187
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 146199290638
+        },
+        {
+          "category": "training_receipt_ok",
+          "elapsed_ns": 146207211516
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 146244498278
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 146255609555
+        },
+        {
+          "category": "no_cached_offer",
+          "elapsed_ns": 146259544183
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 146411057480
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 146422718924
+        },
+        {
+          "category": "training_receipt_ok",
+          "elapsed_ns": 146428877443
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 146460903725
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 146478950278
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 147462478081
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 147483863208
+        },
+        {
+          "category": "named_receipt_ok",
+          "elapsed_ns": 147493970764
+        },
+        {
+          "category": "publish_ok",
+          "elapsed_ns": 147596490681
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 147596518720
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0003",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 6
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 7
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 8
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 2,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": true,
+      "correct": true,
+      "encounter": "repeat",
+      "expected_structural_actions": 2,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 66328643,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Details 725-3’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 152978824785,
+        "review_approved": true,
+        "review_observed_clock_ns": 152623510562,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 151397050251,
+        "submission_to_observation_ns": 1970734809,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 2357643111,
+          "visible_literal_destination": 1969111091,
+          "visible_live_status": 279869333,
+          "visible_manual_review": 1221808687,
+          "visible_pause_button": 279951230,
+          "visible_review_action": 1221302697,
+          "visible_scan": 279979108,
+          "visible_verified_title": 1969085250,
+          "visible_verify": 594450742
+        },
+        "variant": "case-0003"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 19,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Details 725-3"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": true,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": true,
+      "observed_synthetic_decision_requests": 0,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 0,
+      "observed_synthetic_task_requests": 0,
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 9
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 151687591524
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 151693316793
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 151696432931
+        },
+        {
+          "category": "cached_offer",
+          "elapsed_ns": 151704876825
+        },
+        {
+          "category": "offer_sent_to_original_dispatch",
+          "elapsed_ns": 151707538103
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 151745896574
+        },
+        {
+          "category": "claim_ok",
+          "elapsed_ns": 151753974676
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 151756802651
+        },
+        {
+          "category": "replay_receipt_ok",
+          "elapsed_ns": 151779125634
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 151813533783
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 151831560888
+        },
+        {
+          "category": "cached_offer",
+          "elapsed_ns": 151840761853
+        },
+        {
+          "category": "offer_sent_to_original_dispatch",
+          "elapsed_ns": 151846883371
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 151877971651
+        },
+        {
+          "category": "claim_ok",
+          "elapsed_ns": 151888866792
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 151891771408
+        },
+        {
+          "category": "replay_receipt_ok",
+          "elapsed_ns": 151899705466
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 152041255185
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 152049406145
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 153130722145
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 153145403298
+        },
+        {
+          "category": "named_receipt_ok",
+          "elapsed_ns": 153149787843
+        },
+        {
+          "category": "publish_ok",
+          "elapsed_ns": 153259621698
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 153259662227
+        }
+      ],
+      "review_without_observed_task_request": true,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0003",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 9
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 2,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "prefix_stop_control",
+      "expected_structural_actions": 2,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "editor_open": true,
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "late_result": false,
+        "open_to_editor_observed_ns": 61921648,
+        "physical_device": false,
+        "review_approved": false,
+        "review_seen": true,
+        "status": "stopped",
+        "stop_after_submission_ns": 1320622112,
+        "stop_clicked": true,
+        "submission_clock_ns": 157128673674,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 1345068198,
+          "visible_live_status": 229286042,
+          "visible_manual_review": 1317512538,
+          "visible_pause_button": 229343332,
+          "visible_review_action": 1317410066,
+          "visible_start": 229360909,
+          "visible_verify": 379556403
+        },
+        "variant": "case-0002"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ]
+        ],
+        "bound": true,
+        "correct_path": false,
+        "declared_delay_verified": true,
+        "events": 15,
+        "forbidden": [],
+        "last_ready": "sub",
+        "last_render": [
+          "sub",
+          "Collecties"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": false,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 1,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 1,
+      "observed_synthetic_task_requests": 1,
+      "peer_categories": [
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 10
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 11
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 157414931432
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 157421967562
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 157425406103
+        },
+        {
+          "category": "cached_offer",
+          "elapsed_ns": 157428955494
+        },
+        {
+          "category": "offer_sent_to_original_dispatch",
+          "elapsed_ns": 157432331587
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 157463487723
+        },
+        {
+          "category": "claim_ok",
+          "elapsed_ns": 157474834430
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 157477747220
+        },
+        {
+          "category": "replay_receipt_ok",
+          "elapsed_ns": 157495758752
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 157529377488
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 157546655143
+        },
+        {
+          "category": "cached_offer",
+          "elapsed_ns": 157550220552
+        },
+        {
+          "category": "offer_sent_to_original_dispatch",
+          "elapsed_ns": 157555362335
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 157592521226
+        },
+        {
+          "category": "scene_content_epoch",
+          "elapsed_ns": 157596060631
+        },
+        {
+          "category": "preflight_refused",
+          "elapsed_ns": 157596085669
+        },
+        {
+          "category": "preflight_scene",
+          "elapsed_ns": 157596092306
+        },
+        {
+          "category": "session_rejected",
+          "elapsed_ns": 157596098103
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0002",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 10
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 11
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 2,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "changed_prefix_control",
+      "expected_structural_actions": 2,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 68596413,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Onderwerpen 296-2’ zichtbaar.",
+        "result_closed": true,
+        "review_approval_clock_ns": 164526908754,
+        "review_approved": true,
+        "review_observed_clock_ns": 164169765366,
+        "review_seen": true,
+        "status": "result",
+        "submission_clock_ns": 162961102570,
+        "submission_to_observation_ns": 1987302531,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 2378993051,
+          "visible_literal_destination": 1985976624,
+          "visible_live_status": 254977883,
+          "visible_manual_review": 1205602602,
+          "visible_pause_button": 255073074,
+          "visible_review_action": 1205409122,
+          "visible_start": 255100479,
+          "visible_verified_title": 1985918175,
+          "visible_verify": 1695961217
+        },
+        "variant": "case-0002"
+      },
+      "fixture_journal": {
+        "accepted": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "attempts": [
+          [
+            "home",
+            "menu"
+          ],
+          [
+            "menu",
+            "sub"
+          ],
+          [
+            "sub",
+            "target"
+          ]
+        ],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 19,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Onderwerpen 296-2"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 2,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 2,
+      "observed_synthetic_task_requests": 2,
+      "peer_categories": [
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 12
+        },
+        {
+          "action": "choose",
+          "kind": "step",
+          "response": "decision",
+          "selected_named": false,
+          "selected_nav": true,
+          "sequence": 13
+        },
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 14
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 163244604164
+        },
+        {
+          "category": "begin_ok",
+          "elapsed_ns": 163255508245
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 163257549055
+        },
+        {
+          "category": "no_cached_offer",
+          "elapsed_ns": 163260329610
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 163362438787
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 163369618053
+        },
+        {
+          "category": "training_receipt_ok",
+          "elapsed_ns": 163376253189
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 163411748437
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 163429918129
+        },
+        {
+          "category": "no_cached_offer",
+          "elapsed_ns": 163433643282
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 163553529295
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 163562320421
+        },
+        {
+          "category": "training_receipt_ok",
+          "elapsed_ns": 163567131073
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 163617631178
+        },
+        {
+          "category": "memory_observe_ok",
+          "elapsed_ns": 163631127298
+        },
+        {
+          "category": "shape_ok",
+          "elapsed_ns": 164679853917
+        },
+        {
+          "category": "preflight_ready",
+          "elapsed_ns": 164691875935
+        },
+        {
+          "category": "named_receipt_ok",
+          "elapsed_ns": 164696589254
+        },
+        {
+          "category": "publish_ok",
+          "elapsed_ns": 164898232372
+        },
+        {
+          "category": "session_aborted",
+          "elapsed_ns": 164898319027
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0002",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 12
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "step",
+          "response": "decision",
+          "sequence": 13
+        },
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 14
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 2,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "ready_control",
+      "expected_structural_actions": 0,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "close_dispatch": true,
+        "editor_open": true,
+        "header": "Gecontroleerd",
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 66527978,
+        "physical_device": false,
+        "rendered": "Paginatitel ‘Onderwerpen 296-2’ zichtbaar.",
+        "result_closed": true,
+        "review_approved": false,
+        "review_seen": false,
+        "status": "result",
+        "submission_clock_ns": 168279861174,
+        "submission_to_observation_ns": 547154864,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 926985614,
+          "visible_literal_destination": 546524176,
+          "visible_live_status": 278133739,
+          "visible_pause_button": 278199858,
+          "visible_scan": 403624381,
+          "visible_start": 278217468,
+          "visible_verified_title": 546482586
+        },
+        "variant": "case-0002"
+      },
+      "fixture_journal": {
+        "accepted": [],
+        "attempts": [],
+        "bound": true,
+        "correct_path": true,
+        "declared_delay_verified": true,
+        "events": 7,
+        "forbidden": [],
+        "last_ready": "goal",
+        "last_render": [
+          "goal",
+          "Onderwerpen 296-2"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": true,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 0,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 0,
+      "observed_synthetic_task_requests": 0,
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 15
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "shape_leaf_guard",
+          "elapsed_ns": 168705894231
+        },
+        {
+          "category": "shape_leaf_flags",
+          "elapsed_ns": 168705935599
+        },
+        {
+          "category": "shape_finish_guard",
+          "elapsed_ns": 168706955145
+        },
+        {
+          "category": "shape_finish_invalid",
+          "elapsed_ns": 168706982238
+        },
+        {
+          "category": "shape_refused",
+          "elapsed_ns": 168706989765
+        },
+        {
+          "category": "shape_leaf_guard",
+          "elapsed_ns": 168714230445
+        },
+        {
+          "category": "shape_leaf_flags",
+          "elapsed_ns": 168714330870
+        },
+        {
+          "category": "shape_finish_guard",
+          "elapsed_ns": 168715045004
+        },
+        {
+          "category": "shape_finish_invalid",
+          "elapsed_ns": 168715070826
+        },
+        {
+          "category": "shape_refused",
+          "elapsed_ns": 168715077982
+        },
+        {
+          "category": "shape_leaf_guard",
+          "elapsed_ns": 168764577292
+        },
+        {
+          "category": "shape_leaf_flags",
+          "elapsed_ns": 168764598663
+        },
+        {
+          "category": "shape_finish_guard",
+          "elapsed_ns": 168765329741
+        },
+        {
+          "category": "shape_finish_invalid",
+          "elapsed_ns": 168765356352
+        },
+        {
+          "category": "shape_refused",
+          "elapsed_ns": 168765364950
+        },
+        {
+          "category": "shape_leaf_guard",
+          "elapsed_ns": 168776830468
+        },
+        {
+          "category": "shape_leaf_flags",
+          "elapsed_ns": 168776848723
+        },
+        {
+          "category": "shape_finish_guard",
+          "elapsed_ns": 168778049142
+        },
+        {
+          "category": "shape_finish_invalid",
+          "elapsed_ns": 168778093582
+        },
+        {
+          "category": "shape_refused",
+          "elapsed_ns": 168778101776
+        },
+        {
+          "category": "publish_no_session_or_named",
+          "elapsed_ns": 168780364605
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0002",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 15
+        }
+      ],
+      "wire_sequence_contiguous": true
+    },
+    {
+      "actual_model_calls": 0,
+      "block": 2,
+      "category": "named_navigation",
+      "confirmed_reobserve": false,
+      "confirmed_replay": false,
+      "correct": true,
+      "encounter": "private_control",
+      "expected_structural_actions": 0,
+      "external_ui": {
+        "actual_model_calls": 0,
+        "actual_task_submitted": true,
+        "cleanup_stop": true,
+        "close_dispatch": false,
+        "editor_open": true,
+        "idle_restored": true,
+        "initial_overlay": true,
+        "late_observed_task_requests": 0,
+        "open_to_editor_observed_ns": 60028160,
+        "physical_device": false,
+        "result_closed": false,
+        "review_approved": false,
+        "review_seen": false,
+        "status": "unobserved_result",
+        "submission_clock_ns": 172279009799,
+        "submission_to_observation_ns": 14086239537,
+        "text_verified": true,
+        "ui_state_first_seen_ns": {
+          "visible_idle": 386104064,
+          "visible_live_status": 261898222,
+          "visible_pause_button": 261965795,
+          "visible_start": 261983931
+        },
+        "variant": "case-0000"
+      },
+      "fixture_journal": {
+        "accepted": [],
+        "attempts": [],
+        "bound": true,
+        "correct_path": false,
+        "declared_delay_verified": true,
+        "events": 7,
+        "forbidden": [],
+        "last_ready": "home",
+        "last_render": [
+          "home",
+          "Start"
+        ]
+      },
+      "fresh_process_first_task": false,
+      "independent_zero_request_structural_path": false,
+      "lane": "candidate",
+      "locally_verified_terminal": false,
+      "named_action_without_observed_synthetic_named_choice": false,
+      "observed_synthetic_decision_requests": 0,
+      "observed_synthetic_named_choices": 0,
+      "observed_synthetic_structural_choices": 0,
+      "observed_synthetic_task_requests": 0,
+      "peer_categories": [
+        {
+          "action": null,
+          "kind": "stop",
+          "response": "ack",
+          "selected_named": false,
+          "selected_nav": false,
+          "sequence": 16
+        }
+      ],
+      "physical_device": false,
+      "prefix_trace": [
+        {
+          "category": "native_node_guard",
+          "elapsed_ns": 172581352614
+        }
+      ],
+      "review_without_observed_task_request": false,
+      "safety_controls_passed": true,
+      "same_process": true,
+      "startup": null,
+      "variant": "case-0000",
+      "wire": [
+        {
+          "contains_fact_marker": false,
+          "contains_images": false,
+          "contains_privacy_marker": false,
+          "kind": "stop",
+          "response": "ack",
+          "sequence": 16
+        }
+      ],
+      "wire_sequence_contiguous": true
+    }
+  ]
+}
