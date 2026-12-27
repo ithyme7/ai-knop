@@ -159,8 +159,7 @@ final class LiveAgent {
     private int savedEvents,attempt,settle,movement,unchanged,idleChecks,incomplete;
     private Runnable watchJob,redraw,pageJob;
     private int loadSpins,transitionChecks;
-    private long loadSince,pageDue;
-    private boolean accelerated;
+    private final ObservationWake observationWake=new ObservationWake();
     private long redrawSince,redrawDue;
     private int redrawEvents;
     private long watchDue;
@@ -432,7 +431,7 @@ final class LiveAgent {
                         // original anchor, never a recovered screen index.
                         int ms=RECHECK[incomplete++];
                         info("Controle","Ik controleer de knop opnieuw.");
-                        delay(RECOVERY,ms,validateAgain);return;
+                        recoveryRead(ms,validateAgain);return;
                     }
                     if(pendingDecision){
                         dropPath();discardDecision();
@@ -440,7 +439,7 @@ final class LiveAgent {
                     }
                     int delay=RECHECK[incomplete++];
                     info("Laden","Ik wacht tot de pagina klaar is.");
-                    delay(RECOVERY,delay,this::observe);return;
+                    recoveryRead(delay,this::observe);return;
                 }
                 report=transientPage?"onvolledig":"controle";c.cancel(err);return;
             }
@@ -458,13 +457,12 @@ final class LiveAgent {
         if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
             lastChange=now();contentEvents++;
             receiptClock.event(e);pageClock.event(e);
-            if(pageJob!=null&&!accelerated&&kind==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED&&
-                    e.getEventTime()>=loadSince&&e.getPackageName()!=null&&
-                    apps[index].pkg.contentEquals(e.getPackageName())&&lastChange+65<pageDue){
-                // One fresh scan per timer. A redraw cannot dispatch a tap,
-                // prolong the search, or resume a suspended task.
-                accelerated=true;signal(RunSignals.AWAKE);
-                ui.removeCallbacks(pageJob);ui.postDelayed(pageJob,65);
+            if(pageJob!=null&&kind==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED){
+                int wake=observationWake.event(e.getWindowId(),e.getPackageName(),e.getEventTime(),SystemClock.uptimeMillis());
+                if(wake>=0){
+                    signal(RunSignals.AWAKE);
+                    ui.removeCallbacks(pageJob);ui.postDelayed(pageJob,wake);
+                }
             }
             if(redraw!=null&&kind==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED&&
                     e.getEventTime()>=redrawSince&&e.getPackageName()!=null&&
@@ -699,21 +697,29 @@ final class LiveAgent {
             finish("Zoekopdracht doorgegeven aan "+fast.app.label+". "+screen.evidence.describe(),false);
         });
     }
-    private void waitPage(int delay){
+    private void waitPage(int delay){waitObservation(APP,delay,65,this::observe);}
+    // Only re-read or validate a not-yet-dispatched step. These callbacks
+    // must never directly perform an action or accept a result on an event.
+    private void waitObservation(int state,int delay,int quiet,Runnable next){
         if(!active()||paused())return;
         if(pageJob!=null)ui.removeCallbacks(pageJob);
-        Live.Run owner=run;int tag=owner.tag();
-        phase(APP);accelerated=false;loadSince=SystemClock.uptimeMillis();pageDue=now()+delay;
+        Live.Run owner=run;int tag=owner.tag(),tick=owner.tick;
+        phase(state);
+        observationWake.arm(c.targetId,apps[index].pkg,SystemClock.uptimeMillis(),delay,quiet);
         pageJob=new Runnable(){
             public void run(){
                 if(pageJob!=this)return;
-                pageJob=null;
-                if(!valid(owner,tag))return;
+                pageJob=null;observationWake.clear();
+                if(!valid(owner,tag)||owner.tick!=tick)return;
                 phase(CORE);
-                try{observe();}catch(RuntimeException e){c.cancel("Ik kan de nieuwe pagina niet controleren.");}
+                try{next.run();}catch(RuntimeException e){c.cancel("Ik kan de nieuwe pagina niet controleren.");}
             }
         };
         ui.postDelayed(pageJob,delay);
+    }
+    private void recoveryRead(int delay,Runnable next){
+        if(routeScope()&&privacy==null)waitObservation(RECOVERY,delay,32,next);
+        else delay(RECOVERY,delay,next);
     }
     private void observe(){observe(false);}
     private void observe(boolean redrawn){
@@ -789,7 +795,8 @@ final class LiveAgent {
                     (screen.options.isEmpty()||screen.options.size()==1&&"back".equals(screen.options.get(0).type))){
                 if(loading<3){
                     info("Laden","Ik wacht op de app.");
-                    delay(APP,new int[]{115,245,485}[loading++],this::observe);return;
+                    if(routeScope())waitObservation(APP,new int[]{115,245,485}[loading++],32,this::observe);
+                    else delay(APP,new int[]{115,245,485}[loading++],this::observe);return;
                 }
                 signal(RunSignals.EMPTY);
                 if(!run.watch&&approvedTask!=run&&LiveImage.available(c)){requestImage("Android geeft hier geen knoppen door.");return;}
@@ -912,7 +919,7 @@ final class LiveAgent {
             info("Laden","Ik wacht even tot de pagina stilstaat.");
             delay(RECOVERY,360,()->stable(null,0));return;
         }
-        info("Opnieuw","Het scherm veranderde. Ik kijk opnieuw.");delay(RECOVERY,155,this::observe);
+        info("Opnieuw","Het scherm veranderde. Ik kijk opnieuw.");recoveryRead(155,this::observe);
     }
     // Drop the outstanding action and require two identical observations.
     // Never resume a user pause and never replay the stale model index.
@@ -1679,7 +1686,7 @@ final class LiveAgent {
     private void clearWork(){
         privacy=null;sharedBounds=null;
         scrollPath.clear();readOrigin=null;
-        receiptClock.cancel();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
+        receiptClock.cancel();observationWake.clear();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
         ui.removeCallbacksAndMessages(null);if(scanning!=null)scanning.cancel(true);scanning=null;
     }
     private void finish(String message,boolean ok){
