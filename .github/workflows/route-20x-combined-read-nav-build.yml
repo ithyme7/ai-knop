@@ -1,0 +1,30 @@
+name: Route 20x full combined read navigation build
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/combined-read-nav/**'
+      - '.github/workflows/route-20x-combined-read-nav-build.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compile the full fixture-only combined candidate and pure lane controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
+          test -f "$sdk/platforms/android-35/android.jar"
+          test -x "$sdk/build-tools/35.0.0/d8"
+          python3 tools/route20x/combined-read-nav/build.py . --sdk "$sdk" --output "$RUNNER_TEMP/combined-unsigned.apk"
+          git diff --exit-code
+      - name: Discard unsigned candidate
+        if: always()
+        run: rm -f "$RUNNER_TEMP/combined-unsigned.apk"

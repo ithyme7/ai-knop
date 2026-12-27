@@ -1,0 +1,1439 @@
+--- /dev/null
++++ b/ai-knop/CombinedLane.java
+@@ -0,0 +1,13 @@
++package nl.lokaal.aiknop;
++
++/** Pure, fail-closed routing for already independently admitted capabilities.
++ * Never interprets app text, supplies consent, or grants an action. */
++final class CombinedLane {
++    static final int ORDINARY=0, EXACT=1, NAVIGATION=2, REFUSE=3;
++    static int entry(boolean exact,boolean navigation){
++        return exact?(navigation?REFUSE:EXACT):(navigation?NAVIGATION:ORDINARY);
++    }
++    static boolean scan(boolean localExactOnly,boolean exactFrame,boolean navigationFrame){
++        return localExactOnly?!navigationFrame:!exactFrame;
++    }
++}
+--- a/ai-knop/Companion.java
++++ b/ai-knop/Companion.java
+@@ -420,13 +420,24 @@
+             try{liveGoal(s);}finally{submitted=false;}
+             return;
+         }
+-        // Fresh literal named-result requests are navigation, not a lookup
+-        // for an app whose label accidentally includes the quoted title.
+-        if(c.live.literalEnabled()&&LiteralDestination.fresh(command,value!=null&&value.equals(s),
+-                c.direct(),ModelLink.live(),c.stopReady(),c.mode==WRITE,c.live.active(),c.closing,c.task.active(),liveInput)&&
+-           "Routeproef Atlas".equals(LiteralDestination.namedApp(s))){
++        // A fresh user submission may select exactly one scoped experimental
++        // lane. Refuse ambiguous grammar rather than inheriting either grant.
++        boolean exactEntry=ExactSubmissionGate.fresh(command,value!=null&&value.equals(s),
++            c.direct(),ModelLink.live(),c.stopReady(),c.mode==WRITE,c.live.active(),c.closing)&&
++            !c.task.active()&&!liveInput&&c.live.localExactGoal(s);
++        boolean literalEntry=LiteralDestination.fresh(command,value!=null&&value.equals(s),
++            c.direct(),ModelLink.live(),c.stopReady(),c.mode==WRITE,c.live.active(),c.closing,c.task.active(),liveInput)&&
++            "Routeproef Atlas".equals(LiteralDestination.namedApp(s))&&c.live.literalEnabled();
++        int experimentalLane=CombinedLane.entry(exactEntry,literalEntry);
++        if(experimentalLane==CombinedLane.REFUSE){
++            c.cancel("Kies één lokale lees- of navigatieopdracht. Gestopt.");return;
++        }
++        if(experimentalLane==CombinedLane.EXACT||experimentalLane==CombinedLane.NAVIGATION){
+             endInline();forceQuestion=follow=liveInput=false;
+-            c.draft=s;c.typed=true;c.livePanel.requestLiteral(s);return;
++            c.draft=s;c.typed=true;
++            if(experimentalLane==CombinedLane.EXACT)c.livePanel.requestExact(s);
++            else c.livePanel.requestLiteral(s);
++            return;
+         }
+         // Give open-ended work to the same planner as a short question.
+         // Never infer an app from a word buried in a long list of constraints.
+@@ -914,6 +925,17 @@
+         text(a,details,16,LIGHT);
+         text(a,"Ik controleer de knop opnieuw voordat ik tik.",15,LIGHT);
+     }
++    // After the original cancellation, no current target, live run,
++    // task, prior conversation or actionable result can survive.
++    void localPrivateNotice(){
++        if(!ExactPrivateNotice.cancelled(c.mode==IDLE,c.closing,c.stopReady(),
++            c.gate.ready(SystemClock.uptimeMillis()),c.live.active(),c.task.active(),
++            c.targetId<0&&c.targetPackage.isEmpty()))return;
++        LinearLayout a=card("Niet afgerond","Sluit",()->c.cancel(null),"",null);
++        TextView notice=text(a,ExactPrivateNotice.TEXT,16,LIGHT);
++        notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
++        // No copy, retry, follow-up, or model/fixture action.
++    }
+     void liveResult(String goal,String message,boolean ok,int count,int turns,int milliseconds,boolean audio,boolean demo,String basis,boolean inference){
+         hush();
+         Live.Prior context=demo?null:Live.Prior.from(goal,message);
+--- /dev/null
++++ b/ai-knop/ComposerWaitBudget.java
+@@ -0,0 +1,28 @@
++package nl.lokaal.aiknop;
++
++/** Default-off, single witnessed WAIT extension for focus handoff. No effects. */
++final class ComposerWaitBudget {
++    // A valid first WAIT must have been observed within the original 240ms
++    // budget. The immutable witness permits at most 240ms from that WAIT,
++    // never beyond 480ms from the original submission handoff.
++    static long limit(boolean enabled,long start,long firstWait){
++        if(!enabled||firstWait<0)return ExactComposerHandoff.LIMIT_MS;
++        return ExactComposerHandoff.inTime(start,firstWait)?
++            ExactComposerHandoff.LIMIT_MS+(firstWait-start):-1;
++    }
++    static boolean within(boolean enabled,long start,long firstWait,long now){
++        long limit=limit(enabled,start,firstWait);
++        return start>=0&&now>=start&&limit>=0&&now-start<=limit&&
++            (!enabled||firstWait<0||now>=firstWait);
++    }
++    static long first(boolean enabled,long start,long old,long now,boolean wait){
++        // No extension after a READY, REFUSE, late first callback or
++        // repeated WAIT. The immutable witness comes from actual metadata.
++        return enabled&&old<0&&wait&&ExactComposerHandoff.inTime(start,now)?now:old;
++    }
++    static long delay(boolean enabled,int retries,long start,long firstWait,long now){
++        if(retries<0||retries>=3||!within(enabled,start,firstWait,now))return 0;
++        long remaining=limit(enabled,start,firstWait)-(now-start);
++        return remaining>=20?Math.min(40,remaining):0;
++    }
++}
+--- a/ai-knop/Controls.java
++++ b/ai-knop/Controls.java
+@@ -47,8 +47,8 @@
+  static final int LIVE=11,LIVE_PAUSE=12,PICK_APPS=13;
+  final Companion helper=new Companion(this);
+  final TaskRunner task=new TaskRunner(this);
+- final LiveAgent live=new LiveAgent(this,true,true,true,new LiteralPrefixStudyScope(this),true,true);
+- final LivePanel livePanel=new LivePanel(this);
++ final LiveAgent live=new LiveAgent(this,true,true,true,new LiteralPrefixStudyScope(this),true,true,true);
++ final LivePanel livePanel=new LivePanel(this,true,true);
+  boolean liveBottom;
+  static final int DARK=Neon.BLACK, MUTED=Neon.WELL, MINT=Neon.ICE;
+  final KeyboardDock dock=new KeyboardDock(this);
+@@ -434,6 +434,50 @@
+   int id=targetId;String pkg=targetPackage;
+   return id>=0&&window(true,null,true)!=null&&targetId==id&&pkg.equals(targetPackage);
+  }
++ // Test-only composer handoff: metadata-only eligibility before a fresh
++ // root of the original package. Never read a foreign foreground root.
++ int exactComposerWindow(int expected,String pkg){
++  if(mode!=VERIFY||!stopReady()||!direct()||expected<0||targetId!=expected||
++     pkg==null||pkg.isEmpty()||!pkg.equals(targetPackage))return ExactComposerHandoff.REFUSE;
++  boolean present=false,foreground=false,foreign=false;
++  try{
++   java.util.List<AccessibilityWindowInfo> windows=getWindows();
++   if(windows==null||windows.size()>64)return ExactComposerHandoff.REFUSE;
++   for(AccessibilityWindowInfo w:windows){
++    if(w==null)return ExactComposerHandoff.REFUSE;
++    if(w.getType()==AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY||
++       w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)continue;
++    boolean original=w.getId()==expected&&w.getType()==AccessibilityWindowInfo.TYPE_APPLICATION&&
++        w.getDisplayId()==Display.DEFAULT_DISPLAY&&!w.isInPictureInPictureMode();
++    boolean focused=w.isFocused()||w.isActive();
++    if(original){
++     if(present)return ExactComposerHandoff.REFUSE;
++     present=true;foreground=focused;
++    }else if(focused)foreign=true;
++   }
++   int state=ExactComposerHandoff.foreground(true,present,foreground,foreign);
++   if(state!=ExactComposerHandoff.READY)return state;
++   // Same original package (not null) and original window must survive
++   // the actual fresh pin. No action, proof, or model request here.
++   return window(true,pkg,true)!=null&&targetId==expected&&pkg.equals(targetPackage)?
++       ExactComposerHandoff.READY:ExactComposerHandoff.REFUSE;
++  }catch(RuntimeException refused){return ExactComposerHandoff.REFUSE;}
++ }
++ // Event-time metadata only; keyboard and accessibility overlay transitions
++ // are expected during the composer close. Other active surfaces revoke it.
++ boolean exactComposerForeignEvent(int id){
++  if(id<0)return false;
++  try{
++   java.util.List<AccessibilityWindowInfo> windows=getWindows();
++   if(windows==null||windows.size()>64)return true;
++   for(AccessibilityWindowInfo w:windows){
++    if(w==null)return true;
++    if(w.getId()==id&&w.getType()!=AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY&&
++       w.getType()!=AccessibilityWindowInfo.TYPE_INPUT_METHOD&&(w.isActive()||w.isFocused()))return true;
++   }
++  }catch(RuntimeException refused){return true;}
++  return false;
++ }
+  AccessibilityNodeInfo window(boolean pin){return window(pin,null,false);}
+  AccessibilityNodeInfo window(boolean pin,String expected,boolean allowKeyboard){
+   if(!stopReady())return null;
+@@ -684,6 +728,7 @@
+  @Override public void onAccessibilityEvent(AccessibilityEvent e){
+   DeviceCheck.event(e);
+   if(e.getEventType()==AccessibilityEvent.TYPE_WINDOWS_CHANGED||e.getEventType()==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)dock.changed();
++  if(livePanel.composerEvent(e))return;
+   if(live.active()){live.event(e);return;}
+   if(mode==TASK||mode==PAUSED){task.event(e);return;}
+   if(mode==IDLE || closing || targetId<0)return;
+--- /dev/null
++++ b/ai-knop/ExactComposerHandoff.java
+@@ -0,0 +1,23 @@
++package nl.lokaal.aiknop;
++
++/** Pure guard for the explicit composer-to-visible-app focus handoff. */
++final class ExactComposerHandoff {
++    static final int REFUSE=-1, WAIT=0, READY=1;
++    static final long LIMIT_MS=240;
++    static int foreground(boolean valid,boolean originalPresent,boolean originalForeground,boolean foreignForeground){
++        if(!valid||!originalPresent||foreignForeground)return REFUSE;
++        return originalForeground?READY:WAIT;
++    }
++    static boolean current(int ticket,int generation,long epoch,long currentEpoch,boolean verifying,
++                           boolean ready,boolean direct,boolean link,boolean active,boolean samePin){
++        return ticket==generation&&epoch==currentEpoch&&verifying&&ready&&direct&&link&&!active&&samePin;
++    }
++    static boolean inTime(long started,long now){
++        return started>=0&&now>=started&&now-started<=LIMIT_MS;
++    }
++    static long delay(int retries,long started,long now){
++        if(retries<0||retries>=3||!inTime(started,now))return 0;
++        long left=LIMIT_MS-(now-started);
++        return left>=20?Math.min(40,left):0;
++    }
++}
+--- /dev/null
++++ b/ai-knop/ExactPrivateNotice.java
+@@ -0,0 +1,12 @@
++package nl.lokaal.aiknop;
++
++/** Only a final, local-only, unshared text-privacy refusal can show this notice. */
++final class ExactPrivateNotice {
++    static final String TEXT="Zichtbare tekst wijst op privégegevens. Ik heb de lokale leesopdracht gestopt. Geen vensterbeeld of zichtbare schermtekst gedeeld.";
++    static boolean allowed(boolean enabled,boolean localOnly,boolean textPrivacy,boolean shared,boolean vision,int actions,int turns){
++        return enabled&&localOnly&&textPrivacy&&!shared&&!vision&&actions==0&&turns==0;
++    }
++    static boolean cancelled(boolean idle,boolean closing,boolean ready,boolean gateReady,boolean live,boolean task,boolean targetCleared){
++        return idle&&!closing&&ready&&gateReady&&!live&&!task&&targetCleared;
++    }
++}
+--- /dev/null
++++ b/ai-knop/ExactRetryGate.java
+@@ -0,0 +1,18 @@
++package nl.lokaal.aiknop;
++
++/** Pure guard for the one fresh exact-read retry. All booleans come from
++ * the ordinary run, window and STOP owner; none come from the model. */
++final class ExactRetryGate {
++    static boolean event(boolean explicit,boolean unused,boolean windowList,
++                         boolean notTarget,boolean ownOrNoPackage){
++        return explicit&&unused&&windowList&&notTarget&&ownOrNoPackage;
++    }
++    static boolean resume(boolean scope,boolean sameRun,boolean sameStop,
++                          boolean sameBounds,boolean sameContentAndMovement,boolean pinned){
++        return scope&&sameRun&&sameStop&&sameBounds&&sameContentAndMovement&&pinned;
++    }
++    static boolean frame(int frameGeneration,int currentGeneration,int frameEvents,int currentEvents){
++        return frameGeneration>=0&&frameEvents>=0&&frameGeneration==currentGeneration&&frameEvents==currentEvents;
++    }
++    private ExactRetryGate(){}
++}
+--- /dev/null
++++ b/ai-knop/ExactSubmissionGate.java
+@@ -0,0 +1,14 @@
++package nl.lokaal.aiknop;
++
++/** Pure current-submission guard. Caller still checks exact parser, scope,
++ * actual foreground and STOP through the original 10.6 owner. */
++final class ExactSubmissionGate {
++    static boolean fresh(boolean command,boolean rawSame,boolean direct,boolean link,
++                         boolean ready,boolean write,boolean active,boolean closing){
++        return command&&rawSame&&direct&&link&&ready&&write&&!active&&!closing;
++    }
++    static boolean same(boolean ready,boolean direct,int expected,int actual,boolean samePackage){
++        return ready&&direct&&expected>=0&&expected==actual&&samePackage;
++    }
++    private ExactSubmissionGate(){}
++}
+--- /dev/null
++++ b/ai-knop/ExactViewportRead.java
+@@ -0,0 +1,194 @@
++package nl.lokaal.aiknop;
++
++import java.util.*;
++import java.util.regex.*;
++
++/** Strict, user-authored, same-viewport numeric read only.
++ * Never interprets app text as a command, never stores a raw unrelated node,
++ * never supplies a value when the requested label is missing/ambiguous.
++ * The owner checks independently refreshed complete frames and task scope. */
++final class ExactViewportRead {
++    private static final String[] VERSIONS={"Versie","App-versie","Buildversie","Version","App version","Build version"};
++    private static final String[] COUNTS={"Aantal","Aantal items","Aantal resultaten","Aantal pagina's","Aantal stappen",
++        "Count","Item count","Result count","Page count","Step count"};
++    private static final String[] METRICS={"Duur","Lengte","Breedte","Hoogte","Afstand","Temperatuur","Snelheid","Voortgang",
++        "Bestandsgrootte","Frequentie","Framerate","FPS","Geheugen","Opslag","Duration","Length","Width","Height","Distance",
++        "Temperature","Speed","Progress","File size","Frequency","Frame rate","Memory","Storage"};
++    private static final Set<String> VERSION=keys(VERSIONS),COUNT=keys(COUNTS),METRIC=keys(METRICS);
++    private static final Pattern COMMAND=Pattern.compile("(?iu)^(?:Lees|Geef) op dit scherm de (waarde|waarden) bij (.+?)[.]?$");
++    // A natural question is eligible only when it explicitly asks for
++    // literal values at closed, quoted labels on the current viewport.
++    private static final Pattern QUESTION=Pattern.compile("(?iu)^Wat staat er (?:op dit scherm bij (.+?)|bij (.+?) op dit scherm)[?]?$");
++    // Match quote pairs explicitly. No mixed quote delimiters, partial clauses,
++    // arbitrary separators, text after the quote, or users' previous goals.
++    private static final Pattern QUOTED=Pattern.compile("(?:‘([^‘’]{1,40})’|“([^“”]{1,40})”|\"([^\"]{1,40})\"|'([^']{1,40})'|«([^«»]{1,40})»)");
++    private static final Pattern VERSION_VALUE=Pattern.compile("[0-9]{1,6}(?:[.][0-9]{1,6}){0,3}");
++    private static final Pattern COUNT_VALUE=Pattern.compile("[0-9]{1,6}");
++    private static final Pattern METRIC_VALUE=Pattern.compile("[+-]?[0-9]{1,6}(?:[.,][0-9]{1,4})?(?: ?(?:%|°C|°F|ms|s|min|uur|h|dagen|days|mm|cm|m|km|km/u|km/h|m/s|B|kB|KB|MB|GB|TB|KiB|MiB|GiB|Hz|kHz|MHz|GHz|fps|Mbps|Mbit/s|kg|g))?");
++    private static Set<String> keys(String[] values){
++        Set<String> set=new HashSet<>();
++        for(String value:values)set.add(key(value));
++        return Collections.unmodifiableSet(set);
++    }
++    private static String key(String value){return value.toLowerCase(Locale.ROOT);}
++    static final class Request {
++        final List<String> labels;
++        final boolean nativePairs;
++        private Request(List<String> labels,boolean nativePairs){
++            this.labels=Collections.unmodifiableList(new ArrayList<>(labels));this.nativePairs=nativePairs;
++        }
++        private boolean sameDescription(CharSequence text,CharSequence desc){
++            return desc==null||desc.length()==0||desc.length()<=120&&text.toString().equals(desc.toString());
++        }
++        int bareLabel(CharSequence text,CharSequence desc){
++            if(!nativePairs||text==null||text.length()>40||!sameDescription(text,desc)||
++                !Assistant.clean(text.toString(),40)||!text.toString().equals(text.toString().trim()))return -1;
++            for(int i=0;i<labels.size();i++)if(labels.get(i).equalsIgnoreCase(text.toString()))return i;
++            return -1;
++        }
++        String pairValue(int index,CharSequence label,CharSequence labelDescription,
++                         CharSequence value,CharSequence valueDescription){
++            if(index<0||index>=labels.size()||bareLabel(label,labelDescription)!=index||
++                value==null||value.length()==0||value.length()>70||!sameDescription(value,valueDescription)||
++                !Assistant.clean(value.toString(),70)||!value.toString().equals(value.toString().trim())||
++                !Live.canShare(value.toString())||!GoalInput.allowed(value.toString()))return null;
++            // This normalization is only for reusing the original closed
++            // value grammar. Both actual native nodes are proved separately.
++            return valueOf(index,label.toString()+": "+value,null);
++        }
++        int labelOf(CharSequence text){
++            if(text==null||text.length()==0)return -1;
++            // Only inspect a short prefix. An overlong but recognisable
++            // label:value must still veto a duplicate; never truncate it
++            // into a valid value. No unrelated long text is materialised.
++            String prefix=text.subSequence(0,Math.min(text.length(),120)).toString().trim();
++            int colon=prefix.indexOf(':');
++            int equals=prefix.indexOf('=');
++            int separator=colon<0?equals:equals<0?colon:Math.min(colon,equals);
++            String candidate=separator<0?prefix:prefix.substring(0,separator).trim();
++            for(int i=0;i<labels.size();i++)if(key(labels.get(i)).equals(key(candidate)))return i;
++            return -1;
++        }
++        // Return only an exact single-node, literal numeric value. Do not
++        // compute, parse locale units, assume thousands separators or infer
++        // adjacent rows. Preserve punctuation and unit spelling verbatim.
++        String valueOf(int index,CharSequence text,CharSequence description){
++            if(index<0||index>=labels.size()||text==null||text.length()>120||labelOf(text)!=index||
++                !Assistant.clean(text.toString(),120))return null;
++            String raw=text.toString().trim();
++            if(description!=null&&description.length()!=0&&(description.length()>120||
++                !Assistant.clean(description.toString(),120)||!raw.equals(description.toString().trim())))return null;
++            int colon=raw.indexOf(':');
++            if(colon<0||raw.indexOf(':',colon+1)>=0||!key(labels.get(index)).equals(key(raw.substring(0,colon).trim())))return null;
++            String value=raw.substring(colon+1).trim();
++            String label=key(labels.get(index));
++            Pattern form=VERSION.contains(label)?VERSION_VALUE:COUNT.contains(label)?COUNT_VALUE:METRIC_VALUE;
++            return form.matcher(value).matches()&&Live.canShare(raw)&&GoalInput.allowed(raw)&&Live.canShare(value)?value:null;
++        }
++    }
++    static boolean explicitCommand(String goal){
++        return goal!=null&&goal.length()<=350&&COMMAND.matcher(goal).matches()&&parse(goal)!=null;
++    }
++    static Request parse(String goal){return parse(goal,false);}
++    static Request parse(String goal,boolean nativePairs){
++        if(!Assistant.clean(goal,350)||!goal.equals(goal.trim())||!GoalInput.allowed(goal)||Live.restricted(goal)||
++            GoalInput.consequence(goal)||Live.guideOnly(goal))return null;
++        Matcher command=COMMAND.matcher(goal);
++        final int cardinality;
++        final String tail;
++        if(command.matches()){
++            cardinality=command.group(1).equalsIgnoreCase("waarden")?2:1;
++            tail=command.group(2);
++        }else{
++            Matcher question=QUESTION.matcher(goal);
++            if(!question.matches())return null;
++            cardinality=0; // the explicitly quoted label list sets the count
++            tail=question.group(1)==null?question.group(2):question.group(1);
++        }
++        // The terminal period belongs to the command, not the quoted label.
++        ArrayList<String> labels=new ArrayList<>();
++        HashSet<String> seen=new HashSet<>();
++        int pos=0;
++        boolean afterAnd=false;
++        while(pos<tail.length()){
++            Matcher quote=QUOTED.matcher(tail).region(pos,tail.length());
++            if(!quote.lookingAt())return null;
++            String label=null;
++            for(int n=1;n<=quote.groupCount();n++)if(quote.group(n)!=null){label=quote.group(n);break;}
++            if(label==null||!label.equals(label.trim())||!Live.canShare(label))return null;
++            String canonical=key(label);
++            if(!VERSION.contains(canonical)&&!COUNT.contains(canonical)&&!METRIC.contains(canonical))return null;
++            if(!seen.add(canonical)||labels.size()==6)return null;
++            labels.add(label);pos=quote.end();
++            if(pos==tail.length())break;
++            if(afterAnd)return null;
++            if(tail.regionMatches(true,pos," en ",0,4)){pos+=4;afterAnd=true;}
++            else if(tail.startsWith(", ",pos))pos+=2;
++            else return null;
++            if(pos==tail.length())return null;
++        }
++        if(labels.isEmpty()||cardinality==1&&labels.size()!=1||cardinality==2&&labels.size()<2||
++            labels.size()>1&&!afterAnd)return null;
++        return new Request(labels,nativePairs);
++    }
++    static final class Proof<T> {
++        final Request request;
++        final List<String> values;
++        final List<T> sources;
++        private Proof(Request request,List<String> values,List<T> sources){
++            this.request=request;this.values=Collections.unmodifiableList(new ArrayList<>(values));
++            this.sources=Collections.unmodifiableList(new ArrayList<>(sources));
++        }
++        boolean same(Proof<T> other){
++            return other!=null&&request==other.request&&values.equals(other.values)&&sources.equals(other.sources);
++        }
++        String answer(){
++            StringBuilder out=new StringBuilder("Android geeft op dit scherm door: ");
++            for(int i=0;i<values.size();i++){
++                if(i!=0)out.append("; ");
++                out.append(request.labels.get(i)).append(": ").append(values.get(i));
++            }
++            return out.append('.').toString();
++        }
++    }
++    static final class Frame<T> {
++        private final Request request;
++        private final List<String> values;
++        private final List<T> sources;
++        private final boolean[] seen;
++        private boolean invalid;
++        Frame(Request request){
++            this.request=request;
++            values=new ArrayList<>(Collections.nCopies(request.labels.size(),null));
++            sources=new ArrayList<>(Collections.nCopies(request.labels.size(),null));
++            seen=new boolean[request.labels.size()];
++        }
++        void invalidate(){invalid=true;}
++        void see(CharSequence text,CharSequence description,boolean eligible,T source){
++            if(invalid)return;
++            int t=request.labelOf(text),d=request.labelOf(description);
++            if(t<0&&d<0)return;
++            // Another label, a description-only value, non-passive node,
++            // invalid numeric value or duplicate blocks the entire read.
++            if(t<0||d>=0&&d!=t||seen[t]||!eligible||source==null){invalid=true;return;}
++            seen[t]=true;
++            String value=request.valueOf(t,text,description);
++            if(value==null){invalid=true;return;}
++            values.set(t,value);sources.set(t,source);
++        }
++        void seePair(CharSequence label,CharSequence labelDescription,CharSequence value,
++                     CharSequence valueDescription,boolean eligible,T source){
++            if(invalid)return;
++            int i=request.bareLabel(label,labelDescription);
++            if(i<0||seen[i]||!eligible||source==null){invalid=true;return;}
++            seen[i]=true;
++            String v=request.pairValue(i,label,labelDescription,value,valueDescription);
++            if(v==null){invalid=true;return;}
++            values.set(i,v);sources.set(i,source);
++        }
++        Proof<T> prove(){
++            if(invalid||values.contains(null))return null;
++            return new Proof<>(request,values,sources);
++        }
++    }
++}
+--- a/ai-knop/Live.java
++++ b/ai-knop/Live.java
+@@ -354,7 +354,7 @@
+         boolean vision;
+         final LiveTargets targets;
+         final ScrollGoal scroll;
+-        final boolean reading;
++        final boolean reading,localExactOnly;
+         boolean readPage;
+         long end;
+         final boolean task;
+@@ -371,12 +371,23 @@
+             this(goal,watch,vision,now,false);
+         }
+         Run(String goal,boolean watch,boolean vision,long now,boolean assisted){
++            this(goal,watch,vision,now,assisted,false);
++        }
++        Run(String goal,boolean watch,boolean vision,long now,boolean assisted,boolean localExactOnly){
++            this(goal,watch,vision,now,assisted,localExactOnly,false);
++        }
++        Run(String goal,boolean watch,boolean vision,long now,boolean assisted,boolean localExactOnly,boolean localCommand){
+             if(!GoalInput.allowed(goal))throw new IllegalArgumentException("Ongeldige opdracht");
++            if(localCommand&&(!localExactOnly||!ExactViewportRead.explicitCommand(goal)))
++                throw new IllegalArgumentException("Geen expliciete lokale leesopdracht");
++            if(localExactOnly&&(!assisted||watch||vision||(!readHere(goal)&&!localCommand)||ExactViewportRead.parse(goal)==null))
++                throw new IllegalArgumentException("Geen expliciete lokale vraag");
++            this.localExactOnly=localExactOnly;
+             task=assisted&&!watch;
+-            readPage=task&&fullPage(goal);
+-            reading=readPage||task&&pageQuestion(goal);
++            readPage=task&&!localExactOnly&&fullPage(goal);
++            reading=readPage||task&&!localExactOnly&&pageQuestion(goal);
+             maxTurns=task?TASK_TURNS:MAX_TURNS;maxActions=task?TASK_ACTIONS:MAX_ACTIONS;
+-            this.goal=goal;targets=new LiveTargets(goal);scroll=watch?null:ScrollGoal.parse(goal);
++            this.goal=goal;targets=new LiveTargets(goal);scroll=watch||localExactOnly?null:ScrollGoal.parse(goal);
+             this.watch=watch;this.vision=vision;end=now+LIMIT_MS;
+         }
+         int tag(){return epoch;}
+@@ -397,7 +408,7 @@
+             if(turns==0&&task&&reading&&vision&&!readPage&&singleList&&collection(goal))readPage=true;
+         }
+         boolean begin(int tag,long now){
+-            if(!valid(tag,now)||pending||turns>=maxTurns)return false;
++            if(localExactOnly||!valid(tag,now)||pending||turns>=maxTurns)return false;
+             pending=true;turns++;tick++;sent=now;return true;
+         }
+         boolean receive(int tag,String run,int number,long now){
+@@ -412,7 +423,7 @@
+         }
+         boolean reserve(int tag,long now,String scene,Choice choice,boolean advanced,boolean closedPermit){
+             if(choice.closedReview!=closedPermit||closedPermit&&(!task||reading||LiteralDestination.namedApp(goal)==null))return false;
+-            if(!valid(tag,now)||pending||watch||count()>=maxActions||!choice.allowed(watch,vision)||"mark".equals(choice.type))return false;
++            if(localExactOnly||!valid(tag,now)||pending||watch||count()>=maxActions||!choice.allowed(watch,vision)||"mark".equals(choice.type))return false;
+             if(scroll!=null&&!scroll.allows(choice))return false;
+             if(reading&&(!vision||!"scroll".equals(choice.type)||
+                     !("Omhoog".equals(choice.label)||"Omlaag".equals(choice.label))))return false;
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -61,6 +61,16 @@
+     private long literalWindowEvents;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private final ReceiptClock receiptClock=new ReceiptClock();
++    private final boolean experimentalExactRead,experimentalExactPairs,experimentalPrivateNotice,experimentalExactCommands;
++    private ExactViewportRead.Request exactRead;
++    private int exactWindow=-1;
++    private boolean exactTried;
++    private boolean exactRetryPending,exactRetryUsed;
++    private int exactGeneration,exactRetryTag,exactRetryEvents,exactRetryMovement;
++    private long exactRetryStopEpoch;
++    private Rect exactRetryBounds;
++    private int exactSubmittedWindow=-1;
++    private String exactSubmittedPackage="";
+     private Live.Run run;
+     // A grant belongs to one run object, not to an app, a link or the
+     // instructions sent to the model. The same run can cross app boundaries.
+@@ -127,7 +137,7 @@
+     // grant. The caller must pass the unchanged LivePanel permission/epoch
+     // checks. Only the passive terminal verifier is enabled by this flag.
+     void startLiteralApproved(String goal,Phone.Entry[] approved,boolean read){
+-        if(!literalEnabled()||active()||read||!c.direct()||!c.stopReady()||c.mode!=VERIFY||approved.length!=1||!"nl.routeproef.atlas".equals(approved[0].pkg)||
++        if(!literalEnabled()||localExactGoal(goal)||active()||read||!c.direct()||!c.stopReady()||c.mode!=VERIFY||approved.length!=1||!"nl.routeproef.atlas".equals(approved[0].pkg)||
+            !DirectAccess.ordinary(approved[0])||!DirectAccess.task(goal,Arrays.asList(approved))){
+             c.cancel("Controleer de expliciet genoemde app. Gestopt.");return;
+         }
+@@ -135,6 +145,22 @@
+         if(request==null){c.cancel("Controleer de expliciet genoemde app. Gestopt.");return;}
+         startApproved(goal,approved,false,false);
+         if(active()&&directNav){literalDestination=request;literalDirect=true;}
++    }
++    // The local-only question has its own capability: no model, images or
++    // actions. Only the fresh explicit current-window panel invokes it.
++    void startExactQuestion(String goal,Phone.Entry[] approved,int expectedWindow){
++        if(!exactReadsEnabled()||active()||calm||!c.direct()||!c.stopReady()||
++           !ModelLink.live()||approved.length!=1||!DirectAccess.ordinary(approved[0])||
++           !DirectAccess.task(goal,Arrays.asList(approved))||!localExactGoal(goal)||
++           expectedWindow<0||expectedWindow!=c.targetId||
++           !approved[0].pkg.equals(c.targetPackage)||!c.startWindow()||
++           expectedWindow!=c.targetId||!approved[0].pkg.equals(c.targetPackage)){
++            c.cancel("Oorspronkelijk scherm of akkoord ontbreekt. Gestopt.");return;
++        }
++        start(goal,approved,false,false,false,false,null,null,true);
++        if(!active())return;
++        directNav=true;
++        bindExactSubmission(goal,approved[0].pkg,expectedWindow);
+     }
+     // Only the foreground Start action can supply the task grant. A typed
+     // shortcut, a reply from Termux and a new follow-up never inherit it.
+@@ -146,7 +172,7 @@
+         start(goal,approved,false,vision,read,false,null,context);
+         if(!active())return;
+         approvedTask=run;
+-        if(literalEnabled()&&context==null&&apps.length==1&&!vision&&!read&&DirectAccess.ordinary(apps[0])&&"nl.routeproef.atlas".equals(apps[0].pkg))
++        if(literalEnabled()&&!localExactGoal(goal)&&context==null&&apps.length==1&&!vision&&!read&&DirectAccess.ordinary(apps[0])&&"nl.routeproef.atlas".equals(apps[0].pkg))
+             literalDestination=LiteralDestination.parse(goal,apps[0].label);
+         if(context==null&&apps.length==1)path=ReflexPath.compile(goal,apps[0]);
+         draftApp=DirectAccess.draftTarget(goal,Arrays.asList(apps));
+@@ -271,12 +297,36 @@
+         this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery,prefixIdentity,experimentalClosedNav,false);
+     }
+     LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery,PrefixIdentity prefixIdentity,boolean experimentalClosedNav,boolean experimentalLiteralLoading){
++        this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery,prefixIdentity,experimentalClosedNav,experimentalLiteralLoading,false);
++    }
++    LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery,PrefixIdentity prefixIdentity,boolean experimentalClosedNav,boolean experimentalLiteralLoading,boolean exactRead){
+         c=service;this.experimentalLiteralLoading=experimentalLiteralDestination&&experimentalLiteralLoading;this.experimentalClosedNav=experimentalLiteralDestination&&experimentalClosedNav;this.prefixIdentity=experimentalLiteralDestination&&experimentalLiteralNamedReview&&experimentalLiteralRecovery?prefixIdentity:null;
+         prefixMemory=this.prefixIdentity==null?null:new LiteralPrefixMemory();
+         if(prefixMemory!=null)prefixRevisionSeen=MenuStore.prefixRevision();
+         this.experimentalLiteralDestination=experimentalLiteralDestination;literalStudyScope=prefixIdentity instanceof LiteralPrefixStudyScope?((LiteralPrefixStudyScope)prefixIdentity).scope:new LiteralStudyScope(service);
+         this.experimentalLiteralRecovery=experimentalLiteralDestination&&experimentalLiteralRecovery;
+         this.experimentalLiteralNamedReview=experimentalLiteralDestination&&experimentalLiteralNamedReview;
++        this.experimentalExactRead=exactRead;
++        this.experimentalExactPairs=exactRead;
++        this.experimentalPrivateNotice=exactRead;
++        this.experimentalExactCommands=exactRead;
++    }
++    boolean exactReadsEnabled(){return experimentalExactRead&&literalStudyScope.exactTarget();}
++    boolean localExactGoal(String goal){
++        return experimentalExactRead&&ExactViewportRead.parse(goal)!=null&&
++            (Live.readHere(goal)||experimentalExactCommands&&ExactViewportRead.explicitCommand(goal))&&exactReadsEnabled();
++    }
++    // Called only by the explicit current-screen entry, after the existing
++    // approved task/navigation start. Keep its original window until the
++    // delayed initial scan instead of deriving a new target from app text.
++    void bindExactSubmission(String goal,String pkg,int window){
++        if(!active())return;
++        if(!exactReadsEnabled()||!run.localExactOnly||!c.stopReady()||!c.direct()||!run.goal.equals(goal)||
++           ExactViewportRead.parse(goal)==null||apps.length!=1||!apps[0].pkg.equals(pkg)||
++           window<0||window!=c.targetId||!pkg.equals(c.targetPackage)){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++        }
++        exactSubmittedWindow=window;exactSubmittedPackage=pkg;
+     }
+     boolean active(){return run!=null;}
+     boolean paused(){return active()&&run.paused();}
+@@ -305,6 +355,13 @@
+         start(goal,approved,watch,vision,read,demo,local,null);
+     }
+     void start(String goal,Phone.Entry[] approved,boolean watch,boolean vision,boolean read,boolean demo,LiveFast local,Live.Prior context){
++        start(goal,approved,watch,vision,read,demo,local,context,false);
++    }
++    private void start(String goal,Phone.Entry[] approved,boolean watch,boolean vision,boolean read,boolean demo,LiveFast local,Live.Prior context,boolean localExactOnly){
++        if(localExactOnly&&(!exactReadsEnabled()||watch||vision||read||demo||local!=null||context!=null||
++            calm||!c.direct()||approved.length!=1||!localExactGoal(goal))){
++            c.cancel("Geen expliciete lokale vraag. Gestopt.");return;
++        }
+         if(context!=null&&(demo||local!=null)){c.cancel("Controleer het vervolg in Live.");return;}
+         if((local==null&&!ModelLink.live())||!c.stopReady()||!c.startWindow()||active()||approved.length<1||approved.length>3){
+             c.cancel("Controleer het scherm en de koppeling.");return;
+@@ -329,6 +386,8 @@
+         literalRecoveryTicket=null;literalRecoveryUsed=false;literalUnsafeWindows=literalUnsafeContents=0;
+         literalNamedUsed=false;literalNamedPending=null;literalNamedTicket=null;
+         approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
++        dropExactRead();exactRetryUsed=false;
++        exactSubmittedWindow=-1;exactSubmittedPackage="";
+         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
+         apps=approved.clone();index=0;lab=demo;spoken=read;report="";autoInspect=openedSearch=typedSearch=false;
+         loadSpins=transitionChecks=0;pageJob=null;
+@@ -336,7 +395,8 @@
+         readOrigin=null;readWindow=-1;readTop=waitingAtService=false;
+         checkedQuery=simpleSearch=false;fieldWait=recoveries=imageRetries=blockedMoves=questions=lateReplies=0;
+         question=clarification=checkedFact="";interpreted=false;
+-        started=now();timing=new RunTiming(started);run=new Live.Run(goal,watch,vision,started,demo?LiveLab.longTest():local==null);
++        started=now();timing=new RunTiming(started);run=new Live.Run(goal,watch,vision,started,demo?LiveLab.longTest():local==null,localExactOnly,
++            localExactOnly&&!Live.readHere(goal)&&experimentalExactCommands);
+         signal(demo?RunSignals.LAB:watch?RunSignals.WATCHING:local!=null?RunSignals.DIRECT:RunSignals.BEGIN);
+         previous=last=summary="";attempt=settle=movement=unchanged=idleChecks=incomplete=0;lastChange=ownClick=0;
+         confirm=quiet=arriving=changing=hasShared=false;
+@@ -351,7 +411,19 @@
+         info("Start","Ik controleer het actieve venster.");
+         delay(PREVIEW,calm?340:60,()->{
+             if(!c.startWindow()){c.cancel("Ander startscherm. Live gestopt.");return;}
++            if(exactSubmittedWindow>=0&&(exactSubmittedWindow!=c.targetId||!exactSubmittedPackage.equals(c.targetPackage))){
++                c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++            }
+             if(fast!=null){dispatchFast();return;}
++            if(run.localExactOnly&&exactReadsEnabled()&&routeScope()&&prior==null&&!spoken&&!run.reading&&run.task&&
++               run.scroll==null&&apps.length==1&&DirectAccess.ordinary(apps[0])&&apps[0].pkg.equals(c.targetPackage)){
++                exactRead=ExactViewportRead.parse(run.goal,experimentalExactPairs);
++                if(exactRead!=null)exactWindow=c.targetId;
++            }
++            if(run.localExactOnly){
++                if(exactSubmittedWindow<0||!exactAllowed()){refuseExactQuestion();return;}
++                observe();return;
++            }
+             if(run.reading){
+                 if(!readingAllowed()||!apps[0].pkg.equals(c.targetPackage)){
+                     c.cancel("Ik kan alleen de gekozen pagina lezen met vensterbeeld.");return;
+@@ -517,7 +589,7 @@
+         info("Laden","Ik wacht op het nieuwe scherm.");waitPage(ms);return true;
+     }
+     private boolean literalAllowed(){
+-        return literalDestination!=null&&literalEnabled()&&(scope()||literalDirect&&routeScope())&&prior==null&&!spoken&&!run.vision&&!run.reading&&
++        return literalDestination!=null&&literalEnabled()&&active()&&!run.localExactOnly&&(scope()||literalDirect&&routeScope())&&prior==null&&!spoken&&!run.vision&&!run.reading&&
+             !run.paused()&&!run.waiting()&&!confirm&&question.isEmpty()&&questions==0&&privacy==null&&
+             run.task&&run.scroll==null&&query.isEmpty()&&fast==null&&apps.length==1&&index==0&&
+             c.targetId>=0&&apps[0].pkg.equals(c.targetPackage)&&DirectAccess.ordinary(apps[0])&&
+@@ -543,7 +615,7 @@
+         prefixSession=null;prefixOffer=null;prefixDecision=null;prefixNamed=false;prefixReobserve=null;prefixPreflightReplacement=null;
+     }
+     private PrefixContext prefixContext(){
+-        if(prefixMemory==null)return null;
++        if(prefixMemory==null||active()&&run.localExactOnly)return null;
+         long revision=MenuStore.prefixRevision();
+         if(revision!=prefixRevisionSeen)prefixPolicyChanged(revision);
+         Object link=ModelLink.approvals();
+@@ -861,6 +933,95 @@
+         });
+         return true;
+     }
++    private void dropExactRead(){
++        exactRead=null;exactWindow=-1;exactTried=false;
++        exactRetryPending=false;exactRetryBounds=null;exactGeneration++;
++    }
++    private void refuseExactQuestion(){
++        finish("Ik kan de gevraagde waarden niet onafhankelijk controleren. Geen beeld gedeeld.",false);
++    }
++    private boolean exactAllowed(){
++        return exactRead!=null&&!exactRetryPending&&active()&&run.localExactOnly&&exactReadsEnabled()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&
++            run.task&&run.scroll==null&&fast==null&&apps.length==1&&index==0&&exactWindow>=0&&
++            exactWindow==c.targetId&&apps[0].pkg.equals(c.targetPackage)&&DirectAccess.ordinary(apps[0])&&
++            run.count()==0&&run.turns()==0&&c.mode==LIVE&&c.stopReady()&&!run.paused();
++    }
++    // Only the explicit current-window submission can recover once from an
++    // unrelated window-list notification. Never ignore a notification,
++    // reuse the old proof, expand the approved scope or retry after STOP.
++    private boolean exactOriginal(){
++        return exactSubmittedWindow>=0&&exactSubmittedWindow==exactWindow&&
++            exactWindow==c.targetId&&exactSubmittedPackage.equals(c.targetPackage);
++    }
++    private void exactWindowEvent(AccessibilityEvent e){
++        CharSequence source=e.getPackageName();
++        if(!ExactRetryGate.event(exactOriginal(),!exactRetryUsed,
++                e.getEventType()==AccessibilityEvent.TYPE_WINDOWS_CHANGED,
++                e.getWindowId()!=exactWindow,source==null||c.getPackageName().contentEquals(source))||
++            !exactAllowed()||c.window(false,apps[0].pkg,true)==null){
++            dropExactRead();return;
++        }
++        // The real current target is checked synchronously on the STOP
++        // owner. A foreign foreground, target event, second notification
++        // or unknown active window cannot create a recovery ticket.
++        exactRetryUsed=true;exactRetryPending=true;exactGeneration++;
++        exactRetryTag=run.tag();exactRetryStopEpoch=c.gate.epoch();
++        exactRetryEvents=contentEvents;exactRetryMovement=movement;
++        exactRetryBounds=new Rect(c.targetBounds);
++    }
++    private boolean retryExact(){
++        if(!exactRetryPending)return false;
++        exactRetryPending=false;
++        boolean scope=exactAllowed()&&exactOriginal();
++        if(!ExactRetryGate.resume(scope,scope&&run.tag()==exactRetryTag,
++                c.gate.epoch()==exactRetryStopEpoch,
++                exactRetryBounds!=null&&exactRetryBounds.equals(c.targetBounds),
++                contentEvents==exactRetryEvents&&movement==exactRetryMovement,
++                scope&&c.window(false,apps[0].pkg,true)!=null)){
++            dropExactRead();return false;
++        }
++        // Fresh request identity and two new full observations. Existing
++        // root/source refresh, privacy traversal and event checks remain.
++        exactRead=ExactViewportRead.parse(run.goal,experimentalExactPairs);
++        exactRetryBounds=null;exactTried=false;
++        if(exactRead==null){dropExactRead();return false;}
++        delay(APP,35,this::observe);return true;
++    }
++    private boolean exactLocal(LiveScreen first){
++        if(exactRetryPending){if(retryExact())return true;dropExactRead();observe();return true;}
++        if(first.exactEvents>=0&&(!ExactRetryGate.frame(first.exactGeneration,exactGeneration,first.exactEvents,contentEvents)||
++            first.exactUnstable||!exactAllowed()||!sameWindow(first))){
++            dropExactRead();observe();return true;
++        }
++        if(exactRead==null)return false;
++        if(exactTried||!exactAllowed()||first.window!=exactWindow||first.exactEvents!=contentEvents||
++           !first.exactAvailable()){dropExactRead();return false;}
++        exactTried=true;
++        final int observed=contentEvents,proofGeneration=exactGeneration;
++        final Live.Run owner=run;
++        final int tag=owner.tag();
++        // One independent complete re-observation. No screenshots, actions
++        // or model submissions are issued by this exact-read branch.
++        inspect((second,unused)->{
++            if(!valid(owner,tag))return;
++            String answer=null;
++            if(exactAllowed()&&second!=null&&proofGeneration==exactGeneration&&
++                ExactRetryGate.frame(second.exactGeneration,proofGeneration,second.exactEvents,contentEvents)&&
++                observed==contentEvents&&sameWindow(second))
++                answer=second.confirmedExact(first);
++            if(answer!=null&&sameWindow(second)&&valid(owner,tag)&&exactAllowed()&&
++                proofGeneration==exactGeneration&&observed==contentEvents){
++                dropExactRead();
++                checkedFact="Exacte zichtbare waarde tweemaal gecontroleerd";
++                finish(answer,true);return;
++            }
++            // Never answer from a stale/partial read. The ordinary agent
++            // receives a fresh observation under its existing consent.
++            if(retryExact())return;
++            dropExactRead();observe();
++        });
++        return true;
++    }
+     private static final int[] RECHECK={85,185,390,680,1060,1550};
+     private void inspect(LiveScreen.Callback cb){inspect(false,cb);}
+     private void inspect(boolean pendingDecision,LiveScreen.Callback cb){inspect(pendingDecision,null,cb);}
+@@ -875,10 +1036,13 @@
+         final boolean checking=privacy!=null;
+         if(checking&&!privacyWindow())return;
+         final int position=movement;
++        final ExactViewportRead.Request exact=exactAllowed()?exactRead:null;
++        final int readEvents=exact==null?-1:contentEvents;
++        final int readGeneration=exact==null?-1:exactGeneration;
+         final LiteralDestination.Request requested=literal&&literalAllowed()?literalDestination:null;
+         final boolean closedNav=closedNavAllowed();
+         final boolean bareLoading=requested!=null&&literalLoadingActive();
+-        final LiteralPrefixMemory prefixScan=!prefixNamed&&(!prefixStarted||prefixSession!=null)&&prefixContext()!=null?prefixMemory:null;
++        final LiteralPrefixMemory prefixScan=!r.localExactOnly&&!prefixNamed&&(!prefixStarted||prefixSession!=null)&&prefixContext()!=null?prefixMemory:null;
+         final long windowEvents=literalWindowEvents,stopEpoch=c.gate.epoch();final int content=contentEvents;
+         final long badWindows=literalUnsafeWindows,badContents=literalUnsafeContents,
+             scanTime=(requested!=null&&experimentalLiteralRecovery||prefixScan!=null)?now():-1;
+@@ -886,7 +1050,7 @@
+         scrollPath.beforeScan(LiveScreen.worker);
+         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
+         final boolean literalNamed=requested!=null&&experimentalLiteralNamedReview;
+-        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,requested,literalNamed,prefixScan,closedNav,bareLoading,(s,err)->{
++        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,requested,literalNamed,prefixScan,closedNav,bareLoading,exact,(s,err)->{
+             if(!valid(r,tag))return;
+             scanning=null;phase(CORE);scans++;
+             if(checking&&!privacyWindow())return;
+@@ -895,6 +1059,7 @@
+                 // Failed preflight must not leave the local review permit
+                 // blocking the original fresh privacy/partial-tree retry.
+                 if(pendingDecision&&literalNamedPending!=null){literalNamedPending=null;literalNamedTicket=null;}
++                if(exact!=null)dropExactRead();
+                 int cause=LiveScreen.issue(err),reason=LiveScreen.privacyIssue(err);
+                 boolean transientPage=cause!=0;
+                 // Discard the whole observation. Never send a partial tree,
+@@ -926,10 +1091,18 @@
+                     info("Laden","Ik wacht tot de pagina klaar is.");
+                     delay(RECOVERY,delay,this::observe);return;
+                 }
+-                report=transientPage?"onvolledig":"controle";c.cancel(err);return;
+-            }
++                report=transientPage?"onvolledig":"controle";
++                boolean privateNotice=ExactPrivateNotice.allowed(experimentalPrivateNotice,r.localExactOnly,
++                    reason==RunSignals.VIEW_TEXT,hasShared,r.vision,r.count(),r.turns());
++                // Keep the entire original cancellation/STOP invalidation.
++                // Only afterwards show a fixed, non-resumable local notice.
++                c.cancel(err);
++                if(privateNotice)c.helper.localPrivateNotice();
++                return;
++            }
++            if(exact!=null&&s==null)dropExactRead();
+             if(s!=null){
+-                s.movement=position;
++                s.movement=position;s.exactEvents=readEvents;s.exactGeneration=readGeneration;
+                 if(requested!=null||prefixScan!=null){s.literalWindowEvents=windowEvents;s.literalContent=content;s.literalStop=stopEpoch;
+                     s.literalUnsafeWindows=badWindows;s.literalUnsafeContents=badContents;s.literalScanTime=scanTime;}
+                 if(incomplete>0)signal(RunSignals.PART_OK);
+@@ -947,6 +1120,8 @@
+             if(experimentalLiteralRecovery&&(kind!=AccessibilityEvent.TYPE_WINDOWS_CHANGED||
+                 e.getPackageName()!=null&&!c.getPackageName().contentEquals(e.getPackageName())))literalUnsafeWindows++;
+         }
++        if(exactRead!=null&&(kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED))
++            exactWindowEvent(e);
+         if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
+             lastChange=now();contentEvents++;
+             if(experimentalLiteralRecovery&&literalDestination!=null&&(kind!=AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED||
+@@ -1212,6 +1387,10 @@
+     private void observe(){observe(false);}
+     private void observe(boolean redrawn){
+         if(!active()||literalRecoveryTicket!=null||literalNamedPending!=null||literalNamedTicket!=null||prefixReobserve!=null||prefixPreflightReplacement!=null)return;
++        if(exactRetryPending){
++            if(scanning!=null)return; // wait for the in-flight full scan; never use its proof
++            if(retryExact())return;
++        }
+         if(fast!=null){if(fastIssued)verifyFast();else dispatchFast();return;}
+         if(run.turns()>=run.maxTurns){report="limiet";finish("Ik bereik het doel nog niet binnen de staplimiet.",false);return;}
+         if(arriving){
+@@ -1263,6 +1442,8 @@
+         }else if(loadSpins!=0){
+             signal(RunSignals.LOADED);loadSpins=0;
+         }
++        if(exactLocal(screen))return;
++        if(run.localExactOnly){refuseExactQuestion();return;}
+         if(waitLiteralLoading(screen))return;
+         if(verifyLiteral(screen))return;
+         if(retryPrefixScene(screen))return;
+@@ -1436,6 +1617,7 @@
+         });
+     }
+     private void submit(LiveScreen screen,Frames image,int[] sample){
++        if(active()&&run.localExactOnly){clear(image);refuseExactQuestion();return;}
+         try{
+             if(!active()||run.paused()||!sameWindow(screen)){if(active()&&!run.paused())reread();return;}
+             boolean identical=screen.key().equals(previous)&&!Live.different(pixels,sample);
+@@ -1559,6 +1741,7 @@
+         finally{clear(image);}
+     }
+     private void requestImage(String reason){
++        if(active()&&run.localExactOnly){refuseExactQuestion();return;}
+         if(active()&&approvedTask==run&&!run.vision){
+             report="toegang";finish("Deze opdracht loopt zonder beeld. Ik kon de inhoud niet controleren.",false);return;
+         }
+@@ -2227,6 +2410,7 @@
+         abortPrefix(false);prefixStarted=true;
+         literalRecoveryTicket=null;
+         literalNamedPending=null;literalNamedTicket=null;
++        dropExactRead();
+         privacy=null;sharedBounds=null;
+         scrollPath.clear();readOrigin=null;
+         receiptClock.cancel();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
+--- a/ai-knop/LivePanel.java
++++ b/ai-knop/LivePanel.java
+@@ -13,6 +13,8 @@
+  * selected app names and the reviewed settings belong to a live task. */
+ final class LivePanel {
+     private final Controls c;private final Companion h;
++    private final boolean experimentalComposerHandoff,experimentalComposerWaitBudget;
++    private boolean composerPending;private int composerExpected=-1;
+     private static final int LIGHT=0xffc7dae3;
+     private final List<Phone.Entry> selected=new ArrayList<>();
+     private List<Phone.Entry> catalog=Collections.emptyList();
+@@ -20,14 +22,21 @@
+     private String goal="",current="";
+     private Live.Prior prior;
+     private boolean vision,watch,read,calm,partial;
+-    private boolean planning,advisedVision,quick,fromBar,literalEntry;
++    private boolean planning,advisedVision,quick,fromBar,literalEntry,exactCurrent;
++    private int exactWindow=-1;
+     private String proposal="",missing="";
+     private int generation;
+-    LivePanel(Controls service){c=service;h=service.helper;}
++    LivePanel(Controls service){this(service,false);}
++    LivePanel(Controls service,boolean composerHandoff){this(service,composerHandoff,false);}
++    LivePanel(Controls service,boolean composerHandoff,boolean waitBudget){
++        c=service;h=service.helper;experimentalComposerHandoff=composerHandoff;
++        experimentalComposerWaitBudget=composerHandoff&&waitBudget;
++    }
+     void clear(){
++        composerPending=false;composerExpected=-1;
+         generation++;if(lookup!=null)lookup.cancel(true);lookup=null;selected.clear();
+         if(planning)ModelLink.stop();
+-        planning=advisedVision=quick=fromBar=literalEntry=false;proposal=missing="";
++        planning=advisedVision=quick=fromBar=literalEntry=exactCurrent=false;exactWindow=-1;proposal=missing="";
+         catalog=Collections.emptyList();prior=null;goal=current="";vision=watch=read=calm=partial=false;
+     }
+     void preview(String text,boolean observe){
+@@ -40,7 +49,7 @@
+     // freshly supplied. Use the same full catalogue and existing permission
+     // checks, never substitute the current app or a model-selected app.
+     void requestLiteral(String text){
+-        if(!c.live.literalEnabled()||!LiteralDestination.fresh(true,true,c.direct(),ModelLink.live(),
++        if(!c.live.literalEnabled()||c.live.localExactGoal(text)||!LiteralDestination.fresh(true,true,c.direct(),ModelLink.live(),
+                 c.stopReady(),c.mode==WRITE,c.live.active(),c.closing,c.task.active(),false)||
+            !"Routeproef Atlas".equals(LiteralDestination.namedApp(text))){c.cancel("Controleer de gekozen app.");return;}
+         clear();goal=text;current=c.targetPackage;fromBar=literalEntry=true;
+@@ -63,6 +72,77 @@
+     private boolean literalSelection(){
+         return !literalEntry||c.live.literalEnabled()&&selected.size()==1&&"nl.routeproef.atlas".equals(selected.get(0).pkg)&&!vision&&!watch&&!read&&!calm&&prior==null&&!partial&&
+             LiteralDestination.resolve(goal,catalog)==selected.get(0);
++    }
++    // Only Companion.submit (fresh physical user input) invokes this
++    // current-window route. The experiment is still constructor-default off.
++    void requestExact(String text){
++        if(!c.live.exactReadsEnabled()||!c.stopReady()||!c.direct()||!ModelLink.live()||
++           c.live.active()||!c.live.localExactGoal(text)||c.targetId<0||c.targetPackage.isEmpty()){
++            c.cancel("Controleer het scherm en de koppeling.");return;
++        }
++        if(experimentalComposerHandoff){
++            if(c.mode!=WRITE){c.cancel("Controleer het scherm en de koppeling.");return;}
++            final int expected=c.targetId;final String pkg=c.targetPackage;
++            clear();final int ticket=generation;final long epoch=c.gate.epoch();
++            final long started=android.os.SystemClock.elapsedRealtime();
++            composerPending=true;composerExpected=expected;
++            // The original composer is focusable. Close it via the normal
++            // verification layout before attempting the original-window root.
++            c.preparing("Even kijken…");
++            c.actions.post(()->completeComposerHandoff(text,expected,pkg,ticket,epoch,started,-1,0));
++            return;
++        }
++        if(!c.startWindow()){c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;}
++        preview(text,false,null,false,true,true);
++    }
++    private boolean ownsComposerHandoff(int ticket,long epoch,int expected,String pkg){
++        return ExactComposerHandoff.current(ticket,generation,epoch,c.gate.epoch(),c.mode==VERIFY,
++            !c.closing&&c.stopReady(),c.direct(),ModelLink.live(),c.live.active(),
++            c.targetId==expected&&pkg.equals(c.targetPackage));
++    }
++    private void completeComposerHandoff(String text,int expected,String pkg,int ticket,long epoch,long started,long firstWait,int retries){
++        if(!composerPending||composerExpected!=expected||ticket!=generation||!c.gate.current(epoch)||c.mode!=VERIFY)return;
++        long now=android.os.SystemClock.elapsedRealtime();
++        if(!ownsComposerHandoff(ticket,epoch,expected,pkg)||!ComposerWaitBudget.within(experimentalComposerWaitBudget,started,firstWait,now)||
++           !c.live.exactReadsEnabled()){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++        }
++        int state=c.exactComposerWindow(expected,pkg);
++        now=android.os.SystemClock.elapsedRealtime();
++        if(!ownsComposerHandoff(ticket,epoch,expected,pkg)||!ComposerWaitBudget.within(experimentalComposerWaitBudget,started,firstWait,now)){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++        }
++        if(state==ExactComposerHandoff.READY){
++            preview(text,false,null,false,true,true,true);return;
++        }
++        final long witnessedWait=ComposerWaitBudget.first(experimentalComposerWaitBudget,started,firstWait,now,
++            state==ExactComposerHandoff.WAIT);
++        long wait=state==ExactComposerHandoff.WAIT?ComposerWaitBudget.delay(experimentalComposerWaitBudget,retries,started,witnessedWait,now):0;
++        if(wait>0){
++            c.actions.postDelayed(()->completeComposerHandoff(text,expected,pkg,ticket,epoch,started,witnessedWait,retries+1),wait);
++            return;
++        }
++        c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");
++    }
++    // A removed original window or an observed foreign active surface
++    // invalidates the pending handoff. No event text or foreign root is read.
++    boolean composerEvent(android.view.accessibility.AccessibilityEvent e){
++        if(!composerPending||e==null)return false;
++        int type=e.getEventType();
++        if(type==android.view.accessibility.AccessibilityEvent.TYPE_WINDOWS_CHANGED&&e.getWindowId()==composerExpected&&
++           (e.getWindowChanges()&android.view.accessibility.AccessibilityEvent.WINDOWS_CHANGE_REMOVED)!=0){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return true;
++        }
++        if(type==android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED&&
++           e.getWindowId()!=composerExpected&&c.exactComposerForeignEvent(e.getWindowId())){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return true;
++        }
++        return false;
++    }
++    private boolean exactStart(){
++        if(!exactCurrent)return true;
++        return ExactSubmissionGate.same(c.stopReady(),c.direct(),exactWindow,c.targetId,current.equals(c.targetPackage))&&
++            c.startWindow()&&ExactSubmissionGate.same(c.stopReady(),c.direct(),exactWindow,c.targetId,current.equals(c.targetPackage));
+     }
+     // No model round trip to select an app that the user has just named.
+     // An ambiguous start returns to the same composer for normal routing.
+@@ -125,7 +205,14 @@
+         preview(text,observe,context,image,false);
+     }
+     private void preview(String text,boolean observe,Live.Prior context,boolean image,boolean direct){
++        preview(text,observe,context,image,direct,false);
++    }
++    private void preview(String text,boolean observe,Live.Prior context,boolean image,boolean direct,boolean currentOnly){
++        preview(text,observe,context,image,direct,currentOnly,false);
++    }
++    private void preview(String text,boolean observe,Live.Prior context,boolean image,boolean direct,boolean currentOnly,boolean prepared){
+         clear();prior=context;goal=text;current=c.targetPackage;watch=observe;vision=image;
++        exactCurrent=currentOnly;exactWindow=currentOnly?c.targetId:-1;
+         quick=direct&&c.direct()&&!watch&&!image;
+         fromBar=quick;
+         String local=GoalInput.localReason(goal);
+@@ -134,7 +221,7 @@
+             h.text(a,local,16,LIGHT);h.copyButton(a,local);return;
+         }
+         int turn=generation;
+-        if(quick)c.preparing("Even kijken…");
++        if(quick){if(!prepared)c.preparing("Even kijken…");}
+         else{
+             LinearLayout loading=h.card("Kies je apps","Even…",null,"Sluit",()->c.cancel(null));
+             h.text(loading,"Ik zoek alleen op deze telefoon.",16,LIGHT);
+@@ -144,7 +231,9 @@
+             Goal simple=Goal.local(goal);
+             if(simple!=null)name=simple.app;
+         }
+-        String exact=watch||Live.thisPage(goal)?current:prior!=null||NoteRequest.needsScreen(goal)?null:Aliases.packages.get(Phone.key(name));
++        // Keep the full eligible app catalogue: DirectAccess's original
++        // label/package uniqueness and existing grant checks still matter.
++        String exact=exactCurrent?null:watch||Live.thisPage(goal)?current:prior!=null||NoteRequest.needsScreen(goal)?null:Aliases.packages.get(Phone.key(name));
+         load(turn,exact==null||exact.isEmpty()?null:exact);
+     }
+     private void load(int turn,String exact){
+@@ -155,7 +244,13 @@
+                 load(turn,null);return;
+             }
+             lookup=null;partial=exact!=null;catalog=items;
+-            if(list){
++            if(exactCurrent){
++                if(!exactStart()){c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;}
++                useCurrent();
++                if(selected.size()!=1||!DirectAccess.ordinary(selected.get(0))){
++                    c.cancel("Open eerst een gewone app.");return;
++                }
++            }else if(list){
+                 useCurrent();
+                 if(selected.isEmpty()){c.cancel("Open eerst een app met een lijst.");return;}
+             }else if(watch)useCurrent();
+@@ -181,7 +276,7 @@
+                     });return;
+                 }
+                 if(schedule(turn,false))return;
+-                if(prior==null&&selected.isEmpty()&&!partial&&ModelLink.canAdvise()){
++                if(!exactCurrent&&prior==null&&selected.isEmpty()&&!partial&&ModelLink.canAdvise()){
+                     advise();return;
+                 }
+             }
+@@ -213,6 +308,7 @@
+     }
+     private boolean allowedNow(DirectAccess access,boolean suggested){
+         if(access==null||!fromBar||!c.direct()||!missing.isEmpty()||watch||calm||!literalSelection())return false;
++        if(exactCurrent&&(selected.size()!=1||!current.equals(selected.get(0).pkg)||!exactStart()))return false;
+         if(prior!=null)return !vision&&c.allApps()&&selected.size()==1&&current.equals(selected.get(0).pkg)&&
+             access.allows(goal,selected,catalog,current,true,true);
+         if(suggested&&!c.allApps())return false;
+@@ -232,7 +328,13 @@
+     private boolean task(){
+         return c.direct()&&!watch&&!calm&&missing.isEmpty()&&literalSelection()&&DirectAccess.task(goal,selected);
+     }
++    private boolean exactQuestion(){
++        return exactCurrent&&!watch&&!vision&&!read&&!calm&&prior==null&&
++            c.live.localExactGoal(goal);
++    }
+     private String taskSummary(){
++        if(exactQuestion())return "Ik controleer alleen de gevraagde zichtbare waarden lokaal. Bij twijfel stop ik. Geen beeld of modelverzoek. STOP breekt af.";
++        if(exactCurrent)return "Deze lokale leesopdracht kan niet veilig starten. Geen beeld of modelverzoek.";
+         if(Live.ScrollGoal.parse(goal)!=null)return "Ik zoek de tekst door te scrollen. Ik open de regel niet. STOP breekt af.";
+         if(Live.collection(goal))return "Ik bekijk de hele lijst als dat kan. Ik tik niets aan. STOP breekt af.";
+         if(!Live.fullPage(goal)&&Live.pageQuestion(goal))return "Ik lees de geopende pagina. Ik mag hier scrollen, ik tik nergens op. STOP breekt af.";
+@@ -243,6 +345,17 @@
+             (GoalInput.consequence(goal)?" Ik bereid het voor. De laatste bevestiging doe je zelf.":target<0?"":" Ik verstuur niets.")+" STOP breekt af.";
+     }
+     private void consent(boolean images){
++        if(exactCurrent){
++            if(images||!exactQuestion()||!task()||selected.size()!=1||!current.equals(selected.get(0).pkg)||!exactStart()){
++                c.cancel("Oorspronkelijk scherm of akkoord ontbreekt. Gestopt.");return;
++            }
++            final int ticket=++generation;
++            LinearLayout a=h.card("Hele opdracht","Start",()->acceptTask(ticket,false),"Wijzig",this::edit);
++            h.text(a,goal,17,Color.WHITE);
++            h.text(a,selected.get(0).label,16,MINT);
++            h.text(a,taskSummary(),15,LIGHT);
++            return;
++        }
+         int ticket=++generation;
+         StringBuilder names=new StringBuilder();
+         for(Phone.Entry app:selected){
+@@ -273,16 +386,18 @@
+     }
+     private void acceptTask(int ticket,boolean share){
+         if(ticket!=generation||c.mode!=CARD||!c.stopReady())return;
++        if(exactCurrent&&(share||!exactQuestion())){c.cancel("Geen expliciete lokale leesopdracht. Gestopt.");return;}
+         if(!task()||share&&!LiveImage.available(c)){vision=false;show();return;}
+         vision=share;
+         accepted(null);
+     }
+     private boolean schedule(int turn,boolean suggested){
++        if(exactCurrent&&!exactQuestion()){c.cancel("Geen expliciete lokale leesopdracht. Gestopt.");return true;}
+         DirectAccess access=ModelLink.approvals();
+         if(fromBar&&prior==null&&task()&&ModelLink.live()&&local()==null){
+             boolean multi=selected.size()>1;
+-            boolean needsImage=vision||multi||!Live.thisPage(goal)&&LiveFast.searchTask(goal)||Live.currentResult(goal)||Live.readHere(goal)||
+-                Live.restricted(goal)&&!GoalInput.consequence(goal)&&Live.multiStep(goal);
++            boolean needsImage=!exactQuestion()&&(vision||multi||!Live.thisPage(goal)&&LiveFast.searchTask(goal)||Live.currentResult(goal)||Live.readHere(goal)||
++                Live.restricted(goal)&&!GoalInput.consequence(goal)&&Live.multiStep(goal));
+             boolean preapproved=needsImage&&access!=null&&c.allApps()&&
+                 (namedWindow(access)||access.imagesAllowed(selected)&&access.allows(goal,selected,catalog,current,true,false));
+             if(preapproved&&(Live.currentResult(goal)||Live.readHere(goal))&&LiveImage.available(c))vision=true;
+@@ -313,13 +428,18 @@
+         begin(local,false,local==null&&task());
+     }
+     private void begin(LiveFast local,boolean imageIfNeeded,boolean whole){
++        if(exactCurrent&&(selected.size()!=1||!current.equals(selected.get(0).pkg)||!exactStart())){
++            c.cancel("Oorspronkelijk scherm gewijzigd. Gestopt.");return;
++        }
+         if(selected.isEmpty())return;
+         if(!literalSelection()){c.cancel("Controleer de expliciet genoemde app. Gestopt.");return;}
+         if(Live.thisPage(goal)&&(selected.size()!=1||!current.equals(selected.get(0).pkg))){
+             c.cancel("Deze opdracht geldt alleen voor de geopende lijst.");return;
+         }
+         if(local==null&&!ModelLink.live()){show();return;}
+-        if(!watch&&Live.readHere(goal)&&!vision){
++        final boolean localQuestion=exactQuestion();
++        if(exactCurrent&&!localQuestion){c.cancel("Geen expliciete lokale leesopdracht. Gestopt.");return;}
++        if(!watch&&Live.readHere(goal)&&!vision&&!localQuestion){
+             if(LiveImage.available(c)&&task()){consent(true);return;}
+             c.cancel("Voor deze pagina is vensterbeeld nodig. Ik heb geen beeld gedeeld.");return;
+         }
+@@ -331,20 +451,28 @@
+         boolean approvedView=local==null&&!whole&&share&&fromBar&&earlier==null&&task();
+         boolean explicitLiteral=literalEntry;
+         if(explicitLiteral&&(local!=null||share||!whole&&!direct)){c.cancel("Controleer de gekozen app. Gestopt.");return;}
++        final boolean bindExact=exactCurrent;
++        final int submittedWindow=exactWindow;
+         c.live.calm(calm);clear();
++        if(bindExact&&!localQuestion){c.cancel("Geen expliciete lokale leesopdracht. Gestopt.");return;}
++        if(localQuestion){
++            if(!whole&&!direct){c.cancel("Controleer de gekozen app opnieuw.");return;}
++            c.live.startExactQuestion(text,approved,submittedWindow);return;
++        }
+         if(whole)c.live.startTask(text,approved,share,audio,earlier);
+         else if(approvedView)c.live.startNavigation(text,approved,audio);
+         else if(direct&&explicitLiteral)c.live.startLiteralApproved(text,approved,audio);
+-        else if(direct)c.live.startApproved(text,approved,audio,imageIfNeeded);
++        else if(direct)c.live.startApproved(text,approved,audio,bindExact?false:imageIfNeeded);
+         else c.live.start(text,approved,observe,share,audio,false,local,earlier);
++        // The local-only branch binds its immutable submission in startExactQuestion.
+     }
+     private LiveFast local(){
+-        if(literalEntry||selected.size()!=1||watch||vision||prior!=null||Live.thisPage(goal)||NoteRequest.needsScreen(goal))return null;
++        if(exactCurrent||literalEntry||selected.size()!=1||watch||vision||prior!=null||Live.thisPage(goal)||NoteRequest.needsScreen(goal))return null;
+         LiveFast quick=LiveFast.parse(goal,selected.get(0));
+         return quick!=null&&(quick.query.isEmpty()||LiveScreen.searchable(c,quick.app.pkg,quick.query))?quick:null;
+     }
+     private void advise(){
+-        if(planning||watch||partial||prior!=null||(c.mode!=CARD&&c.mode!=VERIFY)||!c.stopReady())return;
++        if(exactCurrent||planning||watch||partial||prior!=null||(c.mode!=CARD&&c.mode!=VERIFY)||!c.stopReady())return;
+         int turn=generation;
+         planning=true;
+         LinearLayout a=h.card("Codex maakt een voorstel","Even…",null,"Stop",()->c.cancel("Gestopt"));
+@@ -370,6 +498,7 @@
+         });
+     }
+     private void options(){
++        if(exactCurrent){consent(false);return;}
+         generation++;
+         LinearLayout a=h.card("Opties","Klaar",this::show,"Wijzig",this::edit);
+         LinearLayout mode=h.row(a);
+@@ -381,13 +510,14 @@
+         h.text(a,"Tot 100.000 acties per taak. Na 3 minuten zonder voortgang stopt de taak. Meekijken duurt maximaal 3 minuten. Modelvragen tellen mee voor je Codex-gebruik.",14,LIGHT);
+     }
+     private void show(){
++        if(exactCurrent){consent(false);return;}
+         requireNoteApps();
+         final int card=++generation;
+         final LiveFast fast=local();
+         final boolean whole=fast==null&&task(),images=vision;
+         boolean link=fast==null&&!ModelLink.live();
+         boolean start=missing.isEmpty()&&!selected.isEmpty()&&(!watch||selected.size()==1&&current.equals(selected.get(0).pkg));
+-        boolean suggest=fast==null&&!watch&&!partial&&prior==null&&proposal.isEmpty()&&ModelLink.canAdvise();
++        boolean suggest=!exactCurrent&&fast==null&&!watch&&!partial&&prior==null&&proposal.isEmpty()&&ModelLink.canAdvise();
+         boolean answer=!proposal.isEmpty()&&selected.isEmpty()&&missing.isEmpty();
+         LinearLayout a=h.card(answer?"Codex":watch?"Meekijken":fast!=null?"Op je telefoon":"Voorstel",
+             answer?"Sluit":link?"Termux":start?(vision?"Deel + start":"Start"):"Kies app",
+@@ -396,7 +526,7 @@
+                 if(whole)acceptTask(card,images);
+                 else if(fast==null&&task())show();
+                 else accepted(fast);
+-            }:watch?null:this::picker,
++            }:watch||exactCurrent?null:this::picker,
+             "Wijzig",this::edit);
+         h.text(a,goal,18,Color.WHITE);
+         if(link)h.text(a,"Koppel via AI → l in Termux. Je doel is nog niet gedeeld.",15,0xffffd78c);
+@@ -447,7 +577,7 @@
+             }
+         }
+         LinearLayout row=h.row(a);
+-        if(!watch&&start)h.button(row,"Apps wijzigen",false,this::picker);
++        if(!watch&&!exactCurrent&&start)h.button(row,"Apps wijzigen",false,this::picker);
+         if(!link)h.button(row,vision?"Beeld aan":"Vensterbeeld",vision,()->{
+             if(!vision&&!LiveImage.available(c)){c.hint("Vensterbeeld is niet beschikbaar.");return;}
+             vision=!vision;show();
+@@ -465,6 +595,7 @@
+         vision=false;missing="";
+     }
+     private void picker(){
++        if(exactCurrent)return;
+         generation++;
+         if(partial){
+             final int turn=generation;
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -472,6 +472,157 @@
+         }
+         return choice;
+     }
++    // Optional numeric proof for a user-authored current-viewport read.
++    // The full privacy traversal runs before any result is returned. The
++    // only retained values belong to the requested closed-vocabulary labels.
++    private ExactViewportRead.Request exactRequest;
++    private ExactViewportRead.Frame<ReadSource> exactFrame;
++    private ExactViewportRead.Proof<ReadSource> exactVerified;
++    int exactEvents=-1,exactGeneration=-1;
++    boolean exactUnstable;
++    private static final class ReadSource {
++        final AccessibilityNodeInfo node,peer,parent;
++        final Rect box,peerBox,parentBox;
++        ReadSource(AccessibilityNodeInfo node,Rect box){this(node,box,null,null,null,null);}
++        ReadSource(AccessibilityNodeInfo node,Rect box,AccessibilityNodeInfo peer,Rect peerBox,
++                   AccessibilityNodeInfo parent,Rect parentBox){
++            this.node=node;this.box=new Rect(box);this.peer=peer;this.peerBox=peerBox==null?null:new Rect(peerBox);
++            this.parent=parent;this.parentBox=parentBox==null?null:new Rect(parentBox);
++        }
++        public boolean equals(Object other){
++            if(!(other instanceof ReadSource))return false;
++            ReadSource s=(ReadSource)other;
++            return node.equals(s.node)&&box.equals(s.box)&&Objects.equals(peer,s.peer)&&
++                Objects.equals(peerBox,s.peerBox)&&Objects.equals(parent,s.parent)&&Objects.equals(parentBox,s.parentBox);
++        }
++        public int hashCode(){return Objects.hash(node,box,peer,peerBox,parent,parentBox);}
++    }
++    private static final class PendingPair {
++        final int index;
++        final AccessibilityNodeInfo label,peer;
++        final Rect box;
++        PendingPair(int index,AccessibilityNodeInfo label,Rect box,AccessibilityNodeInfo peer){
++            this.index=index;this.label=label;this.box=new Rect(box);this.peer=peer;
++        }
++    }
++    // Only allocated for explicitly enabled paired-label proof, at most six.
++    // The value must subsequently be visited in the ordinary full tree.
++    private ArrayList<PendingPair> pendingPairs;
++    private static boolean empty(CharSequence s){return s==null||s.length()==0;}
++    private ReadSource pairSource(AccessibilityNodeInfo label,Rect labelBox,AccessibilityNodeInfo value,Rect valueBox){
++        if(!exactNode(label,labelBox)||!exactNode(value,valueBox)||label.equals(value)||
++            !"android.widget.TextView".contentEquals(label.getClassName())||
++            !"android.widget.TextView".contentEquals(value.getClassName())||
++            Rect.intersects(labelBox,valueBox))return null;
++        AccessibilityNodeInfo link=label.getLabelFor(),back=value.getLabeledBy();
++        if(!own(link)||!own(back)||!link.equals(value)||!back.equals(label))return null;
++        AccessibilityNodeInfo parent=label.getParent(),other=value.getParent();
++        if(!own(parent)||!own(other)||!parent.equals(other)||
++            !"android.widget.LinearLayout".contentEquals(parent.getClassName())||
++            !parent.isVisibleToUser()||!parent.isEnabled()||secret(parent)||parent.isEditable()||
++            parent.isClickable()||parent.isCheckable()||parent.isScrollable()||
++            !empty(parent.getText())||!empty(parent.getContentDescription())||!empty(parent.getHintText())||
++            parent.getChildCount()!=2)return null;
++        Rect p=position(parent);
++        if(p==null||!bounds.contains(p)||!p.contains(labelBox)||!p.contains(valueBox))return null;
++        AccessibilityNodeInfo first=parent.getChild(0),second=parent.getChild(1);
++        // No proximity inference: one explicit mutual labelFor/labeledBy
++        // relation, one two-child native row, same window and package.
++        if(!own(first)||!own(second)||!first.equals(label)||!second.equals(value))return null;
++        return new ReadSource(label,labelBox,value,valueBox,parent,p);
++    }
++    private boolean pairText(AccessibilityNodeInfo node,Rect box,CharSequence text,CharSequence desc){
++        if(!exactRequest.nativePairs)return false;
++        try{
++            if(pendingPairs!=null){
++                PendingPair match=null;
++                for(PendingPair item:pendingPairs)if(item.peer.equals(node)){
++                    if(match!=null){exactFrame.invalidate();return true;}match=item;
++                }
++                if(match!=null){
++                    pendingPairs.remove(match);
++                    ReadSource source=pairSource(match.label,match.box,node,box);
++                    exactFrame.seePair(match.label.getText(),match.label.getContentDescription(),text,desc,
++                        source!=null,source);
++                    return true;
++                }
++            }
++            int label=exactRequest.bareLabel(text,desc);
++            if(label<0)return false; // original duplicate/invalid single-node path
++            if(!exactNode(node,box)){exactFrame.invalidate();return true;}
++            AccessibilityNodeInfo link=node.getLabelFor();
++            if(!own(link)||link.equals(node)||!link.isVisibleToUser()){
++                exactFrame.invalidate();return true;
++            }
++            if(pendingPairs==null)pendingPairs=new ArrayList<>();
++            for(PendingPair item:pendingPairs)if(item.index==label||item.peer.equals(link)){
++                exactFrame.invalidate();return true;
++            }
++            if(pendingPairs.size()>=exactRequest.labels.size()){exactFrame.invalidate();return true;}
++            pendingPairs.add(new PendingPair(label,node,box,link));
++            return true;
++        }catch(RuntimeException refused){exactFrame.invalidate();return true;}
++    }
++    private boolean exactNode(AccessibilityNodeInfo node,Rect box){
++        CharSequence hint=node.getHintText();
++        return own(node)&&box!=null&&bounds.contains(box)&&node.isVisibleToUser()&&node.isEnabled()&&
++            !secret(node)&&!node.isEditable()&&!node.isClickable()&&!node.isCheckable()&&!node.isScrollable()&&
++            !node.isShowingHintText()&&node.getChildCount()==0&&(hint==null||hint.length()==0)&&
++            !Live.privateText(node.getText())&&!Live.privateText(node.getContentDescription());
++    }
++    private void exactText(AccessibilityNodeInfo node,Rect box){
++        if(exactFrame==null)return;
++        CharSequence text=node.getText(),desc=node.getContentDescription();
++        if(pairText(node,box,text,desc))return;
++        if(exactRequest.labelOf(text)<0&&exactRequest.labelOf(desc)<0)return;
++        boolean eligible=exactNode(node,box);
++        exactFrame.see(text,desc,eligible,eligible?new ReadSource(node,box):null);
++    }
++    // Refresh on the existing worker, NOT the UI/STOP owner. The extra
++    // budget is only for local proof: overrun, change or IPC failure must
++    // obtain a fresh ordinary observation, not reuse the original frame.
++    private void verifyExact(){
++        if(exactFrame==null)return;
++        ExactViewportRead.Proof<ReadSource> p=plainPage()&&!loadingCaption()&&!web&&!drafting&&masks.isEmpty()&&
++            (pendingPairs==null||pendingPairs.isEmpty())?exactFrame.prove():null;
++        pendingPairs=null;exactFrame=null;
++        if(p==null)return;
++        long end=SystemClock.uptimeMillis()+200;
++        try{
++            for(int i=0;i<p.sources.size();i++){
++                if(Thread.currentThread().isInterrupted()||SystemClock.uptimeMillis()>end){exactUnstable=true;return;}
++                ReadSource source=p.sources.get(i);
++                AccessibilityNodeInfo n=source.node;
++                if(!n.refresh()){exactUnstable=true;return;}
++                Rect box=position(n);
++                if(source.peer!=null){
++                    if(!source.peer.refresh()||!source.parent.refresh()){
++                        exactUnstable=true;return;
++                    }
++                    ReadSource current=pairSource(n,box,source.peer,position(source.peer));
++                    if(!source.equals(current)||
++                       !p.values.get(i).equals(exactRequest.pairValue(i,n.getText(),n.getContentDescription(),
++                            source.peer.getText(),source.peer.getContentDescription()))){
++                        exactUnstable=true;return;
++                    }
++                }else if(!exactNode(n,box)||!source.box.equals(box)||
++                    !p.values.get(i).equals(exactRequest.valueOf(i,n.getText(),n.getContentDescription()))){
++                    exactUnstable=true;return;
++                }
++            }
++            if(SystemClock.uptimeMillis()>end){exactUnstable=true;return;}
++            exactVerified=p;
++        }catch(RuntimeException changed){exactUnstable=true;}
++    }
++    boolean exactAvailable(){return exactVerified!=null;}
++    String confirmedExact(LiveScreen before){
++        if(before==null||before==this||exactVerified==null||before.exactVerified==null||
++           exactRequest==null||before.exactRequest!=exactRequest||
++           window!=before.window||index!=before.index||movement!=before.movement||!pkg.equals(before.pkg)||
++           !bounds.equals(before.bounds)||!key().equals(before.key())||!masks.equals(before.masks)||
++           !before.exactVerified.same(exactVerified))return null;
++        return exactVerified.answer();
++    }
+     private String scene;
+     int movement;
+     private LiveScreen(int idx,String packageName,int windowId,Rect b,Live.Run task,boolean lab,String query,boolean draftHere){
+@@ -542,6 +693,12 @@
+         return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,literal,literalNamed,prefix,closedNav,false,cb);
+     }
+     static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,LiteralDestination.Request literal,boolean literalNamed,LiteralPrefixMemory prefix,boolean closedNav,boolean bareLoading,Callback cb){
++        return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,literal,literalNamed,prefix,closedNav,bareLoading,null,cb);
++    }
++    static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,LiteralDestination.Request literal,boolean literalNamed,LiteralPrefixMemory prefix,boolean closedNav,boolean bareLoading,ExactViewportRead.Request read,Callback cb){
++        if(!CombinedLane.scan(run.localExactOnly,read!=null,literal!=null||literalNamed||prefix!=null||closedNav||bareLoading)){
++            ui.post(()->cb.done(null,UNAVAILABLE));return null;
++        }
+         AccessibilityNodeInfo root=c.window(!pinned,apps[index].pkg,true);
+         if(root==null){ui.post(()->cb.done(null,null));return null;}
+         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
+@@ -556,9 +713,13 @@
+         if(prefix!=null&&granted&&run.task&&!run.vision&&!run.watch&&!run.reading&&!demo&&apps.length==1){
+             scan.prefixMemory=prefix;scan.prefixFrame=new LiteralPrefixShape.Frame(scan.bounds.left,scan.bounds.top,scan.bounds.right,scan.bounds.bottom);
+         }
++        if(read!=null&&granted&&!demo&&!run.watch&&run.task){
++            scan.exactRequest=read;
++            scan.exactFrame=new ExactViewportRead.Frame<>(read);
++        }
+         return worker.submit(()->{
+             try{
+-                if(misses>0||pinned||literal!=null||scan.prefixFrame!=null||scan.closedNav){
++                if(misses>0||pinned||literal!=null||scan.prefixFrame!=null||scan.closedNav||scan.exactFrame!=null){
+                     if(Build.VERSION.SDK_INT>=33)try{c.clearCachedSubtree(root);}catch(RuntimeException ignored){}
+                     if(!root.refresh())throw new Incomplete(MISSING);
+                 }
+@@ -569,6 +730,8 @@
+                 scan.verifyBareLoading();
+                 scan.verifyLiteralNamed();
+                 scan.verifyPrefixShape();
++                if(Thread.currentThread().isInterrupted())return;
++                if(scan.exactFrame!=null)scan.verifyExact();
+                 if(Thread.currentThread().isInterrupted())return;
+                 ui.post(()->cb.done(scan,null));
+             }catch(Sensitive e){String reason=e.reason;ui.post(()->cb.done(null,reason));}
+@@ -700,6 +863,7 @@
+                 if(closedNav&&n.isVisibleToUser())closedForeign=true;
+                 if(bareLoadingFrame!=null&&n.isVisibleToUser())bareLoadingForeign=true;
+                 if(literalNamedFrame!=null&&n.isVisibleToUser())literalNamedFrame.invalidate();
++                if(exactFrame!=null&&n.isVisibleToUser())exactFrame.invalidate();
+                 if(vision&&n.isVisibleToUser())throw new Sensitive(FOREIGN);
+                 continue;
+             }
+@@ -727,6 +891,7 @@
+             if(secret(n))throw new Sensitive(PROTECTED_VIEW);
+             if(Live.privateText(n.getContentDescription())||Live.privateText(n.getHintText()))throw new Sensitive(HINT);
+             if(n.isEditable()){
++                if(exactFrame!=null)exactFrame.invalidate();
+                 editable=true;
+                 if(!watch&&!demo&&box!=null&&n.isFocused()){
+                     focusedCount++;
+@@ -752,6 +917,7 @@
+             bareLoadingNode(n,box);
+             literalDestinationNode(n,box);
+             literalNamedNode(n,box);
++            if(exactFrame!=null)exactText(n,box);
+             // Once ruled out, skip further menu classification. The full
+             // privacy and content traversal always continues.
+             if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(n.getText())||!menuText(n.getContentDescription())))
