@@ -26,6 +26,7 @@ jobs:
           test "$(git -C "$work" rev-parse HEAD)" = "$GITHUB_SHA"
           cd "$work/tools/route20x/ci/full-literal-prefix-policy"
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_grade_policy.py test_grade_sequence.py
+          python3 -m py_compile probe.py
       - name: Compile independent API35 UI observer (no device installation)
         shell: bash
         run: |
