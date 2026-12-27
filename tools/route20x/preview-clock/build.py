@@ -6,7 +6,7 @@ from instrument import instrument,REFERENCE
 HERE=Path(__file__).resolve().parent
 AUDIT=HERE.parent/'combined-read-nav-audit'
 ALT=HERE.parent/'alternative-routes'
-NAV='c10a0d6f33a9ec04b8920cced4655219511ef95f7b1cb9d1fc9b1a6189a1a38e'
+NAV='c10a0d6f33a9ec04b8920cced4655219511ef95f7b1cb9d2fc9b1a6189a1a38e'
 DIAGNOSTIC='c44aa6ba99877260101a28f13a97ba63f65d505a549f3e7c9c80a9e3809df7d4'
 CHANGED={'Companion.java','Controls.java','LivePanel.java','LiveAgent.java','PreviewClockDiag.java'}
 def run(*a,**kw):subprocess.run([str(x) for x in a],check=True,timeout=240,**kw)
