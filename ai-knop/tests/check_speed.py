@@ -22,6 +22,11 @@ assert 'Deeldoelen' not in str(details(steps+['Live • beurt 1 • 24 ms • lo
 perf='Live • 2431 ms • model 1× • scans 8× 30 ms • beeld 0 ms • antwoorden 2000 ms'
 assert 'Deeldoelen' not in str(details(steps+[perf,'Live • klaar • stappen 1']))
 assert 'Deeldoelen 3/3' in details(steps+['Live • deeldoelen 3/3',perf,'Live • klaar • stappen 2'])
+for status in ('keten-gelukt','proef-gelukt','kleurproef-gelukt','omweg-gelukt'):
+    done='Live • '+status+' • stappen 2'
+    assert 'Deeldoelen' not in str(details(steps+[perf,done]))
+    assert 'Deeldoelen 3/3' in details(steps+['Live • deeldoelen 3/3',perf,done])
+assert 'Deeldoelen 1/3' in details(steps+[perf,'Live • proef-gestopt • stappen 2'])
 offline='Live • Bediening uit • vensterbeeld uit'
 online='Live • Bediening aan • vensterbeeld beschikbaar'
 assert 'Bediening staat uit' in details([offline])[0]

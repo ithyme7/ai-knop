@@ -87,7 +87,10 @@ def details(lines,size=None):
         if finished:
             if not current and result:timing=phases=None;progress=[];adjusted=0
             stage='';current=False
-            if progress and finished[1]=='klaar':
+            # A local Android readback can finish a task after the last
+            # model counter. Never present that intermediate number as
+            # a final score or invent a missing proof.
+            if progress and (finished[1]=='klaar' or finished[1].endswith('-gelukt')):
                 reached,total=progress[0].split()[-1].split('/')
                 if reached!=total:progress=[]
             unavailable=False
