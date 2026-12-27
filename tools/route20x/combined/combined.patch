@@ -1,0 +1,330 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -28,6 +28,15 @@
+     private Rect exactRetryBounds;
+     private int exactSubmittedWindow=-1;
+     private String exactSubmittedPackage="";
++    // No production constructor supplies a scope proof. The entire lane is
++    // absent by default; no new preference, permission or background action.
++    private final RouteKernelBridge experiment;
++    private final RouteKernelBridge.ScopeProof experimentScope;
++    private boolean experimentTried,experimentAwaiting;
++    private Object experimentLease;
++    private RouteKernelBridge.Proposal experimentProposal;
++    private ReflexPath experimentTerminal;
++    private long experimentRevision=Long.MIN_VALUE;
+     private Live.Run run;
+     // A grant belongs to one run object, not to an app, a link or the
+     // instructions sent to the model. The same run can cross app boundaries.
+@@ -203,14 +212,19 @@
+     private boolean seeking,findAbandoned,jumpUsed,lastJump;
+     private static final int EXTRA=AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED|
+        AccessibilityEvent.TYPE_VIEW_SCROLLED|AccessibilityEvent.TYPE_VIEW_CLICKED;
+-    LiveAgent(Controls service){this(service,false);}
+-    // Constructor-only isolated experiment, never a model or screen option.
+-    LiveAgent(Controls service,boolean experimentalExactRead){
+-        this(service,experimentalExactRead,false);
+-    }
++    LiveAgent(Controls service){this(service,false,false,null,false);}
++    // All experimental features are constructor-only; no production scope proof.
++    LiveAgent(Controls service,boolean experimentalExactRead){this(service,experimentalExactRead,false,null,false);}
+     LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs){
++        this(service,experimentalExactRead,experimentalExactPairs,null,false);
++    }
++    LiveAgent(Controls service,RouteKernelBridge.ScopeProof verifiedScope){this(service,false,false,verifiedScope,false);}
++    LiveAgent(Controls service,boolean experimentalExactRead,boolean experimentalExactPairs,
++              RouteKernelBridge.ScopeProof verifiedScope,boolean allowTransfer){
+         c=service;this.experimentalExactRead=experimentalExactRead;
+         this.experimentalExactPairs=experimentalExactRead&&experimentalExactPairs;
++        experimentScope=verifiedScope;
++        experiment=verifiedScope==null?null:new RouteKernelBridge(allowTransfer);
+     }
+     boolean exactReadsEnabled(){return experimentalExactRead;}
+     // Called only by the explicit current-screen entry, after the existing
+@@ -271,6 +285,7 @@
+                 c.cancel("Deze opdracht is veranderd. Controleer het doel opnieuw.");return;
+             }
+         }
++        abandonExperiment();experimentTried=false;
+         approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+         dropExactRead();exactRetryUsed=false;
+         exactSubmittedWindow=-1;exactSubmittedPackage="";
+@@ -739,7 +754,104 @@
+         if(field>0)typedSearch=true;else openedSearch=true;
+         respond(screen,d);return true;
+     }
+-    private void dropPath(){
++    private void abandonExperiment(){
++        if(experiment!=null)experiment.stop();
++        experimentLease=null;experimentProposal=null;experimentTerminal=null;experimentAwaiting=false;
++    }
++    void eraseExperimental(){
++        abandonExperiment();experimentTried=true;experimentRevision=Long.MIN_VALUE;
++        if(experiment!=null)experiment.invalidate(false);
++    }
++    private boolean experimentEnabled(){
++        return c.allApps()&&c.getSharedPreferences("controls",0).getBoolean(MenuStore.SETTING,true);
++    }
++    private boolean experimentPermitted(){
++        return experiment!=null&&exactRead==null&&!exactRetryPending&&routeScope()&&experimentEnabled()&&index==0&&apps.length==1&&
++            prior==null&&run.task&&!run.reading&&run.scroll==null&&fast==null&&questions==0&&
++            question.isEmpty()&&clarification.isEmpty()&&!confirm&&privacy==null&&!run.waiting()&&
++            c.stopReady()&&c.mode==LIVE&&ModelLink.live();
++    }
++    // A real, complete observe() frame only. Neither an accessibility event
++    // nor a model's description can advance this experimental program.
++    private boolean observeExperiment(LiveScreen screen){
++        if(experiment==null)return false;
++        if(!experimentPermitted()){abandonExperiment();experimentTried=true;return false;}
++        if(!experimentTried){
++            experimentTried=true;
++            long revision=MenuStore.experimentalRevision();
++            if(experimentRevision!=revision){experiment.invalidate(true);experimentRevision=revision;}
++            if(hasShared||ExactViewportRead.parse(run.goal,experimentalExactPairs)!=null)return false;
++            ReflexPath terminal=ReflexPath.compile(run.goal,apps[0]);
++            // A visible target is already handled by the original reflex;
++            // an ambiguous target must not be resolved using learned memory.
++            if(terminal==null||terminal.destination()==null||screen.navigation(terminal.destination())!=0)return false;
++            final Live.Run original=run;final int tag=run.tag();final long stopEpoch=c.gate.epoch();
++            final boolean vision=run.vision;
++            try {
++                int mode=experiment.begin(run.goal,apps[0],screen,experimentScope,()->
++                    run==original&&original.valid(tag,now())&&original.vision==vision&&
++                    c.gate.current(stopEpoch)&&experimentRevision==MenuStore.experimentalRevision()&&experimentPermitted());
++                if(mode==RouteKernelBridge.OFF)return false;
++                experimentTerminal=terminal;experimentLease=experiment.lease();
++            } catch(RuntimeException invalidScope){abandonExperiment();return false;}
++        }
++        if(experimentLease==null)return false;
++        String terminalEvidence=null;
++        try {
++            if(experimentAwaiting){
++                experimentAwaiting=false;
++                int mode=experiment.observed(experimentLease,screen);
++                if(mode==RouteKernelBridge.OFF){abandonExperiment();return false;}
++                if(mode==RouteKernelBridge.VERIFY){
++                    // An independent existing exact-goal program has its own
++                    // accepted destination receipt and validates the heading.
++                    boolean proof=experimentTerminal.at==1&&experimentTerminal.next(screen)==ReflexPath.COMPLETE&&
++                        !GoalInput.consequence(run.goal)&&sameWindow(screen)&&experimentPermitted()&&
++                        experimentRevision==MenuStore.experimentalRevision()&&!screen.loadingCaption();
++                    if(!proof){abandonExperiment();return false;}
++                    terminalEvidence=experimentTerminal.proof();
++                    experiment.publishOnVerifiedFinish(experimentLease,screen,true);
++                    if(!experimentPermitted()||experimentRevision!=MenuStore.experimentalRevision()){
++                        abandonExperiment();return false;
++                    }
++                    abandonExperiment();
++                }
++            }
++            if(terminalEvidence==null){
++                if(experiment.mode()!=RouteKernelBridge.REPLAY)return false;
++                if(hasShared||experimentProposal!=null){abandonExperiment();return false;}
++                experimentProposal=experiment.prepare(experimentLease,run.goal,screen);
++                if(experimentProposal==null){abandonExperiment();return false;}
++                // Distinguish the locally owned permit from a Termux-verified
++                // decision; executeChecked must never dispatch it by ordinary nav.
++                experimentProposal.decision.routeCandidate=true;
++                signal(RunSignals.LEARNED);
++            }
++        } catch(RuntimeException invalidScope){abandonExperiment();return false;}
++        if(terminalEvidence!=null){
++            // Do not leak a proof into the ordinary runner on adapter failure
++            // and do not swallow an exception from the actual finish path.
++            checkedFact=terminalEvidence;finish(checkedFact+".",true);return true;
++        }
++        respond(screen,experimentProposal.decision);return true;
++    }
++    private void recordExperiment(LiveScreen after,LiveScreen.Hit h,int resolved,Live.Decision d,boolean granted){
++        if(experimentLease==null)return;
++        try{
++            if(!"nav".equals(h.option.type)||granted||d.browse||!experimentPermitted()){
++                abandonExperiment();return;
++            }
++            if(!d.routeCandidate&&!experiment.ordinaryAccepted(experimentLease,after,resolved)){
++                abandonExperiment();return;
++            }
++            if(experimentTerminal.at==0&&h.option.label.equals(experimentTerminal.destination()))
++                experimentTerminal.committed(after); // physical accepted receipt, not a proposal
++            experimentAwaiting=true;
++        }catch(RuntimeException invalidScope){abandonExperiment();}
++    }
++    private void dropPath(){dropPath(true);}
++    private void dropPath(boolean abandon){
++        if(abandon)abandonExperiment();
+         if(menus!=null){
+             if(path!=null&&(hintStep||path.extra&&path.at==0))menus.discard();
+             else menus.forgetPending();
+@@ -769,7 +881,9 @@
+             next=menus.suggest(screen,path.destination());
+             if(next>0){hintStep=true;signal(RunSignals.LEARNED);}
+         }
+-        if(next<=0){dropPath();return false;}
++        // No known local path is not a safety failure. Allow recording the
++        // ordinary planner's checked navigation from this exact source.
++        if(next<=0){dropPath(false);return false;}
+         Live.Decision d=new Live.Decision("choose",next,0,0,"","Ik volg de gevraagde route.",true);
+         if(!d.allowed(run.goal,screen.options,false,run.vision)){dropPath();return false;}
+         pathStep=true;signal(RunSignals.REFLEX);
+@@ -908,6 +1022,7 @@
+                 if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
+                 menus.observed(screen);
+             }else menus=null;
++            if(!run.reading&&observeExperiment(screen))return;
+             if(!run.reading&&(localFind(screen)||reflex(screen)||run.scroll==null&&localSearch(screen)))return;
+             if(!hasShared&&run.task&&!query.isEmpty()&&!typedSearch&&!checkedQuery&&
+                     screen.submittedField()!=null){
+@@ -1224,6 +1339,9 @@
+         signal(RunSignals.SHARE);phase(SHARE);c.helper.liveVision(reason,names.toString(),proceed,remember);
+     }
+     private void respond(LiveScreen screen,Live.Decision decision){
++        if(experimentLease!=null&&(!"choose".equals(decision.action)||decision.index<1||
++                decision.index>screen.options.size()||!"nav".equals(screen.options.get(decision.index-1).type)))
++            abandonExperiment();
+         if(run.reading&&!readLocation(screen)){
+             report="onvolledig";finish("De gekozen pagina is niet meer in beeld.",false);return;
+         }
+@@ -1344,6 +1462,7 @@
+             if(manual||browse||!run.task||prior!=null||!screen.lookaheadMenu()||!c.stopReady()){retry();return;}
+         }
+         if(manual){
++            abandonExperiment(); // never learn via an extra confirmation
+             int why=screen.duplicates(selected)>1?RunSignals.REVIEW_DUPLICATE:
+                 "Pictogram".equals(selected.option.label)?RunSignals.REVIEW_ICON:
+                 routeScope()?RunSignals.REVIEW_ACTION:RunSignals.REVIEW_SCOPE;
+@@ -1500,6 +1619,9 @@
+                 if(run.task)resolved=before.stableButtonIndex(after,d,run.goal);
+                 else if(!before.stillPlayerControl(after,d))resolved=-1;
+             }
++            if(d.routeCandidate&&(experimentProposal==null||experimentProposal.decision!=d||resolved!=d.index)){
++                retry();return;
++            }
+             if(resolved<1||resolved>after.hits.size()){retry();return;}
+             LiveScreen.Hit h=after.hits.get(resolved-1);
+             Live.Decision checked=resolved==d.index?d:
+@@ -1596,7 +1718,31 @@
+                 return;
+             }
+             boolean success=false;
+-            switch(h.option.type){
++            if(d.routeCandidate){
++                // All preceding preflight and run.reserve checks are the
++                // original runner's. No stale permit has a normal nav path.
++                if(experimentProposal==null||experimentProposal.decision!=d||!"nav".equals(h.option.type)){
++                    retry();return;
++                }
++                RouteKernelBridge.Proposal proposal=experimentProposal;experimentProposal=null;
++                final boolean[] attempted={false};
++                try{
++                    success=experiment.dispatch(proposal,after,actual->{
++                        if(actual!=h||!experimentPermitted())return false;
++                        attempted[0]=true;
++                        return actual.control.performAction(actual.action);
++                    });
++                }catch(RuntimeException invalidScope){success=false;}
++                if(!success){
++                    abandonExperiment();
++                    if(attempted[0]){
++                        // Android may have acted before throwing or returning
++                        // false. Never retry an uncertain accepted effect.
++                        report="controle";finish("Ik kan de navigatiestap niet bevestigen. Controleer het scherm.",false);return;
++                    }
++                    run.failedNavigation();retry();return;
++                }
++            }else switch(h.option.type){
+                 case "nav":case "review":case "named":case "compose":
+                     success=h.control.performAction(h.action);break;
+                 case "scroll":
+@@ -1637,6 +1783,7 @@
+                 }
+                 report="vastgelopen";finish("Android accepteert deze stap niet. Ik kon het doel nog niet bereiken.",false);return;
+             }
++            recordExperiment(after,h,resolved,d,granted);
+             incomplete=0;
+             if(redraws>0)signal(RunSignals.REPOSITION_OK);
+             if(menus!=null)menus.accepted(after,h);
+@@ -1731,6 +1878,7 @@
+         delay(APP,145,this::observe);
+     }
+     private void switchApp(int next){
++        if(experimentTried)abandonExperiment();
+         openedRow=null;
+         if(lab||run.watch||next<0||next>=apps.length||!c.stopReady()||Live.blocked(apps[next].pkg,apps[next].label)){
+             c.cancel("Onbekende bestemming.");return;
+@@ -1801,7 +1949,7 @@
+         c.helper.liveContinue(text,earlier);return true;
+     }
+     private void clearWork(){
+-        dropExactRead();
++        abandonExperiment();dropExactRead();
+         privacy=null;sharedBounds=null;
+         scrollPath.clear();readOrigin=null;
+         receiptClock.cancel();pageClock.clear();findOrigin=null;seeking=false;discardPair();watchJob=redraw=pageJob=null;
+@@ -1837,6 +1985,7 @@
+         c.helper.liveResult(goal,message,ok,steps,turns,milliseconds,audio,demo,basis,inference);
+     }
+     void stop(){
++        abandonExperiment();
+         if(!active())return;
+         if(lab&&(report.isEmpty()||report.equals("verlopen")))LiveLab.stopped();
+         if(report.equals("venster"))signal(RunSignals.WINDOW);
+--- a/ai-knop/Live.java
++++ b/ai-knop/Live.java
+@@ -263,6 +263,9 @@
+     static final class Decision {
+         int reached,total,pages;
+         boolean browse,verified;
++        // Set only by the experimental in-process runner. Never decoded
++        // from the model. A stale proposal cannot fall into normal dispatch.
++        boolean routeCandidate;
+         int markerIndex;
+         String reason="";
+         final String action,value,text;
+--- a/ai-knop/MenuStore.java
++++ b/ai-knop/MenuStore.java
+@@ -7,6 +7,18 @@
+ /** Private, small, versioned storage for structural menu transitions. */
+ final class MenuStore implements MenuMemory.Store {
+     static final String SETTING="localMenus";
++    // The experimental RAM-only learned routes share the same erase switch.
++    private static final java.util.concurrent.atomic.AtomicLong EXP_REVISION=new java.util.concurrent.atomic.AtomicLong();
++    static long experimentalRevision(){return EXP_REVISION.get();}
++    static void invalidateExperimental(){
++        EXP_REVISION.incrementAndGet();
++        Controls owner=Controls.instance;
++        if(owner==null)return;
++        // The atomic revision revokes immediately, even before a queued
++        // main-thread clear. The actual RAM store belongs to the UI owner.
++        if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())owner.live.eraseExperimental();
++        else new android.os.Handler(android.os.Looper.getMainLooper()).post(owner.live::eraseExperimental);
++    }
+     private static final long WEEK=7L*24*3600*1000;
+     private static final int CAP=64;
+     private final Context app;
+@@ -16,7 +28,7 @@
+         SharedPreferences p=app.getSharedPreferences("controls",Context.MODE_PRIVATE);
+         return p.getBoolean(SETTING,true)&&p.getBoolean("direct",true)&&p.getBoolean("allApps",true);
+     }
+-    static void clear(Context c){new MenuStore(c).data().edit().clear().apply();}
++    static void clear(Context c){invalidateExperimental();new MenuStore(c).data().edit().clear().apply();}
+     static boolean command(Context c,String raw){
+         if(raw.length()>35)return false;
+         String s=raw.trim().toLowerCase(java.util.Locale.ROOT);
+--- a/ai-knop/Main.java
++++ b/ai-knop/Main.java
+@@ -121,6 +121,7 @@
+   direct.setMinHeight(dp(52));direct.setChecked(controls.getBoolean("direct",true));
+   direct.setFilterTouchesWhenObscured(true);
+   direct.setOnCheckedChangeListener((v,enabled)->{
++   MenuStore.invalidateExperimental();
+    controls.edit().putBoolean("direct",enabled).apply();
+    ModelLink.forgetApps();refresh();
+   });
+@@ -131,6 +132,7 @@
+   all.setMinHeight(dp(52));all.setFilterTouchesWhenObscured(true);
+   all.setChecked(controls.getBoolean("allApps",true));
+   all.setOnCheckedChangeListener((v,enabled)->{
++   MenuStore.invalidateExperimental();
+    controls.edit().putBoolean("allApps",enabled).apply();
+    ModelLink.forgetApps();refresh();
+   });
