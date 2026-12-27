@@ -55,13 +55,18 @@ def main():
         out=root/'classes';out.mkdir()
         run('javac','-encoding','UTF-8','-source','8','-target','8','-cp',args.android_jar.resolve(),
             '-d',out,*sorted(src.glob('*.java')))
+        compiled=len(list(out.rglob('*.class')))
         pure=root/'pure';pure.mkdir()
         run('javac','-encoding','UTF-8','-source','8','-target','8','-d',pure,src/'ExactTreeStamp.java',HERE/'ExactTreeStampTest.java')
         a=json.loads(run('java','-cp',pure,'nl.lokaal.aiknop.ExactTreeStampTest'))
         b=json.loads(run('java','-cp',pure,'nl.lokaal.aiknop.ExactTreeStampTest'))
         if a!=b:raise AssertionError('nondeterministic stamp test')
+        peer=HERE.parent/'ci/link-peer'
+        run('javac','-encoding','UTF-8','-cp',out,'-d',out,peer/'LinkPeerInterop.java')
+        import sys
+        peer_report=json.loads(run(sys.executable,'-B',peer/'check_codec.py',out))
         print(json.dumps(dict(measurement='compile and JVM controls, no native component performance',
-            pinned_baseline=BASE,source_wiring_assertions=len(checks),compiled_classes=len(list(out.rglob('*.class'))),
-            source_sha256=hashlib.sha256((src/'LiveScreen.java').read_bytes()).hexdigest(),stamp=a,
+            pinned_baseline=BASE,source_wiring_assertions=len(checks),compiled_classes=compiled,
+            source_sha256=hashlib.sha256((src/'LiveScreen.java').read_bytes()).hexdigest(),stamp=a,wire_fixture=peer_report,
             actual_model_calls=0,physical_runs=0),indent=2))
 if __name__=='__main__':main()
