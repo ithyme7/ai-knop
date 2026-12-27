@@ -1,4 +1,5 @@
 """One-use trusted dispatch capability; never sent to the model."""
+import threading
 from learned_routes.observation import Screen
 
 
@@ -6,14 +7,16 @@ class Permit:
     def __init__(self,source,action,marker,check,cancelled):
         self._source=source;self._action=action;self._marker=marker
         self._check=check;self._cancelled=cancelled;self._used=False;self._closed=False
-        self.frame=None
+        self.frame=None;self._owner=threading.get_ident()
 
     @property
-    def cancelled(self):return self._closed or self._cancelled.is_set()
+    def cancelled(self):
+        return (threading.get_ident()!=self._owner or self._closed or self._cancelled.is_set()
+                or not self._check())
 
     def take(self,actual):
         """Consume exactly once on the final trusted scan at physical dispatch."""
-        if self._used or self.cancelled:return None
+        if self._used or threading.get_ident()!=self._owner or self._closed or self._cancelled.is_set():return None
         self._used=True
         source=self._source
         if (type(actual) is not Screen or actual.generation is not source.generation
