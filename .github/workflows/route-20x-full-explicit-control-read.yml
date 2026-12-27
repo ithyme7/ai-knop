@@ -1,0 +1,21 @@
+name: Route 20x pinned explicit-control read matrix
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-explicit-control-read/**'
+      - '.github/workflows/route-20x-full-explicit-control-read.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare exact APKs under same submitted explicit read command
+        shell: bash
+        run: bash tools/route20x/ci/full-explicit-control-read/smoke.sh
