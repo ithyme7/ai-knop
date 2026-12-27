@@ -40,9 +40,13 @@ python tools/benchmark_menu_probe.py --live --late
 
 ## Browseronderzoek in 11.1
 
-Bij een browseropdracht met de melding over openbare zoektermen geeft **Deel + start** toestemming voor die ene taak. Codex maakt eerst maximaal drie zoektermen uit de opdracht zelf. Deze losse sessie krijgt geen scherm, applijst of eerdere gesprekken. Daarna bepaalt Codex aan de hand van de gedeelde vensterbeelden welke bron hij wil lezen en wanneer hij moet scrollen. De browser verwerkt de zoekopdracht met zijn eigen zoekmachine.
+Bij een browseropdracht met de melding over openbare zoektermen geeft **Deel + start** toestemming voor die ene taak. Codex maakt eerst maximaal drie zoektermen uit de opdracht zelf. Deze losse sessie krijgt geen scherm, applijst of eerdere gesprekken. Daarna bepaalt Codex aan de hand van de gedeelde vensterbeelden welke bron hij wil lezen en wanneer hij moet scrollen. De browser verwerkt de zoekopdracht met zijn eigen zoekfunctie.
 
-Android bindt de extra zoektermen aan één geselecteerde, ondersteunde browser. Ze werken uitsluitend via de Android-zoekactie. Invoer in andere apps en in tekstvelden blijft beperkt tot de bestaande regels. Bij **Start zonder beeld** vervalt de extra zoekplanning. STOP tijdens het plannen annuleert ook een laat antwoord. Een nieuwe vraag krijgt geen zoektermen uit de vorige taak.
+Vanaf 11.9 geeft **Deel + Google** Codex voor één opdracht ook een tweede, genummerde zoekactie. Die opent een resultatenpagina via Google in dezelfde gekozen browser. Alleen een exacte term uit het goedgekeurde zoekplan komt hiervoor in aanmerking. Het model kan geen adres, host of andere app invullen. De standaardknop **Deel + start** geeft die extra mogelijkheid niet. Bij een direct resultaat vraagt Android om tabbladhergebruik. De browser beslist of dat ook gebeurt.
+
+Codex ontvangt tijdens een browseropdracht afzonderlijk of Android webinhoud, een actief invoerveld en scrolacties ziet en waar de zoekterm voorkomt. Als hetzelfde beeld en dezelfde bediening terugkeren, ziet Codex het nummer van de eerdere waarneming. Deze informatie bepaalt geen route en bevestigt op zichzelf geen resultaat.
+
+Android bindt de extra zoektermen aan één geselecteerde, ondersteunde browser. Ze werken via de Android-zoekactie of de apart gekozen Google-optie. Invoer in andere apps en in tekstvelden blijft beperkt tot de bestaande regels. Bij **Start zonder beeld** vervalt de extra zoekplanning. STOP tijdens het plannen annuleert ook een laat antwoord. Een nieuwe vraag krijgt geen zoektermen uit de vorige taak.
 
 Het lokale taaklog onderscheidt nu de knop **Start zonder beeld** van een start met alleen knoppen. Oudere logs tonen alleen of er beeld is verzonden. Opdrachten, zoektermen en scherminhoud blijven buiten de gewone taakgeschiedenis.
 
@@ -62,6 +66,7 @@ De proef hieronder gebruikt je Codex-tegoed en fictieve browserpagina’s. Ze co
 python tools/browser_trial.py --live --style 1
 python tools/browser_trial.py --live --style 2
 python tools/browser_trial.py --live --broad
+python tools/browser_choices_trial.py --model
 ```
 
 ## Schermherstel in 11.0
