@@ -1,0 +1,193 @@
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -247,6 +247,8 @@
+     // The full privacy traversal runs before any result is returned. The
+     // only retained values belong to the requested closed-vocabulary labels.
+     private ExactViewportRead.Request exactRequest;
++    private boolean exactOnly;
++    private ExactTreeStamp exactStamp;
+     private ExactViewportRead.Frame<ReadSource> exactFrame;
+     private ExactViewportRead.Proof<ReadSource> exactVerified;
+     int exactEvents=-1;
+@@ -304,12 +306,41 @@
+     boolean exactAvailable(){return exactVerified!=null;}
+     String confirmedExact(LiveScreen before){
+         if(before==null||before==this||exactVerified==null||before.exactVerified==null||
+-           exactRequest==null||before.exactRequest!=exactRequest||
++           exactRequest==null||before.exactRequest!=exactRequest||before.exactOnly!=exactOnly||
+            window!=before.window||index!=before.index||movement!=before.movement||!pkg.equals(before.pkg)||
+            !bounds.equals(before.bounds)||!key().equals(before.key())||!masks.equals(before.masks)||
+            !before.exactVerified.same(exactVerified))return null;
+         return exactVerified.answer();
+     }
++    // Fingerprint lives only in the two proof frames in memory. It is
++    // never a model payload, persistent route identity or action target.
++    private void exactStructure(AccessibilityNodeInfo n,int children){
++        if(exactStamp==null)return;
++        exactStamp.integer(n.getWindowId());exactStamp.integer(n.hashCode());
++        exactStamp.integer(children);exactStamp.flag(n.isVisibleToUser());
++    }
++    private void exactVisible(AccessibilityNodeInfo n,Rect box){
++        if(exactStamp==null)return;
++        Rect full=new Rect();n.getBoundsInScreen(full);
++        exactStamp.integer(full.left);exactStamp.integer(full.top);exactStamp.integer(full.right);exactStamp.integer(full.bottom);
++        exactStamp.flag(box!=null);
++        exactStamp.text(n.getClassName());exactStamp.text(n.getText());
++        exactStamp.text(n.getContentDescription());exactStamp.text(n.getHintText());
++        exactStamp.flag(n.isEnabled());exactStamp.flag(n.isClickable());exactStamp.flag(n.isCheckable());
++        exactStamp.flag(n.isChecked());exactStamp.flag(n.isSelected());exactStamp.flag(n.isScrollable());
++        exactStamp.flag(n.isHeading());exactStamp.flag(n.isShowingHintText());exactStamp.integer(n.getActions());
++        // Stricter than the normal lane: even an otherwise real page with
++        // a visible indefinite progress bar is insufficient local evidence.
++        if("android.webkit.WebView".equals(n.getClassName()))exactFrame.invalidate();
++        if(!n.isClickable()&&!n.isCheckable()&&(placeholder(n.getText())||placeholder(n.getContentDescription())||
++            "android.widget.ProgressBar".equals(n.getClassName())&&n.getRangeInfo()==null))exactFrame.invalidate();
++    }
++    private void exactScene(){
++        String fingerprint=exactStamp.finish();
++        exactStamp=null;
++        if(fingerprint==null)exactFrame.invalidate();
++        scene="exact-only:"+(fingerprint==null?"unavailable":fingerprint);
++    }
+     private String scene;
+     int movement;
+     private LiveScreen(int idx,String packageName,int windowId,Rect b,Live.Run task,boolean lab,String query,boolean draftHere){
+@@ -368,6 +399,25 @@
+         return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,null,cb);
+     }
+     static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,ExactViewportRead.Request read,Callback cb){
++        return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,read,false,cb);
++    }
++    // A component-only, no-production-caller experiment. Any abstention
++    // needs a fresh normal observation; this frame has no ordinary options.
++    static Future<?> inspectExactOnly(Controls c,Phone.Entry[] apps,Live.Run run,boolean pinned,boolean granted,
++                                      ExactViewportRead.Request read,Callback cb){
++        ExactViewportRead.Request parsed=run==null?null:ExactViewportRead.parse(run.goal);
++        if(!granted||read==null||parsed==null||!parsed.labels.equals(read.labels)||apps==null||apps.length!=1||
++           !DirectAccess.ordinary(apps[0])||!run.task||run.watch||run.reading||run.vision||
++           run.scroll!=null||run.count()!=0||run.turns()!=0||!run.valid(run.tag(),SystemClock.elapsedRealtime())||
++           TextCommand.draftHere(run.goal,apps[0].pkg)||!c.direct()||!c.stopReady()){
++            ui.post(()->cb.done(null,UNAVAILABLE));return null;
++        }
++        // Test/owner must separately establish the existing route grant
++        // and window/STOP/epoch scope before and after each invocation.
++        return inspect(c,apps,0,run,false,"",true,granted,0,pinned,read,true,cb);
++    }
++    private static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,
++                                      boolean granted,int misses,boolean pinned,ExactViewportRead.Request read,boolean exactOnly,Callback cb){
+         AccessibilityNodeInfo root=c.window(!pinned,apps[index].pkg,true);
+         if(root==null){ui.post(()->cb.done(null,null));return null;}
+         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
+@@ -375,6 +425,8 @@
+         if(read!=null&&granted&&!demo&&!run.watch&&run.task){
+             scan.exactRequest=read;
+             scan.exactFrame=new ExactViewportRead.Frame<>(read);
++            scan.exactOnly=exactOnly;
++            if(exactOnly)scan.exactStamp=new ExactTreeStamp();
+         }
+         return worker.submit(()->{
+             try{
+@@ -384,7 +436,7 @@
+                 }
+                 scan.collect(root);
+                 if(Thread.currentThread().isInterrupted())return;
+-                scan.addGeneral(c,apps);
++                if(scan.exactOnly)scan.exactScene();else scan.addGeneral(c,apps);
+                 if(Thread.currentThread().isInterrupted())return;
+                 if(scan.exactFrame!=null)scan.verifyExact();
+                 if(Thread.currentThread().isInterrupted())return;
+@@ -508,11 +560,13 @@
+             if(SystemClock.uptimeMillis()>end)throw new Incomplete(TIMEOUT);
+             AccessibilityNodeInfo n=q.removeFirst();
+             if(!own(n)){
+-                if(exactFrame!=null&&n.isVisibleToUser())exactFrame.invalidate();
++                if(exactFrame!=null&&(exactOnly||n.isVisibleToUser()))exactFrame.invalidate();
++                if(exactStamp!=null)exactStamp.invalidate();
+                 if(vision&&n.isVisibleToUser())throw new Sensitive(FOREIGN);
+                 continue;
+             }
+             int children=n.getChildCount();
++            if(exactOnly)exactStructure(n,children);
+             if(children>limit-count-q.size())throw new Incomplete(LIMIT);
+             for(int i=0;i<children;i++){
+                 if(Thread.currentThread().isInterrupted())return;
+@@ -556,6 +610,12 @@
+             }
+             if(Live.privateText(n.getText()))throw new Sensitive(TEXT);
+             if(exactFrame!=null)exactText(n,box);
++            if(exactOnly){
++                // The original complete privacy, node/time and child-fetch
++                // checks above still run. No parent IPC, app resolution,
++                // target classification, action offer or evidence assembly.
++                exactVisible(n,box);continue;
++            }
+             // Once ruled out, skip further menu classification. The full
+             // privacy and content traversal always continues.
+             if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(n.getText())||!menuText(n.getContentDescription())))
+@@ -641,6 +701,7 @@
+             }
+         }
+         nodes=count;
++        if(exactOnly)return;
+         if(reading){searchBoxes=focusCount=draftCount=0;if(surfaces!=1)scroll=null;}
+         if(searchBoxes==1)add(search);
+         if(focusCount==1)add(focused);else if(draftCount==1)add(draft);
+@@ -812,6 +873,7 @@
+         return payload(run,apps,last,null);
+     }
+     JSONObject payload(Live.Run run,Phone.Entry[] apps,String last,ReviewHint hint)throws JSONException{
++        if(exactOnly)throw new IllegalStateException("Exact-only proof is not a model observation");
+         String proof=evidence.describe();
+         if(!proof.isEmpty()){
+             if(last.length()>80)last=last.substring(0,79)+"…";
+--- /dev/null
++++ b/ai-knop/ExactTreeStamp.java
+@@ -0,0 +1,48 @@
++package nl.lokaal.aiknop;
++
++import java.security.MessageDigest;
++import java.security.NoSuchAlgorithmException;
++import java.util.Arrays;
++
++/** Bounded, task-local SHA-256 scene comparison; no raw unrelated text
++ * retained, logged or sent. Length framed UTF-16 (including lone surrogates).
++ * Invalid or excessive input can never yield a proof fingerprint. */
++final class ExactTreeStamp {
++    private static final int MAX_CHARS=4096, MAX_TOTAL=65536;
++    private static final char[] HEX="0123456789abcdef".toCharArray();
++    private final MessageDigest digest;
++    private final byte[] scratch=new byte[2*MAX_CHARS];
++    private int chars;
++    private boolean invalid,finished;
++    ExactTreeStamp(){
++        try{digest=MessageDigest.getInstance("SHA-256");}
++        catch(NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
++    }
++    void invalidate(){invalid=true;}
++    private void rawInt(int value){
++        digest.update((byte)(value>>>24));digest.update((byte)(value>>>16));
++        digest.update((byte)(value>>>8));digest.update((byte)value);
++    }
++    void integer(int value){if(invalid||finished)return;digest.update((byte)1);rawInt(value);}
++    void flag(boolean value){if(invalid||finished)return;digest.update((byte)(value?2:3));}
++    void text(CharSequence text){
++        if(invalid||finished)return;
++        digest.update((byte)4);
++        if(text==null){rawInt(-1);return;}
++        int n=text.length();
++        if(n>MAX_CHARS||n>MAX_TOTAL-chars){invalidate();return;}
++        rawInt(n);chars+=n;
++        for(int i=0;i<n;i++){
++            char unit=text.charAt(i);scratch[2*i]=(byte)(unit>>>8);scratch[2*i+1]=(byte)unit;
++        }
++        digest.update(scratch,0,2*n);
++        Arrays.fill(scratch,0,2*n,(byte)0);
++    }
++    String finish(){
++        if(invalid||finished){Arrays.fill(scratch,(byte)0);finished=true;return null;}
++        finished=true;byte[] bytes=digest.digest();
++        char[] result=new char[bytes.length*2];
++        for(int i=0;i<bytes.length;i++){int b=bytes[i]&255;result[2*i]=HEX[b>>>4];result[2*i+1]=HEX[b&15];}
++        Arrays.fill(bytes,(byte)0);return new String(result);
++    }
++}

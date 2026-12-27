@@ -29,6 +29,7 @@ if [ ! -f "$jar" ]; then
 fi
 python3 tools/route20x/exact-read/compare_exact_read.py "$root" --android-jar "$jar"
 python3 tools/route20x/exact-entry/compare_exact_entry.py "$root" --android-jar "$jar"
+python3 tools/route20x/exact-scan/compare_exact_scan.py "$root" --android-jar "$jar"
 
 echo '=== Frozen portable regression suite against layered patch ==='
 mkdir "$tmp/checkout" "$tmp/shim"
