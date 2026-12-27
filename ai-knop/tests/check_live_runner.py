@@ -97,6 +97,7 @@ rep(node,'else if(a==ACTION_SCROLL_FORWARD)swipes++;','else if(a==ACTION_SCROLL_
 rep(node,'getParent(){return null;','getParent(){return parent;')
 rep(node,'getActionList(){return Arrays.asList(','getActionList(){return withIME(Arrays.asList(')
 rep(node,'AccessibilityAction.ACTION_SET_TEXT,AccessibilityAction.ACTION_SCROLL_FORWARD);','AccessibilityAction.ACTION_SET_TEXT,AccessibilityAction.ACTION_SCROLL_FORWARD));')
+rep('android.graphics.Rect','Rect(Rect r){left=r.left;top=r.top;}','Rect(Rect r){left=r.left;top=r.top;right=r.right;bottom=r.bottom;}')
 add('android.graphics.Rect','public int right=500,bottom=780;boolean clipped;public void clip(){clipped=true;bottom=top;}public void invert(int y){clipped=true;bottom=y;}')
 rep('android.graphics.Rect','isEmpty(){return false;', 'isEmpty(){return clipped;')
 rep(node,'b.top=rect.top;b.left=rect.left;', 'b.top=rect.top;b.left=rect.left;if(b.top<0)b.bottom=b.top+40;if(clipped)b.clip();if(inverted)b.invert(lower);')

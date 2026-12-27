@@ -2115,6 +2115,83 @@ public class TestLiveRunner {
     }
     System.out.println("Return from protected page • "+(checks-start)+" checks, no dispatch or capture during pause, same scope, explicit return, STOP, timeout and changed focus");
  }
+ static void pairedCardTests(){
+    int start=checks;
+    int pairs=0,labels=0;
+    for(String container:new String[]{"android.webkit.WebView","android.widget.ListView","android.widget.GridView","androidx.recyclerview.widget.RecyclerView"}){
+        for(int bars:new int[]{0,6,21,32,8,22}){
+            reset();ModelLink.signals.clear();
+            c.root.role=container;c.targetBounds.bottom=1800;
+            AccessibilityNodeInfo tray=child(c.root,"",75);tray.role="android.widget.Toolbar";tray.clickable=false;
+            for(int j=0;j<bars;j++){
+                AccessibilityNodeInfo item=child(tray,"Hulpmiddel "+(j+1),90+j);
+                item.role=j%2==0?"android.widget.Button":"android.widget.TextView";item.clickable=true;
+            }
+            AccessibilityNodeInfo[] titles=new AccessibilityNodeInfo[8];
+            for(int j=0;j<titles.length;j++){
+                titles[j]=result("Baan "+(j+1),115+113*j);
+                if(bars==8||bars==22){
+                    AccessibilityNodeInfo wrapper=result("",115+113*j);
+                    wrapper.role="android.view.ViewGroup";
+                    titles[j].clickable=false;
+                    c.root.children.remove(titles[j]);
+                    wrapper.children.add(titles[j]);titles[j].parent=wrapper;
+                }
+                passive("€ "+(14+j),168+113*j);
+            }
+            c.live.startTask("Vergelijk de tarieven van de banen.",new Phone.Entry[]{reader},true,false,null);
+            time(660);
+            expect(ModelLink.calls==1&&c.approval==null);
+            org.json.JSONArray rows=(org.json.JSONArray)ModelLink.packet.fields.get("readout");
+            expect(rows!=null);
+            for(int j=0;j<titles.length;j++){
+                expect(titles[j].clicks==0);
+                if(rows.toString().contains("Baan "+(j+1)+"]"))labels++;
+                if(rows.size()==16&&((org.json.JSONArray)rows.get(j*2)).get(5).equals(titles[j].text)&&
+                   ((org.json.JSONArray)rows.get(j*2+1)).get(5).equals("€ "+(14+j)))pairs++;
+            }
+            c.cancel("STOP");
+        }
+    }
+    System.out.println("Pairing • "+labels+" titles and "+pairs+" complete pairs across 24 crowded views");
+    expect(pairs==192&&labels==192);
+    for(String kind:new String[]{"mask","toggle","hidden","title","moved","changedRole","cancel","other","hint","unstable","raw","plain"}){
+        reset();ModelLink.signals.clear();
+        if(!kind.equals("plain"))c.root.role="android.webkit.WebView";
+        AccessibilityNodeInfo row=result("Een tweede pad",305);
+        passive("Vergelijking",210).heading=true;
+        if(kind.equals("mask"))c.root.children.add(new AddressField(2,"EigenVeld",305));
+        if(kind.equals("toggle"))row.check=true;
+        if(kind.equals("hidden"))row.extras.offscreen=true;
+        if(kind.equals("other"))row.role="android.widget.SeekBar";
+        if(kind.equals("hint"))row.showingHint=true;
+        if(kind.equals("raw")){row.text="";row.detail="Een tweede pad";}
+        LiveImage.onTake=()->{
+            if(kind.equals("unstable"))row.text="Een ander pad";
+            if(kind.equals("moved"))row.rect.top+=10;
+            if(kind.equals("changedRole"))row.clickable=false;
+        };
+        c.live.startTask("Vergelijk de korte wandelingen.",new Phone.Entry[]{reader},true,false,null);
+        time(660);
+        if(kind.matches("moved|changedRole|unstable")&&ModelLink.calls==0){
+            // A whole-pair retry is also correct. Do not mix individual labels.
+            expect(row.clicks==0&&LiveImage.calls>0);
+            c.cancel("STOP");time(3000);expect(ModelLink.calls==0);continue;
+        }
+        expect(ModelLink.calls==1&&row.clicks==0);
+        Object lines=ModelLink.packet.fields.get("readout");
+        boolean freshlySeen=kind.equals("changedRole")&&LiveImage.calls>1;
+        if(freshlySeen)expect(!ModelLink.packet.fields.get("options").toString().contains("Een tweede pad"));
+        expect(lines!=null&&lines.toString().contains("Een tweede pad")==(kind.matches("title|cancel")||freshlySeen));
+        if(kind.equals("cancel"))c.cancel("STOP");
+        else if(kind.equals("title")){
+            row.text="Later pad";reply("done",0,"");time(860);
+            expect(!c.result&&ModelLink.calls==2);
+        }
+        expect(row.clicks==0);
+    }
+    System.out.println("Reading cards • "+(checks-start)+" checks, movement, masks, field hints, roles and STOP");
+ }
  static void regionTests(){
     int start=checks;
     int controls=0,labels=0;
@@ -2378,7 +2455,7 @@ public class TestLiveRunner {
  public static void main(String[] args){
   if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}
   if(args.length==1&&args[0].equals("permutations")){menuPermutations();return;}
-  regionTests();retainedPauseTests();readoutTests();maskedInsertionTests();visualInsertionTests();browserPlanTests();
+  pairedCardTests();regionTests();retainedPauseTests();readoutTests();maskedInsertionTests();visualInsertionTests();browserPlanTests();
   verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();

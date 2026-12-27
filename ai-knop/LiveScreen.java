@@ -418,9 +418,10 @@ final class LiveScreen {
     // Inherit one structural region during the bounded breadth-first scan.
     // No ancestor IPC, raw class, view ID or package is needed by the model.
     private static int region(int parent,CharSequence cls){
-        if(parent==WEB||"android.webkit.WebView".equals(cls))return WEB;
+        if("android.webkit.WebView".equals(cls))return WEB;
         if(parent==TOOLBAR||"android.widget.Toolbar".equals(cls)||
            "androidx.appcompat.widget.Toolbar".equals(cls))return TOOLBAR;
+        if(parent==WEB)return WEB;
         if("android.widget.ListView".equals(cls)||"android.widget.GridView".equals(cls)||
            "android.widget.ScrollView".equals(cls)||"androidx.recyclerview.widget.RecyclerView".equals(cls))
             return LIST;
@@ -546,7 +547,7 @@ final class LiveScreen {
             }
             CharSequence nodeText=n.getText();
             if(words.privateText(nodeText))throw new Sensitive(TEXT);
-            if(readout!=null&&children==0)readout.offer(n,nodeText,box,bounds,words);
+            if(readout!=null&&children==0)readout.offer(n,nodeText,box,bounds,words,region==WEB||region==LIST);
             // Once ruled out, skip further menu classification. The full
             // privacy and content traversal always continues.
             if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(nodeText)||!menuText(descriptionText)))
@@ -779,7 +780,7 @@ final class LiveScreen {
     private ScreenReadout readout;
     void pairText(LiveScreen first,Frames frame){
         if(readout!=null&&first.readout!=null&&aligned(frame)&&!loading()&&!loadingCaption())
-            readout.pair(first.readout,this);
+            readout.pair(first.readout);
     }
     boolean retainedText(LiveScreen next){
         return readout==null||readout.retained(next.readout);

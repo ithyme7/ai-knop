@@ -29,9 +29,11 @@ def installed():
         raise RuntimeError('Installed and local APK differ')
     return int(match[1]),base
 
-def pair(seed, repeats=100):
+def pair(seed, repeats=100, cards=False):
     from rejoin_trial import example
     version,apk=installed()
+    if version<83:
+        raise RuntimeError('This harness requires AI-knop 12.3 or later')
     pages=[page[2] for page in example(seed)[1]]
     data=json.dumps(pages,ensure_ascii=False,separators=(',',':'))
     src=Path.home()/'ai-knop'
@@ -47,19 +49,20 @@ def pair(seed, repeats=100):
         archive.chmod(0o400)
         env=dict(os.environ,CLASSPATH=str(archive)+':'+str(apk))
         for key in ('LD_PRELOAD','LD_LIBRARY_PATH'):env.pop(key,None)
-        output=sp.check_output([runtime,'/system/bin','nl.lokaal.aiknop.ReadoutTrial',str(repeats)],
+        output=sp.check_output([runtime,'/system/bin','nl.lokaal.aiknop.ReadoutTrial',str(repeats),'cards' if cards else 'plain'],
                                env=env,input=data+'\n',timeout=90,text=True)
         result=json.loads(output)
     if result['pages']!=pages or result['pairs']!=repeats*3:
         raise ValueError('Readout did not match generated labels')
-    return dict(result,version=version,seed=seed,channel='Android runtime, synthetic accessibility nodes')
+    return dict(result,version=version,seed=seed,cards=cards,channel='Android runtime, synthetic accessibility nodes')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed',type=int)
     parser.add_argument('--repeats',type=int,default=100)
+    parser.add_argument('--cards',action='store_true')
     args=parser.parse_args()
     seed=args.seed if args.seed is not None else random.SystemRandom().getrandbits(32)
-    result=pair(seed,args.repeats)
+    result=pair(seed,args.repeats,args.cards)
     result.pop('pages')
     print(json.dumps(result))

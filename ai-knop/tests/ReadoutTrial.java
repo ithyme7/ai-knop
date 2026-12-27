@@ -15,6 +15,7 @@ import org.json.JSONObject;
 /** ART, Android framework classes and the installed APK, on generated data
  * only. This test has no Activity, service, Accessibility connection or taps. */
 public final class ReadoutTrial {
+    private static boolean cards;
     private static LiveScreen reader()throws Exception{
         Live.Run run=new Live.Run("Vergelijk de tijden in Gids",false,true,SystemClock.elapsedRealtime(),true);
         // Access our own construction path without exposing a production
@@ -31,10 +32,13 @@ public final class ReadoutTrial {
         AccessibilityNodeInfo n=AccessibilityNodeInfo.obtain();
         try{
             n.setText(text);n.setBoundsInScreen(area);n.setHeading(heading);
+            boolean link=cards&&!heading&&area.left==69&&area.right==780;
+            n.setClassName("android.widget.TextView");
+            n.setClickable(link);
             n.setEnabled(true);n.setVisibleToUser(true);
             n.getExtras().putBoolean("AccessibilityNodeInfo.offscreen",offscreen);
             Rect actual=new Rect();n.getBoundsInScreen(actual);
-            r.offer(n,n.getText(),actual,s.bounds,scan);
+            r.offer(n,n.getText(),actual,s.bounds,scan,cards);
         }finally{n.recycle();}
     }
     private static ScreenReadout read(LiveScreen s,JSONArray page,boolean second)throws Exception{
@@ -61,7 +65,7 @@ public final class ReadoutTrial {
             JSONArray page=pages.getJSONArray(i%3);
             long start=System.nanoTime();
             ScreenReadout a=read(s,page,false),b=read(s,page,true);
-            b.pair(a,s);
+            b.pair(a);
             JSONArray observed=b.payload(s.bounds);
             times[i]=System.nanoTime()-start;
             if(observed==null||!observed.toString().equals(page.toString()))
@@ -76,6 +80,7 @@ public final class ReadoutTrial {
     public static void main(String[] args){
         try{
             if(Looper.getMainLooper()==null)Looper.prepareMainLooper();
+            cards=args.length>1&&"cards".equals(args[1]);
             String data=new BufferedReader(new InputStreamReader(System.in,"UTF-8")).readLine();
             if(data==null||data.length()>16384)throw new IllegalArgumentException();
             System.out.println(run(Integer.parseInt(args[0]),new JSONArray(data)));

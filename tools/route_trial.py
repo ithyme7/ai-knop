@@ -19,7 +19,7 @@ import live_brain as live
 import live_progress as progress
 
 
-def render(title, rows, style):
+def render(title, rows, style, *, tabs=False):
     """Fixed fonts and generated strings only. Never render model output."""
     fonts = ('/system/fonts/Roboto-Regular.ttf',
              '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
@@ -42,6 +42,9 @@ def render(title, rows, style):
                        f"fontcolor=0x{color}:x={x}:y={y}:text='{t}'")
 
     label('GIDS', 36, 55, 22, accent)
+    if tabs:
+        label('Tabbladen', 260, 55, 22, accent)
+        label('Volgend tabblad', 426, 55, 22, accent)
     label(title, 36, 110, min(37, 995 // len(title)), fg)
     for i, (name, subtitle) in enumerate(rows):
         y = 199 + i * 176
