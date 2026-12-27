@@ -1,0 +1,35 @@
+name: Route 20x literal prefix accessible policy acknowledgement controls
+on:
+  push:
+    branches: ["feat/route-20x"]
+    paths:
+      - 'tools/route20x/literal-prefix-policy-ack/**'
+      - '.github/workflows/route-20x-literal-prefix-policy-ack.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch exact pinned source and separate experiment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = ithyme7/ai-knop
+          test "$GITHUB_REF" = refs/heads/feat/route-20x
+          work="$RUNNER_TEMP/literal-prefix-policy-ack"
+          git init "$work"
+          git -C "$work" remote add origin https://github.com/ithyme7/ai-knop.git
+          git -C "$work" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git -C "$work" checkout --detach FETCH_HEAD
+          test "$(git -C "$work" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C "$work" fetch --no-tags --depth=1 origin d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3
+      - name: Compile full Android Java sources and run host proofs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/literal-prefix-policy-ack"
+          sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
+          test -f "$sdk/platforms/android-35/android.jar"
+          python3 tools/route20x/literal-prefix-policy-ack/compare.py . --android-jar "$sdk/platforms/android-35/android.jar"
