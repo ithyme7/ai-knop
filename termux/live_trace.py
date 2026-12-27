@@ -48,7 +48,7 @@ CAUSE = ('','overname door gebruiker afgewend','andere route nodig','eindantwoor
          'modelstap onjuist gevormd','model koos geen bestaande knop','zoekterm buiten opdracht',
          'geen geldige inhoudsrij','antwoord leeg of te lang')
 SCAN = ('','surface','scope','direction','plan','single','requested','local','combined','motion','changed','page','revisit',
-        'lists','loading','vertical','apps','limited')
+        'lists','loading','vertical','apps','limited','grid')
 SCAN_LABEL = ('','geen bevestigde leesroute voor dit scherm','taak of bediening vraagt een losse stap',
               'geen unieke optie omlaag','andere deelstap nog nodig of onbevestigd',
               'model koos één stap','leesgroep aangevraagd','lokaal doorgelezen',
@@ -56,7 +56,7 @@ SCAN_LABEL = ('','geen bevestigde leesroute voor dit scherm','taak of bediening 
               'leesgroep onderbroken na verandering','volledige pagina','gemiste delen opnieuw bekijken',
               'meerdere lijsten of onduidelijke scrolrichting','pagina laadt nog',
               'geen verticale lijst gevonden','leesgroep vraagt één gekozen app',
-              'de opdracht of keuze vraagt losse stappen')
+              'de opdracht of keuze vraagt losse stappen','lokaal gerekend met gelezen rijen')
 assert len(SCAN)==len(SCAN_LABEL)
 MISSING = ('bronapp','eindapp','knop','tekstinvoer','detailpagina','zoekresultaat','eerste stap','eindmarkering','deeldoel','geladen pagina','gekozen grens')
 SIGNALS = (

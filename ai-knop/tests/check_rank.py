@@ -157,3 +157,56 @@ for manual in (False,True):
         b.close();assert b.server is None
 print('Ranking • staged or direct write, wrong tie, invalid rows, swapped units and scope verified')
 
+
+def grid_comparisons():
+    rng=random.Random(4377)
+    duration=[]
+    for case in range(1200):
+        size=rng.randint(8,78)
+        source=list(zip(rng.sample(range(100,999),size),rng.sample(range(-100,300),size),
+                        [rng.randint(-10,30) for _ in range(size)]))
+        bound=rng.randint(-8,26)
+        high=bool(case&1);second=bool(case&2)
+        candidates=[r for r in source if (r[2]>=bound if case&4 else r[2]<=bound)]
+        entries=[' '.join(map(str,row)) for row in source]
+        entries.insert(1,entries[0])  # repeated viewport boundary
+        formula=dict(rijen=entries,sleutel=1,volgorde=[-2 if high else 2],
+                     filters=['3'+('>=' if case&4 else '<=')+str(bound)])
+        i=1+int(second)
+        start=time.perf_counter_ns()
+        template='[[n]] en [[som:2]]'
+        if len(candidates)>=i:template+=' [[%d:1]]'%i
+        answer=rank.calculate([formula],template)
+        duration.append((time.perf_counter_ns()-start)/1000000)
+        expected=f'{len(candidates)} en {sum(r[1] for r in candidates)}'
+        if len(candidates)>=i:expected+=' '+str(sorted(candidates,key=lambda v:v[1],reverse=high)[i-1][0])
+        assert answer==expected
+    print('Local aggregation • 1200 generated tables, independent sort/count/sum; median %.3f ms'%st.median(duration))
+    g=dict(rijen=['12 2','14 2','16 1'],filters=[],sleutel=1,volgorde=[-2])
+    assert rank.calculate([g],'[[1:2]]')=='2'
+    assert rank.calculate([dict(g,volgorde=[-2,-1])],'[[1:1]]')=='14'
+    for bad in [None,True,[g,g],[{}],[g],[dict(g,sleutel=True)], [dict(g,rijen=['01 1'])],
+                [dict(g,rijen=['1 2','1 4'])], [dict(g,rijen=['1 2','3'])], [dict(g,rijen=['1 1']*97)],
+                [dict(g,rijen=['1 -9e88'])],[dict(g,volgorde=[1,-1])],[dict(g,volgorde=[False])],
+                [dict(g,filters=['3>1'])],[dict(g,filters=['(1+2)*3'])],[dict(g,filters=['1==1'])]]:
+        try:rank.calculate(bad,'[[1:1]]')
+        except ValueError:pass
+        else:raise AssertionError(bad)
+    endpoint=rt.AndroidTurn(True,['Lezer'],grid=True)
+    assert rank.GRID not in endpoint.specs[0]['inputSchema']['properties']
+    assert rank.GRID not in rt.AndroidTurn(True,['Lezer','Andere'],grid=True).final['properties']
+    assert rank.GRID not in rt.AndroidTurn(False,['Lezer'],grid=True).final['properties']
+    form=rt.obj(dict(rt.FINISH['properties'],action=dict(type='string',enum=['done','ask'])))
+    args=dict(action='done',beurt=2,answer='[[n]]',doelen=[],bewijs=[2],eindplek='',blokkade='',x=0,y=0,rekentabel=[g])
+    obs=dict(gekozen_apps=['Lezer'],actief='Lezer',beeld=True,beurt=2)
+    result=json.loads(endpoint.finish(args,obs,form))
+    assert result['answer']=='3' and result['bewijs']==[2] and endpoint.calculated and 'rekentabel' not in result
+    for data,screen in ((args,dict(obs,actief='Ander')),(args,dict(obs,beeld=False)),
+                        (dict(args,action='ask'),obs),(dict(args,action='choose'),obs),
+                        (dict(args,beurt=1),obs),(dict(args,rekentabel=[]),obs),
+                        (dict(args,answer='[[n]][[4:2]]'),obs)):
+        try:endpoint.finish(data,screen,form)
+        except live.LiveError:pass
+        else:raise AssertionError('Invalid arithmetic scope')
+        assert not endpoint.calculated
+grid_comparisons()

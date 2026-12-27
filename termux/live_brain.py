@@ -677,7 +677,12 @@ class Server:
             # Register the optional field once. Only a fresh eligible screen
             # can actually offer it, arm it or resolve a single step.
             offer=self.chain_capable and self.allow_ahead
-            self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],self.ranking is not None,offer)
+            # Only offer answer arithmetic for a scoped visual reading with
+            # numerical parameters. Codex chooses the columns and operations.
+            grid=(self.scan_gate=='single' and self.group is not None and
+                  any(c.isdecimal() for c in request.get('doel','')))
+            self.tools=AndroidTurn(getattr(self,'task',False),request['gekozen_apps'],
+                                   self.ranking is not None,offer,grid)
             if offer:
                 self.instructions=self.instructions.replace('Kies precies één volgende stap. Gebruik uitsluitend de mogelijkheden op DIT scherm.',
                     'Kies precies één actie op DIT scherm. Alleen vooruit mag ook nog onzichtbare '
@@ -815,6 +820,8 @@ class Brain:
         # into the recorder. Nothing here participates in a decision.
         if not self.task or not self.active or not self.active[3]:return ''
         if self.reader is not None:return 'page' if option=='scroll' else ''
+        if not option and getattr(getattr(self.server,'tools',None),'calculated',False):
+            return 'grid'
         if self.scan_state in ('combined','local','motion','changed'):return self.scan_state
         if option!='scroll':return ''
         return self.scan_state or getattr(self.server,'scan_gate','')

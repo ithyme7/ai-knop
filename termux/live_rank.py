@@ -143,3 +143,91 @@ Gebruik alleen gegevens die je in de bronnen las. Vul bij elke andere stap meetr
 Toets eerst alle grenzen. Gebruik de tweede sortering pas bij gelijke stand. Noem in de uitkomst
 de winnaar met de gevraagde waarden. Voeg de meetrijen zelf nooit toe aan een notitie of antwoord."""
 
+
+
+# Optional local arithmetic on numbers transcribed by the model. The only
+# outputs are integers in an answer template. It can neither pick an action
+# nor supply proof, and does not vouch for the model's reading of a screen.
+GRID='rekentabel'
+GRID_SCHEMA=dict(type='array',items=dict(type='object',additionalProperties=False,
+    required=['rijen','sleutel','filters','volgorde'],properties=dict(
+        rijen=dict(type='array',items=dict(type='string')),
+        sleutel=dict(type='integer'),
+        filters=dict(type='array',items=dict(type='string')),
+        volgorde=dict(type='array',items=dict(type='integer')))))
+GRID_GUIDE="""
+Moet je uit een tabel met gehele getallen meerdere rijen tellen, optellen of rangschikken?
+Gebruik dan bij done één rekentabel en vul de uitkomst in answer met de onderstaande velden.
+In andere gevallen is rekentabel []. Het verandert niets aan de bewijsregels.
+Neem in rijen ALLE gelezen rijen op, ook die buiten de grens, vanaf het eerste beeld.
+Per rij één tekenreeks met de relevante gehele getallen gescheiden door spaties, in vaste
+kolomvolgorde, maximaal 6 kolommen, 96 rijen. Controleer alle cijfers tegen het beeld.
+Kolomnummers beginnen bij 1. sleutel is het nummer van een unieke ID-kolom om overlap
+te verwijderen, of 0 zonder ID. filters bevat eisen zoals "2>=15" en "3<40". Gebruik
+de echte kolomnummers en grenzen. volgorde bevat sorteerkolommen, positief oplopend,
+negatief aflopend. Lege lijst als niet van toepassing. Zet in answer voor het aantal na
+filters [[n]], voor de som van kolom K [[som:K]], voor de waarde van kolom K op positie
+R na sortering [[R:K]]. Vul R en K in met getallen vanaf 1. Geen uitgerekende waarden
+naast deze velden. De telefoon vult ze in. Verzin geen ontbrekende waarden of beslisregels.
+"""
+_CELL=re.compile(r'-?(?:0|[1-9][0-9]{0,8})')
+_RULE=re.compile(r'([1-6])\s*(<=|>=|=|<|>)\s*(-?(?:0|[1-9][0-9]{0,8}))')
+_SLOT=re.compile(r'\[\[(n|(?:som|[1-9][0-9]?):[1-6])\]\]')
+def calculate(grids,template):
+    """No expression evaluation, model-provided code, file access or retained rows."""
+    import operator
+    def need(condition):
+        if not condition:raise ValueError('rekentabel')
+    def many(values,limit):
+        return type(values) is list and len(values)<=limit
+    need(many(grids,1) and grids and type(template) is str and 0<len(template)<=650)
+    grid=grids[0]
+    need(type(grid) is dict and set(grid)==set(GRID_SCHEMA['items']['required']))
+    key,order,filters,entries=(grid[k] for k in ('sleutel','volgorde','filters','rijen'))
+    need(many(entries,96) and entries and many(filters,12) and many(order,6))
+    rows=[];index={}
+    for text in entries:
+        need(type(text) is str and len(text)<=72)
+        values=text.split(' ')
+        need(1<=len(values)<=6 and all(_CELL.fullmatch(v) for v in values))
+        row=tuple(map(int,values))
+        if not rows:
+            width=len(row)
+            need(type(key) is int and 0<=key<=width)
+        need(len(row)==width)
+        if key:
+            token=row[key-1]
+            if token in index:
+                need(index[token]==row)
+                continue
+            index[token]=row
+        rows.append(row)
+    ops={'<':operator.lt,'>':operator.gt,'=':operator.eq,'<=':operator.le,'>=':operator.ge}
+    for rule in filters:
+        need(type(rule) is str and len(rule)<=24)
+        match=_RULE.fullmatch(rule)
+        need(match and int(match[1])<=width)
+        column=int(match[1])-1
+        test,limit=ops[match[2]],int(match[3])
+        rows=[r for r in rows if test(r[column],limit)]
+    need(all(type(o) is int and 0<abs(o)<=width for o in order))
+    need(len({abs(o) for o in order})==len(order))
+    def sort_key(r):
+        return tuple(r[abs(o)-1]*(1 if o>0 else -1) for o in order)
+    if order:rows.sort(key=sort_key)
+    def replace(m):
+        what=m[1]
+        if what=='n':return str(len(rows))
+        rank,col=what.split(':')
+        c=int(col)-1
+        need(c<width)
+        if rank=='som':return str(sum(row[c] for row in rows))
+        need(int(rank)<=len(rows))
+        record=rows[int(rank)-1]
+        if order:
+            # Tied rows with different requested values require an explicit tie breaker.
+            need(all(r[c]==record[c] for r in rows if sort_key(r)==sort_key(record)))
+        return str(record[c])
+    answer,count=_SLOT.subn(replace,template)
+    need(1<=count<=32 and '[[' not in answer and ']]' not in answer and len(answer)<=650)
+    return answer
