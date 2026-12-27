@@ -31,9 +31,13 @@ jobs:
           cd "$RUNNER_TEMP/ai-knop-literal-prefix-memory/tools/route20x/literal-prefix-memory"
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
-          javac -encoding UTF-8 -d "$work" LiteralPrefixMemory.java LiteralPrefixMemoryTest.java
+          javac -encoding UTF-8 -d "$work" LiteralPrefixMemory.java LiteralPrefixMemoryTest.java LiteralPrefixShape.java LiteralPrefixShapeTest.java
           first=$(java -cp "$work" nl.lokaal.aiknop.LiteralPrefixMemoryTest)
           second=$(java -cp "$work" nl.lokaal.aiknop.LiteralPrefixMemoryTest)
+          test "$first" = "$second"
+          printf '%s\n' "$first"
+          first=$(java -cp "$work" nl.lokaal.aiknop.LiteralPrefixShapeTest)
+          second=$(java -cp "$work" nl.lokaal.aiknop.LiteralPrefixShapeTest)
           test "$first" = "$second"
           printf '%s\n' "$first"
           echo 'Pure JVM controls; no Android runtime or speed measurement.'

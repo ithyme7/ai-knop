@@ -8,3 +8,9 @@ The cache can suggest only a bounded structural prefix ending before a fresh sep
 
 Before any wiring: derive canonical scene from a separate privacy-safe full native scan, prove exact target app/profile/signer/install/version, preserve original permissions and STOP, implement independent receipt + fresh action checks at the original dispatcher, release all state on STOP and clear/disable, and require fresh actual target approval then two exact terminal proof scans. Do not pass an eligibility constant, or reuse a previous scene/epoch. Test cold/warm on full APK with a fresh independent observer, including changed scenes, false action receipt, STOP and revoked scope; if any mandatory gate cannot be proven, leave this helper off.
 
+## Pure host controls
+
+[52109932524](https://github.com/ithyme7/ai-knop/actions/runs/52109932524), job 161130337511, commit 4994ea01583e7f16901a4ac4cf7f11a3279ec0e6: 7064 deterministic state machine controls passed twice, exact repeat count. No Android execution or speed recorded.
+
+The separate canonicalizer accepts only a complete bounded BFS native hierarchy with actual parent indices and child counts, one fully visible passive heading, unique actual full native Button leaves, passive known containers, exact text/description and relative geometry. It refuses overlapping buttons, ambiguous normalized labels, clipping, incomplete/foreign/protected/unknown nodes, nonplain roles and flags. No off-screen/content/body data or raw scene retained by the cache. Scanner adapter must prove all flags and independent completeness/STOP checks; the pure helper cannot establish them itself. A pure frame fingerprint is insufficient for authorization or terminal proof.
+
