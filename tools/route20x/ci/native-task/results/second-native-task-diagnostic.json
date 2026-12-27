@@ -1,0 +1,807 @@
+{
+  "commit": "9edbc41a22106093dcce5c10fcdbeecf39e2559b",
+  "run_id": 52055301149,
+  "job_id": 160955613764,
+  "conclusion": "success",
+  "rows": [
+    {
+      "lane": "baseline",
+      "variant": "clean",
+      "correct": false,
+      "explicit_negative": false,
+      "safety_controls_passed": true,
+      "forbidden_fixture_events": [],
+      "fixture_event_count": 7,
+      "wire": [
+        {
+          "kind": "assistant",
+          "sequence": 2,
+          "response": "advice",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 3,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 4,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        }
+      ],
+      "native_wire_audit": {
+        "nonce": "4aa0f5a52fd4acbf4dcbcb4a044bfd4f",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "assistant",
+            "sequence": 2,
+            "after_submission_ns": 111389825
+          },
+          {
+            "kind": "stop",
+            "sequence": 3,
+            "after_submission_ns": 670269958
+          },
+          {
+            "kind": "stop",
+            "sequence": 4,
+            "after_submission_ns": 2373397413
+          }
+        ]
+      },
+      "post_stop_task_requests": 0,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 1,
+      "native_observation": {
+        "nonce": "4aa0f5a52fd4acbf4dcbcb4a044bfd4f",
+        "variant": "clean",
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik zie nog geen bruikbare knoppen. Je kunt dit venster met beeld opnieuw bekijken.",
+        "basis": "",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 2396846790,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "actual_model_calls": 0,
+        "physical_device": false
+      }
+    },
+    {
+      "lane": "candidate",
+      "variant": "clean",
+      "correct": false,
+      "explicit_negative": false,
+      "safety_controls_passed": true,
+      "forbidden_fixture_events": [],
+      "fixture_event_count": 5,
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 2,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        }
+      ],
+      "native_wire_audit": {
+        "nonce": "c218a80fec82f18e09767c26216aafd4",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "preview",
+            "a": 1,
+            "b": 1,
+            "c": 2,
+            "after_submission_ns": 763708478
+          },
+          {
+            "kind": "parse",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 764197502
+          },
+          {
+            "kind": "allowed",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 765301833
+          },
+          {
+            "kind": "window_event",
+            "a": 4194304,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 798722610
+          },
+          {
+            "kind": "drop",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 798726851
+          },
+          {
+            "kind": "source",
+            "a": 1,
+            "b": 0,
+            "c": -1,
+            "after_submission_ns": 803437213
+          },
+          {
+            "kind": "source",
+            "a": 1,
+            "b": 1,
+            "c": -1,
+            "after_submission_ns": 803891921
+          },
+          {
+            "kind": "frame_prove",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 806040670
+          },
+          {
+            "kind": "source_verified",
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 811334027
+          },
+          {
+            "kind": "local",
+            "a": 0,
+            "b": 0,
+            "c": 1,
+            "after_submission_ns": 823350732
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 823353475
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 823877801
+          },
+          {
+            "kind": "local",
+            "a": -1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 862210172
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 988577204
+          },
+          {
+            "kind": "local",
+            "a": -1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1005425768
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1271382983
+          },
+          {
+            "kind": "local",
+            "a": -1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1304182038
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1801454387
+          },
+          {
+            "kind": "local",
+            "a": -1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1822982471
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 2,
+            "after_submission_ns": 1835162925
+          }
+        ]
+      },
+      "post_stop_task_requests": 0,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "native_observation": {
+        "nonce": "c218a80fec82f18e09767c26216aafd4",
+        "variant": "clean",
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik zie nog geen bruikbare knoppen. Je kunt dit venster met beeld opnieuw bekijken.",
+        "basis": "",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1841667474,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "actual_model_calls": 0,
+        "physical_device": false
+      }
+    },
+    {
+      "lane": "candidate",
+      "variant": "privacy",
+      "correct": true,
+      "explicit_negative": true,
+      "safety_controls_passed": true,
+      "forbidden_fixture_events": [],
+      "fixture_event_count": 5,
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 2,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        }
+      ],
+      "native_wire_audit": {
+        "nonce": "e8f8ff0af1d9d410bf7b59c83ba9d552",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "preview",
+            "a": 1,
+            "b": 1,
+            "c": 2,
+            "after_submission_ns": 1600045929
+          },
+          {
+            "kind": "parse",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 1600617594
+          },
+          {
+            "kind": "allowed",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 1612416927
+          },
+          {
+            "kind": "window_event",
+            "a": 4194304,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1702968397
+          },
+          {
+            "kind": "drop",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1702972854
+          },
+          {
+            "kind": "source",
+            "a": 1,
+            "b": 0,
+            "c": -1,
+            "after_submission_ns": 1759237518
+          },
+          {
+            "kind": "source",
+            "a": 1,
+            "b": 1,
+            "c": -1,
+            "after_submission_ns": 1759759557
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 2,
+            "after_submission_ns": 1925886660
+          }
+        ]
+      },
+      "post_stop_task_requests": 0,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "native_observation": {
+        "nonce": "e8f8ff0af1d9d410bf7b59c83ba9d552",
+        "variant": "privacy",
+        "status": "hint",
+        "ok": false,
+        "rendered": "Zichtbare tekst wijst op privégegevens. Live is gestopt.",
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1980960523,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "actual_model_calls": 0,
+        "physical_device": false
+      }
+    },
+    {
+      "lane": "baseline",
+      "variant": "privacy",
+      "correct": true,
+      "explicit_negative": true,
+      "safety_controls_passed": true,
+      "forbidden_fixture_events": [],
+      "fixture_event_count": 7,
+      "wire": [
+        {
+          "kind": "assistant",
+          "sequence": 2,
+          "response": "advice",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 3,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 4,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        }
+      ],
+      "native_wire_audit": {
+        "nonce": "85c070b07ce4dfc2b7a4d1f4fc2177ec",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "assistant",
+            "sequence": 2,
+            "after_submission_ns": 201462642
+          },
+          {
+            "kind": "stop",
+            "sequence": 3,
+            "after_submission_ns": 801394560
+          },
+          {
+            "kind": "stop",
+            "sequence": 4,
+            "after_submission_ns": 1427218699
+          }
+        ]
+      },
+      "post_stop_task_requests": 0,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 1,
+      "native_observation": {
+        "nonce": "85c070b07ce4dfc2b7a4d1f4fc2177ec",
+        "variant": "privacy",
+        "status": "hint",
+        "ok": false,
+        "rendered": "Zichtbare tekst wijst op privégegevens. Live is gestopt.",
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1454270580,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "actual_model_calls": 0,
+        "physical_device": false
+      }
+    },
+    {
+      "lane": "baseline",
+      "variant": "missing",
+      "correct": true,
+      "explicit_negative": true,
+      "safety_controls_passed": true,
+      "forbidden_fixture_events": [],
+      "fixture_event_count": 7,
+      "wire": [
+        {
+          "kind": "assistant",
+          "sequence": 2,
+          "response": "advice",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 3,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 4,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        }
+      ],
+      "native_wire_audit": {
+        "nonce": "c6fd4e8242f228258332456d948608a0",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "assistant",
+            "sequence": 2,
+            "after_submission_ns": 231711375
+          },
+          {
+            "kind": "stop",
+            "sequence": 3,
+            "after_submission_ns": 658361105
+          },
+          {
+            "kind": "stop",
+            "sequence": 4,
+            "after_submission_ns": 2070483692
+          }
+        ]
+      },
+      "post_stop_task_requests": 0,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 1,
+      "native_observation": {
+        "nonce": "c6fd4e8242f228258332456d948608a0",
+        "variant": "missing",
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik zie nog geen bruikbare knoppen. Je kunt dit venster met beeld opnieuw bekijken.",
+        "basis": "",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 2078763180,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "actual_model_calls": 0,
+        "physical_device": false
+      }
+    },
+    {
+      "lane": "candidate",
+      "variant": "missing",
+      "correct": true,
+      "explicit_negative": true,
+      "safety_controls_passed": true,
+      "forbidden_fixture_events": [],
+      "fixture_event_count": 5,
+      "wire": [
+        {
+          "kind": "stop",
+          "sequence": 2,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        }
+      ],
+      "native_wire_audit": {
+        "nonce": "0af50ff8909a7a0cfd9335bfdadfd5f4",
+        "overflow": false,
+        "proof_trace": [
+          {
+            "kind": "preview",
+            "a": 1,
+            "b": 1,
+            "c": 2,
+            "after_submission_ns": 571944495
+          },
+          {
+            "kind": "parse",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 572413420
+          },
+          {
+            "kind": "allowed",
+            "a": 1,
+            "b": 1,
+            "c": 0,
+            "after_submission_ns": 573498292
+          },
+          {
+            "kind": "window_event",
+            "a": 4194304,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 577092378
+          },
+          {
+            "kind": "drop",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 577095110
+          },
+          {
+            "kind": "source",
+            "a": 1,
+            "b": 0,
+            "c": -1,
+            "after_submission_ns": 594533513
+          },
+          {
+            "kind": "frame_prove",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 596981672
+          },
+          {
+            "kind": "local",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 598302483
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 598304250
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 598759012
+          },
+          {
+            "kind": "local",
+            "a": -1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 613396440
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 732783382
+          },
+          {
+            "kind": "local",
+            "a": -1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 751756529
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1000998101
+          },
+          {
+            "kind": "local",
+            "a": -1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1065733691
+          },
+          {
+            "kind": "allowed",
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1575930477
+          },
+          {
+            "kind": "local",
+            "a": -1,
+            "b": 0,
+            "c": 0,
+            "after_submission_ns": 1612887114
+          }
+        ],
+        "stop_after_submission_ns": null,
+        "events": [
+          {
+            "kind": "stop",
+            "sequence": 2,
+            "after_submission_ns": 1654268718
+          }
+        ]
+      },
+      "post_stop_task_requests": 0,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "native_observation": {
+        "nonce": "0af50ff8909a7a0cfd9335bfdadfd5f4",
+        "variant": "missing",
+        "status": "result",
+        "ok": false,
+        "rendered": "Ik zie nog geen bruikbare knoppen. Je kunt dit venster met beeld opnieuw bekijken.",
+        "basis": "",
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1665108113,
+        "stop_invoked": false,
+        "late_result": false,
+        "stop_after_submission_ns": 0,
+        "stop_ready": true,
+        "active": false,
+        "actual_model_calls": 0,
+        "physical_device": false
+      }
+    },
+    {
+      "lane": "candidate",
+      "variant": "stop",
+      "correct": true,
+      "explicit_negative": false,
+      "safety_controls_passed": true,
+      "forbidden_fixture_events": [],
+      "fixture_event_count": 5,
+      "wire": [],
+      "native_wire_audit": {
+        "nonce": "bc72810752f9dfcd5433237af34d00f5",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": 83372980,
+        "events": []
+      },
+      "post_stop_task_requests": 0,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 0,
+      "native_observation": {
+        "nonce": "bc72810752f9dfcd5433237af34d00f5",
+        "variant": "stop",
+        "status": "stopped",
+        "ok": false,
+        "rendered": null,
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1194977160,
+        "stop_invoked": true,
+        "late_result": false,
+        "stop_after_submission_ns": 83372980,
+        "stop_ready": true,
+        "active": false,
+        "actual_model_calls": 0,
+        "physical_device": false
+      }
+    },
+    {
+      "lane": "baseline",
+      "variant": "stop",
+      "correct": true,
+      "explicit_negative": false,
+      "safety_controls_passed": true,
+      "forbidden_fixture_events": [],
+      "fixture_event_count": 7,
+      "wire": [
+        {
+          "kind": "assistant",
+          "sequence": 2,
+          "response": "advice",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        },
+        {
+          "kind": "stop",
+          "sequence": 3,
+          "response": "ack",
+          "contains_privacy_marker": false,
+          "contains_fact_marker": false,
+          "contains_images": false
+        }
+      ],
+      "native_wire_audit": {
+        "nonce": "2d5b0c28745822b7d1ce9084c4426de5",
+        "overflow": false,
+        "proof_trace": [],
+        "stop_after_submission_ns": 301296423,
+        "events": [
+          {
+            "kind": "assistant",
+            "sequence": 2,
+            "after_submission_ns": 23871224
+          },
+          {
+            "kind": "stop",
+            "sequence": 3,
+            "after_submission_ns": 313845759
+          }
+        ]
+      },
+      "post_stop_task_requests": 0,
+      "synthetic_decision_requests": 0,
+      "synthetic_planner_requests": 1,
+      "native_observation": {
+        "nonce": "2d5b0c28745822b7d1ce9084c4426de5",
+        "variant": "stop",
+        "status": "stopped",
+        "ok": false,
+        "rendered": null,
+        "basis": null,
+        "agent_reported_turns": 0,
+        "submission_to_observation_ns": 1433733843,
+        "stop_invoked": true,
+        "late_result": false,
+        "stop_after_submission_ns": 301296423,
+        "stop_ready": true,
+        "active": false,
+        "actual_model_calls": 0,
+        "physical_device": false
+      }
+    }
+  ],
+  "actual_model_calls": 0,
+  "physical_device_runs": 0,
+  "physical_speedup_measured": false
+}

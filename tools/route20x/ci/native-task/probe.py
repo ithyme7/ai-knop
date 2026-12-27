@@ -191,6 +191,8 @@ def main(emu,baseline,candidate,peer_apk):
         both_clean_correct=all(r['correct'] for r in clean),speedup_ratio=None,
         reason_no_ratio='one diagnostic pair; fixed synthetic peer; stripped client and pretyped test seam; no physical baseline',
         actual_model_calls=0,physical_device_runs=0,physical_speedup_measured=False),indent=2))
+    if not next(r for r in clean if r['lane']=='candidate')['correct']:
+        raise AssertionError('candidate still failed the independent clean read; no promotion')
 
 if __name__=='__main__':
     if len(sys.argv)!=7:raise SystemExit('usage: probe.py ADB SERIAL OWNED_AVD BASELINE CANDIDATE PEER_APK')

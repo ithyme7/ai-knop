@@ -19,7 +19,7 @@ for lane in baseline candidate; do
     git archive "$baseline" ai-knop | tar -xf - -C "$tmp/task-$lane-source"
     src="$tmp/task-$lane-source/ai-knop"
     if [ "$lane" = candidate ]; then
-        for patch in exact-read/exact-read.patch exact-entry/exact-entry.patch; do
+        for patch in exact-read/exact-read.patch exact-entry/exact-entry.patch exact-retry/exact-retry.patch; do
             (cd "$tmp/task-$lane-source"; git apply --check "$root/tools/route20x/$patch"; git apply "$root/tools/route20x/$patch")
         done
     fi
@@ -71,33 +71,39 @@ if sys.argv[2]=='candidate':
     replace_one('''        exactRead=null;exactWindow=-1;exactTried=false;''',
         '''        if(exactRead!=null)TaskWireAudit.note("drop",exactTried?1:0,contentEvents,0);
         exactRead=null;exactWindow=-1;exactTried=false;''')
-    replace_one('''        return exactRead!=null&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&''',
-        '''        boolean allowed=exactRead!=null&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&''')
+    replace_one('''        return exactRead!=null&&!exactRetryPending&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&''',
+        '''        boolean allowed=exactRead!=null&&!exactRetryPending&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&''')
     replace_one('''            run.count()==0&&run.turns()==0&&c.mode==LIVE&&c.stopReady()&&!run.paused();
     }
-    private boolean exactLocal''',
+    // Only the explicit current-window submission''',
         '''            run.count()==0&&run.turns()==0&&c.mode==LIVE&&c.stopReady()&&!run.paused();
         TaskWireAudit.note("allowed",allowed?1:0,exactRead!=null?1:0,contentEvents);
         return allowed;
     }
-    private boolean exactLocal''')
+    // Only the explicit current-window submission''')
     replace_one('''    private boolean exactLocal(LiveScreen first){
 ''',
         '''    private boolean exactLocal(LiveScreen first){
         TaskWireAudit.note("local",first.exactEvents,contentEvents,
             (first.exactAvailable()?1:0)|(first.exactUnstable?2:0)|(exactRead!=null?4:0));
 ''')
-    replace_one('''            if(answer!=null&&sameWindow(second)&&valid(owner,tag)&&exactAllowed()&&observed==contentEvents){''',
+    replace_one('''            if(answer!=null&&sameWindow(second)&&valid(owner,tag)&&exactAllowed()&&
+                proofGeneration==exactGeneration&&observed==contentEvents){''',
         '''            TaskWireAudit.note("confirm",answer!=null?1:0,observed,contentEvents);
-            if(answer!=null&&sameWindow(second)&&valid(owner,tag)&&exactAllowed()&&observed==contentEvents){''')
-    replace_one('''        if(exactRead!=null&&(kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED))
-            dropExactRead();''',
-        '''        if(exactRead!=null&&(kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED)){
-            CharSequence source=e.getPackageName();
-            TaskWireAudit.note("window_event",kind,e.getWindowId()==c.targetId?1:0,
-                source==null?0:apps[index].pkg.contentEquals(source)?1:c.getPackageName().contentEquals(source)?2:3);
-            dropExactRead();
-        }''')
+            if(answer!=null&&sameWindow(second)&&valid(owner,tag)&&exactAllowed()&&
+                proofGeneration==exactGeneration&&observed==contentEvents){''')
+    replace_one('''    private void exactWindowEvent(AccessibilityEvent e){
+        CharSequence source=e.getPackageName();''',
+        '''    private void exactWindowEvent(AccessibilityEvent e){
+        CharSequence source=e.getPackageName();
+        TaskWireAudit.note("window_event",e.getEventType(),e.getWindowId()==c.targetId?1:0,
+            source==null?0:apps[index].pkg.contentEquals(source)?1:c.getPackageName().contentEquals(source)?2:3);''')
+    replace_one('''        exactRetryUsed=true;exactRetryPending=true;exactGeneration++;''',
+        '''        exactRetryUsed=true;exactRetryPending=true;exactGeneration++;
+        TaskWireAudit.note("retry_armed",exactGeneration,contentEvents,movement);''')
+    replace_one('''        delay(APP,35,this::observe);return true;''',
+        '''        TaskWireAudit.note("retry_resumed",exactGeneration,contentEvents,movement);
+        delay(APP,35,this::observe);return true;''')
     p.write_text(s)
     p=src/'LiveScreen.java';s=p.read_text()
     replace_one('''        boolean eligible=exactNode(node,box);
