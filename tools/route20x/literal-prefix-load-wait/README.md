@@ -1,0 +1,3 @@
+# Accepted-action loading wait rebase (host only)
+
+Rebase the independently tested bounded loading receipt on the exact prefix + closed native manual review stack. Default off. After a successful accepted navigation only, stamp same run/request/window/STOP epoch/movement/action/model-turn identity and allow bounded passive reobservation of one unique native "Laden"/"Loading" indicator, at most 900 ms/4 waits. Existing privacy traversal, complete tree refresh, exact controls, no new action or permission. No native observation yet; do not activate until independent closed-review native and loading controls are evaluated. Host checks compile all classes and replay prior proofs without changing actual app files.
