@@ -35,12 +35,19 @@ def request(emu,nonce,phase,lane):
         raise RuntimeError('unexpected scanner result: '+str(result))
     if result['actual_model_calls'] or result['jarvis_task_runs'] or result['physical_device']:
         raise RuntimeError('invalid measurement classification')
+    trace=result.get('phase_ns')
+    if result['profile'] is not None:
+        if (not isinstance(trace,list) or len(trace)!=7 or
+            any(type(n) is not int or n<0 for n in trace) or
+            sum(trace)>result['scan_elapsed_ns']):
+            raise AssertionError('invalid phase accounting: '+json.dumps(result))
+    elif trace is not None:raise AssertionError('phase trace present without complete scan')
     return result
 
 def project(case,nonce,side='a'):
     return json.loads(subprocess.check_output(['node',str(CORPUS/'renderer.mjs'),'42',case,nonce,side],text=True,timeout=30))
 
-def install(emu,apk):
+def install(emu,apk,mode):
     emu.guard()
     before=emu.call('shell','settings','get','secure','enabled_accessibility_services').strip()
     enabled=emu.call('shell','settings','get','secure','accessibility_enabled').strip()
@@ -75,9 +82,13 @@ def install(emu,apk):
                 except RuntimeError as err:print('Startup diagnostic unavailable:',err,flush=True)
             raise
         cases(emu,'general')
-        cases(emu,'local')
-        paired(emu)
+        if mode=='profile':profiled(emu)
+        elif mode=='paired':
+            cases(emu,'local')
+            paired(emu)
+        else:raise ValueError('unknown measurement mode')
     finally:
+        had_error=sys.exc_info()[0] is not None
         try:
             emu.guard()
             emu.call('shell','settings','delete','secure','enabled_accessibility_services')
@@ -90,7 +101,7 @@ def install(emu,apk):
             # Never operate on a different device. Outer CI trap destroys
             # the owned temporary AVD even when ADB has gone offline.
             print('Scanner cleanup blocked by unavailable emulator:',err,flush=True)
-            if sys.exc_info()[0] is None:raise
+            if not had_error:raise
 
 def cases(emu,lane):
     results=[]
@@ -201,6 +212,63 @@ def paired(emu):
         dense=stat([p for p in measured if p['scene']=='dense']),
         physical_device_runs=0,actual_model_calls=0,jarvis_task_runs=0,physical_speedup_measured=False),indent=2))
 
+PHASES=('window_root','setup_queue','root_refresh','collect_tree','option_or_stamp','source_refresh','callback_queue')
+
+def profiled(emu):
+    """Descriptive phase breakdown; not a speedup or cold task benchmark."""
+    records=[]
+    def prepare(dense):
+        emu.reset()
+        fixture=project('case-0040',secrets.token_hex(16))
+        rows=fixture['app']['pages']['home']['rows']
+        expected='Android geeft op dit scherm door: '+next(r['label'] for r in rows if r['id']=='version')+'; '+next(r['label'] for r in rows if r['id']=='count')+'.'
+        if dense:
+            for i,label in enumerate(('Menu','Overzicht','Bibliotheek','Details','Geschiedenis','Collecties')):
+                rows.append(dict(id='extra_button_'+str(i),kind='button',label=label,to='home',delay_ms=0))
+            for i in range(3):rows.append(dict(id='extra_text_'+str(i),kind='text',label='Proefinformatie '+str(i)))
+        emu.config('a',json.dumps(fixture,ensure_ascii=False).encode())
+        emu.start('a');time.sleep(1)
+        return expected
+    def trial(scene,stratum,index,expected,warmup=False):
+        nonce=secrets.token_hex(16)
+        a=request(emu,nonce,'first','general')
+        b=request(emu,nonce,'second','general')
+        if (not a['available'] or not b['available'] or a['unstable'] or b['unstable'] or
+            a['error'] is not None or b['error'] is not None or b['answer']!=expected or
+            min(a['scan_elapsed_ns'],b['scan_elapsed_ns'])<=0 or a['profile'][:3]!=b['profile'][:3]):
+            raise AssertionError('phase trial failure; no exclusion '+json.dumps(dict(scene=scene,stratum=stratum,index=index,first=a,second=b),ensure_ascii=False))
+        for phase,value in (('first',a),('second',b)):
+            trace=dict(zip(PHASES,value['phase_ns']))
+            trace['outside_instrumented_scope']=value['scan_elapsed_ns']-sum(value['phase_ns'])
+            r=dict(scene=scene,stratum=stratum,index=index,phase=phase,warmup=warmup,
+                scan_ns=value['scan_elapsed_ns'],phase_ns=trace,shape=value['profile'][:3])
+            records.append(r);print(json.dumps(r),flush=True)
+    for dense in (False,True):
+        scene='dense' if dense else 'small'
+        for i in range(6):
+            expected=prepare(dense)
+            trial(scene,'newly_launched',i,expected)
+        # Reuse the last foreground scene; do not clear fixture or root
+        # between pairs. Each proof still refreshes nodes and has a fresh nonce.
+        trial(scene,'stable_foreground',0,expected,True)
+        for i in range(1,7):trial(scene,'stable_foreground',i,expected)
+    def stat(values):
+        values=sorted(values)
+        return dict(median_ms=statistics.median(values)/1e6,
+            empirical_p95_ms=values[(95*len(values)+99)//100-1]/1e6)
+    groups=[]
+    for scene in ('small','dense'):
+        for stratum in ('newly_launched','stable_foreground'):
+            for phase in ('first','second'):
+                group=[r for r in records if r['scene']==scene and r['stratum']==stratum and r['phase']==phase and not r['warmup']]
+                groups.append(dict(scene=scene,stratum=stratum,phase=phase,n=len(group),
+                    scan=stat([r['scan_ns'] for r in group]),
+                    phases={k:stat([r['phase_ns'][k] for r in group]) for k in group[0]['phase_ns']}))
+    print(json.dumps(dict(measurement='instrumented general exact-read emulator scanner component only',
+        phase_clock='elapsedRealtimeNanos; instrumentation overhead included',
+        warmup_proofs=2,measured_proofs=24,scan_records=len(records),groups=groups,
+        physical_device_runs=0,actual_model_calls=0,jarvis_task_runs=0,physical_speedup_measured=False),indent=2))
+
 if __name__=='__main__':
-    if len(sys.argv)!=5:raise SystemExit('usage: probe.py ADB SERIAL OWNED_AVD SCANNER_APK')
-    install(Emulator(*sys.argv[1:4]),Path(sys.argv[4]))
+    if len(sys.argv)!=6 or sys.argv[5] not in ('profile','paired'):raise SystemExit('usage: probe.py ADB SERIAL OWNED_AVD SCANNER_APK profile|paired')
+    install(Emulator(*sys.argv[1:4]),Path(sys.argv[4]),sys.argv[5])

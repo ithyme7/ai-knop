@@ -99,7 +99,9 @@ public final class RouteScannerSmoke extends Controls {
     private void reply(String phase,LiveScreen s,String error,long elapsed){
         try{
             String answer="second".equals(phase)&&s!=null?s.confirmedExact(initial):null;
-            JSONObject result=new JSONObject().put("nonce",nonce).put("phase",phase)
+            org.json.JSONArray trace=new org.json.JSONArray();
+            if(s!=null)for(long ns:s.phaseTrace)trace.put(ns);
+            JSONObject result=new JSONObject().put("phase_ns",s==null?JSONObject.NULL:trace).put("nonce",nonce).put("phase",phase)
                 .put("lane",lane).put("profile",s==null?JSONObject.NULL:s.profile())
                 .put("available",s!=null&&s.exactAvailable()).put("unstable",s!=null&&s.exactUnstable)
                 .put("answer",answer==null?JSONObject.NULL:answer)

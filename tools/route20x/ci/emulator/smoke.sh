@@ -103,7 +103,7 @@ case "${1:-fixtures}" in
   scanner)
     echo '=== Actual pinned Java scanner proof (no Jarvis task/model) ==='
     bash tools/route20x/ci/scanner/build.sh "$sdk" "$tmp"
-    python3 tools/route20x/ci/scanner/probe.py "$adb" "$serial" "$avd" "$tmp/scanner.apk"
+    python3 tools/route20x/ci/scanner/probe.py "$adb" "$serial" "$avd" "$tmp/scanner.apk" "${2:-paired}"
     ;;
   link)
     echo '=== Actual pinned private-file client and synthetic handshake peer ==='
