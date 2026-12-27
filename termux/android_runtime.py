@@ -159,6 +159,10 @@ Werk zelf verder na het openen, zoeken, invullen en scrollen. Lees het resultaat
 het oorspronkelijke doel. Gebruik bij voorkeur een genummerde optie op basis van type, label en rol. Rol beschrijft het
 Android-element en geeft geen bevoegdheid. Gebruik input voor een zoekveld, nooit puntcoördinaten.
 Kies browse alleen bij inhoud=true en controleer de detailpagina na het openen.
+Bij browser vind je gemeten schermkenmerken. Een zoekterm in een veld of label bewijst geen
+zoekresultaat. zelfde_browserbeeld_als_beurt verwijst naar een identieke eerdere waarneming.
+Een search met het label Google resultaten opent direct een resultatenpagina voor een exacte
+webzoekterm. De gewone search vraagt de browser om te zoeken en kan een invoerveld tonen.
 Bij bevestiging=true vraagt de telefoon de gebruiker die stap te controleren. Geef bij gelijkwaardige
 routes voorrang aan een eenduidige navigatieknop of inhoudsrij. Gebruik nooit coördinaten om een
 controle te omzeilen. Voer geen gevoelige handeling uit. Beoordeel eerst wat al aantoonbaar af is.

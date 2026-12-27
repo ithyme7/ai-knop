@@ -216,7 +216,10 @@ public class TestLivePanel {
         p.offer(research,browser);h.tap("Deel + start");
         ModelLink.returnWeb("dagtocht per trein","wandelingen met gids");
         assert c.grants==2&&c.vision&&!c.withoutImageButton&&c.webPlan!=null&&c.approved[0]==PhoneApps.chrome;
-        assert c.webPlan.permits(research,PhoneApps.chrome.pkg,0,"dagtocht per trein");
+        assert !c.webPlan.google&&c.webPlan.permits(research,PhoneApps.chrome.pkg,0,"dagtocht per trein");
+        p.offer(research,browser);h.tap("Deel + Google");
+        ModelLink.returnWeb("dagtocht per trein","wandelingen met gids");
+        assert c.webPlan.google&&c.webPlan.permits(research,PhoneApps.chrome.pkg,0,"dagtocht per trein");
         assert !c.webPlan.permits(research,PhoneApps.maps.pkg,0,"dagtocht per trein");
         assert !c.webPlan.permits(research,PhoneApps.chrome.pkg,1,"dagtocht per trein");
         assert !c.webPlan.permits(query,PhoneApps.chrome.pkg,0,"dagtocht per trein");

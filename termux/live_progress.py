@@ -66,6 +66,7 @@ class Progress:
         self.last_frame=None
         self.last_terms=None
         self.same_frame_failures=OrderedDict()
+        self.browser_frames=OrderedDict()
         self.visual_hops=[]
         self.delta={}
         self.pending=None
@@ -133,6 +134,16 @@ class Progress:
         old_frame=self.last_frame
         frame=(here,signature(req),terms,hashlib.sha256(images[0]).digest()) if req['beeld'] and images else None
         self.last_frame=frame
+        # Observations only. A matching browser frame is neither an outcome
+        # nor permission to choose, block or repeat an action.
+        if frame and 'browser' in req and not last.startswith(STALE):
+            prev,count=self.browser_frames.get(frame,(0,0))
+            if prev:
+                self.delta['zelfde_browserbeeld_als_beurt']=prev
+                self.delta['eerder_gezien']=count
+            self.browser_frames[frame]=(req['beurt'],count+1)
+            self.browser_frames.move_to_end(frame)
+            if len(self.browser_frames)>24:self.browser_frames.popitem(last=False)
         if last.startswith(STALE):
             self.visual_hops.clear()
             self.visits.clear()

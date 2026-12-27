@@ -469,6 +469,7 @@ final class LiveAgent {
             partialSlot.clear();
             if(s!=null){
                 s.movement=position;s.observationRevision=revision;
+                if(directWeb(s))s.offerResults();
                 if(incomplete>0)signal(RunSignals.PART_OK);
             }
             if(checking&&!privacyReady(s))return;
@@ -520,6 +521,11 @@ final class LiveAgent {
         if(!active())return;
         summary=progress+msg;c.second.setText(phase);
         c.liveStatus((run.vision?"BEELD":"LIVE")+"  ·  "+summary);
+    }
+    private boolean directWeb(LiveScreen s){
+        return webPlan!=null&&webPlan.google&&scope()&&run.vision&&run.task&&
+            prior==null&&questions==0&&index==webPlan.index&&s.index==index&&
+            webPlan.browser.equals(s.pkg)&&webPlan.goal.equals(run.goal);
     }
     private boolean plannedSearch(String pkg,Live.Decision decision){
         return webPlan!=null&&scope()&&run.vision&&prior==null&&questions==0&&!decision.local&&
@@ -1038,6 +1044,8 @@ final class LiveAgent {
                 JSONArray terms=new JSONArray();
                 for(String term:webPlan.terms)terms.put(term);
                 payload.put("browserPlan",new JSONObject().put("app",webPlan.index).put("terms",terms));
+                if(index==webPlan.index&&webPlan.browser.equals(screen.pkg)&&questions==0)
+                    payload.put("browserState",screen.browserState());
             }
             if(r.task&&routeScope()&&prior==null){
                 // Local identity only: the Python verifier never forwards it
@@ -1577,7 +1585,13 @@ final class LiveAgent {
                     success=h.control.performAction(h.action,b);break;
                 case "search":
                     if(!Live.maySearch(run.goal,d.value)&&!plannedSearch(after.pkg,d))break;
-                    Intent i=LiveScreen.searchIntent(after.pkg,d.value);
+                    Intent i;
+                    if(BrowserSearch.DIRECT.equals(h.option.label)){
+                        if(!directWeb(after)||!plannedSearch(after.pkg,d))break;
+                        i=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(
+                            BrowserSearch.ENDPOINT+android.net.Uri.encode(d.value))).setPackage(after.pkg)
+                            .putExtra("com.android.browser.application_id",c.getPackageName());
+                    }else i=LiveScreen.searchIntent(after.pkg,d.value);
                     ResolveInfo r=c.getPackageManager().resolveActivity(i,PackageManager.MATCH_DEFAULT_ONLY);
                     if(r==null||r.activityInfo==null||!r.activityInfo.exported||!after.pkg.equals(r.activityInfo.packageName))break;
                     c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION));success=true;break;

@@ -2003,7 +2003,29 @@ public class TestLiveRunner {
         expect(!choice.allowed(goal,options,false,true));
         expect(choice.allowed(goal,options,false,true,true)==type.equals("search"));
     }
-    System.out.println("Browser query scope • "+(checks-before)+" checks, intent, changed term, no grant, STOP");
+    for(int n=0;n<6;n++){
+        reset();c.pm.search=true;c.targetPackage=c.root.pkg=chrome.pkg;
+        BrowserSearch.Plan opt=BrowserSearch.Plan.from(goal,java.util.Arrays.asList(chrome),
+            java.util.Arrays.asList(term),n!=1);
+        c.live.startTask(goal,new Phone.Entry[]{chrome},true,false,null,opt,false);
+        time(850);
+        expect(ModelLink.calls==1&&ModelLink.params.contains("browserState"));
+        expect(ModelLink.params.contains(BrowserSearch.DIRECT)==(n!=1));
+        if(n==3)c.cancel("STOP");
+        if(n==4)c.root.pkg="unapproved.app";
+        reply("choose",n==5?1:3,n==2?"tekst van de pagina":term);
+        time(450);
+        if(n==0){c.root.text="Resultaten voor "+term;}
+        time(1750);
+        expect(c.intents==((n==0||n==5)?1:0));
+        if(n==0){
+            expect(c.launched.pkg.equals(chrome.pkg)&&"VIEW".equals(c.launched.action));
+            expect("https://www.google.com/search?q=betaalde%20rondleidingen%20wadlopen".equals(c.launched.url));
+            expect(c.getPackageName().equals(c.launched.query)&&ModelLink.calls==2&&!c.result);
+        }
+        if(n==5)expect(c.launched.url==null&&term.equals(c.launched.query));
+    }
+    System.out.println("Browser query scope • "+(checks-before)+" checks, native and explicit HTTPS options, changed term, no grant, STOP");
  }
  public static void main(String[] args){
   if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}

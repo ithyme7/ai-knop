@@ -1,9 +1,11 @@
 package nl.lokaal.aiknop;
 import java.util.*;
 
-/** Ask the selected browser to run a web search with the user's search
- * engine. Do not write to an address bar or construct a navigation URL. */
+/** Scoped browser actions. No address bar writes, page-provided URLs,
+ * model-chosen hosts, or switch of provider without an explicit choice. */
 final class BrowserSearch {
+    static final String DIRECT="Google resultaten openen in deze browser";
+    static final String ENDPOINT="https://www.google.com/search?q=";
     // Prefer a single, explicitly selected browser. Never choose between
     // browsers using app labels, model-proposed package names or page text.
     static int destination(List<Phone.Entry> apps){
@@ -19,7 +21,7 @@ final class BrowserSearch {
         }
         return found;
     }
-    // A public query is data for the already resolved WEB_SEARCH activity.
+    // A public query is data, never a URL, package name or executable.
     // Validate its shape and privacy here. Command and button classifiers
     // are for executable controls, never for interpreting this payload.
     static boolean safe(String term){
@@ -31,11 +33,16 @@ final class BrowserSearch {
         final String goal,browser;
         final int index;
         final List<String> terms;
-        private Plan(String source,List<Phone.Entry> apps,int at,List<String> queries){
+        final boolean google;
+        private Plan(String source,List<Phone.Entry> apps,int at,List<String> queries,boolean google){
+            this.google=google;
             goal=source;browser=apps.get(at).pkg;index=at;
             terms=Collections.unmodifiableList(new ArrayList<>(queries));
         }
         static Plan from(String goal,List<Phone.Entry> apps,List<String> queries){
+            return from(goal,apps,queries,false);
+        }
+        static Plan from(String goal,List<Phone.Entry> apps,List<String> queries,boolean google){
             int at=destination(apps);
             if(at<0||queries==null||queries.isEmpty()||queries.size()>3||!GoalInput.allowed(goal))return null;
             HashSet<String> seen=new HashSet<>();
@@ -45,7 +52,7 @@ final class BrowserSearch {
                 if(!seen.add(term.toLowerCase(Locale.ROOT)))return null;
                 accepted.add(term);
             }
-            return accepted.isEmpty()?null:new Plan(goal,apps,at,accepted);
+            return accepted.isEmpty()?null:new Plan(goal,apps,at,accepted,google);
         }
         boolean permits(String source,String pkg,int at,String term){
             return index==at&&browser.equals(pkg)&&goal.equals(source)&&terms.contains(term)&&safe(term);

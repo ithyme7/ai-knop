@@ -228,6 +228,15 @@ def observation(op,images,checks=None):
               isinstance(plan,dict) and set(plan)=={'app','terms'} and type(plan['app']) is int
               and 0<=plan['app']<len(apps) and query_list(plan['terms']))
         if current==plan['app']:req['webzoektermen']=list(plan['terms'])
+    if 'browserState' in op:
+        state=op['browserState']
+        fields=('webView','focused','forward','backward')
+        check('webzoektermen' in req and type(state) is dict and set(state)==set(fields)|{'query'}
+              and all(type(state[k]) is bool for k in fields)
+              and type(state['query']) is int and 0<=state['query']<=3)
+        req['browser']=dict(webweergave=state['webView'],invoerveld_actief=state['focused'],
+            kan_omlaag=state['forward'],kan_omhoog=state['backward'],
+            zoekterm=('niet aangetroffen','alleen in veld','in label','in tekst')[state['query']])
     if 'routeTitles' in op:
         labels=op['routeTitles']
         check(task and mode=='assist' and len(apps)==1 and isinstance(labels,list) and 1<=len(labels)<=7)
@@ -932,7 +941,9 @@ class Brain:
             elif self.task:
                 check(not self.task.pending or request['vorige_stap'].startswith(STALE))
                 self.task.pending=''
-            if self.task and self.task.answers:request.pop('webzoektermen',None)
+            if self.task and self.task.answers:
+                request.pop('webzoektermen',None)
+                request.pop('browser',None)
             self.tick=op['tick']
             self.scan_state=''
             if cancel():raise Interrupted()

@@ -124,6 +124,13 @@ stubs['org.json.JSONObject']='''public class JSONObject{
 stubs['org.json.JSONArray']='public class JSONArray extends java.util.ArrayList<Object>{public JSONArray put(Object x){add(x);return this;}}'
 p='nl.lokaal.aiknop.'
 c=p+'Controls'
+rep('android.net.Uri','public static Uri parse(String v){return new Uri();}', '''public String raw;
+ public static Uri parse(String v){Uri u=new Uri();u.raw=v;return u;}''')
+rep('android.net.Uri','encode(String v){return v;}','encode(String v){return v.replace(" ","%20");}')
+rep('android.content.Intent','public Intent(String a,android.net.Uri u){action=a;}',
+    'public String url;public Intent(String a,android.net.Uri u){action=a;url=u.raw;}')
+add(c,'android.content.Intent launched;')
+rep(c,'intents++;root.pkg=i.pkg;','intents++;launched=i;root.pkg=i.pkg;')
 add(c,'''java.util.Map<String,Integer> memory=new java.util.HashMap<>();
  MenuMemory.Store menus(){return new MenuMemory.Store(){
   public void put(String key,int via){memory.put(key,via);}

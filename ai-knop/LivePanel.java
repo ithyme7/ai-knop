@@ -232,11 +232,14 @@ final class LivePanel {
         vision=images;
         final boolean plan=images&&webCandidate()&&webOffer;
         LinearLayout a=h.card("Hele opdracht",images?"Deel + start":"Start",
-            ()->{if(plan)planSearch(ticket);else acceptTask(ticket,images);},"Wijzig",this::edit);
+            ()->{if(plan)planSearch(ticket,false);else acceptTask(ticket,images);},"Wijzig",this::edit);
         h.text(a,goal,17,Color.WHITE);
         h.text(a,names.toString(),16,MINT);
         h.text(a,taskSummary(),15,LIGHT);
-        if(plan)h.text(a,"Codex mag voor deze opdracht openbare zoektermen maken uit je vraag. Je browser stuurt ze naar zijn zoekmachine.",14,MINT);
+        if(plan){
+            h.text(a,"Codex maakt openbare zoektermen uit je vraag. Deel + start gebruikt de zoekfunctie van je browser. Met Deel + Google mag Codex ook rechtstreeks Google-resultaten in die browser openen.",14,MINT);
+            h.button(h.row(a),"Deel + Google",false,()->planSearch(ticket,true));
+        }
         h.text(a,images?"Codex krijgt je doel, appnamen, knoppen, resultaten en vensterbeelden. Ook privé-inhoud kan zichtbaar zijn.":
             "Codex krijgt je doel, appnamen, knoppen en resultaten. Geen schermbeelden.",14,images?0xffffd78c:LIGHT);
         LinearLayout row=h.row(a);
@@ -256,7 +259,7 @@ final class LivePanel {
         });
         h.button(row,"Opties",false,()->{if(ticket==generation)show();});
     }
-    private void planSearch(int ticket){
+    private void planSearch(int ticket,boolean google){
         if(ticket!=generation||c.mode!=CARD||!c.stopReady()||planning||!vision||!task()||!webCandidate())return;
         int turn=++generation;
         planning=true;
@@ -269,7 +272,7 @@ final class LivePanel {
             if(result==null||!LiveImage.available(c)){
                 c.cancel(error==null?"Het zoekplan is niet beschikbaar.":error);return;
             }
-            BrowserSearch.Plan plan=BrowserSearch.Plan.from(goal,selected,result.publicQueries);
+            BrowserSearch.Plan plan=BrowserSearch.Plan.from(goal,selected,result.publicQueries,google);
             if(plan==null){acceptTask(turn,true);return;}
             Phone.Entry[] apps=selected.toArray(new Phone.Entry[0]);
             String text=goal;boolean audio=read;

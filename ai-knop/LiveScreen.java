@@ -618,6 +618,17 @@ final class LiveScreen {
             return r!=null&&r.activityInfo!=null&&r.activityInfo.exported&&pkg.equals(r.activityInfo.packageName);
         }catch(RuntimeException unavailable){return false;}
     }
+    // An additional numbered option. It never replaces a model choice
+    // and is rebuilt on both observation and dispatch validation.
+    void offerResults(){
+        if(!watch&&!demo&&vision&&!reading)
+            add(new Hit("search",BrowserSearch.DIRECT,null,null,index,0));
+    }
+    JSONObject browserState()throws JSONException{
+        return new JSONObject().put("webView",web).put("focused",focusedCount>0)
+            .put("forward",canScroll("Omlaag")).put("backward",canScroll("Omhoog"))
+            .put("query",evidence.state());
+    }
     private void addGeneral(Controls c,Phone.Entry[] apps){
         // A progress bar next to a real page (audio, video, download) is
         // never sufficient to stall navigation. Only an otherwise empty

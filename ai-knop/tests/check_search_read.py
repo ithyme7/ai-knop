@@ -197,6 +197,24 @@ def browser_scope():
     item=dict(action='choose',index=1,x=0,y=0,answer='Ik controleer een bron.',value=q)
     r=observation(op,[frame(1)])
     assert decision_object(item,r)['value']==q
+    from live_progress import Progress
+    state=dict(webView=False,focused=True,query=1,forward=False,backward=False)
+    direct=dict(type='search',label='Google resultaten openen in deze browser')
+    view=observation(dict(op,options=[search,direct],browserState=state),[frame(1)])
+    assert view['browser']['zoekterm']=='alleen in veld' and not view['browser']['webweergave']
+    assert decision_object(dict(item,index=2),view)['value']==q
+    progress=Progress(view)
+    for n,pixels in enumerate((1,2,1,1),1):
+        now=dict(view,beurt=n)
+        progress.observe(now,[frame(pixels)])
+        delta=progress.describe(now).get('sinds_vorige_stap',{})
+        assert delta.get('zelfde_browserbeeld_als_beurt')==[None,None,1,3][n-1]
+        assert not progress.forbidden
+    for extra in (dict(current=1,browserState=state),dict(browserState=dict(state,query=True)),
+                  dict(browserState=dict(state,forward='ja')),dict(browserState=dict(state,raw='x'))):
+        try:observation(dict(op,**extra),[frame(1)])
+        except InvalidObservation:pass
+        else:raise AssertionError('unbound browser observation')
     for data,choice in [
         (r,dict(item,index=2)),(r,dict(item,value='wat er op het scherm staat')),
         (observation(dict(op,current=1),[frame(1)]),item),
