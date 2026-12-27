@@ -125,7 +125,7 @@ public class Main extends Activity {
   heading("Direct");
   SharedPreferences controls=getSharedPreferences("controls",MODE_PRIVATE);
   Switch direct=new Switch(this);
-  direct.setText("Minder bevestigingen");direct.setTextSize(17);direct.setTextColor(Color.WHITE);
+  direct.setText("Eén akkoord per opdracht");direct.setTextSize(17);direct.setTextColor(Color.WHITE);
   direct.setMinHeight(dp(52));direct.setChecked(controls.getBoolean("direct",true));
   direct.setFilterTouchesWhenObscured(true);
   direct.setOnCheckedChangeListener((v,enabled)->{
@@ -133,7 +133,7 @@ public class Main extends Activity {
    ModelLink.forgetApps();refresh();
   });
   box.addView(direct);
-  label("Openen en zoeken kan direct. Eén keer Start geldt voor de gewone stappen van die opdracht, ook in een andere gekozen app. STOP trekt dat akkoord in. Je doel kan direct naar Codex gaan, een openbare beeldzoekvraag naar de zoekdienst.",15,LIGHT);
+  label("Gewone stappen en herkenbare resultaten in lijsten gaan direct. Bij een onduidelijke knop of echte keuze pauzeert de app. STOP trekt je akkoord in. Je doel kan direct naar Codex gaan, een openbare beeldzoekvraag naar de zoekdienst.",15,LIGHT);
   Switch all=new Switch(this);
   all.setText("Alle gewone apps");all.setTextSize(17);all.setTextColor(Color.WHITE);
   all.setMinHeight(dp(52));all.setFilterTouchesWhenObscured(true);

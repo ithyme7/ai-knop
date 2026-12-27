@@ -23,7 +23,7 @@ final class LiveScreen {
         final int app,action,kind;
         final AccessibilityNodeInfo origin;
         final String field,caption,description,sourceText,sourceDescription;
-        final boolean multiline;
+        final boolean multiline,resultButton;
         Hit(String type,String name,AccessibilityNodeInfo control,Rect box,int app,int action){
             this(type,name,control,box,app,action,control,false);
         }
@@ -31,6 +31,8 @@ final class LiveScreen {
             this.origin=origin;
             kind=("named".equals(type)||"review".equals(type))&&control!=null?
                 PhoneUI.contentKind(control,origin,name,task):0;
+            resultButton=action==ACTION_CLICK&&((task&&"review".equals(type))||"named".equals(type))&&
+                PhoneUI.resultButton(control,origin,name);
             this.app=app;this.control=control;this.box=box;this.action=action;
             field="write".equals(type)?EditorTarget.hints(control):"";
             multiline="write".equals(type)&&EditorTarget.multiline(control);
@@ -47,7 +49,7 @@ final class LiveScreen {
             return other!=null&&app==other.app&&action==other.action&&option.label.equals(other.option.label)&&
                 option.type.equals(other.option.type)&&multiline==other.multiline&&field.equals(other.field)&&Objects.equals(control,other.control)
                 &&sourceText.equals(other.sourceText)&&sourceDescription.equals(other.sourceDescription)
-                &&kind==other.kind&&Objects.equals(origin,other.origin)&&caption.equals(other.caption)&&description.equals(other.description);
+                &&resultButton==other.resultButton&&kind==other.kind&&Objects.equals(origin,other.origin)&&caption.equals(other.caption)&&description.equals(other.description);
         }
         private static String textOf(CharSequence s){return s==null?"":s.toString();}
         boolean captionMatches(AccessibilityNodeInfo node){

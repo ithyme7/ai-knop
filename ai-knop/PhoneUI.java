@@ -95,6 +95,25 @@ final class PhoneUI {
         }
         return found;
     }
+    // Some lists and WebViews expose their result titles as Button instead
+    // of TextView. Keep this permission separate from the local title matcher.
+    // An ambiguous action, a dialog button or a composite control still needs review.
+    private static final Pattern ACTION_BUTTON=Pattern.compile("(?iu)\\b(?:actie|action|nee|no|klaar|done|ja|yes|doe|doen|probeer|proberen|try|voltooi\\w*|finish|authorize|toegang|access|geef|bied|claim|openen met|verdergaan|verzenden|bewaar\\w*|export\\w*|import\\w*|wijzig\\w*|apply|meld\\w*|beschikbaar stellen|verstuur\\w*|lock|unlock|ontgrendel\\w*|abonnement|bestel\\w*|winkelwagen|cart|log ?in|register|approve|decline|confirm\\w*|unsubscribe|opslaan|allow|agree|accept\\w*|oké|bevestig\\w*|toestemming|akkoord|wachtwoord|inschrijven|inschakelen|install\\w*|doorgaan|permissie\\w*|update\\w*)\\b");
+    static boolean resultButton(AccessibilityNodeInfo node,AccessibilityNodeInfo origin,String text){
+        if(node==null||!node.equals(origin)||!"android.widget.Button".equals(node.getClassName())||
+           !node.isEnabled()||!node.isVisibleToUser()||!node.isClickable()||node.isScrollable()||
+           node.getChildCount()!=0||!plain(node)||!matches(node,text,false)||!title(text)||
+           ACTION_BUTTON.matcher(text).find())return false;
+        AccessibilityNodeInfo p=node.getParent();
+        for(int i=0;i<16&&p!=null;i++,p=p.getParent()){
+            if(!sameApp(node,p)||!plain(p)||p.isClickable())return false;
+            String cls=label(p.getClassName());
+            if(p.isScrollable()||cls.equals("android.webkit.WebView")||cls.equals("android.widget.ListView")||
+               cls.equals("android.widget.GridView")||cls.endsWith(".RecyclerView")||
+               cls.equals("android.widget.TabWidget"))return true;
+        }
+        return false;
+    }
     static final int LIST=1,PAGE=2;
     static int contentKind(AccessibilityNodeInfo n,AccessibilityNodeInfo origin,String text,boolean task){
         if(n==null||origin==null||!n.isEnabled()||!n.isVisibleToUser()||!n.isClickable()||

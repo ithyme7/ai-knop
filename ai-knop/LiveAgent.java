@@ -130,6 +130,9 @@ final class LiveAgent {
             case "compose":return oneTask&&draftApp==index&&!createdNote&&TextCommand.compose(h.option.label)!=null;
             case "write":return oneTask&&draftApp==index&&screen.drafting;
             case "named":case "review":
+                if(h.resultButton&&run.task&&routeScope()&&screen.plainPage()&&!screen.loadingCaption()&&
+                   screen.masks.isEmpty()&&DirectAccess.ordinary(apps[index])&&
+                   (run.vision||"named".equals(h.option.type)))return true;
                 return h.control!=null&&(!h.caption.isEmpty()||!h.description.isEmpty())&&h.captionMatches(h.control)&&
                     (h.caption.isEmpty()||h.caption.equalsIgnoreCase(h.option.label))&&
                     (h.description.isEmpty()||h.description.equalsIgnoreCase(h.option.label))&&
@@ -1384,7 +1387,8 @@ final class LiveAgent {
                 (hintStep?menus==null||!c.allApps()||!menus.validHint(after,resolved):path.next(after)!=resolved))){
                 retry();return;
             }
-            if(granted&&!covered(after,h)){retry();return;}
+            if(granted&&(!covered(after,h)||h.resultButton&&
+               !PhoneUI.resultButton(h.control,h.origin,h.option.label))){retry();return;}
             if("write".equals(h.option.type)&&d.value.indexOf('\n')>=0&&!h.multiline){
                 signal(RunSignals.REJECT);
                 if(run.task&&blockedMoves++<2){

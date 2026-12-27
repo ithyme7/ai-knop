@@ -1639,6 +1639,58 @@ public class TestLiveRunner {
   expect(!c.live.active()&&ModelLink.calls==0&&LiveImage.calls==0&&signal(RunSignals.PART_SIZE));
   System.out.println("Grouped results and recovery • "+(checks-baseline)+" checks, no replay, hidden secrets and 8193 nodes rejected");
  }
+ static void taskButtonTests(){
+  int count=checks;
+  for(String list:new String[]{"android.widget.ListView","android.widget.GridView","android.webkit.WebView","custom.RecyclerView","android.widget.TabWidget"}){
+   reset();ModelLink.signals.clear();
+   c.root.role=list;
+   AccessibilityNodeInfo[] buttons=new AccessibilityNodeInfo[6];
+   String[] names={"Zomerroutes","Wandelingen","Bospaden","Veluwe","Heideroute","Uitkijkpunten"};
+   for(int i=0;i<names.length;i++){
+    final int next=i+1;
+    AccessibilityNodeInfo b=buttons[i]=new AccessibilityNodeInfo(names[i],310+i*30);
+    b.parent=c.root;b.role="android.widget.Button";
+    b.change=()->{c.root.children.clear();if(next<buttons.length)c.root.children.add(buttons[next]);
+                  else add("Help",470);};
+   }
+   c.root.children.add(buttons[0]);
+   c.live.startTask("Bekijk de routes in Reader",new Phone.Entry[]{reader},true,false,null);time(500);
+   for(int i=0;i<names.length;i++){
+    expect(ModelLink.params.contains("role=1")&&!ModelLink.params.contains("confirm=true"));
+    choose(1);time(800);
+    expect(buttons[i].clicks==1&&c.approval==null&&!signal(RunSignals.REVIEW));
+   }
+   reply("done",0,"");time(250);
+   expect(c.result&&c.steps==buttons.length);
+  }
+  for(String what:new String[]{"effect","nested","duplicate","noParent","changed","notTask","stop","disable","check","lost","lock","editor","overlap","changedRole","otherWindow","action","parent","description"}){
+   reset();ModelLink.signals.clear();c.root.role="android.widget.ListView";
+   AccessibilityNodeInfo b=child(c.root,"Bospaden",340);b.role="android.widget.Button";b.clickable=true;
+   if(what.equals("action"))b.text="Toestemming geven";
+   if(what.equals("effect"))b.text="Uitvoeren";
+   if(what.equals("description"))b.detail="Wijzigen";
+   if(what.equals("nested"))child(b,"Openen",365);
+   if(what.equals("duplicate"))add("Bospaden",495);
+   if(what.equals("noParent"))b.parent=null;
+   if(what.equals("parent"))c.root.clickable=true;
+   if(what.equals("notTask"))start(false,true);
+   else{c.live.startTask("Bekijk de routes in Reader",new Phone.Entry[]{reader},true,false,null);time(500);}
+   if(ModelLink.calls>0&&ModelLink.params.contains("type=review"))choose(1);
+   if(what.equals("changed"))b.onRefresh=()->b.text="Uitvoeren";
+   if(what.equals("changedRole"))b.onRefresh=()->b.role="android.widget.ImageButton";
+   if(what.equals("stop"))c.cancel("STOP");
+   if(what.equals("disable"))c.enabled=false;
+   if(what.equals("check"))b.check=true;
+   if(what.equals("lost"))ModelLink.connected=false;
+   if(what.equals("lock"))c.visible=false;
+   if(what.equals("editor"))b.editable=true;
+   if(what.equals("otherWindow"))c.root.id++;
+   if(what.equals("overlap")){c.canMove=false;c.stopOverlap=true;}
+   time(900);expect(b.clicks==0);
+   if(what.matches("nested|effect|duplicate|notTask|noParent"))expect(c.approval!=null);
+  }
+  System.out.println("Result buttons • "+(checks-count)+" checks, 5 tasks with 6 consecutive steps, 0 step prompts, STOP and changed actions");
+ }
  static void scopeTests(){
   Phone.Entry[] one={reader};
   String note="Maak een notitie en schrijf één zin over regen";
@@ -2318,7 +2370,7 @@ public class TestLiveRunner {
   expect(!c.live.active()&&ModelLink.calls==0&&LiveImage.calls==0);
   reset();add("Menu",310);c.root.children.add(null);start(false,true);time(5300);
   expect(!c.live.active()&&ModelLink.calls==0&&LiveImage.calls==0&&"onvolledig".equals(ModelLink.status));
-  pairTests();learnedTests();pathTests();literalTests();receiptTests();transitionTests();rowTests();scopeTests();
+  pairTests();learnedTests();pathTests();literalTests();receiptTests();transitionTests();rowTests();taskButtonTests();scopeTests();
   reset();System.out.println("LiveAgent + LiveScreen synthetic Android scenarios OK ("+checks+")");
  }
 }
