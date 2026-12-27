@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import sqlite3
 from learned_routes.scope import Scope,positive_code
 from learned_routes.storage import StorageUnavailable,WEEK,CAP,OUTGOING
-from learned_routes.vocabulary import valid_mask
+from learned_routes.vocabulary import valid_mask,MAX_MASK,Nav
 from .database import PrivateDatabase
 from .derive import MAX_BATCH
 from .segment import Segment
@@ -28,15 +28,27 @@ class Entry:
             raise ValueError('invalid witnessed row')
 
 
+def table_sql():
+    bounds={name:(1,(1<<63)-1) for name in ('app','profile','version','confirmed')}
+    bounds.update(source=(1,MAX_MASK),middle=(1,MAX_MASK),last=(0,MAX_MASK),first=(1,len(Nav)),
+                  second=(1,len(Nav)),third=(0,len(Nav)),marker1=(1,len(Nav)),marker2=(0,len(Nav)),witnesses=(1,HIT_CAP))
+    fields=','.join(f"{name} INTEGER NOT NULL CHECK(typeof({name})='integer' AND {name} BETWEEN {bounds[name][0]} AND {bounds[name][1]})" for name in FIELDS)
+    return (f'CREATE TABLE segments ({fields}, CHECK((last=0 AND third=0 AND marker2=0) OR '
+            f'(last>0 AND third>0 AND marker2>0)), PRIMARY KEY({KEY_SQL})) WITHOUT ROWID')
+
+INDEX_SQL='CREATE INDEX segment_age ON segments(confirmed)'
+
+
 def create(db):
-    fields=','.join(f'{name} INTEGER NOT NULL' for name in FIELDS)
-    db.execute(f'CREATE TABLE segments ({fields}, PRIMARY KEY({KEY_SQL})) WITHOUT ROWID')
-    db.execute('CREATE INDEX segment_age ON segments(confirmed)')
+    db.execute(table_sql())
+    db.execute(INDEX_SQL)
 
 
 def validate(db):
     if set(db.execute("SELECT type,name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"))!={('table','segments'),('table','control'),('index','segment_age')}:
         raise StorageUnavailable('unexpected schema objects')
+    sql=dict(db.execute("SELECT name,sql FROM sqlite_master WHERE name IN ('segments','segment_age')"))
+    if sql!={'segments':table_sql(),'segment_age':INDEX_SQL}:raise StorageUnavailable('unexpected storage constraints')
     for table,names in [('segments',FIELDS),('control',('id','enabled','epoch'))]:
         columns=db.execute('PRAGMA table_info('+table+')').fetchall()
         if tuple(r[1] for r in columns)!=names or any(r[2]!='INTEGER' for r in columns):raise StorageUnavailable('invalid schema fields')

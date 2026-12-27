@@ -41,7 +41,7 @@ class StorageTests(unittest.TestCase):
             if label in (PATH[0],Nav.HELP):continue
             self.s.save_batch(SCOPE,segments((PATH[0],label)),NOW,self.epoch)
         self.assertEqual(self.lookup(),())
-        self.s.db.execute('DELETE FROM segments');train(self.s);self.s.db.execute('UPDATE segments SET marker1=999')
+        self.s.db.execute('DELETE FROM segments');train(self.s);self.s.db.execute('PRAGMA ignore_check_constraints=ON');self.s.db.execute('UPDATE segments SET marker1=999')
         self.assertEqual(self.lookup(),())
 
     def test_transaction_does_not_publish_partial_batch(self):
