@@ -1,0 +1,43 @@
+name: Route 20x full unsigned study build
+on:
+  push:
+    branches: ["feat/route-20x"]
+    paths:
+      - 'tools/route20x/study-build/**'
+      - '.github/workflows/route-20x-unsigned-study.yml'
+permissions:
+  contents: read
+concurrency:
+  group: route-20x-unsigned-study-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch exact public branch and pinned baseline commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = ithyme7/ai-knop
+          test "$GITHUB_REF" = refs/heads/feat/route-20x
+          work="$RUNNER_TEMP/ai-knop-unsigned-study"
+          git init "$work"
+          git -C "$work" remote add origin https://github.com/ithyme7/ai-knop.git
+          git -C "$work" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git -C "$work" checkout --detach FETCH_HEAD
+          test "$(git -C "$work" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C "$work" fetch --no-tags --depth=1 origin d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3
+      - name: Build complete unsigned APKs without device or model
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ai-knop-unsigned-study"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          out="$RUNNER_TEMP/route20x-full-unsigned"
+          python3 tools/route20x/study-build/build.py . --candidate-commit "$GITHUB_SHA" --sdk "$sdk" --output "$out"
+          test -s "$out/baseline-unsigned.apk"
+          test -s "$out/candidate-unsigned.apk"
+          test -s "$out/unsigned-build-provenance.json"
+          # No upload, sign, install, device command, model request or publication.
+          rm -rf "$out"
