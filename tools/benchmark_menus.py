@@ -29,7 +29,7 @@ CASES={
              'Weekend',[('Dienstregeling','Help')]),
 }
 
-def one(root,name,repeat):
+def one(root,name,repeat,*,wrap=None):
     sys.path.insert(0,str(root/'termux'))
     import live_brain as live
     from live_progress import receipt
@@ -45,7 +45,7 @@ def one(root,name,repeat):
                 return reply
             finally:self.wait+=time.monotonic()-start
     goal,answer,steps=CASES[name]
-    b=live.Brain(Measured)
+    b=live.Brain(wrap(Measured) if wrap else Measured)
     base=dict(run=secrets.token_hex(16),goal=goal,apps=['Atlas'],mode='assist',
               vision=False,task=True,instant=True,ahead=True,current=0)
     last=''
