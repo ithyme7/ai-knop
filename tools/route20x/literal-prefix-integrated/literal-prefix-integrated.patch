@@ -1,0 +1,891 @@
+--- a/ai-knop/LiveScreen.java
++++ b/ai-knop/LiveScreen.java
+@@ -133,6 +133,9 @@
+     private LiteralDestination.Request literalDestination;
+     private LiteralDestination.Frame<LiteralHeading> literalFrame,literalNamedFrame;
+     LiteralHeading literalProof;
++    private LiteralPrefixMemory prefixMemory;
++    private LiteralPrefixShape.Frame prefixFrame;
++    LiteralPrefixMemory.Fingerprint literalPrefixShape;
+     int literalNamedChoice;
+     long literalWindowEvents=-1,literalStop=-1;
+     long literalUnsafeWindows=-1,literalUnsafeContents=-1,literalScanTime=-1;
+@@ -142,6 +145,57 @@
+         LiteralHeading(AccessibilityNodeInfo node,Rect box){this.node=node;this.box=new Rect(box);}
+         boolean same(LiteralHeading other){return other!=null&&node.equals(other.node)&&box.equals(other.box);}
+     }
++    // Only the independently refreshed, complete native tree can yield a
++    // prefix identity. No wire option list, text cache, hidden child or
++    // guessed coordinates can substitute for this traversal.
++    private void prefixNode(AccessibilityNodeInfo n,Rect box,int parent,int children){
++        if(prefixFrame==null)return;
++        try{
++            CharSequence txt=n.getText(),desc=n.getContentDescription();
++            int role=LiteralPrefixShape.role(n.getClassName()==null?null:n.getClassName().toString());
++            boolean clickable=n.isClickable(),heading=n.isHeading();
++            if(box==null||!bounds.contains(box)||!own(n)||!n.isVisibleToUser()||!n.isEnabled()||
++                secret(n)||n.isEditable()||n.isCheckable()||n.isSelected()||n.isScrollable()||n.isLongClickable()||
++                n.getRangeInfo()!=null||n.getCollectionInfo()!=null||n.getCollectionItemInfo()!=null||
++                nonempty(n.getHintText())||nonempty(n.getError())||
++                Build.VERSION.SDK_INT>=30&&nonempty(n.getStateDescription())||
++                Build.VERSION.SDK_INT>=28&&nonempty(n.getPaneTitle())||
++                nonempty(txt)&&(!Live.canShare(txt.toString())||txt.length()>88)||
++                nonempty(desc)&&(!Live.canShare(desc.toString())||desc.length()>88)){
++                prefixFrame.invalidate();return;
++            }
++            int flags=LiteralPrefixShape.OWN|LiteralPrefixShape.VISIBLE|LiteralPrefixShape.ENABLED|
++                LiteralPrefixShape.UNMASKED|LiteralPrefixShape.WHOLE;
++            if(clickable){
++                if(!n.getActionList().contains(AccessibilityAction.ACTION_CLICK)){prefixFrame.invalidate();return;}
++                flags|=LiteralPrefixShape.CLICK;
++            }else flags|=LiteralPrefixShape.PASSIVE;
++            if(children==0)flags|=LiteralPrefixShape.LEAF;
++            if(heading)flags|=LiteralPrefixShape.HEADING_FLAG;
++            prefixFrame.node(parent,children,role,flags,box.left,box.top,box.right,box.bottom,
++                txt==null?null:txt.toString(),desc==null?null:desc.toString(),false);
++        }catch(RuntimeException refused){prefixFrame.invalidate();}
++    }
++    private static boolean nonempty(CharSequence value){return value!=null&&value.length()!=0;}
++    private void verifyPrefixShape(){
++        if(prefixFrame==null)return;
++        try{
++            literalPrefixShape=prefixFrame.finish(prefixMemory,plainPage()&&!loadingCaption()&&!vision&&!web&&
++                !drafting&&!reading&&!watch&&masks.isEmpty()&&surfaces==0&&horizontalSurfaces==0&&repeatedNames.isEmpty());
++        }finally{prefixFrame=null;prefixMemory=null;}
++    }
++    boolean exactPrefixButton(Hit h,String label){
++        if(literalPrefixShape==null||h==null||label==null||!"nav".equals(h.option.type)||
++            !label.equals(h.option.label)||!label.equals(Live.standard(label))||Live.player(label)||
++            h.action!=ACTION_CLICK||h.control==null||!h.control.equals(h.origin)||duplicates(h)!=1||
++            h.box==null||!bounds.contains(h.box)||!fresh(h))return false;
++        AccessibilityNodeInfo n=h.control;
++        return own(n)&&n.isVisibleToUser()&&n.isEnabled()&&n.isClickable()&&!n.isLongClickable()&&
++            !n.isCheckable()&&!n.isEditable()&&!n.isScrollable()&&!n.isHeading()&&!n.isSelected()&&!secret(n)&&
++            n.getClassName()!=null&&"android.widget.Button".contentEquals(n.getClassName())&&n.getChildCount()==0&&
++            n.getActionList().contains(AccessibilityAction.ACTION_CLICK)&&n.getText()!=null&&label.contentEquals(n.getText())&&
++            (!nonempty(n.getContentDescription())||label.contentEquals(n.getContentDescription()))&&h.box.equals(position(n));
++    }
+     private boolean passiveLiteral(AccessibilityNodeInfo n,Rect box){
+         if(!own(n)||box==null||!bounds.contains(box)||!n.isVisibleToUser()||!n.isEnabled()||
+             !n.isHeading()||secret(n)||n.isClickable()||n.isCheckable()||n.isEditable()||n.isScrollable()||
+@@ -401,6 +455,9 @@
+         return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,literal,false,cb);
+     }
+     static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,LiteralDestination.Request literal,boolean literalNamed,Callback cb){
++        return inspect(c,apps,index,run,demo,query,draftHere,granted,misses,pinned,literal,literalNamed,null,cb);
++    }
++    static Future<?> inspect(Controls c,Phone.Entry[] apps,int index,Live.Run run,boolean demo,String query,boolean draftHere,boolean granted,int misses,boolean pinned,LiteralDestination.Request literal,boolean literalNamed,LiteralPrefixMemory prefix,Callback cb){
+         AccessibilityNodeInfo root=c.window(!pinned,apps[index].pkg,true);
+         if(root==null){ui.post(()->cb.done(null,null));return null;}
+         LiveScreen scan=new LiveScreen(index,c.targetPackage,c.targetId,new Rect(c.targetBounds),run,demo,query,draftHere);
+@@ -408,9 +465,12 @@
+         if(literal!=null){scan.literalDestination=literal;scan.literalFrame=new LiteralDestination.Frame<>(literal);}
+         if(literalNamed&&literal!=null&&granted&&run.task&&!run.vision&&!run.watch&&!run.reading&&!demo&&apps.length==1)
+             scan.literalNamedFrame=new LiteralDestination.Frame<>(literal);
++        if(prefix!=null&&granted&&run.task&&!run.vision&&!run.watch&&!run.reading&&!demo&&apps.length==1){
++            scan.prefixMemory=prefix;scan.prefixFrame=new LiteralPrefixShape.Frame(scan.bounds.left,scan.bounds.top,scan.bounds.right,scan.bounds.bottom);
++        }
+         return worker.submit(()->{
+             try{
+-                if(misses>0||pinned||literal!=null){
++                if(misses>0||pinned||literal!=null||scan.prefixFrame!=null){
+                     if(Build.VERSION.SDK_INT>=33)try{c.clearCachedSubtree(root);}catch(RuntimeException ignored){}
+                     if(!root.refresh())throw new Incomplete(MISSING);
+                 }
+@@ -419,6 +479,7 @@
+                 scan.addGeneral(c,apps);
+                 scan.verifyLiteralDestination();
+                 scan.verifyLiteralNamed();
++                scan.verifyPrefixShape();
+                 if(Thread.currentThread().isInterrupted())return;
+                 ui.post(()->cb.done(scan,null));
+             }catch(Sensitive e){String reason=e.reason;ui.post(()->cb.done(null,reason));}
+@@ -525,6 +586,8 @@
+     }
+     private void collect(AccessibilityNodeInfo root){
+         ArrayDeque<AccessibilityNodeInfo> q=new ArrayDeque<>();q.add(root);
++        ArrayDeque<Integer> prefixParents=prefixFrame==null?null:new ArrayDeque<>();
++        if(prefixParents!=null)prefixParents.add(-1);
+         // A browser may publish a large article as one flat list. Keep the
+         // time and node limits even on pages with a malformed hierarchy.
+         final int limit=8192;
+@@ -539,7 +602,9 @@
+             if(++count>limit)throw new Incomplete(LIMIT);
+             if(SystemClock.uptimeMillis()>end)throw new Incomplete(TIMEOUT);
+             AccessibilityNodeInfo n=q.removeFirst();
++            int prefixParent=prefixParents==null?-1:prefixParents.removeFirst();
+             if(!own(n)){
++                if(prefixFrame!=null)prefixFrame.invalidate();
+                 if(literalFrame!=null&&n.isVisibleToUser())literalFrame.invalidate();
+                 if(literalNamedFrame!=null&&n.isVisibleToUser())literalNamedFrame.invalidate();
+                 if(vision&&n.isVisibleToUser())throw new Sensitive(FOREIGN);
+@@ -553,12 +618,15 @@
+                 AccessibilityNodeInfo child=n.getChild(i);
+                 if(child==null)throw new Incomplete(MISSING);
+                 q.add(child);
++                if(prefixParents!=null)prefixParents.add(count-1);
+             }
+             if(!n.isVisibleToUser()){
++                if(prefixFrame!=null)prefixFrame.invalidate();
+                 if(page!=null)page.visit(n,false);
+                 continue;
+             }
+             Rect box=position(n);
++            prefixNode(n,box,prefixParent,children);
+             if(box!=null){visible++;if(n.isClickable())clickable++;}
+             if(box!=null&&"android.webkit.WebView".equals(n.getClassName()))web=true;
+             if(page!=null)page.visit(n,box!=null);
+--- a/ai-knop/Live.java
++++ b/ai-knop/Live.java
+@@ -267,7 +267,7 @@
+         String reason="";
+         final String action,value,text;
+         final int index,x,y;
+-        final boolean local,literalReview;
++        final boolean local,literalReview,literalPrefix;
+         Decision(String action,int index,int x,int y,String value,String text){
+             this(action,index,x,y,value,text,false);
+         }
+@@ -275,7 +275,10 @@
+             this(action,index,x,y,value,text,local,false);
+         }
+         Decision(String action,int index,int x,int y,String value,String text,boolean local,boolean literalReview){
+-            this.local=local;this.literalReview=literalReview;
++            this(action,index,x,y,value,text,local,literalReview,false);
++        }
++        Decision(String action,int index,int x,int y,String value,String text,boolean local,boolean literalReview,boolean literalPrefix){
++            this.local=local;this.literalReview=literalReview;this.literalPrefix=literalPrefix;
+             this.action=action;this.index=index;this.x=x;this.y=y;this.value=value;this.text=text;
+         }
+         boolean allowed(String goal,List<Choice> options,boolean watch,boolean vision){
+@@ -284,6 +287,8 @@
+                 if(index<1||index>options.size()||x!=0||y!=0)return false;
+                 Choice item=options.get(index-1);
+                 if(!item.allowed(watch,vision))return false;
++                if(literalPrefix&&(!local||literalReview||watch||vision||verified||browse||!"nav".equals(item.type)||
++                    player(item.label)||!LiteralPrefixMemory.structural(item.label)||!value.isEmpty()))return false;
+                 if(literalReview&&(!local||watch||vision||verified||browse||!"named".equals(item.type)||
+                     !value.isEmpty()||!LiteralNamedReview.goal(goal,item.label)))return false;
+                 if(verified&&(!local||watch||browse||!"nav".equals(item.type)||!value.isEmpty()||
+@@ -294,7 +299,7 @@
+                 if("compose".equals(item.type))return !watch&&TextCommand.wantsDraft(goal)&&value.isEmpty();
+                 return ("input".equals(item.type)||"search".equals(item.type))?maySearch(goal,value):value.isEmpty();
+             }
+-            if(literalReview||verified||index!=0||!value.isEmpty())return false;
++            if(literalPrefix||literalReview||verified||index!=0||!value.isEmpty())return false;
+             if(action.equals("inspect"))return !watch&&!vision&&x==0&&y==0;
+             if(action.equals("point"))return vision&&x>=0&&x<=1000&&y>=0&&y<=1000;
+             return x==0&&y==0&&(action.equals("done")||action.equals("ask")||action.equals("wait")||(watch&&action.equals("watch")));
+--- a/ai-knop/MenuStore.java
++++ b/ai-knop/MenuStore.java
+@@ -7,6 +7,20 @@
+ /** Private, small, versioned storage for structural menu transitions. */
+ final class MenuStore implements MenuMemory.Store {
+     static final String SETTING="localMenus";
++    private static final java.util.concurrent.atomic.AtomicLong prefixRevision=new java.util.concurrent.atomic.AtomicLong();
++    static long prefixRevision(){return prefixRevision.get();}
++    static void prefixPolicyChanged(){
++        long revision=prefixRevision.incrementAndGet();
++        // Clear immediately on the UI thread, otherwise queue invalidation.
++        // Every dispatch separately reads the atomic revision before reserve.
++        Controls service=Controls.instance;
++        if(service==null||!service.live.prefixEnabled())return;
++        if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())service.live.prefixPolicyChanged(revision);
++        else new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
++            Controls current=Controls.instance;
++            if(current!=null&&current.live.prefixEnabled())current.live.prefixPolicyChanged(revision);
++        });
++    }
+     private static final long WEEK=7L*24*3600*1000;
+     private static final int CAP=64;
+     private final Context app;
+@@ -16,14 +30,14 @@
+         SharedPreferences p=app.getSharedPreferences("controls",Context.MODE_PRIVATE);
+         return p.getBoolean(SETTING,true)&&p.getBoolean("direct",true)&&p.getBoolean("allApps",true);
+     }
+-    static void clear(Context c){new MenuStore(c).data().edit().clear().apply();}
++    static void clear(Context c){prefixPolicyChanged();new MenuStore(c).data().edit().clear().apply();}
+     static boolean command(Context c,String raw){
+         if(raw.length()>35)return false;
+         String s=raw.trim().toLowerCase(java.util.Locale.ROOT);
+         if(!s.equals("routes uit")&&!s.equals("routes aan")&&!s.equals("routes wissen"))return false;
+         if(!s.endsWith("wissen"))c.getSharedPreferences("controls",Context.MODE_PRIVATE).edit()
+             .putBoolean(SETTING,s.endsWith("aan")).apply();
+-        if(!s.endsWith("aan"))clear(c);
++        if(!s.endsWith("aan"))clear(c);else prefixPolicyChanged();
+         return true;
+     }
+     static int via(long encoded,long now){
+--- /dev/null
++++ b/ai-knop/LiteralPrefixMemory.java
+@@ -0,0 +1,202 @@
++package nl.lokaal.aiknop;
++
++import java.nio.charset.StandardCharsets;
++import java.security.SecureRandom;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.LinkedHashMap;
++import javax.crypto.Mac;
++import javax.crypto.spec.SecretKeySpec;
++
++/**
++ * Experimental, process-local prefix memory. It never authorizes or performs
++ * Android actions. Caller must independently check exact literal goal, trusted
++ * profile/install scope, settings, complete native source, current STOP/run,
++ * fresh dispatch and actual separate named approval plus terminal proof.
++ * Nothing here is wired into the production or study executable yet.
++ */
++final class LiteralPrefixMemory {
++    static final long TTL_MS=300_000, OFFER_MS=250, RUN_MS=60_000;
++    static final int CAP=8, MAX_STEPS=4;
++    private static final String[] LABELS={"Menu","Meer opties","Bibliotheek","Collecties",
++        "Overzicht","Help","Informatie","Info","Home","Startpagina","Library","Overview","More options"};
++    private final byte[] salt=new byte[32];
++    private final Object fingerprintOwner=new Object();
++    private final LinkedHashMap<Fingerprint,Entry> entries=new LinkedHashMap<>();
++    private Object scope;
++    private long revision=-1,last=-1;
++    private Session current;
++    LiteralPrefixMemory(){new SecureRandom().nextBytes(salt);}
++
++    // HMAC, separate domains, no raw goal or scene retained or returned.
++    // Canonical scene serialization must be bounded and privacy-checked upstream.
++    private Fingerprint digest(String value,byte domain,int limit){
++        if(value==null||value.isEmpty()||value.length()>limit)return null;
++        byte[] raw=value.getBytes(StandardCharsets.UTF_8);
++        if(raw.length>limit*4)return null;
++        try{
++            Mac mac=Mac.getInstance("HmacSHA256");
++            mac.init(new SecretKeySpec(salt,"HmacSHA256"));
++            mac.update(domain);
++            return new Fingerprint(mac.doFinal(raw),domain,fingerprintOwner);
++        }catch(java.security.GeneralSecurityException e){return null;}
++        finally{Arrays.fill(raw,(byte)0);}
++    }
++    Fingerprint scene(String completeCanonicalScene){return digest(completeCanonicalScene,(byte)2,4096);}
++    static final class Fingerprint{
++        private final byte[] value;private final byte domain;private final Object owner;
++        private Fingerprint(byte[] value,byte domain,Object owner){this.value=value;this.domain=domain;this.owner=owner;}
++        @Override public boolean equals(Object other){
++            return other instanceof Fingerprint&&owner==((Fingerprint)other).owner&&domain==((Fingerprint)other).domain&&
++                java.security.MessageDigest.isEqual(value,((Fingerprint)other).value);
++        }
++        @Override public int hashCode(){return Arrays.hashCode(value)*31+domain;}
++    }
++    private static final class Step{
++        final Fingerprint from,to;final int code;
++        Step(Fingerprint from,int code,Fingerprint to){this.from=from;this.code=code;this.to=to;}
++    }
++    private static final class Entry{
++        final Step[] steps;final long verified;
++        Entry(ArrayList<Step> steps,long now){this.steps=steps.toArray(new Step[0]);verified=now;}
++    }
++    static final class Session{
++        private final Object owner;private final Fingerprint goal;private final long start;
++        private final ArrayList<Step> trace=new ArrayList<>();
++        private Entry replay;private Fingerprint observed;private int code=-1;
++        private Offer offer;private boolean claimed,named,invalid;
++        private Session(Object owner,Fingerprint goal,long now){this.owner=owner;this.goal=goal;start=now;}
++    }
++    static final class Offer{
++        private final Session session;private final Fingerprint from;private final int code,step;
++        private final long issued;
++        private Offer(Session s,Fingerprint from,int code,int step,long now){
++            session=s;this.from=from;this.code=code;this.step=step;issued=now;
++        }
++        String label(){return LABELS[code];}
++    }
++    private static int code(String label){
++        for(int i=0;i<LABELS.length;i++)if(LABELS[i].equals(label))return i;
++        return -1;
++    }
++    static boolean structural(String label){return code(label)>=0;}
++    private boolean sceneKey(Fingerprint f){return f!=null&&f.domain==2&&f.owner==fingerprintOwner;}
++    private static boolean age(long now,long then,long limit){return then>=0&&now>=then&&now-then<=limit;}
++    private void close(Session s,boolean eraseRoute){
++        if(s==null)return;
++        if(eraseRoute&&s.replay!=null&&entries.get(s.goal)==s.replay)entries.remove(s.goal);
++        s.invalid=true;s.offer=null;s.claimed=false;s.replay=null;s.trace.clear();s.observed=null;s.code=-1;s.named=false;
++        if(current==s)current=null;
++    }
++    void revoke(){
++        close(current,false);entries.clear();scope=null;revision=last=-1;
++    }
++    private boolean clock(long now){
++        if(now<0||now<last){revoke();return false;}
++        last=now;entries.entrySet().removeIf(x->!age(now,x.getValue().verified,TTL_MS));return true;
++    }
++    Session begin(Object trustedScope,long policyRevision,Object owner,String exactGoal,long now,boolean eligible){
++        if(!eligible||trustedScope==null||policyRevision<0||owner==null){revoke();return null;}
++        if(!clock(now))return null;
++        if(scope!=trustedScope||revision!=policyRevision){
++            revoke();scope=trustedScope;revision=policyRevision;last=now;
++        }
++        close(current,false);
++        Fingerprint goal=digest(exactGoal,(byte)1,1200);
++        if(goal==null)return null;
++        current=new Session(owner,goal,now);return current;
++    }
++    private boolean live(Session s,Object owner,Object trustedScope,long policyRevision,long now,boolean eligible){
++        if(!clock(now))return false;
++        if(!eligible||scope==null||scope!=trustedScope||revision!=policyRevision){revoke();return false;}
++        if(s==null||s!=current||s.invalid||owner!=s.owner)return false;
++        if(!age(now,s.start,RUN_MS)){close(s,true);return false;}
++        if(s.replay!=null&&entries.get(s.goal)!=s.replay){close(s,false);return false;}
++        return true;
++    }
++    private static boolean visited(Session s,Fingerprint f){
++        for(Step step:s.trace)if(f.equals(step.from)||f.equals(step.to))return true;
++        return false;
++    }
++    // Called after full fresh classification, never from an event hint.
++    boolean observe(Session s,Object owner,Object trustedScope,long policyRevision,Fingerprint scene,long now,boolean eligible){
++        if(!live(s,owner,trustedScope,policyRevision,now,eligible))return false;
++        if(!sceneKey(scene)||s.named||s.offer!=null){close(s,true);return false;}
++        if(s.observed==null){
++            s.observed=scene;
++            Entry e=entries.get(s.goal);
++            if(e!=null&&e.steps[0].from.equals(scene))s.replay=e;
++            return true;
++        }
++        if(s.code<0){
++            if(!scene.equals(s.observed)){close(s,true);return false;}
++            return true;
++        }
++        if(scene.equals(s.observed)||visited(s,scene)||s.trace.size()>=MAX_STEPS){
++            close(s,true);return false;
++        }
++        if(s.replay!=null){
++            int i=s.trace.size();
++            if(i>=s.replay.steps.length||s.replay.steps[i].code!=s.code||!s.replay.steps[i].to.equals(scene)){
++                close(s,true);return false;
++            }
++        }
++        s.trace.add(new Step(s.observed,s.code,scene));s.observed=scene;s.code=-1;return true;
++    }
++    Offer propose(Session s,Object owner,Object trustedScope,long policyRevision,Fingerprint freshScene,long now,boolean eligible){
++        if(!live(s,owner,trustedScope,policyRevision,now,eligible))return null;
++        if(!sceneKey(freshScene)||!freshScene.equals(s.observed)||s.code>=0||s.offer!=null||s.named){
++            close(s,true);return null;
++        }
++        if(s.replay==null||s.trace.size()==s.replay.steps.length)return null;
++        Step step=s.replay.steps[s.trace.size()];
++        if(!step.from.equals(freshScene)){close(s,true);return null;}
++        return s.offer=new Offer(s,freshScene,step.code,s.trace.size(),now);
++    }
++    // One-use proposal, checked before original action reservation. It is
++    // consumed whether it passes or fails. The original action gate stays.
++    boolean claim(Session s,Object owner,Object trustedScope,long policyRevision,Offer o,Fingerprint freshScene,long now,boolean eligible){
++        if(!live(s,owner,trustedScope,policyRevision,now,eligible))return false;
++        if(o==null||o!=s.offer||o.session!=s||s.claimed||!sceneKey(freshScene)||
++            !freshScene.equals(o.from)||o.step!=s.trace.size()||!age(now,o.issued,OFFER_MS)){
++            close(s,true);return false;
++        }
++        s.claimed=true;return true;
++    }
++    // Caller provides a receipt of an actual accepted ordinary nav action,
++    // from original fresh dispatch. A model proposal or accessibility event
++    // alone is insufficient. No unapproved label or named action is learned.
++    boolean accepted(Session s,Object owner,Object trustedScope,long policyRevision,Offer o,Fingerprint source,String label,long now,boolean eligible){
++        if(!live(s,owner,trustedScope,policyRevision,now,eligible))return false;
++        int code=code(label);
++        boolean replay=s.replay!=null;
++        if(!sceneKey(source)||!source.equals(s.observed)||code<0||s.trace.size()>=MAX_STEPS||s.code>=0||s.named||
++            (replay?(o==null||o!=s.offer||!s.claimed||o.code!=code||!age(now,o.issued,OFFER_MS)):o!=null||s.offer!=null)){
++            close(s,true);return false;
++        }
++        s.offer=null;s.claimed=false;s.code=code;return true;
++    }
++    // Separate actual named review/action checked by caller. This is NOT a
++    // stored permission and cannot be replaced by a replayed prefix.
++    boolean namedAccepted(Session s,Object owner,Object trustedScope,long policyRevision,Fingerprint source,long now,boolean eligible){
++        if(!live(s,owner,trustedScope,policyRevision,now,eligible))return false;
++        if(!sceneKey(source)||!source.equals(s.observed)||s.code>=0||s.offer!=null||s.named||
++            s.replay!=null&&s.trace.size()!=s.replay.steps.length){close(s,true);return false;}
++        s.named=true;return true;
++    }
++    boolean publish(Session s,Object owner,Object trustedScope,long policyRevision,Fingerprint terminal,long now,boolean eligible,boolean exactTerminalProof){
++        if(!live(s,owner,trustedScope,policyRevision,now,eligible))return false;
++        boolean ok=exactTerminalProof&&s.named&&sceneKey(terminal)&&!terminal.equals(s.observed)&&
++            !visited(s,terminal)&&!s.trace.isEmpty()&&s.code<0&&s.offer==null;
++        if(ok){
++            entries.remove(s.goal);
++            if(entries.size()>=CAP)entries.remove(entries.keySet().iterator().next());
++            entries.put(s.goal,new Entry(s.trace,now));
++        }
++        close(s,!ok);return ok;
++    }
++    // STOP, pause, failure: no pending proposal or unverified learning survives.
++    void abort(Session s){if(s==current)close(s,false);}
++    void reject(Session s){if(s==current)close(s,true);}
++    int size(){return entries.size();}
++}
+--- /dev/null
++++ b/ai-knop/LiteralPrefixShape.java
+@@ -0,0 +1,111 @@
++package nl.lokaal.aiknop;
++
++/** Pure, fail-closed canonicalizer for a small complete native structural
++ * scene. No Android/root/window proof here: all attributes must originate
++ * from the independently refreshed traversal, not a model or partial list.
++ * No raw shape survives finish(). Not wired into Android yet. */
++final class LiteralPrefixShape {
++    private static final int CAP=40,MAX_TEXT=96,MAX_SERIAL=4096;
++    static final int FRAME=1,LINEAR=2,RELATIVE=3,PASSIVE_SCROLL=4,HEADING=5,BUTTON=6;
++    static final int OWN=1,VISIBLE=2,ENABLED=4,UNMASKED=8,WHOLE=16,PASSIVE=32,
++        CLICK=64,LEAF=128,HEADING_FLAG=256;
++    private static final int BASE=OWN|VISIBLE|ENABLED|UNMASKED|WHOLE;
++    static int role(String cls){
++        if("android.widget.FrameLayout".equals(cls))return FRAME;
++        if("android.widget.LinearLayout".equals(cls))return LINEAR;
++        if("android.widget.RelativeLayout".equals(cls))return RELATIVE;
++        if("android.widget.ScrollView".equals(cls))return PASSIVE_SCROLL;
++        if("android.widget.TextView".equals(cls))return HEADING;
++        if("android.widget.Button".equals(cls))return BUTTON;
++        return 0;
++    }
++    static final class Frame{
++        private final StringBuilder data=new StringBuilder();
++        private final int[][] boxes=new int[CAP][4];
++        private final int[] expectedParents=new int[CAP];
++        private final int[] buttonNodes=new int[CAP];
++        private final String[] buttons=new String[CAP]; // scan-local only
++        private final int left,top,right,bottom;
++        private int count,scheduled=1,headings,buttonCount,containers;
++        private boolean invalid,finished;
++        Frame(int left,int top,int right,int bottom){
++            this.left=left;this.top=top;this.right=right;this.bottom=bottom;
++            expectedParents[0]=-1;
++            if(right<=left||bottom<=top||(long)right-left>10000||(long)bottom-top>10000)invalidate();
++            else data.append("shape1|").append(right-left).append('|').append(bottom-top).append('|');
++        }
++        void invalidate(){
++            invalid=true;
++            for(int i=0;i<data.length();i++)data.setCharAt(i,(char)0);
++            data.setLength(0);java.util.Arrays.fill(buttons,null);
++        }
++        private static boolean validText(String label){
++            if(label==null||label.length()==0||label.length()>MAX_TEXT||
++                !label.equals(label.trim()))return false;
++            for(int i=0;i<label.length();i++){
++                char c=label.charAt(i);
++                if(Character.isISOControl(c)||Character.getType(c)==Character.FORMAT||
++                    Character.isSurrogate(c))return false;
++            }
++            return true;
++        }
++        private static String key(String label){
++            return java.text.Normalizer.normalize(label,java.text.Normalizer.Form.NFKC)
++                .toLowerCase(java.util.Locale.ROOT).replaceAll("(?U)\\s+"," ").trim();
++        }
++        private boolean contains(int[] parent,int l,int t,int r,int b){
++            return l>=parent[0]&&t>=parent[1]&&r<=parent[2]&&b<=parent[3];
++        }
++        // Exactly the whole visible tree in BFS order. Parent indices and
++        // actual child counts establish completeness and structural identity.
++        // Screen position is stored only within this ephemeral buffer.
++        boolean node(int parent,int children,int role,int flags,int l,int t,int r,int b,String label,String desc,boolean forbidden){
++            if(invalid||finished)return false;
++            if(forbidden||count>=CAP||count>=scheduled||parent!=expectedParents[count]||children<0||
++               children>CAP-scheduled||role<FRAME||role>BUTTON||l<left||t<top||r>right||b>bottom||
++               r<=l||b<=t||parent>=0&&!contains(boxes[parent],l,t,r,b)){
++                invalidate();return false;
++            }
++            boolean container=role<=PASSIVE_SCROLL;
++            if(container){
++                if(flags!=BASE+PASSIVE||children==0||label!=null&&!label.isEmpty()||desc!=null&&!desc.isEmpty()){
++                    invalidate();return false;
++                }containers++;
++            }else{
++                int required=role==HEADING?BASE+PASSIVE+LEAF+HEADING_FLAG:BASE+CLICK+LEAF;
++                if(flags!=required||children!=0||!validText(label)||desc!=null&&!desc.isEmpty()&&!label.equals(desc)){
++                    invalidate();return false;
++                }
++                if(role==HEADING){if(++headings!=1){invalidate();return false;}}
++                else{
++                    String normalized=key(label);
++                    for(int i=0;i<buttonCount;i++){
++                        int[] old=boxes[buttonNodes[i]];
++                        if(normalized.equals(buttons[i])||l<old[2]&&r>old[0]&&t<old[3]&&b>old[1]){
++                            invalidate();return false;
++                        }
++                    }
++                    buttonNodes[buttonCount]=count;buttons[buttonCount++]=normalized;
++                }
++            }
++            int[] box=boxes[count];box[0]=l;box[1]=t;box[2]=r;box[3]=b;
++            for(int i=0;i<children;i++)expectedParents[scheduled++]=count;
++            ++count;
++            data.append(parent).append(':').append(children).append(':').append(role).append(':')
++                .append(l-left).append(':').append(t-top).append(':').append(r-left).append(':').append(b-top).append(':');
++            if(!container){data.append(label.length()).append(':').append(label).append(':');
++                if(desc!=null)data.append(desc.length()).append(':').append(desc);else data.append('-');}
++            data.append('|');
++            if(data.length()>MAX_SERIAL){invalidate();return false;}
++            return true;
++        }
++        LiteralPrefixMemory.Fingerprint finish(LiteralPrefixMemory memory,boolean completeAndSafe){
++            if(finished)return null;
++            finished=true;
++            try{
++                if(invalid||!completeAndSafe||memory==null||count!=scheduled||count<3||containers==0||headings!=1||buttonCount==0)return null;
++                return memory.scene(data.toString());
++            }finally{invalidate();}
++        }
++    }
++}
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -16,6 +16,32 @@
+  * exact run and interval between pauses. No reply is an Android command. */
+ final class LiveAgent {
+     private final Controls c;
++    // Explicit isolated-study provider; no production implementation and
++    // null in every existing constructor. Token identity is not consent.
++    interface PrefixIdentity { Object current(); }
++    private final PrefixIdentity prefixIdentity;
++    private final LiteralPrefixMemory prefixMemory;
++    private LiteralPrefixMemory.Session prefixSession;
++    private LiteralPrefixMemory.Offer prefixOffer;
++    private Live.Decision prefixDecision;
++    private Object prefixLink;
++    private long prefixRevisionSeen=-1;
++    private boolean prefixStarted,prefixNamed;
++    private static final class PrefixContext {
++        final Object token;final long revision;
++        PrefixContext(Object token,long revision){this.token=token;this.revision=revision;}
++    }
++    private static final class PrefixReceipt {
++        final PrefixContext context;final Live.Run owner;final long stop;
++        final int tag,window,movement,actions,turns;
++        final LiteralPrefixMemory.Fingerprint scene;
++        final LiteralPrefixMemory.Offer offer;
++        PrefixReceipt(PrefixContext context,Live.Run owner,long stop,int tag,int window,int movement,int actions,int turns,
++                      LiteralPrefixMemory.Fingerprint scene,LiteralPrefixMemory.Offer offer){
++            this.context=context;this.owner=owner;this.stop=stop;this.tag=tag;this.window=window;this.movement=movement;
++            this.actions=actions;this.turns=turns;this.scene=scene;this.offer=offer;
++        }
++    }
+     private final boolean experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery;
+     private LiteralProofRecovery.Ticket literalRecoveryTicket;
+     private boolean literalRecoveryUsed;
+@@ -227,7 +253,13 @@
+         this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,false);
+     }
+     LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery){
+-        c=service;this.experimentalLiteralDestination=experimentalLiteralDestination;
++        this(service,experimentalLiteralDestination,experimentalLiteralNamedReview,experimentalLiteralRecovery,null);
++    }
++    LiveAgent(Controls service,boolean experimentalLiteralDestination,boolean experimentalLiteralNamedReview,boolean experimentalLiteralRecovery,PrefixIdentity prefixIdentity){
++        c=service;this.prefixIdentity=experimentalLiteralDestination&&experimentalLiteralNamedReview&&experimentalLiteralRecovery?prefixIdentity:null;
++        prefixMemory=this.prefixIdentity==null?null:new LiteralPrefixMemory();
++        if(prefixMemory!=null)prefixRevisionSeen=MenuStore.prefixRevision();
++        this.experimentalLiteralDestination=experimentalLiteralDestination;
+         this.experimentalLiteralRecovery=experimentalLiteralDestination&&experimentalLiteralRecovery;
+         this.experimentalLiteralNamedReview=experimentalLiteralDestination&&experimentalLiteralNamedReview;
+     }
+@@ -277,6 +309,7 @@
+                 c.cancel("Deze opdracht is veranderd. Controleer het doel opnieuw.");return;
+             }
+         }
++        abortPrefix(false);prefixStarted=false;
+         literalDestination=null;literalAttempted=literalDirect=false;literalWindowEvents=0;
+         literalRecoveryTicket=null;literalRecoveryUsed=false;literalUnsafeWindows=literalUnsafeContents=0;
+         literalNamedUsed=false;literalNamedPending=null;literalNamedTicket=null;
+@@ -446,6 +479,144 @@
+             s.literalContent,s.literalContent,contentEvents,s.literalStop,s.literalStop,c.gate.epoch())&&
+             sameWindow(s)&&literalAllowed();
+     }
++    boolean prefixEnabled(){return prefixMemory!=null;}
++    void prefixPolicyChanged(long revision){
++        if(prefixMemory==null||revision<=prefixRevisionSeen)return;
++        prefixRevisionSeen=revision;prefixMemory.revoke();prefixSession=null;prefixOffer=null;prefixDecision=null;
++        prefixNamed=false;prefixStarted=active();
++    }
++    private void abortPrefix(boolean reject){
++        if(prefixMemory!=null&&prefixSession!=null){
++            if(reject)prefixMemory.reject(prefixSession);else prefixMemory.abort(prefixSession);
++        }
++        prefixSession=null;prefixOffer=null;prefixDecision=null;prefixNamed=false;
++    }
++    private PrefixContext prefixContext(){
++        if(prefixMemory==null)return null;
++        long revision=MenuStore.prefixRevision();
++        if(revision!=prefixRevisionSeen)prefixPolicyChanged(revision);
++        Object link=ModelLink.approvals();
++        if(link!=prefixLink){
++            prefixMemory.revoke();prefixLink=link;abortPrefix(false);
++            if(active()&&(run.count()>0||run.turns()>0))prefixStarted=true;
++        }
++        if(link==null||!c.direct()||!c.allApps()||
++           !c.getSharedPreferences("controls",Context.MODE_PRIVATE).getBoolean(MenuStore.SETTING,true)){
++            prefixMemory.revoke();abortPrefix(false);return null;
++        }
++        if(!active()||!literalDirect||!literalNamedAllowed()||!literalEnabled()||
++            GoalInput.consequence(run.goal)||!LiteralNamedReview.goal(run.goal,literalDestination.title))return null;
++        Object token=prefixIdentity.current();
++        if(token==null){prefixMemory.revoke();abortPrefix(false);return null;}
++        return revision==MenuStore.prefixRevision()&&link==ModelLink.approvals()?new PrefixContext(token,revision):null;
++    }
++    private boolean prefixSceneCurrent(LiveScreen s){
++        return s!=null&&s.literalPrefixShape!=null&&s.literalUnsafeWindows==literalUnsafeWindows&&
++            s.literalUnsafeContents==literalUnsafeContents&&literalFresh(s);
++    }
++    private boolean prefixSame(PrefixContext p){
++        PrefixContext current=prefixContext();
++        return p!=null&&current!=null&&p.token==current.token&&p.revision==current.revision&&
++            p.revision==MenuStore.prefixRevision();
++    }
++    private void observePrefix(LiveScreen screen){
++        if(prefixMemory==null||prefixNamed)return;
++        PrefixContext context=prefixContext();
++        if(context==null||!prefixSceneCurrent(screen)){
++            abortPrefix(true);prefixStarted=true;return;
++        }
++        if(!prefixStarted){
++            prefixStarted=true;
++            if(run.count()!=0||run.turns()!=0)return;
++            prefixSession=prefixMemory.begin(context.token,context.revision,run,run.goal,now(),true);
++        }
++        if(prefixSession!=null&&!prefixMemory.observe(prefixSession,run,context.token,context.revision,
++            screen.literalPrefixShape,now(),prefixSceneCurrent(screen)&&prefixSame(context))){
++            abortPrefix(true);
++        }
++    }
++    private boolean proposePrefix(LiveScreen screen){
++        if(prefixSession==null||prefixNamed||prefixOffer!=null||prefixDecision!=null||
++            literalNamedPending!=null||literalNamedTicket!=null||literalRecoveryTicket!=null)return false;
++        PrefixContext context=prefixContext();
++        if(context==null||!prefixSceneCurrent(screen)){abortPrefix(true);return false;}
++        LiteralPrefixMemory.Offer proposal=prefixMemory.propose(prefixSession,run,context.token,context.revision,
++            screen.literalPrefixShape,now(),true);
++        if(proposal==null)return false;
++        int choice=screen.navigation(proposal.label());
++        if(choice<1||choice>screen.hits.size()){abortPrefix(true);return false;}
++        LiveScreen.Hit h=screen.hits.get(choice-1);
++        if(!screen.exactPrefixButton(h,proposal.label())||h.option.manual()||!h.option.allowed(false,false)||
++            !prefixSceneCurrent(screen)||!prefixSame(context)){abortPrefix(true);return false;}
++        Live.Decision d=new Live.Decision("choose",choice,0,0,"","Ik herken deze eerder gecontroleerde route.",true,false,true);
++        if(!d.allowed(run.goal,screen.options,false,false)){abortPrefix(true);return false;}
++        prefixOffer=proposal;prefixDecision=d;respond(screen,d);return true;
++    }
++    private PrefixReceipt prefixPreflight(LiveScreen before,LiveScreen after,LiveScreen.Hit expected,LiveScreen.Hit hit,
++                                          Live.Decision decision,int resolved,boolean granted){
++        if(prefixSession==null||prefixNamed||before==null||after==null)return null;
++        PrefixContext context=prefixContext();
++        if(context==null||!prefixSceneCurrent(after)||before.literalPrefixShape==null||
++            !before.literalPrefixShape.equals(after.literalPrefixShape)||!before.key().equals(after.key())||
++            before.window!=after.window||before.movement!=after.movement||!before.bounds.equals(after.bounds)||
++            resolved!=decision.index||granted||!hit.same(expected)||after.duplicates(hit)!=1){
++            abortPrefix(true);return null;
++        }
++        boolean structural="nav".equals(hit.option.type)&&LiteralPrefixMemory.structural(hit.option.label)&&after.exactPrefixButton(hit,hit.option.label)&&
++            !hit.option.manual()&&hit.option.allowed(false,false);
++        boolean named=decision.literalReview&&"named".equals(hit.option.type)&&
++            after.literalNamedChoice==resolved&&literalNamedCurrent(after);
++        LiteralPrefixMemory.Offer offer=null;
++        if(decision.literalPrefix){
++            if(!structural||prefixDecision!=decision||prefixOffer==null){
++                abortPrefix(true);return null;
++            }
++            offer=prefixOffer;
++            if(!prefixMemory.claim(prefixSession,run,context.token,context.revision,offer,
++                after.literalPrefixShape,now(),prefixSceneCurrent(after)&&prefixSame(context))){
++                abortPrefix(true);return null;
++            }
++        }else if(prefixOffer!=null||prefixDecision!=null||!structural&&!named){
++            abortPrefix(true);return null;
++        }
++        if(!prefixSceneCurrent(after)||!prefixSame(context)){
++            abortPrefix(true);return null;
++        }
++        return new PrefixReceipt(context,run,c.gate.epoch(),run.tag(),after.window,movement,run.count(),run.turns(),
++            after.literalPrefixShape,offer);
++    }
++    private boolean prefixReceiptCurrent(PrefixReceipt r,boolean reserved){
++        return r!=null&&prefixSession!=null&&run==r.owner&&valid(run,r.tag)&&c.gate.current(r.stop)&&
++            c.stopReady()&&c.mode==LIVE&&run.count()==r.actions+(reserved?1:0)&&run.turns()==r.turns&&
++            movement==r.movement&&c.targetId==r.window&&prefixSame(r.context);
++    }
++    private void prefixAccepted(PrefixReceipt r,LiveScreen.Hit h,Live.Decision decision){
++        if(prefixSession==null)return;
++        if(!prefixReceiptCurrent(r,true)){abortPrefix(true);return;}
++        boolean accepted;
++        if(decision.literalReview){
++            accepted=prefixMemory.namedAccepted(prefixSession,run,r.context.token,r.context.revision,r.scene,now(),true);
++            if(accepted)prefixNamed=true;
++        }else{
++            accepted=prefixMemory.accepted(prefixSession,run,r.context.token,r.context.revision,r.offer,r.scene,
++                h.option.label,now(),true);
++        }
++        prefixOffer=null;prefixDecision=null;
++        if(!accepted)abortPrefix(true);
++    }
++    private void publishPrefix(LiveScreen verified,LiteralDestination.Request request){
++        if(prefixSession==null||!prefixNamed)return;
++        PrefixContext context=prefixContext();
++        if(context!=null&&literalDestination==request&&literalFresh(verified)&&verified.literalProof!=null&&
++            prefixSame(context)){
++            // The full structural frame is not a terminal proof. Only this
++            // pre-existing successful two-observation branch may publish.
++            LiteralPrefixMemory.Fingerprint terminal=prefixMemory.scene("terminal1|"+request.title.length()+":"+request.title);
++            prefixMemory.publish(prefixSession,run,context.token,context.revision,terminal,now(),
++                literalFresh(verified)&&prefixSame(context),true);
++        }
++        abortPrefix(false);
++    }
+     private boolean literalNamedAllowed(){
+         return experimentalLiteralNamedReview&&literalRecoveryTicket==null&&literalEnabled()&&literalAllowed()&&ModelLink.live()&&path==null&&!pathStep&&!hintStep&&!seeking;
+     }
+@@ -522,6 +693,7 @@
+                 literalFresh(second)&&valid(owner,tag)&&literalAllowed()&&
+                 LiteralDestination.same(first.literalWindowEvents,second.literalWindowEvents,literalWindowEvents,
+                     first.literalContent,second.literalContent,contentEvents,first.literalStop,second.literalStop,c.gate.epoch())){
++                publishPrefix(second,request);
+                 checkedFact="Paginatitel tweemaal lokaal gecontroleerd";interpreted=false;
+                 menus=null; // no new route witness from a terminal proof alone
+                 finish("Paginatitel ‘"+request.title+"’ zichtbaar.",true);return;
+@@ -529,7 +701,7 @@
+             // A single bounded replacement may discard BOTH old proofs.
+             if(literalDestination==request&&second!=null&&retryLiteralProof(first,second))return;
+             // Otherwise use the original fresh fallback without either proof.
+-            literalDestination=null;observe();
++            abortPrefix(true);literalDestination=null;observe();
+         });
+         return true;
+     }
+@@ -548,18 +720,20 @@
+         if(checking&&!privacyWindow())return;
+         final int position=movement;
+         final LiteralDestination.Request requested=literal&&literalAllowed()?literalDestination:null;
++        final LiteralPrefixMemory prefixScan=!prefixNamed&&(!prefixStarted||prefixSession!=null)&&prefixContext()!=null?prefixMemory:null;
+         final long windowEvents=literalWindowEvents,stopEpoch=c.gate.epoch();final int content=contentEvents;
+         final long badWindows=literalUnsafeWindows,badContents=literalUnsafeContents,
+-            scanTime=requested!=null&&experimentalLiteralRecovery?now():-1;
++            scanTime=(requested!=null&&experimentalLiteralRecovery||prefixScan!=null)?now():-1;
+         phase(SCAN);
+         scrollPath.beforeScan(LiveScreen.worker);
+         boolean draftHere=approvedTask!=r||draftApp<0||index==draftApp;
+         final boolean literalNamed=requested!=null&&experimentalLiteralNamedReview;
+-        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,requested,literalNamed,(s,err)->{
++        scanning=LiveScreen.inspect(c,apps,index,r,lab,query,draftHere,routeScope(),incomplete,checking,requested,literalNamed,prefixScan,(s,err)->{
+             if(!valid(r,tag))return;
+             scanning=null;phase(CORE);scans++;
+             if(checking&&!privacyWindow())return;
+             if(err!=null){
++                abortPrefix(true);
+                 // Failed preflight must not leave the local review permit
+                 // blocking the original fresh privacy/partial-tree retry.
+                 if(pendingDecision&&literalNamedPending!=null){literalNamedPending=null;literalNamedTicket=null;}
+@@ -598,7 +772,7 @@
+             }
+             if(s!=null){
+                 s.movement=position;
+-                if(requested!=null){s.literalWindowEvents=windowEvents;s.literalContent=content;s.literalStop=stopEpoch;
++                if(requested!=null||prefixScan!=null){s.literalWindowEvents=windowEvents;s.literalContent=content;s.literalStop=stopEpoch;
+                     s.literalUnsafeWindows=badWindows;s.literalUnsafeContents=badContents;s.literalScanTime=scanTime;}
+                 if(incomplete>0)signal(RunSignals.PART_OK);
+             }
+@@ -928,7 +1102,9 @@
+                 signal(RunSignals.LOADED);loadSpins=0;
+             }
+             if(verifyLiteral(screen))return;
++            observePrefix(screen);
+             if(proposeLiteralNamed(screen))return;
++            if(proposePrefix(screen))return;
+             if(!run.reading&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps()){
+                 if(menus==null)menus=new MenuMemory(c.menus(),apps[0].pkg);
+                 menus.observed(screen);
+@@ -1054,6 +1230,7 @@
+     private void reread(){refresh(false);}
+     private void refresh(boolean pending){
+         if(!active())return;
++        abortPrefix(true);prefixStarted=true;
+         literalNamedPending=null;literalNamedTicket=null;
+         if(literalRecoveryTicket!=null){literalRecoveryTicket=null;literalDestination=null;literalAttempted=true;}
+         dropPath();
+@@ -1251,6 +1428,10 @@
+         signal(RunSignals.SHARE);phase(SHARE);c.helper.liveVision(reason,names.toString(),proceed,remember);
+     }
+     private void respond(LiveScreen screen,Live.Decision decision){
++        if(decision.literalPrefix&&(prefixDecision!=decision||prefixOffer==null||prefixSession==null||
++            !prefixSceneCurrent(screen)||prefixContext()==null||!decision.allowed(run.goal,screen.options,false,false))){
++            retry();return;
++        }
+         if(decision.literalReview){
+             if(literalNamedPending!=decision||!literalNamedCurrent(screen)||screen.literalNamedChoice!=decision.index||
+                 !decision.allowed(run.goal,screen.options,false,false)){retry();return;}
+@@ -1374,6 +1555,7 @@
+             if(!routeScope()){c.cancel("Directe bediening staat uit.");return;}
+             if(manual||browse||!run.task||prior!=null||!screen.lookaheadMenu()||!c.stopReady()){retry();return;}
+         }
++        if(decision.literalPrefix&&(manual||granted||browse)){retry();return;}
+         if(manual){
+             int why=screen.duplicates(selected)>1?RunSignals.REVIEW_DUPLICATE:
+                 "Pictogram".equals(selected.option.label)?RunSignals.REVIEW_ICON:
+@@ -1612,7 +1794,12 @@
+                 literalNamedPending=null;
+                 if(!authorized){retry();return;}
+             }
++            PrefixReceipt prefixReceipt=prefixPreflight(before,after,expected,h,d,resolved,granted);
++            if(d.literalPrefix&&(!prefixReceiptCurrent(prefixReceipt,false)||prefixReceipt.offer!=prefixOffer)){
++                retry();return;
++            }
+             if(!run.reserve(run.tag(),now(),after.visualKey(pixels)+(jump!=null?"#show":""),h.option,advanced)){
++                abortPrefix(true);
+                 dropPath();scrollPath.clear();
+                 signal(RunSignals.REPEAT);
+                 if(run.task&&blockedMoves++<3&&run.turns()<run.maxTurns&&run.count()<run.maxActions){
+@@ -1641,6 +1828,9 @@
+                 delay(APP,55,()->verifyWrite(after,h,d.value,0,false));
+                 return;
+             }
++            if(d.literalPrefix&&!prefixReceiptCurrent(prefixReceipt,true)){
++                abortPrefix(true);c.cancel("De gecontroleerde route is veranderd. Gestopt.");return;
++            }
+             boolean success=false;
+             switch(h.option.type){
+                 case "nav":case "review":case "named":case "compose":
+@@ -1672,6 +1862,7 @@
+                 case "back":success=c.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);break;
+             }
+             if(!success){
++                abortPrefix(true);
+                 dropPath();
+                 scrollPath.clear();
+                 signal(RunSignals.REJECT);
+@@ -1683,6 +1874,7 @@
+                 }
+                 report="vastgelopen";finish("Android accepteert deze stap niet. Ik kon het doel nog niet bereiken.",false);return;
+             }
++            prefixAccepted(prefixReceipt,h,d);
+             incomplete=0;
+             if(redraws>0)signal(RunSignals.REPOSITION_OK);
+             if(menus!=null)menus.accepted(after,h);
+@@ -1848,6 +2040,7 @@
+         c.helper.liveContinue(text,earlier);return true;
+     }
+     private void clearWork(){
++        abortPrefix(false);prefixStarted=true;
+         literalRecoveryTicket=null;
+         literalNamedPending=null;literalNamedTicket=null;
+         privacy=null;sharedBounds=null;
+--- a/ai-knop/Main.java
++++ b/ai-knop/Main.java
+@@ -121,6 +121,7 @@
+   direct.setMinHeight(dp(52));direct.setChecked(controls.getBoolean("direct",true));
+   direct.setFilterTouchesWhenObscured(true);
+   direct.setOnCheckedChangeListener((v,enabled)->{
++   MenuStore.prefixPolicyChanged();
+    controls.edit().putBoolean("direct",enabled).apply();
+    ModelLink.forgetApps();refresh();
+   });
+@@ -131,6 +132,7 @@
+   all.setMinHeight(dp(52));all.setFilterTouchesWhenObscured(true);
+   all.setChecked(controls.getBoolean("allApps",true));
+   all.setOnCheckedChangeListener((v,enabled)->{
++   MenuStore.prefixPolicyChanged();
+    controls.edit().putBoolean("allApps",enabled).apply();
+    ModelLink.forgetApps();refresh();
+   });
