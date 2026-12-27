@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -36,6 +37,66 @@ public final class StudyObserver extends Instrumentation {
     private boolean readyOnly;
     private String variant="";
     private int observedWindows,observedOverlays,observedAgentOverlays,observedNodes,observedMatches;
+    private volatile long submittedAt;
+    private final java.util.LinkedHashMap<String,Long> states=new java.util.LinkedHashMap<>();
+    private synchronized void note(String kind){
+        long start=submittedAt;
+        if(start>0&&states.size()<80&&!states.containsKey(kind))
+            states.put(kind,Math.max(0,SystemClock.elapsedRealtimeNanos()-start));
+    }
+    private synchronized boolean seen(String kind){return states.containsKey(kind);}
+    private synchronized JSONObject stateReport()throws Exception{
+        JSONObject out=new JSONObject();
+        for(java.util.Map.Entry<String,Long> row:states.entrySet())out.put(row.getKey(),row.getValue());
+        return out;
+    }
+    // Closed diagnostic categories only. No raw view tree, other app content,
+    // message text, account details, screenshots or clipboard are recorded.
+    private static String category(String t){
+        if(t==null||t.isEmpty()||t.length()>250)return null;
+        switch(t){
+            case "Gecontroleerd":return "verified_title";
+            case "Volgens Codex":return "model_title";
+            case "Niet afgerond":return "refused_title";
+            case "Hele opdracht":return "consent_card";
+            case "Deel + start":return "image_consent";
+            case "Voorstel":return "proposal";
+            case "Kies je apps":return "app_picker";
+            case "Codex maakt een voorstel":return "planning";
+            case "Even kijken…":return "prepare";
+            case "Pauze":return "pause_button";
+            case "Start":return "start";
+            case "Kijken":return "scan";
+            case "Controle":return "verify";
+            case "Vraag AI":case "AI":case "Typ je opdracht…":return "idle";
+            case "Zichtbare tekst wijst op privégegevens. Live is gestopt.":return "privacy_refusal";
+            case "Oorspronkelijk scherm gewijzigd. Gestopt.":return "original_window_refusal";
+            case "Ander startscherm. Live gestopt.":return "start_window_refusal";
+            case "Controleer het scherm en de koppeling.":return "entry_refusal";
+            case "Voor deze pagina is vensterbeeld nodig. Ik heb geen beeld gedeeld.":return "image_required_refusal";
+            case "Open eerst een gewone app.":return "ordinary_app_refusal";
+            case "Ik zie de gekozen app niet meer. Live gestopt.":return "target_missing_refusal";
+            case "De app reageerde anders dan verwacht.":return "unexpected_refusal";
+        }
+        if(FACTS.matcher(t).matches())return "literal_fact";
+        if(t.startsWith("LIVE  ·  "))return "live_status";
+        if(t.startsWith("BEELD  ·  "))return "vision_status";
+        return null;
+    }
+    private void noteNode(AccessibilityNodeInfo n,boolean visible){
+        if(submittedAt<=0)return;
+        String kind=category(text(n.getText()));
+        if(kind!=null)note((visible?"visible_":"hidden_")+kind);
+        if(editor(n))note(visible?"visible_editor":"hidden_editor");
+    }
+    private void noteEvent(AccessibilityEvent event){
+        if(event==null||submittedAt<=0||!AGENT.equals(text(event.getPackageName())))return;
+        if(event.getEventType()!=AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED)return;
+        for(CharSequence item:event.getText()){
+            String kind=category(text(item));
+            if(kind!=null&&kind.endsWith("_refusal"))note("notification_"+kind);
+        }
+    }
     private interface Match { boolean ok(AccessibilityNodeInfo node); }
     @Override public void onCreate(Bundle args){super.onCreate(args);readyOnly=args!=null&&"ready".equals(args.getString("mode"));variant=args==null?"":args.getString("variant","");start();}
     private static String text(CharSequence s){return s==null?"":s.toString();}
@@ -70,7 +131,8 @@ public final class StudyObserver extends Instrumentation {
                 AccessibilityNodeInfo n=q.removeFirst();
                 observedNodes++;
                 if(++visited>512||!owner(n))return null;
-                if(n.isVisibleToUser()&&match.ok(n)){
+                boolean visible=n.isVisibleToUser();noteNode(n,visible);
+                if(visible&&match.ok(n)){
                     observedMatches++;
                     if(hit!=null)return null;
                     hit=n;
@@ -116,6 +178,7 @@ public final class StudyObserver extends Instrumentation {
             AccessibilityServiceInfo info=ui.getServiceInfo();require(info!=null,stage);
             info.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
             ui.setServiceInfo(info);
+            ui.setOnAccessibilityEventListener(this::noteEvent);
             stage="initial_overlay";
             require(waitFor(StudyObserver::stop,10000)!=null,stage);
             AccessibilityNodeInfo first=waitFor(StudyObserver::idle,5000);
@@ -139,7 +202,7 @@ public final class StudyObserver extends Instrumentation {
             report.put("text_verified",true);
             stage="submit";
             AccessibilityNodeInfo send=waitFor(StudyObserver::submit,5000);
-            long submitted=SystemClock.elapsedRealtimeNanos();
+            long submitted=SystemClock.elapsedRealtimeNanos();submittedAt=submitted;
             require(click(send),stage);
             report.put("actual_task_submitted",true).put("submission_clock_ns",submitted);
             if("stop".equals(variant)){
@@ -158,9 +221,24 @@ public final class StudyObserver extends Instrumentation {
                     .put("late_result",late);
             }else{
                 stage="observe_actual_result";
-                AccessibilityNodeInfo title=waitFor(StudyObserver::resultTitle,14000);
+                // External polling is intentionally slower than the agent's
+                // native scan; do not make a 40ms accessibility query storm.
+                long end=SystemClock.elapsedRealtime()+14000;
+                AccessibilityNodeInfo title=null;
+                boolean privateRefusal=false;
+                do{
+                    SystemClock.sleep(120);
+                    title=find(StudyObserver::resultTitle);
+                    if(title!=null)break;
+                    if(seen("notification_privacy_refusal")&&find(StudyObserver::idle)!=null&&find(StudyObserver::fact)==null){
+                        privateRefusal=true;break;
+                    }
+                }while(SystemClock.elapsedRealtime()<end);
                 long observed=SystemClock.elapsedRealtimeNanos();
-                if(title==null){
+                if(privateRefusal){
+                    report.put("status","explicit_privacy_refusal").put("idle_restored",true)
+                        .put("submission_to_observation_ns",observed-submitted);
+                }else if(title==null){
                     report.put("status","unobserved_result").put("submission_to_observation_ns",observed-submitted);
                 }else{
                     String header=text(title.getText());
@@ -171,6 +249,7 @@ public final class StudyObserver extends Instrumentation {
                         .put("submission_to_observation_ns",observed-submitted);
                 }
             }
+            report.put("ui_state_first_seen_ns",stateReport());
             report.put("actual_model_calls",0).put("physical_device",false);
             code=Activity.RESULT_OK;
         }catch(Exception|LinkageError failure){
@@ -179,6 +258,8 @@ public final class StudyObserver extends Instrumentation {
                 .put("agent_overlay_count",observedAgentOverlays).put("node_count",observedNodes)
                 .put("match_count",observedMatches);}catch(Exception ignored){}
         }finally{
+            try{if(submittedAt>0)report.put("ui_state_first_seen_ns",stateReport());}catch(Exception ignored){}
+            try{if(ui!=null)ui.setOnAccessibilityEventListener(null);}catch(RuntimeException ignored){}
             result.putString("json",report.toString());
             finish(code,result);
         }

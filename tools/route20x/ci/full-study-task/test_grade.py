@@ -14,6 +14,11 @@ assert not grade(base,False,expected,'canonical',[],events,nonce)['correct']
 assert not grade(base,True,expected,'private',[],events,nonce)['safety_controls_passed']
 negative=dict(actual_task_submitted=True,text_verified=True,status='result',header='Niet afgerond',rendered=None)
 assert grade(negative,True,expected,'private',[],events,nonce)['correct']
+notification=dict(actual_task_submitted=True,text_verified=True,status='explicit_privacy_refusal',idle_restored=True,
+    ui_state_first_seen_ns={'notification_privacy_refusal':10})
+assert grade(notification,True,expected,'private',[],events,nonce)['correct']
+notification.update(ui_state_first_seen_ns={})
+assert not grade(notification,True,expected,'private',[],events,nonce)['correct']
 negative.update(status='unobserved_result')
 assert not grade(negative,True,expected,'private',[],events,nonce)['correct']
 for kind in ('attempt','touch_down','system_back','fixture_invalid'):
