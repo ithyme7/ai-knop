@@ -108,6 +108,7 @@ python3 tools/route20x/ci/native-heading-routes/test_heading_peer.py
 python3 tools/route20x/ci/native-destination-task/test_destination_peer.py
 python3 tools/route20x/ci/full-corpus-navigation/test_grade.py
 python3 tools/route20x/ci/full-closed-nav-review/test_grade.py
+python3 tools/route20x/ci/full-literal-load-wait/test_grade.py
 python3 tools/route20x/ci/full-literal-diagnostic/test_trace.py
 
 echo '=== Unsigned synthetic file-protocol peer fixture (no install) ==='
