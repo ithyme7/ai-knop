@@ -10,7 +10,7 @@ sys.path.insert(0,str(root/('termux' if (root/'termux').is_dir() else '.local/sh
 import live_brain as live
 import android_runtime as runtime
 from live_objectives import Objectives, Incomplete
-from live_progress import STALE, FIELD, receipt
+from live_progress import STALE, FIELD, receipt, Progress
 
 def packet(n,app=0,**changes):
     op=dict(run='d'*32,tick=n,task=True,vision=True,mode='assist',apps=['Noord','Zuid'],
@@ -28,6 +28,72 @@ def item(app='Noord',kind='lezen'):
 
 def state(plan,r):
     return plan.prepare(r,dict(properties=dict(action=dict(type='string',enum=['done','wait','choose']))))[0]
+
+class ContinuityTests(unittest.TestCase):
+    def test_duplicates_do_not_consume_history(self):
+        plan=Objectives();plan.typed=True
+        for n in range(1,201):
+            rows=packet(1 if n==1 else 2+n%6)['readout']
+            rows[0][1]+=n%20
+            plan.observe(observe(packet(n,readout=rows)))
+            if n==2:plan.proofs=[2]
+            self.assertIn(1,plan.excerpts)
+            if n>=2:self.assertIn(2,plan.excerpts)
+            self.assertIn(n,plan.excerpts)
+            self.assertTrue(set(plan.excerpts)<=set(plan.facts))
+            self.assertLessEqual(len(plan.excerpts),8)
+            self.assertLessEqual(len(plan.facts),32)
+        plan.forget_images()
+        self.assertEqual(plan.proofs,[0])
+        self.assertEqual(plan.excerpts[1][1][-1],'€ 1,00')
+        self.assertTrue(plan.supports(item(),1))
+        self.assertFalse(plan.supports(item('Zuid'),1))
+        self.assertFalse(plan.supports(item(kind='openen'),1))
+
+    def test_repeated_text_differs_from_an_action(self):
+        p=Progress(observe(packet(1)))
+        def step(n,values=('Locatie','009','009'),**flags):
+            rows=[[2,50*i,103,50*i+30,0,v] for i,v in enumerate(values)]
+            r=observe(packet(n,readout=rows,**flags))
+            p.observe(r,[bytes([n])*32])
+            self.assertFalse(p.confirmed or p.forbidden or p.arrived)
+            self.assertEqual(p.describe(r)['opties'],r['opties'])
+            self.assertNotIn('Locatie',repr(p.readout_visits))
+            return p.delta
+        self.assertEqual(step(1),{})
+        self.assertEqual(step(2,('Locatie','9'))['nieuwe_leesregels'],[2])
+        self.assertEqual(p.delta['verdwenen_regels'],2)
+        self.assertEqual(step(3)['zelfde_leesregels_als_beurt'],1)
+        self.assertEqual(p.delta['nieuwe_leesregels'],[2,3])
+        self.assertNotIn('zelfde_leesregels_als_beurt',step(4,('009','Locatie','009')))
+        self.assertNotIn('nieuwe_leesregels',p.delta)
+        self.assertNotIn('zelfde_leesregels_als_beurt',step(5,app=1))
+        self.assertNotIn('nieuwe_leesregels',p.delta)
+        self.assertEqual(step(6)['zelfde_leesregels_als_beurt'],3)
+        self.assertNotIn('zelfde_leesregels_als_beurt',step(7,last=STALE))
+        self.assertFalse(p.readout_visits or p.last_readout)
+        self.assertNotIn('zelfde_leesregels_als_beurt',step(8,loading=True))
+        self.assertNotIn('zelfde_leesregels_als_beurt',step(9,last=FIELD))
+        self.assertNotIn('zelfde_leesregels_als_beurt',step(10))
+        for n in range(11,187):
+            step(n,('Locatie',str(n)))
+            self.assertLessEqual(len(p.readout_visits),24)
+        self.assertNotIn('zelfde_leesregels_als_beurt',step(188))
+
+    def test_distinct_text_in_same_downscaled_image(self):
+        a,b=observe(packet(1)),observe(packet(2,last='Scroll omlaag'))
+        for r in (a,b):r['opties']=[dict(index=1,type='scroll',label='Omlaag')]
+        p=Progress(a)
+        p.observe(a,[b'jpg'])
+        p.remember(a,dict(action='choose',index=1,value=''))
+        p.observe(b,[b'jpg'])
+        self.assertTrue(p.confirmed)
+        self.assertFalse(p.forbidden or p.change)
+        self.assertEqual(p.delta['nieuwe_leesregels'],[2])
+        p.remember(b,dict(action='choose',index=1,value=''))
+        p.observe(dict(b,beurt=3),[b'jpg'])
+        self.assertEqual(p.forbidden,{1})
+
 
 class Replay(live.PhoneServer):
     calls=[]

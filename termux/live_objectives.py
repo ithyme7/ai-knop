@@ -118,11 +118,24 @@ class Objectives:
         if len(self.excerpts)>8:
             pinned=set(self.proofs)
             last={}
-            for i in self.excerpts:
-                last[self.facts[i]['app']]=i
-            # Prefer a recent excerpt per app; always protect cited pages.
-            other=next((i for i in self.excerpts if i not in pinned and i not in last.values()),None)
-            if other is None:other=next(i for i in self.excerpts if i not in pinned)
+            copies={}
+            redundant=set()
+            for i,spans in self.excerpts.items():
+                app=self.facts[i]['app']
+                last[app]=i
+                # Ordered text, including heading flags, amounts and leading
+                # zeros. Offset-only changes shouldn't evict unrelated pages.
+                # This is an eviction hint only: never copy or renumber proof.
+                key=(app,tuple(row[4:] for row in spans))
+                if key in copies:
+                    redundant.add(copies[key])
+                    redundant.add(i)
+                copies[key]=i
+            # Keep the current readout, cited pages and (if possible) the
+            # last visit per app. Spend spare slots on distinct observations.
+            pool=[i for i in self.excerpts if i!=n and i not in pinned]
+            recent=set(last.values())
+            other=min(pool,key=lambda i:(i in recent,i not in redundant,i))
             del self.excerpts[other]
             if self.facts[other].get('alleen_leesregels'):del self.facts[other]
     def observe(self,r):
@@ -152,9 +165,8 @@ class Objectives:
         # observation numbers or fabricate proof from a summarized page.
         if len(self.facts)>32:
             for key in self.facts:
-                if key not in self.proofs:
+                if key not in self.proofs and key not in self.excerpts:
                     del self.facts[key]
-                    self.excerpts.pop(key,None)
                     break
     def receipt(self,r,progress):
         """Attach evidence only to the app that actually performed the action."""

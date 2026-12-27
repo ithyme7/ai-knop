@@ -60,6 +60,9 @@ stappen van de telefoon. Begin niet opnieuw. Bepaal wat nog ontbreekt. Ontbreekt
 een logische omweg via een zichtbaar menu, een zoekingang of gericht scrollen. Gok niet.
 Gebruik sinds_vorige_stap om het effect te controleren. Het verdwijnen van een naam of veranderen
 van een beeld bewijst geen succes. Bij een onveranderd beeld en een laadindicator mag je wachten.
+nieuwe_leesregels geeft regelnummers vanaf 1 in leesregels. zelfde_leesregels_als_beurt meldt
+dezelfde teksten in dezelfde volgorde, ook als het beeld wijzigt. Vergelijk met je doel en wat
+je al hebt gelezen. Dit zegt niets over de identiteit van een pagina of een uitgevoerde stap.
 Bij een mislukte stap behoud je bewezen resultaten en verander je alleen de volgende stap.
 * bijsturen meldt een afwijking. Een optie zonder_effect mag je nooit kiezen. Ook na een wisseling
   van app blijf je bij het oorspronkelijke doel. Een eerdere index heeft nu geen betekenis.
@@ -946,7 +949,8 @@ class Brain:
               and pending[1] in ('nav','named','review','scroll','search','back'))
         self.progress.pending=None
         self.progress.pending_term=self.progress.search_term=''
-        self.progress.last_terms=self.progress.last_frame=None
+        self.progress.last_terms=self.progress.last_frame=self.progress.last_readout=None
+        self.progress.readout_visits.clear()
         self.progress.visits.clear()
         self.progress.visual_hops.clear()
         self.task.pending_target=self.task.pending_detail=False

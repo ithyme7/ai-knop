@@ -1,7 +1,7 @@
 """Short-lived evidence for one Live task. No model prose, pixels, raw page
 text, Android handles or results from other tasks in the action trail."""
 import re,hashlib
-from collections import OrderedDict
+from collections import OrderedDict, Counter
 from live_route import CANON,OPENED,terminal,AMBIGUOUS
 
 NO_EFFECT='Geen zichtbare verandering.'
@@ -67,6 +67,8 @@ class Progress:
         self.last_terms=None
         self.same_frame_failures=OrderedDict()
         self.browser_frames=OrderedDict()
+        self.readout_visits=OrderedDict()
+        self.last_readout=None
         self.visual_hops=[]
         self.delta={}
         self.pending=None
@@ -114,6 +116,40 @@ class Progress:
                         answer='Ik wil de zoekresultaten bekijken om verder te gaan met je opdracht.')
         return None
 
+    def compare_readout(self,req):
+        # Only pass observations (indices/counts) back to the planner. A
+        # shared text sequence is neither page identity nor action evidence.
+        previous,self.last_readout=self.last_readout,None
+        if req['vorige_stap'].startswith(STALE) or req.get('onderbreking'):
+            self.readout_visits.clear()
+            return ()
+        if (not req.get('leesregels') or not req.get('beeld') or not req.get('beurt')
+                or req.get('bezig_met_laden') or req['vorige_stap'].endswith(FIELD)):
+            return ()
+        app=req['actief']
+        rows=tuple((span[4],hashlib.blake2s(span[5].encode(),digest_size=16).digest())
+                   for span in req['leesregels'])
+        tick=req['beurt']
+        if previous and previous[0]==app and previous[1]+1==tick:
+            available=Counter(previous[2])
+            added=[]
+            for pos,row in enumerate(rows,1):
+                if available[row]:available[row]-=1
+                else:added.append(pos)
+            removed=sum(available.values())
+            if added:self.delta['nieuwe_leesregels']=added
+            if removed:self.delta['verdwenen_regels']=removed
+        self.last_readout=(app,tick,rows)
+        if len(set(rows))>=2:
+            key=app,rows
+            prior=self.readout_visits.get(key)
+            if prior is not None and prior<tick:
+                self.delta['zelfde_leesregels_als_beurt']=prior
+            self.readout_visits[key]=tick
+            self.readout_visits.move_to_end(key)
+            if len(self.readout_visits)>24:self.readout_visits.popitem(last=False)
+        return rows
+
     def observe(self,req,images=()):
         """Only Android can acknowledge execution. A prediction or an answer
         that went stale never counts as an executed step."""
@@ -132,7 +168,8 @@ class Progress:
         # the image bytes nor the comparison key go into the action log.
         terms=tuple(sorted(req.get('zichtbaar',[])))
         old_frame=self.last_frame
-        frame=(here,signature(req),terms,hashlib.sha256(images[0]).digest()) if req['beeld'] and images else None
+        readout=self.compare_readout(req)
+        frame=(here,signature(req),terms,readout,hashlib.sha256(images[0]).digest()) if req['beeld'] and images else None
         self.last_frame=frame
         # Observations only. A matching browser frame is neither an outcome
         # nor permission to choose, block or repeat an action.
