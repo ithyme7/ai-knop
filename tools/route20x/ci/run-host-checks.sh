@@ -48,6 +48,7 @@ python3 tools/route20x/exact-burst/compare_exact_burst.py "$root" --android-jar 
 python3 tools/route20x/exact-root-handoff/compare_exact_root_handoff.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination/compare_current_destination.py "$root" --android-jar "$jar"
 python3 tools/route20x/literal-destination/compare_literal_destination.py "$root" --android-jar "$jar"
+python3 tools/route20x/literal-entry/compare_literal_entry.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination-entry/compare_current_destination_entry.py "$root" --android-jar "$jar"
 python3 tools/route20x/current-destination-retry/compare_current_destination_retry.py "$root" --android-jar "$jar"
 python3 tools/route20x/catalog-overlap/compare_catalog_overlap.py "$root" --android-jar "$jar"

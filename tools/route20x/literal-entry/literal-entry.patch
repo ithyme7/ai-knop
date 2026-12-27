@@ -1,0 +1,237 @@
+--- a/ai-knop/Companion.java
++++ b/ai-knop/Companion.java
+@@ -420,6 +420,14 @@
+             try{liveGoal(s);}finally{submitted=false;}
+             return;
+         }
++        // Fresh literal named-result requests are navigation, not a lookup
++        // for an app whose label accidentally includes the quoted title.
++        if(c.live.literalEnabled()&&LiteralDestination.fresh(command,value!=null&&value.equals(s),
++                c.direct(),ModelLink.live(),c.stopReady(),c.mode==WRITE,c.live.active(),c.closing,c.task.active(),liveInput)&&
++           LiteralDestination.namedApp(s)!=null){
++            endInline();forceQuestion=follow=liveInput=false;
++            c.draft=s;c.typed=true;c.livePanel.requestLiteral(s);return;
++        }
+         // Give open-ended work to the same planner as a short question.
+         // Never infer an app from a word buried in a long list of constraints.
+         if(!liveInput&&!forceQuestion&&!follow&&earlier==null&&attachment==null&&
+--- a/ai-knop/LivePanel.java
++++ b/ai-knop/LivePanel.java
+@@ -20,14 +20,14 @@
+     private String goal="",current="";
+     private Live.Prior prior;
+     private boolean vision,watch,read,calm,partial;
+-    private boolean planning,advisedVision,quick,fromBar;
++    private boolean planning,advisedVision,quick,fromBar,literalEntry;
+     private String proposal="",missing="";
+     private int generation;
+     LivePanel(Controls service){c=service;h=service.helper;}
+     void clear(){
+         generation++;if(lookup!=null)lookup.cancel(true);lookup=null;selected.clear();
+         if(planning)ModelLink.stop();
+-        planning=advisedVision=quick=fromBar=false;proposal=missing="";
++        planning=advisedVision=quick=fromBar=literalEntry=false;proposal=missing="";
+         catalog=Collections.emptyList();prior=null;goal=current="";vision=watch=read=calm=partial=false;
+     }
+     void preview(String text,boolean observe){
+@@ -35,6 +35,34 @@
+     }
+     void request(String text){
+         preview(text,false,null,false,true);
++    }
++    // Called only by Companion.submit, when the complete literal goal is
++    // freshly supplied. Use the same full catalogue and existing permission
++    // checks, never substitute the current app or a model-selected app.
++    void requestLiteral(String text){
++        if(!c.live.literalEnabled()||!LiteralDestination.fresh(true,true,c.direct(),ModelLink.live(),
++                c.stopReady(),c.mode==WRITE,c.live.active(),c.closing,c.task.active(),false)||
++           LiteralDestination.namedApp(text)==null){c.cancel("Controleer de gekozen app.");return;}
++        clear();goal=text;current=c.targetPackage;fromBar=literalEntry=true;
++        final int turn=generation;final long epoch=c.gate.epoch();
++        c.preparing("Apps controleren…");
++        lookup=PhoneApps.available(c,null,items->{
++            if(turn!=generation||!c.gate.current(epoch)||!literalEntry||c.mode!=VERIFY||!c.stopReady())return;
++            lookup=null;catalog=items;
++            Phone.Entry app=LiteralDestination.resolve(goal,items);
++            if(app==null){c.cancel("De expliciet genoemde app is niet uniek beschikbaar. Gestopt.");return;}
++            selected.add(app);
++            if(!literalSelection()){c.cancel("Controleer de gekozen app.");return;}
++            if(schedule(turn,false))return;
++            // No implicit consent from the grammar. Existing text-task Start
++            // is required if the original automatic grant does not apply.
++            if(task())consent(false);
++            else c.cancel("Controleer de gekozen app.");
++        });
++    }
++    private boolean literalSelection(){
++        return !literalEntry||selected.size()==1&&!vision&&!watch&&!read&&!calm&&prior==null&&!partial&&
++            LiteralDestination.resolve(goal,catalog)==selected.get(0);
+     }
+     // No model round trip to select an app that the user has just named.
+     // An ambiguous start returns to the same composer for normal routing.
+@@ -184,7 +212,7 @@
+         else if(selected.size()<2)missing="de bronapp";
+     }
+     private boolean allowedNow(DirectAccess access,boolean suggested){
+-        if(access==null||!fromBar||!c.direct()||!missing.isEmpty()||watch||calm)return false;
++        if(access==null||!fromBar||!c.direct()||!missing.isEmpty()||watch||calm||!literalSelection())return false;
+         if(prior!=null)return !vision&&c.allApps()&&selected.size()==1&&current.equals(selected.get(0).pkg)&&
+             access.allows(goal,selected,catalog,current,true,true);
+         if(suggested&&!c.allApps())return false;
+@@ -202,7 +230,7 @@
+         return schedule(turn,true);
+     }
+     private boolean task(){
+-        return c.direct()&&!watch&&!calm&&missing.isEmpty()&&DirectAccess.task(goal,selected);
++        return c.direct()&&!watch&&!calm&&missing.isEmpty()&&literalSelection()&&DirectAccess.task(goal,selected);
+     }
+     private String taskSummary(){
+         if(Live.ScrollGoal.parse(goal)!=null)return "Ik zoek de tekst door te scrollen. Ik open de regel niet. STOP breekt af.";
+@@ -286,6 +314,7 @@
+     }
+     private void begin(LiveFast local,boolean imageIfNeeded,boolean whole){
+         if(selected.isEmpty())return;
++        if(!literalSelection()){c.cancel("Controleer de expliciet genoemde app. Gestopt.");return;}
+         if(Live.thisPage(goal)&&(selected.size()!=1||!current.equals(selected.get(0).pkg))){
+             c.cancel("Deze opdracht geldt alleen voor de geopende lijst.");return;
+         }
+@@ -300,14 +329,17 @@
+         Live.Prior earlier=prior;
+         boolean direct=local==null&&rememberable();
+         boolean approvedView=local==null&&!whole&&share&&fromBar&&earlier==null&&task();
++        boolean explicitLiteral=literalEntry;
++        if(explicitLiteral&&(local!=null||share||!whole&&!direct)){c.cancel("Controleer de gekozen app. Gestopt.");return;}
+         c.live.calm(calm);clear();
+         if(whole)c.live.startTask(text,approved,share,audio,earlier);
+         else if(approvedView)c.live.startNavigation(text,approved,audio);
++        else if(direct&&explicitLiteral)c.live.startLiteralApproved(text,approved,audio);
+         else if(direct)c.live.startApproved(text,approved,audio,imageIfNeeded);
+         else c.live.start(text,approved,observe,share,audio,false,local,earlier);
+     }
+     private LiveFast local(){
+-        if(selected.size()!=1||watch||vision||prior!=null||Live.thisPage(goal)||NoteRequest.needsScreen(goal))return null;
++        if(literalEntry||selected.size()!=1||watch||vision||prior!=null||Live.thisPage(goal)||NoteRequest.needsScreen(goal))return null;
+         LiveFast quick=LiveFast.parse(goal,selected.get(0));
+         return quick!=null&&(quick.query.isEmpty()||LiveScreen.searchable(c,quick.app.pkg,quick.query))?quick:null;
+     }
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -18,7 +18,7 @@
+     private final Controls c;
+     private final boolean experimentalLiteralDestination;
+     private LiteralDestination.Request literalDestination;
+-    private boolean literalAttempted;
++    private boolean literalAttempted,literalDirect;
+     private long literalWindowEvents;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private final ReceiptClock receiptClock=new ReceiptClock();
+@@ -83,6 +83,20 @@
+         if(directNav&&approved.length==1&&c.direct()&&!calm&&DirectAccess.task(goal,Arrays.asList(approved)))
+             path=ReflexPath.compile(goal,approved[0]);
+     }
++    boolean literalEnabled(){return experimentalLiteralDestination;}
++    // This is the existing direct navigation grant, NOT a whole-task
++    // grant. The caller must pass the unchanged LivePanel permission/epoch
++    // checks. Only the passive terminal verifier is enabled by this flag.
++    void startLiteralApproved(String goal,Phone.Entry[] approved,boolean read){
++        if(!experimentalLiteralDestination||active()||read||!c.direct()||!c.stopReady()||c.mode!=VERIFY||approved.length!=1||
++           !DirectAccess.ordinary(approved[0])||!DirectAccess.task(goal,Arrays.asList(approved))){
++            c.cancel("Controleer de expliciet genoemde app. Gestopt.");return;
++        }
++        LiteralDestination.Request request=LiteralDestination.parse(goal,approved[0].label);
++        if(request==null){c.cancel("Controleer de expliciet genoemde app. Gestopt.");return;}
++        startApproved(goal,approved,false,false);
++        if(active()&&directNav){literalDestination=request;literalDirect=true;}
++    }
+     // Only the foreground Start action can supply the task grant. A typed
+     // shortcut, a reply from Termux and a new follow-up never inherit it.
+     void startTask(String goal,Phone.Entry[] approved,boolean vision,boolean read,Live.Prior context){
+@@ -249,7 +263,7 @@
+                 c.cancel("Deze opdracht is veranderd. Controleer het doel opnieuw.");return;
+             }
+         }
+-        literalDestination=null;literalAttempted=false;literalWindowEvents=0;
++        literalDestination=null;literalAttempted=literalDirect=false;literalWindowEvents=0;
+         approvedTask=null;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
+         prior=context;guidance=progress="";fast=local;query="";fastChecks=modelCalls=scans=loading=loadChecks=0;fastIssued=filledOnly=silentFast=directNav=false;
+         apps=approved.clone();index=0;lab=demo;spoken=read;report="";autoInspect=openedSearch=typedSearch=false;
+@@ -405,7 +419,7 @@
+     // A named destination is a passive terminal observation, never a new
+     // action policy. Existing prior consent and review rules are unchanged.
+     private boolean literalAllowed(){
+-        return literalDestination!=null&&scope()&&prior==null&&!spoken&&!run.vision&&!run.reading&&
++        return literalDestination!=null&&(scope()||literalDirect&&routeScope())&&prior==null&&!spoken&&!run.vision&&!run.reading&&
+             !run.paused()&&!run.waiting()&&!confirm&&question.isEmpty()&&questions==0&&privacy==null&&
+             run.task&&run.scroll==null&&query.isEmpty()&&fast==null&&apps.length==1&&index==0&&
+             c.targetId>=0&&apps[0].pkg.equals(c.targetPackage)&&DirectAccess.ordinary(apps[0])&&
+@@ -1679,7 +1693,7 @@
+     }
+     void pause(String why){
+         if(!active()||run.paused())return;
+-        literalDestination=null;literalAttempted=true;
++        literalDestination=null;literalAttempted=true;literalDirect=false;
+         question=clarification="";
+         dropPath();signal(RunSignals.HOLD);phase(PAUSE);run.pause();summary=why;events(false);clearWork();
+         if(hasShared)ModelLink.stop("pauze",run.count());
+@@ -1755,7 +1769,7 @@
+         c.helper.liveResult(goal,message,ok,steps,turns,milliseconds,audio,demo,basis,inference);
+     }
+     void stop(){
+-        literalDestination=null;literalAttempted=true;
++        literalDestination=null;literalAttempted=true;literalDirect=false;
+         if(!active())return;
+         if(lab&&(report.isEmpty()||report.equals("verlopen")))LiveLab.stopped();
+         if(report.equals("venster"))signal(RunSignals.WINDOW);
+--- a/ai-knop/LiteralDestination.java
++++ b/ai-knop/LiteralDestination.java
+@@ -1,12 +1,12 @@
+ package nl.lokaal.aiknop;
+ 
+-import java.util.Objects;
++import java.util.*;
+ import java.util.regex.*;
+ 
+ /** An explicit one-app named result. Proof only: no action or grant. */
+ final class LiteralDestination {
+     private static final Pattern TITLE=Pattern.compile("[\\p{L}][\\p{L}\\p{M}\\p{N} -]{1,54}[\\p{L}\\p{M}\\p{N}]");
+-    private static final Pattern COMMAND=Pattern.compile("(?:Open|Vind en open) (?:‘([^‘’]+)’|\"([^\"]+)\"|'([^']+)') in (.+)[.]");
++    private static final Pattern COMMAND=Pattern.compile("(?i:Open|Vind en open) (?:‘([^‘’]+)’|\"([^\"]+)\"|'([^']+)') in (.+)[.]");
+     private static final Pattern BLOCK=Pattern.compile("(?iu)\\b(?:niet|geen|nooit|zonder|anders|alleen|tenzij|behalve|wacht|totdat|nadat|voordat|mits)\\b");
+     static final class Request {
+         final String title;
+@@ -25,6 +25,35 @@
+         if(!TITLE.matcher(title).matches()||!title.equals(title.trim())||!PhoneUI.title(title)||
+             app.equalsIgnoreCase(title)||!new LiveTargets(goal).includes(title))return null;
+         return new Request(title);
++    }
++    static String namedApp(String goal){
++        if(goal==null||goal.length()>160)return null;
++        Matcher m=COMMAND.matcher(goal);
++        if(!m.matches())return null;
++        String app=m.group(4);
++        return parse(goal,app)==null?null:app;
++    }
++    static boolean fresh(boolean command,boolean unchanged,boolean direct,boolean linked,boolean stop,
++                         boolean writing,boolean agentActive,boolean closing,boolean taskActive,boolean liveInput){
++        return command&&unchanged&&direct&&linked&&stop&&writing&&!agentActive&&!closing&&!taskActive&&!liveInput;
++    }
++    // Never use aliases, a substring, current-app fallback or a partial
++    // catalogue as the selected app. Preserve the existing allow-list's
++    // interpretation: any additional named app is an ambiguity, not a grant.
++    static Phone.Entry resolve(String goal,List<Phone.Entry> catalog){
++        String app=namedApp(goal);
++        if(app==null||catalog==null)return null;
++        Phone.Entry exact=null;
++        for(Phone.Entry e:catalog){
++            if(e==null)return null;
++            if(!app.equals(e.label))continue;
++            if(exact!=null)return null;
++            exact=e;
++        }
++        if(exact==null||!DirectAccess.ordinary(exact))return null;
++        int matching=0;
++        for(Phone.Entry e:catalog)if(e.pkg.equals(exact.pkg)||e.labelKey.equals(exact.labelKey))matching++;
++        return matching==1&&Live.suggest(goal,catalog).equals(Collections.singletonList(exact))?exact:null;
+     }
+     static final class Frame<T> {
+         private final Request request;
