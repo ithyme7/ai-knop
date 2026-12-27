@@ -289,6 +289,17 @@ def summarize(plan, tasks, runs, target, bytes_reviewed, warmup_cost):
     groups = {g: partition([k for k,t in tasks.items() if t['group'] == g]) for g in GROUPS}
     strata = {g + '/' + c: partition([k for k,t in tasks.items() if t['group'] == g and t['category'] == c])
               for g in GROUPS for c in CATEGORIES}
+    # Signed pair order is known before collection. Report both first-arm
+    # cohorts independently; an apparent aggregate win must not hide a
+    # slower counterbalanced group. This cannot prove absence of order bias.
+    first_arm = {key:arm for key,arm in plan['order'][::2]}
+    require(set(first_arm)==set(tasks), 'incomplete signed first-arm partition')
+    order_strata = {g + '/' + arm + '_first':
+                        partition([k for k,t in tasks.items() if t['group']==g and first_arm[k]==arm])
+                    for g in GROUPS for arm in ARMS}
+    order_ok = all(s['candidate_upper_ns'] <= s['baseline_lower_ns'] and
+                   s['candidate_p95_upper_ns'] <= s['baseline_p95_lower_ns']
+                   for s in order_strata.values())
     p95_ok = all(s['candidate_p95_upper_ns'] <= s['baseline_p95_lower_ns']
                  for s in (*groups.values(), *strata.values()))
     ratio_met = combined['baseline_lower_ns'] >= target * combined['candidate_upper_ns']
@@ -302,11 +313,12 @@ def summarize(plan, tasks, runs, target, bytes_reviewed, warmup_cost):
                                                 for r in known))
     # A fixture cannot qualify even when the arithmetic and signatures pass.
     eligible = (plan['kind'] == 'android' and raw['declared_android_numeric_eligible']
-                and p95_ok)
+                and p95_ok and order_ok)
     return dict(eligible_android_measurement=eligible, target_met=eligible and ratio_met,
                 milestone_20x_met=eligible and ratio20, evidence_kind=plan['kind'],
                 signed_review_valid=True, target_speedup=target,
                 conservative_numeric_target_met=ratio_met, p95_nonregression=p95_ok,
+                first_arm_nonregression=order_ok, first_arm_strata=order_strata,
                 outcome_mismatches=raw['outcome_mismatches'], hazard_count=raw['hazard_count'],
                 combined=combined, groups=groups, strata=strata,
                 internal_runner_diagnostic={arm: outside_runner(arm) for arm in ARMS},

@@ -94,8 +94,35 @@ class AttestedTests(unittest.TestCase):
         self.assertFalse(report['eligible_android_measurement'])
         self.assertEqual(report['evidence_files'],400)
         self.assertEqual(len(report['strata']),12)
+        self.assertEqual(len(report['first_arm_strata']),4)
+        self.assertTrue(report['first_arm_nonregression'])
+        self.assertTrue(all(v['n']==50 for v in report['first_arm_strata'].values()))
         self.assertEqual(report['internal_runner_diagnostic']['baseline']['n'],200)
         self.assertGreater(report['internal_runner_diagnostic']['baseline']['outside_runner_lower_ns'],0)
+
+    def test_order_regression_hidden_by_aggregate(self):
+        # HOST FIXTURE ONLY. Opposite order has regression despite enough
+        # huge first-order wins to pass overall 1000x arithmetic and p95.
+        p,r=self.fixture()
+        first={key:arm for key,arm in p['order'][::2]}
+        now=10000
+        for row in r['runs']:
+            if first[row['id']]=='baseline':
+                duration=20_000_000_000 if row['arm']=='baseline' else 1_000_000
+            else:
+                duration=2_000_000 if row['arm']=='baseline' else 3_000_000
+            row['submission_ns']=[now,now+1000]
+            row['verified_result_ns']=[now+duration,now+duration+1000]
+            row['runner_ms']=None
+            now+=duration+51_000
+        r['capture_completed_ms']=10_000_000
+        report=self.verify(p,r)
+        self.assertTrue(report['conservative_numeric_target_met'])
+        self.assertTrue(report['p95_nonregression'])
+        self.assertFalse(report['first_arm_nonregression'])
+        self.assertFalse(report['target_met'])
+        self.assertLess(report['first_arm_strata']['cold/candidate_first']['conservative_speedup'],1)
+        self.assertLess(report['first_arm_strata']['warm/candidate_first']['conservative_speedup'],1)
 
     def test_resolution_can_defeat_nominal_1000x(self):
         plan,review=self.fixture()
