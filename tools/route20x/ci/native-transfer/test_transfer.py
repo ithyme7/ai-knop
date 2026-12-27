@@ -10,10 +10,13 @@ assert q(COLLECTIONS,[nav('Collecties'),nav('Bibliotheek')])['index']==1
 assert q(COLLECTIONS,[nav('Bibliotheek'),nav('Ontdekken')])['index']==2
 assert q(COLLECTIONS,[nav('Menu'),nav('Help')])['index']==1
 assert q(COLLECTIONS,[nav('Overzicht'),nav('Help')],routeTitles=['Collecties'])['action']=='done'
-assert q(LIBRARY,[nav('Overzicht'),nav('Help')],routeTitles=['Collecties']) is None
-assert q(COLLECTIONS,[nav('Overzicht'),nav('Help')],routeTitles=['Details']) is None
+assert q(LIBRARY,[nav('Overzicht'),nav('Help')],routeTitles=['Collecties'])['action']=='ask'
+assert q(COLLECTIONS,[nav('Overzicht'),nav('Help')],routeTitles=['Details'])['reason']=='route'
 assert q(COLLECTIONS,[nav('Collecties'),nav('Collecties')]) is None
-assert q(COLLECTIONS,[nav('Collecties',confirm=True)]) is None
+assert q(COLLECTIONS,[nav('Collecties',confirm=True)])['action']=='ask'
+assert q(COLLECTIONS,[])['action']=='ask'
+assert q(COLLECTIONS,[],routeTitles=['Collecties','Collecties']) is None
+assert q(COLLECTIONS,[],routeTitles='Details') is None
 assert q([],[]) is None
 assert q(COLLECTIONS,[nav('Collecties')],vision=True) is None
 def journal(variant):

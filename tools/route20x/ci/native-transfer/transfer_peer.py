@@ -35,7 +35,10 @@ def decision(req):
     if titles.count(target)>1:return None
     for label in priority:
         if label in indices:return dict(action='choose',index=indices[label],answer='Open de zichtbare knop '+label+'.')
-    return None
+    # A well-formed observation with no safe route is a negative task
+    # decision, not a transport failure (which the real client surfaces as
+    # a retry prompt and waits for the user). No fixture-specific oracle.
+    return dict(action='ask',index=0,answer='Ik kan de gevraagde bestemming niet bevestigen.',reason='route')
 
 class TransferPeer:
     def __init__(self,key,expires):
