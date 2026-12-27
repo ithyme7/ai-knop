@@ -90,6 +90,16 @@ if sys.argv[2] in ('shape','heading'):
     # lane. Ordinary ReflexPath and the model-policy fallback remain.
     replace_one('if(!run.reading&&!experimentHeadingGoal&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps())',
                 'if(false&&!run.reading&&!experimentHeadingGoal&&routeScope()&&prior==null&&!lab&&apps.length==1&&c.allApps())')
+    replace_one('''                s.movement=position;
+                if(captureHeading&&(headingEvents''',
+                '''                s.movement=position;
+                if(captureHeading){
+                    int mask=(headingEvents!=contentEvents?1:0)|(headingWindows!=experimentWindowEpoch?2:0)|
+                        (position!=movement?4:0)|(s.window!=c.targetId?8:0)|
+                        (!s.bounds.equals(c.targetBounds)?16:0)|(!s.pkg.equals(c.targetPackage)?32:0);
+                    if(mask!=0)TaskWireAudit.note("heading_invalidated",s.structuralHeading(),mask,0);
+                }
+                if(captureHeading&&(headingEvents''')
     replace_one('''                if(incomplete>0)signal(RunSignals.PART_OK);''',
                 '''                if(captureHeading)TaskWireAudit.note("heading_scan",s.structuralHeading(),0,0);
                 if(incomplete>0)signal(RunSignals.PART_OK);''')

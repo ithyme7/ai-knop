@@ -36,14 +36,15 @@
          loadSpins=transitionChecks=0;pageJob=null;
          seeking=findAbandoned=jumpUsed=lastJump=false;findCount=scrollReads=0;findOrigin=null;
          readOrigin=null;readWindow=-1;readTop=waitingAtService=false;
-@@ -415,10 +425,15 @@
+@@ -415,10 +425,16 @@
          if(scanning!=null)scanning.cancel(true);
          final boolean checking=privacy!=null;
          if(checking&&!privacyWindow())return;
 -        final int position=movement;phase(SCAN);
 +        final int position=movement;
-+        final boolean captureHeading=experimentHeadingGoal&&(!experimentTried||experimentLease!=null)&&
-+            experimentPermitted()&&!r.vision&&!hasShared;
++        final boolean captureHeading=RouteHeadingIdentity.captureAllowed(experimentHeadingGoal,experimentTried,
++            experimentLease!=null,experimentHeadingGoal&&experimentPermitted(),r.vision,hasShared,
++            experimentLease!=null&&experiment.mode()==RouteKernelBridge.TRAIN);
 +        final int headingEvents=contentEvents;
 +        final long headingWindows=experimentWindowEpoch;
 +        phase(SCAN);
@@ -54,7 +55,7 @@
              if(!valid(r,tag))return;
              scanning=null;phase(CORE);scans++;
              if(checking&&!privacyWindow())return;
-@@ -458,6 +473,9 @@
+@@ -458,6 +474,9 @@
              }
              if(s!=null){
                  s.movement=position;
@@ -64,7 +65,7 @@
                  if(incomplete>0)signal(RunSignals.PART_OK);
              }
              if(checking&&!privacyReady(s))return;
-@@ -467,6 +485,8 @@
+@@ -467,6 +486,8 @@
      void event(AccessibilityEvent e){
          if(!active()||run.paused())return;
          int kind=e.getEventType();
@@ -73,7 +74,7 @@
          if(e.getWindowId()==c.targetId&&(kind&EXTRA)!=0){
              lastChange=now();contentEvents++;
              receiptClock.event(e);pageClock.event(e);
-@@ -877,7 +897,7 @@
+@@ -877,7 +898,7 @@
              }else if(loadSpins!=0){
                  signal(RunSignals.LOADED);loadSpins=0;
              }
@@ -232,13 +233,21 @@
          return learned;
 --- /dev/null
 +++ b/ai-knop/RouteHeadingIdentity.java
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,51 @@
 +package nl.lokaal.aiknop;
 +
 +/** Pure categorical proof from one complete freshly traversed native tree.
 + * No normalizing a candidate heading, no retained raw label or title.
 + * Caller must independently check actual node identity, privacy and bounds. */
 +final class RouteHeadingIdentity {
++    // Sharing a structural decision does not disqualify recording an
++    // already-owned TRAIN lease. It must never enable local replay after
++    // a model exchange or start a new witness after that exchange.
++    static boolean captureAllowed(boolean requested,boolean tried,boolean lease,boolean permitted,
++                                  boolean vision,boolean shared,boolean training){
++        return requested&&(!tried||lease)&&permitted&&!vision&&(!shared||lease&&training);
++    }
++
 +    private static int mentioned(CharSequence value){
 +        if(value==null||value.length()==0||value.length()>100)return 0;
 +        String text=value.toString().trim();

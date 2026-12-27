@@ -10,6 +10,15 @@ final class RouteHeadingIdentityTest {
         frame.see(title,null,true,true,"native-source");return frame;
     }
     public static void main(String[] args){
+        // Exhaustively distinguish initial proof, active ordinary training,
+        // warmed replay, model-sharing, vision, permission and absent lease.
+        for(int mask=0;mask<128;mask++){
+            boolean requested=(mask&1)!=0,tried=(mask&2)!=0,lease=(mask&4)!=0,permitted=(mask&8)!=0,
+                vision=(mask&16)!=0,shared=(mask&32)!=0,training=(mask&64)!=0;
+            boolean expected=requested&&permitted&&!vision&&(shared?lease&&training:(!tried||lease));
+            check(RouteHeadingIdentity.captureAllowed(requested,tried,lease,permitted,vision,shared,training)==expected,
+                "same owned training lease only after structural model share");
+        }
         for(int code=1;code<=16;code++){
             String title=StructuralRows.label(code);
             RouteHeadingIdentity.Frame<String> frame=good(title);
