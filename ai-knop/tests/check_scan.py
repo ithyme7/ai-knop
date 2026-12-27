@@ -149,3 +149,77 @@ for extra in ('Scrol eenmaal.','Tik op de eerste.','Lees alleen dit scherm.', 'S
     b.close()
 print('Visual scope • STOP, latency, duplicate scenes, missing movement, conditional commands and no tap from a group OK')
 
+def lines(n):
+    return [[20,90,550,140,1,'Meetpunt'],[120,300,740,330,0,'Aantal %04d'%n]]
+class ReadoutAgent(Agent):
+    def __init__(self):
+        super().__init__()
+        self.parts=[]
+        self.fault=False
+    def structured(self,data,imgs,cancel,form,effort='low'):
+        order=data.get('schermdelen',{}).get('volgorde',[data['beurt']])
+        if getattr(self,'duplicate',False) and data['beurt']==3:
+            assert imgs==[frame(2)] and order==[3]
+        else:assert imgs==[frame(i) for i in order]
+        notes=data.get('schermdelen',{}).get('leesregels',[])
+        for page in notes:
+            assert set(page)=={'beurt','regels'}
+            assert page['beurt'] in order[:-1]
+            assert [list(row) for row in page['regels']]==lines(page['beurt'])
+        self.parts.append((order,[part['beurt'] for part in notes]))
+        if self.fault and len(imgs)>1:raise live.TemporaryFailure()
+        return super().structured(data,imgs,cancel,form,effort)
+for cap in range(2,9):
+    a=ReadoutAgent();a.target='lees:'+str(cap)
+    b=live.Brain(lambda:a)
+    n=2+cap
+    try:
+        for i in range(1,n+1):
+            kw=dict(options=op(i,n)['options'][:-1])
+            if i!=4:kw.update(readout=lines(i))
+            r=go(b,i,n,**kw)
+            assert r['action']==('done' if i==n else 'choose')
+            if r.get('local'):assert i not in a.observed.excerpts
+        assert a.parts[1]==(list(range(2,cap+2)),[i for i in range(2,cap+1) if i!=4])
+        assert 4 not in a.observed.excerpts
+        assert len(a.observed.excerpts)<=8 and len(a.observed.facts)<=32
+        assert cap in a.observed.excerpts or cap==4
+        b.factory=ReadoutAgent
+        b.reconnect()
+        history=b.server.observed
+        assert history.excerpts and not b.server.group
+        for i in history.excerpts:
+            assert history.supports(dict(app='Gids',soort='lezen'),i)
+            for k in ('openen','zoeken','invoeren'):
+                assert not history.supports(dict(app='Gids',soort=k),i)
+            assert not history.supports(dict(app='Anders',soort='lezen'),i)
+    finally:b.close()
+for mode in ('stop','expired','stale','fault','missing_motion','no_change','wrong_click'):
+    a=ReadoutAgent();a.target='lees:2'
+    a.fault=mode=='fault'
+    a.duplicate=mode=='no_change'
+    a.click=mode=='wrong_click'
+    b=live.Brain(lambda:a)
+    try:
+        go(b,1,readout=lines(1))
+        assert go(b,2,readout=lines(2))['local']
+        pending=a.group.captures
+        image=pending[0]
+        assert pending.readouts[0]['beurt']==2 and 2 not in a.observed.excerpts
+        if mode=='expired':
+            b.until=0
+            try:go(b,3);raise AssertionError()
+            except live.LiveError:pass
+        elif mode=='stop':
+            assert b.step(op(3),[frame(3)],lambda:True) is None
+        else:
+            kw={'stale':dict(last=STALE),'missing_motion':dict(pageLane=1)}.get(mode,{})
+            b.factory=ReadoutAgent
+            t=b.step(op(3,readout=lines(3),**kw),[frame(2 if mode=='no_change' else 3)],lambda:False)
+            if mode in ('fault','wrong_click'):assert t['action']=='wait'
+            else:assert not a.parts[-1][1]
+            assert 2 not in b.server.observed.excerpts
+        assert not pending.readouts and not pending and not any(image)
+    finally:b.close()
+print('Grouped text • exact row/frame association, gaps, cancellation, restart, failed delivery and no old actions')
+

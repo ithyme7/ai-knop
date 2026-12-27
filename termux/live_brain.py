@@ -1114,7 +1114,7 @@ class Brain:
                 if self.task and last.startswith((STALE,REJECTED,NO_EFFECT)):
                     why='gewijzigd' if last.startswith(STALE) else 'geweigerd' if last.startswith(REJECTED) else 'geen_effect'
                     self.server.not_applied(self.tick-1,why)
-                self.server.observed.observe(request)
+                self.server.observed.observe(request,include_text=False)
                 if self.task and self.server.agent:
                     self.server.observed.typed=True
                     self.server.observed.receipt(request,self.progress)
@@ -1267,9 +1267,10 @@ class Brain:
                 # labels and receipts, strip the picture reference only.
                 fact=self.server.observed.facts.get(self.tick)
                 if fact:fact.pop('vensterbeeld',None)
-                # A local step never displayed these fragments to the model.
-                self.server.observed.excerpts.pop(self.tick,None)
             if not local:
+                # A skipped view must not evict real evidence. Only a
+                # completed reading group can promote its intermediate text.
+                if isinstance(self.server,Server):self.server.observed.remember_text(request)
                 current=self.progress.describe(conditions(request,self.conditions))
                 if chain_pending:
                     if replan:current['route_opnieuw']=True
@@ -1370,6 +1371,10 @@ class Brain:
                     self.server.ahead=self.server.listing=None
                 if not local and proposal['action']=='choose' and result['action']!='choose' and isinstance(self.server,Server):
                     self.server.not_applied(self.tick,'resultaatcontrole')
+            if (not local and 'schermdelen' in current and isinstance(self.server,Server)
+                and result['action'] in ('choose','done')):
+                if cancel():raise Interrupted()
+                self.server.observed.remember_group(current)
             if result['action']=='done' and op['mode']=='watch':result['action']='watch'
             self.awaiting_image=result['action']=='inspect'
             if self.itinerary:self.itinerary.remember(request,result)

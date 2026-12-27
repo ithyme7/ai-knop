@@ -115,7 +115,28 @@ class Objectives:
         if (r.get('leesregels') and r.get('beeld') and not r.get('bezig_met_laden')
                 and not r['vorige_stap'].endswith(FIELD)):
             self.excerpts[n]=tuple(tuple(row) for row in r['leesregels'])
-        if len(self.excerpts)>8:
+        self._trim(n)
+    def remember_group(self,r):
+        """Only after a validated grouped read. Never restore actions from
+        receipts of intermediate scrolls as evidence for another operation."""
+        current=r['beurt']
+        if not self.typed or current not in self.facts:return
+        added=False
+        for part in r['schermdelen'].get('leesregels',()):
+            i=part['beurt']
+            row=self.facts.get(i)
+            if (not row or i>=current or i in self.proofs or i in self.excerpts or
+                    row['app']!=r['actief'] or row.get('actie')!='scroll' or
+                    row.get('vensterbeeld') or row.get('actie_niet_bevestigd') or
+                    row.get('laden') or row.get('alleen_zoekveld')):continue
+            self.excerpts[i]=part['regels']
+            self.facts[i]={'app':row['app'],'zichtbaar':[],'alleen_leesregels':True}
+            added=True
+        if added:
+            self.excerpts=dict(sorted(self.excerpts.items()))
+            self._trim(current)
+    def _trim(self,n):
+        while len(self.excerpts)>8:
             pinned=set(self.proofs)
             last={}
             copies={}
@@ -138,7 +159,7 @@ class Objectives:
             other=min(pool,key=lambda i:(i in recent,i not in redundant,i))
             del self.excerpts[other]
             if self.facts[other].get('alleen_leesregels'):del self.facts[other]
-    def observe(self,r):
+    def observe(self,r,include_text=True):
         n=r['beurt']
         self.last_finish=0
         # The previous candidate screen may have gone stale during a turn.
@@ -160,7 +181,7 @@ class Objectives:
         elif r.get('onderbreking') or r['vorige_stap'].startswith((NO_EFFECT,REJECTED,STALE)):
             record['actie_niet_bevestigd']=True
         self.facts[n]=record
-        self.remember_text(r)
+        if include_text:self.remember_text(r)
         # Keep numbered evidence even across long detours. Never recycle
         # observation numbers or fabricate proof from a summarized page.
         if len(self.facts)>32:
