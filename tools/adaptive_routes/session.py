@@ -28,10 +28,13 @@ class AdaptiveSession:
         self.chain=None;self.ticket=None;self.issued_tick=None;self.pending=None;self.dispatching=False
         self.status='idle'
 
-    def valid(self):
+    def active(self):
         return (not self.cancelled.is_set() and not self.closed and not self.replanning
                 and not self.ledger.closed and self.epoch is not None and positive_code(self.now)
-                and 0<=self.clock()-self.started<TASK_SECONDS and self.store.lease()==self.epoch)
+                and 0<=self.clock()-self.started<TASK_SECONDS)
+
+    def valid(self):
+        return self.active() and self.store.lease()==self.epoch
 
     def current_time(self):return self.now+int(self.clock()-self.started)
 
@@ -108,7 +111,9 @@ class AdaptiveSession:
         """Actuator must consume permit on its final scan under the real STOP gate."""
         with self.store.lock:
             chain=self.chain;s=self.current
-            if not self.valid() or self.dispatching or self.pending is not None or chain is None or chain.stage==0:
+            # contains() validates the durable lease under the store lock.
+            # Keep cancellation/time checks, but avoid a redundant control read.
+            if not self.active() or self.dispatching or self.pending is not None or chain is None or chain.stage==0:
                 self._drop('unavailable');return False
             if (type(fresh) is not Screen or fresh.generation is not s.generation
                     or (fresh.scope,fresh.window,fresh.tick)!=(s.scope,s.window,s.tick)
@@ -127,7 +132,7 @@ class AdaptiveSession:
             if index is None or anchor is None or index==anchor:
                 self._drop('missing_anchor');return False
             def still_valid():
-                return (self.valid() and self.chain is chain and self.pending is None
+                return (self.active() and self.chain is chain and self.pending is None
                         and self.store.contains(s.scope,path,self.current_time(),self.epoch))
             permit=Permit(fresh,action,marker,still_valid,self.cancelled)
             self.dispatching=True
