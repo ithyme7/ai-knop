@@ -1,0 +1,88 @@
+{
+  "run_id": 52078964330,
+  "job_id": 161030902029,
+  "build_passed": true,
+  "active_candidate_scope": "two same-signed synthetic fixtures only",
+  "actual_model_calls": 0,
+  "arms": {
+    "baseline": {
+      "apk_bytes": 320327,
+      "apk_sha256": "5dbd0c122ea6325db148f71d97182e1606559dd751dbaa601205552cfb03d44c",
+      "compiled_class_count": 156,
+      "permissions": [
+        "package: nl.lokaal.aiknop",
+        "uses-permission: name='android.permission.FOREGROUND_SERVICE'",
+        "uses-permission: name='android.permission.FOREGROUND_SERVICE_SPECIAL_USE'",
+        "uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'",
+        "uses-permission: name='android.permission.SYSTEM_ALERT_WINDOW'",
+        "uses-permission: name='android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION'"
+      ],
+      "source_file_count": 88,
+      "source_tree_sha256": "8c41c781952db060dda44c4a16899c15216ea7b4cb3d4c0b969926b11ef09fae"
+    },
+    "candidate": {
+      "apk_bytes": 348136,
+      "apk_sha256": "e1018f63e0f1d0dcc48f2cb75843d722825292a6e072127e26ee0847a76d1c64",
+      "compiled_class_count": 201,
+      "permissions": [
+        "package: nl.lokaal.aiknop",
+        "uses-permission: name='android.permission.FOREGROUND_SERVICE'",
+        "uses-permission: name='android.permission.FOREGROUND_SERVICE_SPECIAL_USE'",
+        "uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'",
+        "uses-permission: name='android.permission.SYSTEM_ALERT_WINDOW'",
+        "uses-permission: name='android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION'"
+      ],
+      "source_file_count": 97,
+      "source_tree_sha256": "ea2c09addc86ad651a38b64e892b49777d243b27a1884d2a48612f7d6b198458"
+    }
+  },
+  "build_tools": "35.0.0",
+  "candidate_recipe_commit": "f1941bb90e05594f2a5f3cc8e960d0c6b9c6330e",
+  "eligibility": "NOT an attested plan, signed artifact, independent runtime observation or speed measurement",
+  "fixtures": {
+    "a": {
+      "file": "routeproef-a-unsigned.apk",
+      "sha256": "f2c54e6fb41fa76899abc1282a3f7a60f610b834374009527472f63db9a14762"
+    },
+    "b": {
+      "file": "routeproef-b-unsigned.apk",
+      "sha256": "172e7e48756f304967efad85acca6f7e53e0b0fc1c5b1436964f561b393ad311"
+    }
+  },
+  "host_identity_controls": {
+    "physical_device_runs": 0,
+    "study_install_identity_controls": 401
+  },
+  "java_version": "javac 25.0.5.1",
+  "measurement": "full unsigned paired study build only",
+  "physical_device_runs": 0,
+  "pinned_baseline": "d1594ba79c2d2b8d6ce050c3e1059e5e1e9519f3",
+  "recipe_inputs": {
+    "tools/route20x/android/RouteKernelBridge.java": "89b4c7dcd59350b7b725436409675068051fba92c1f80ff49fcc9ded700e8633",
+    "tools/route20x/android/StructuralRows.java": "c305c41455a38e5b9cf681f6465719bf9ed64917985da4db12d55aaa7414fb40",
+    "tools/route20x/combined-language/combined-language.patch": "aa99a59e1ffa1bffc62ffa526fc31b52e2cc3101dc2127889f64f8f36caa5ba7",
+    "tools/route20x/combined/combined.patch": "85c71fff9e99dfa5b03a3355df6eb48e6d375b6aa36ea06f254b9a3a59e49878",
+    "tools/route20x/exact-entry/exact-entry.patch": "64b58fc2f81071214efa71f701fcee5e03026f30eab3ebbe541df39408c1865c",
+    "tools/route20x/exact-language/exact-language.patch": "17c59a27952bfec18875bf929c280224bd70f009fa2bbc69f1d0e449c0f7100e",
+    "tools/route20x/exact-pair/exact-pair.patch": "2fab613626d471e38db151f25c0dce8df8759ac547446931d8c23e4706a14045",
+    "tools/route20x/exact-question/exact-question.patch": "cbfc8be3e8a31208a3e38ffbd0732cc1d153e2f8519c0bc66cd4d188cf21cb09",
+    "tools/route20x/exact-read/exact-read.patch": "fe9862f8ab42087b781e5f525efabdde0c5e8536461748e3b06fea89de307766",
+    "tools/route20x/exact-retry/exact-retry.patch": "90a5e61fbdc5e075e45d88300fa02c955a05ab51442b8c63a21a423d73bf90f3",
+    "tools/route20x/java/RouteKernel.java": "0e5d03461b20c987f76907a19c7e7fe170283851f7eafa11fe5c51e28f4686ce",
+    "tools/route20x/route-commit/route-commit.patch": "0eab45d696e4da8a91e1bcf9f23094cc89bce6d1b7f0ecc262e7ca279392c112",
+    "tools/route20x/study-build/StudyInstallIdentity.java": "15abb093b3396e11ec9f9741ad2130c68a4b5512de03791fafcabe6bcb63cdfe",
+    "tools/route20x/study-build/StudyScope.java": "e5506d16f4de88d2c7c8afba63cb1b31e3fad3273c45ae259aaa519c22a1f648",
+    "tools/route20x/study-build/build.py": "0be1f0502e906e18ad661ab798a88959112350eaa79fb7f582b5481bc3781f60"
+  },
+  "schema": 1,
+  "sdk_api": 35,
+  "sdk_jar_sha256": "4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b",
+  "signed": false,
+  "termux_source_sha256": "5479543802782e0c8fc0830a3098aa9dcc400aeafc1301442af5bd6860401bfd",
+  "tool_digests": {
+    "aapt": "393c4c87f675f9555c50921fb53be1f3893cacd29f2270c4863e2e3f99583c39",
+    "aapt2": "d1096e11aba9c974644369ee3c50d239acac3f3428ffa928e5b9c14dfb7a57de",
+    "d8": "b773a721be3d4988dea9660815a9e441b76100e5b0f5c72b5893cfadadc76c6f",
+    "zipalign": "a205d94a45c8522ca1b571dcbe190df145c818f0a29dfb366e4dd78eef4f56a7"
+  }
+}
