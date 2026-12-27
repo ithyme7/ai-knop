@@ -26,7 +26,7 @@ for lane in baseline candidate; do
     for name in Companion.java LivePanel.java; do
         sed -i -e 's/new InputFilter\[\]/new android.text.InputFilter[]/g' -e 's/new InputFilter.LengthFilter/new android.text.InputFilter.LengthFilter/g' "$src/$name"
     done
-    cp tools/route20x/ci/native-task/RouteTaskProbe.java "$src/"
+    cp tools/route20x/ci/native-task/RouteTaskProbe.java tools/route20x/ci/native-task/TaskWireAudit.java "$src/"
     cp tools/route20x/ci/native-task/AndroidManifest.xml "$src/AndroidManifest.xml"
     cp tools/route20x/ci/native-task/route_task_probe.xml "$src/res/xml/"
     python3 - "$src" "$lane" <<'PY'
@@ -48,11 +48,71 @@ assert s.count(old)==1
 p.write_text(s.replace(old,'''        resultVisible=true;
         if(c instanceof RouteTaskProbe)((RouteTaskProbe)c).observedResult(goal,result.getText().toString(),ok,basis,turns);
         if(!demo&&c.direct()){'''))
+p=src/'ModelLink.java';s=p.read_text()
+old='if(Os.pwrite(file.getFileDescriptor(),slot,0,slot.length,0)!=slot.length)throw new IOException();'
+assert s.count(old)==1
+p.write_text(s.replace(old,old+'\n            TaskWireAudit.record(kind,seq);'))
 if sys.argv[2]=='candidate':
     p=src/'Controls.java';s=p.read_text()
     old='final LiveAgent live=new LiveAgent(this);'
     assert s.count(old)==1
     p.write_text(s.replace(old,'final LiveAgent live=new LiveAgent(this,true);'))
+    p=src/'LiveAgent.java';s=p.read_text()
+    def replace_one(before,after):
+        global s
+        assert s.count(before)==1, before
+        s=s.replace(before,after)
+    replace_one('''            if(experimentalExactRead&&routeScope()&&prior==null&&!spoken&&!run.reading&&run.task&&''',
+        '''            TaskWireAudit.note("preview",routeScope()?1:0,run.task?1:0,(run.reading?1:0)|(c.stopReady()?2:0));
+            if(experimentalExactRead&&routeScope()&&prior==null&&!spoken&&!run.reading&&run.task&&''')
+    replace_one('''                if(exactRead!=null)exactWindow=c.targetId;''',
+        '''                if(exactRead!=null)exactWindow=c.targetId;
+                TaskWireAudit.note("parse",exactRead!=null?1:0,exactWindow==c.targetId?1:0,contentEvents);''')
+    replace_one('''        exactRead=null;exactWindow=-1;exactTried=false;''',
+        '''        if(exactRead!=null)TaskWireAudit.note("drop",exactTried?1:0,contentEvents,0);
+        exactRead=null;exactWindow=-1;exactTried=false;''')
+    replace_one('''        return exactRead!=null&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&''',
+        '''        boolean allowed=exactRead!=null&&active()&&routeScope()&&prior==null&&!spoken&&!hasShared&&!run.reading&&''')
+    replace_one('''            run.count()==0&&run.turns()==0&&c.mode==LIVE&&c.stopReady()&&!run.paused();
+    }
+    private boolean exactLocal''',
+        '''            run.count()==0&&run.turns()==0&&c.mode==LIVE&&c.stopReady()&&!run.paused();
+        TaskWireAudit.note("allowed",allowed?1:0,exactRead!=null?1:0,contentEvents);
+        return allowed;
+    }
+    private boolean exactLocal''')
+    replace_one('''    private boolean exactLocal(LiveScreen first){
+''',
+        '''    private boolean exactLocal(LiveScreen first){
+        TaskWireAudit.note("local",first.exactEvents,contentEvents,
+            (first.exactAvailable()?1:0)|(first.exactUnstable?2:0)|(exactRead!=null?4:0));
+''')
+    replace_one('''            if(answer!=null&&sameWindow(second)&&valid(owner,tag)&&exactAllowed()&&observed==contentEvents){''',
+        '''            TaskWireAudit.note("confirm",answer!=null?1:0,observed,contentEvents);
+            if(answer!=null&&sameWindow(second)&&valid(owner,tag)&&exactAllowed()&&observed==contentEvents){''')
+    replace_one('''        if(exactRead!=null&&(kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED))
+            dropExactRead();''',
+        '''        if(exactRead!=null&&(kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||kind==AccessibilityEvent.TYPE_WINDOWS_CHANGED)){
+            CharSequence source=e.getPackageName();
+            TaskWireAudit.note("window_event",kind,e.getWindowId()==c.targetId?1:0,
+                source==null?0:apps[index].pkg.contentEquals(source)?1:c.getPackageName().contentEquals(source)?2:3);
+            dropExactRead();
+        }''')
+    p.write_text(s)
+    p=src/'LiveScreen.java';s=p.read_text()
+    replace_one('''        boolean eligible=exactNode(node,box);
+        exactFrame.see''','''        boolean eligible=exactNode(node,box);
+        TaskWireAudit.note("source",eligible?1:0,exactRequest.labelOf(text),exactRequest.labelOf(desc));
+        exactFrame.see''')
+    replace_one('''        exactFrame=null;
+        if(p==null)return;''','''        exactFrame=null;
+        TaskWireAudit.note("frame_prove",p!=null?1:0,0,0);
+        if(p==null)return;''')
+    replace_one('''                if(!n.refresh()){exactUnstable=true;return;}''',
+        '''                if(!n.refresh()){TaskWireAudit.note("source_refresh_failed",i,0,0);exactUnstable=true;return;}''')
+    replace_one('''            exactVerified=p;''','''            exactVerified=p;
+            TaskWireAudit.note("source_verified",1,0,0);''')
+    p.write_text(s)
 PY
     javac -encoding UTF-8 -source 8 -target 8 -cp "$jar" -d "$tmp/task-$lane-classes" "$src/"*.java
     "$bt/d8" --min-api 35 --lib "$jar" --output "$tmp/task-$lane-dex" "$tmp/task-$lane-classes/nl/lokaal/aiknop/"*.class

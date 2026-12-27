@@ -67,11 +67,13 @@ public final class RouteTaskProbe extends Controls {
         }
         input.setText(GOAL);
         start=SystemClock.elapsedRealtimeNanos();
+        TaskWireAudit.begin(start);
         read();
         if("stop".equals(variant)){
             probe.postDelayed(()->{
                 if(!running)return;
                 stopEpoch=gate.epoch();stopAt=SystemClock.elapsedRealtimeNanos();stopIssued=true;
+                TaskWireAudit.stopPressed(stopAt);
                 // The actual STOP view's click listener, not a fake flag.
                 if(!stopReady()||!stop.performClick()){
                     complete("stop_unavailable",false,null,null,0);return;
@@ -112,6 +114,10 @@ public final class RouteTaskProbe extends Controls {
                 .put("stop_ready",stopReady()).put("active",live.active())
                 .put("actual_model_calls",0).put("physical_device",false));
         }catch(Exception e){android.util.Log.e("RouteTaskProbe","result write failure",e);}
+        probe.postDelayed(()->{
+            try{write("task-audit.json",TaskWireAudit.finish(nonce));}
+            catch(Exception e){android.util.Log.e("RouteTaskProbe","wire audit write failure",e);}
+        },1000);
     }
     private void write(String name,JSONObject data) throws Exception{
         File dst=new File(getFilesDir(),name),part=new File(getFilesDir(),name+".tmp");

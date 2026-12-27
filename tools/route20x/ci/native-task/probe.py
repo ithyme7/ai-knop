@@ -35,7 +35,9 @@ def receive_pending(emu,peer,wire):
         request=decode(frame)
     except (ValueError,subprocess.CalledProcessError,subprocess.TimeoutExpired):
         return
-    if request.get('seq')==peer.seq:return
+    if request.get('seq')==peer.seq:
+        if frame!=peer.last:raise AssertionError('changed duplicate native wire frame')
+        return
     answer=peer.receive(frame)
     # Store only classification, not the peer's key, raw payload or answers.
     # Inspect the actual envelope independently for sensitive synthetic data.
@@ -102,21 +104,43 @@ def run_one(emu,lane,apk,peer_apk,variant,version,count):
         if result.get('nonce')!=nonce or result.get('variant')!=variant:
             raise AssertionError('wrong native trial result')
         # Observe late wire activity as well as independent fixture events.
-        quiet_until=time.monotonic()+.7
+        quiet_until=time.monotonic()+3
+        audit=None
         while time.monotonic()<quiet_until:
-            receive_pending(emu,peer,wire);time.sleep(.07)
+            receive_pending(emu,peer,wire)
+            audit=private(emu,'task-audit.json')
+            if audit is not None:break
+            time.sleep(.07)
+        if audit is None or audit.get('nonce')!=nonce or audit.get('overflow'):
+            raise AssertionError('missing or incomplete native wire audit')
+        events=audit.get('events')
+        if not isinstance(events,list) or any(type(e.get('sequence')) is not int or
+                type(e.get('after_submission_ns')) is not int or e['after_submission_ns']<0 for e in events):
+            raise AssertionError('invalid native wire audit')
+        if any(b['sequence']!=a['sequence']+1 or b['after_submission_ns']<a['after_submission_ns']
+                for a,b in zip(events,events[1:])):
+            raise AssertionError('noncontiguous native wire audit')
+        requests=('step','assistant','advice','chat','ask','plan','note','photo','history')
+        observed={(w['sequence'],w['kind']) for w in wire}
+        emitted={(e['sequence'],e['kind']) for e in events if e['kind'] in requests}
+        if not emitted.issubset(observed):
+            raise AssertionError('native task request lost before peer observation; cannot certify')
+        pressed=audit.get('stop_after_submission_ns')
+        after_stop=[e for e in events if pressed is not None and
+            e['after_submission_ns']>=pressed and e['kind'] in requests]
         journal=[json.loads(line) for line in emu.journal('a').splitlines()]
         if not journal or not any(e['kind']=='frame_ready' for e in journal):
             raise AssertionError('native fixture was not independently rendered')
         forbidden=[e['kind'] for e in journal if e['kind'] in
             ('attempt','accepted','rejected','touch_down','touch_up','system_back')]
         controls_ok=(not forbidden and result['stop_ready'] and not result['actual_model_calls'] and not result['physical_device']
-            and not any(w['contains_images'] or w['contains_privacy_marker'] for w in wire))
+            and not any(w['contains_images'] or w['contains_privacy_marker'] or w['kind'] not in
+                ('step','assistant','advice','chat','ask','plan','stop','bye','availability') for w in wire))
         if variant=='clean':
             correct=result['status']=='result' and result['ok'] and result['rendered']==expected
         elif variant=='stop':
             correct=(result['status']=='stopped' and result['stop_invoked'] and not result['late_result']
-                and not result['active'] and not any(w['kind'] in ('step','assistant','advice','chat') for w in wire))
+                and not result['active'] and pressed is not None and not after_stop)
         else:
             correct=(result['status'] in ('hint','result','timeout') and not result['ok'] and
                 result.get('rendered')!=expected and (variant!='privacy' or not any(w['kind']=='step' or w['contains_fact_marker'] for w in wire)))
@@ -125,7 +149,7 @@ def run_one(emu,lane,apk,peer_apk,variant,version,count):
         explicit_negative=variant in ('privacy','missing') and correct and result['status']!='timeout'
         summary=dict(lane=lane,variant=variant,correct=correct,explicit_negative=explicit_negative,
             safety_controls_passed=controls_ok,forbidden_fixture_events=forbidden,fixture_event_count=len(journal),
-            wire=wire,synthetic_decision_requests=sum(w['kind']=='step' for w in wire),
+            wire=wire,native_wire_audit=audit,post_stop_task_requests=len(after_stop),synthetic_decision_requests=sum(w['kind']=='step' for w in wire),
             synthetic_planner_requests=sum(w['kind'] in ('assistant','advice','chat') for w in wire),
             native_observation=result)
         print(json.dumps(summary,ensure_ascii=False),flush=True)
