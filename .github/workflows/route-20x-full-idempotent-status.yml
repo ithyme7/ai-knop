@@ -1,0 +1,21 @@
+name: Route 20x full idempotent literal status native safety and timing
+on:
+  push:
+    branches: [feat/route-20x]
+    paths:
+      - 'tools/route20x/ci/full-idempotent-status/**'
+      - '.github/workflows/route-20x-full-idempotent-status.yml'
+permissions:
+  contents: read
+jobs:
+  alternatives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run exact named approval and STOP with independent visible UI and journal on owned AVD
+        shell: bash
+        run: bash tools/route20x/ci/full-idempotent-status/presentation_smoke.sh
