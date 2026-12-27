@@ -144,7 +144,8 @@ class Objectives:
             # Retain only the prior receipt number. Its observation is gone.
             # The model still has to cite this new screen as its sole proof.
             record['eerdere_navigatie']=n-1
-        elif r['vorige_stap'].startswith((NO_EFFECT,REJECTED,STALE)):record['actie_niet_bevestigd']=True
+        elif r.get('onderbreking') or r['vorige_stap'].startswith((NO_EFFECT,REJECTED,STALE)):
+            record['actie_niet_bevestigd']=True
         self.facts[n]=record
         self.remember_text(r)
         # Keep numbered evidence even across long detours. Never recycle

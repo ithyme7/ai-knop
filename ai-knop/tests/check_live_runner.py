@@ -203,6 +203,8 @@ stubs[p+'ModelLink']='''class ModelLink{
  static Step reply;static String status,params;
  static int calls,count;static boolean connected=true;
  static boolean live(){return connected;}
+ static boolean continuable=true;static String lastId;static int tick;
+ static boolean canContinue(String run){return connected&&continuable;}
  static boolean testing=false;
  static boolean testActive(){return testing;}
  static int phase;static long[] times;
@@ -215,7 +217,7 @@ stubs[p+'ModelLink']='''class ModelLink{
  }
  static void stop(String report,int n){status=report;count=n;}
  static void decide(org.json.JSONObject p,Frames f,String id,int tick,Step call){
-  calls++;params=p.toString();reply=call;
+  calls++;params=p.toString();reply=call;lastId=id;ModelLink.tick=tick;
  }
 }'''
 stubs[p+'Immediate']='''class Immediate extends java.util.concurrent.AbstractExecutorService {
@@ -243,7 +245,7 @@ if journey:
         rep(p+'PhoneApps','c.root.pkg=item.pkg;','c.root.pkg=item.pkg;TestLiveJourney.launch(item.pkg);')
         rep(c,'root.text=i.query;','root.text=i.query;TestLiveJourney.search(i.query);')
     rep(p+'ModelLink','calls++;params=p.toString();reply=call;',r"""
-        calls++;params=p.toString();reply=call;
+        calls++;params=p.toString();reply=call;lastId=id;ModelLink.tick=tick;
         String s=id+"\t"+tick+"\t"+p.fields.get("goal")+"\t"+p.fields.get("last")+"\t"+p.fields.get("current");
         for(Object obj:(org.json.JSONArray)p.fields.get("options")){
             org.json.JSONObject o=(org.json.JSONObject)obj;

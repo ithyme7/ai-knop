@@ -77,6 +77,7 @@ final class ModelLink {
     static boolean live(){return ready()&&current.live;}
     static boolean trialReady(){return live()&&current.free();}
     static boolean ownsTrial(String run){return live()&&current.lease.owns(run);}
+    static boolean canContinue(String run){return live()&&current.free()&&current.lease.owns(run);}
     static String status(){
         if(ready())return SystemClock.elapsedRealtime()>=current.until?"Alleen je lopende taak":
             "Codex verbonden  ·  "+Math.max(1,(current.until-SystemClock.elapsedRealtime()+59999)/60000)+" min";

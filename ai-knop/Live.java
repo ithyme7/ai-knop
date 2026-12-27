@@ -437,6 +437,13 @@ final class Live {
             if(!paused()||now>=end||turns>=maxTurns)return false;
             epoch++;id=id();tick=0;coverage.clear();paused=false;unstable=waits=0;return true;
         }
+        // Only a protected-window pause with an idle, matching link can
+        // continue the same task. Ordinary pauses use a new run as before.
+        boolean resumeObservation(long now){
+            if(!task||!vision||watch||reading||scroll!=null||tick<=0||pending||
+               !paused()||now>=end||turns>=maxTurns||count()>=maxActions)return false;
+            epoch++;paused=false;unstable=waits=0;return true;
+        }
         void stop(){epoch++;pending=false;stopped=true;history.clear();coverage.clear();previous="";}
     }
 }

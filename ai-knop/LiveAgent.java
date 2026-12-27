@@ -267,6 +267,7 @@ final class LiveAgent {
         previous=last=summary="";attempt=settle=movement=unchanged=idleChecks=incomplete=0;lastChange=ownClick=0;
         confirm=quiet=arriving=changing=hasShared=false;
         privacy=null;sharedBounds=null;privacyTick=-1;privacyEpisodes=0;finalReviewTick=-1;
+        awaitingPage=retainedPause=retainedOnce=afterShield=false;heldUntil=0;latestGuard=0;
         c.liveBottom=false;c.layout(LIVE);
         if(!active()||c.closing)return;
         cursor=new TaskCursor(c);
@@ -360,6 +361,24 @@ final class LiveAgent {
     private int sharedIndex,sharedWindow,privacyTick,privacyEpisodes,finalReviewTick;
     private Rect sharedBounds;
     private LiveScreen.Recheck privacy;
+    private boolean awaitingPage,retainedPause,retainedOnce,afterShield;
+    private long heldUntil;
+    private int latestGuard;
+    // At most once, after a completed navigation and an exhausted soft
+    // privacy recheck. Keep the approved task idle for one minute. No new
+    // observations, timers for navigation, screenshots or model calls.
+    private boolean holdProgress(){
+        if(latestGuard!=RunSignals.VIEW_HINT&&latestGuard!=RunSignals.VIEW_TEXT||
+           retainedOnce||!awaitingPage||privacy==null||!pinned()||!scope()||!visualScope()||
+           run.tick==0||run.count()==0||run.waiting()||confirm||asking()||draftApp>=0||
+           fast!=null||!ModelLink.canContinue(run.id))return false;
+        long until=Math.min(run.end,Math.min(now()+60000,decisionSent+Live.LIMIT_MS-10000));
+        if(until-now()<5000)return false;
+        heldUntil=until;retainedOnce=true;
+        long seconds=(until-now())/1000;
+        pause("Afgeschermd. Ga terug en tik binnen "+seconds+" s op Verder.",true);
+        return true;
+    }
     private boolean pinned(){
         return hasShared&&routeScope()&&run.task&&c.mode==LIVE&&index==sharedIndex&&
             sharedWindow==c.targetId&&sharedBounds!=null&&sharedBounds.equals(c.targetBounds)&&
@@ -402,6 +421,7 @@ final class LiveAgent {
             report="venster";c.cancel("Het venster is veranderd. Live is gestopt.");return false;
         }
         if(privacy.expired()){
+            if(holdProgress())return false;
             report="controle";c.cancel("Ik kan dit scherm nog niet betrouwbaar controleren.");return false;
         }
         return true;
@@ -431,8 +451,10 @@ final class LiveAgent {
                 signal(transientPage?RunSignals.PARTIAL:RunSignals.GUARD);
                 if(transientPage)signal(cause);
                 else if(reason!=0){
+                    latestGuard=reason;
                     signal(RunSignals.PRIVATE_VIEW);signal(reason);
                     if(reason!=RunSignals.VIEW_SECRET&&privacyRetry(err,pendingDecision))return;
+                    if(holdProgress())return;
                 }
                 else if(LiveScreen.UNAVAILABLE.equals(err))signal(RunSignals.LOST_VIEW);
                 int max=PartialRecovery.limit(cause);
@@ -1088,9 +1110,16 @@ final class LiveAgent {
             if(!previous.isEmpty())signal(identical?RunSignals.SAME:RunSignals.CHANGED);
             previous=screen.key();pixels=sample;
             int tick=r.tick;
+            awaitingPage=false;
             boolean instant=!r.vision&&!r.watch&&!calm&&(!lab||LiveLab.quick()||LiveLab.detouring());
             JSONObject payload=screen.payload(r,apps,last,this::likelyReview).put("instant",instant);
             if(r.task)payload.put("task",true);
+            if(afterShield){
+                if(!pinned()||!visualScope()||!scope()||!ModelLink.canContinue(r.id)){
+                    report="controle";c.cancel("De eerdere verbinding of het venster is gewijzigd.");return;
+                }
+                payload.put("afterShield",true);afterShield=false;
+            }
             if(withoutImageButton&&tick==1)payload.put("withoutImageButton",true);
             if(webPlan!=null){
                 if(!scope()||!r.vision||prior!=null){c.cancel("De browseropdracht is gewijzigd.");return;}
@@ -1669,6 +1698,9 @@ final class LiveAgent {
                 }
                 report="vastgelopen";finish("Android accepteert deze stap niet. Ik kon het doel nog niet bereiken.",false);return;
             }
+            awaitingPage=!d.local&&hasShared&&("nav".equals(h.option.type)||"review".equals(h.option.type)||
+                "named".equals(h.option.type)||"search".equals(h.option.type)||"scroll".equals(h.option.type)||
+                "back".equals(h.option.type));
             incomplete=0;
             if(redraws>0)signal(RunSignals.REPOSITION_OK);
             if(menus!=null)menus.accepted(after,h);
@@ -1791,23 +1823,43 @@ final class LiveAgent {
             ()->{if(run==r&&r.tag()==t&&paused())resume();},
             ()->{if(run==r&&r.tag()==t&&paused())edit();});
     }
-    void pause(String why){
+    void pause(String why){pause(why,false);}
+    private void pause(String why,boolean retain){
         if(!active()||run.paused())return;
+        Rect bounds=sharedBounds;
         question=clarification="";
         dropPath();signal(RunSignals.HOLD);phase(PAUSE);run.pause();summary=why;events(false);clearWork();
-        if(hasShared)ModelLink.stop("pauze",run.count());
-        hasShared=false;confirm=false;quiet=false;pixels=null;
+        retainedPause=retain;awaitingPage=afterShield=false;
+        if(retain){
+            sharedBounds=bounds;
+            menus=null;previous=last=query=guidance="";
+            openedRow=null;checkedQuery=filledOnly=typedSearch=false;
+        }else{
+            if(hasShared)ModelLink.stop("pauze",run.count());
+            hasShared=false;
+        }
+        confirm=false;quiet=false;pixels=null;
         if(cursor!=null)cursor.hide();c.helper.liveQuiet();
         c.layout(LIVE_PAUSE);if(!active())return;
         c.liveStatus("PAUZE  ·  "+why);arm=now()+330;
         Live.Run r=run;
-        ui.postDelayed(()->{if(run==r&&r.paused())expire();},Math.max(1,r.end-now()));
+        int tag=r.tag();
+        ui.postDelayed(()->{if(run==r&&r.tag()==tag&&r.paused())expire();},Math.max(1,(retain?heldUntil:r.end)-now()));
     }
     private void resume(){
-        if(!active()||!run.resume(now())||fast==null&&!ModelLink.live()){expire();return;}
+        boolean restore=retainedPause;
+        if(restore){
+            if(!active()||now()>=heldUntil||!scope()||!c.stopReady()||!ModelLink.canContinue(run.id)||
+               !run.resumeObservation(now())){expire();return;}
+            retainedPause=false;afterShield=true;privacy=LiveScreen.Recheck.afterReturn();
+        }else if(!active()||!run.resume(now())||fast==null&&!ModelLink.live()){expire();return;}
         if(run.reading){readTop=waitingAtService=false;readOrigin=null;}
         signal(RunSignals.RESUME);events(true);c.layout(LIVE);if(!active())return;
-        attempt=settle=0;last="De gebruiker heeft hervat. Controleer de huidige situatie.";previous="";
+        if(restore&&(!pinned()||!visualScope())){report="venster";c.cancel("Het gedeelde venster is gewijzigd.");return;}
+        attempt=settle=0;
+        last=restore?"De gebruiker heeft hervat na een afgeschermd scherm. Het vorige resultaat is onbekend.":
+            "De gebruiker heeft hervat. Controleer de huidige situatie.";
+        previous="";
         info("Verder","Ik kijk opnieuw.");arm=now()+280;delay(APP,280,this::observe);safety(run,run.tag());
         Live.Run r=run;
         deadline(r);
@@ -1875,6 +1927,7 @@ final class LiveAgent {
         if(report.equals("verlopen"))signal(RunSignals.DEADLINE);
         int count=run.count();run.stop();run=null;approvedTask=null;webPlan=null;withoutImageButton=false;path=null;menus=null;pathStep=hintStep=false;draftApp=-1;createdNote=false;
         clearWork();events(false);
+        retainedPause=afterShield=awaitingPage=retainedOnce=false;heldUntil=0;latestGuard=0;
         question=clarification=checkedFact="";interpreted=false;
         if(cursor!=null)cursor.close();cursor=null;
         long end=now();long[] times=timing.values(end);timing=null;ModelLink.phase(0);

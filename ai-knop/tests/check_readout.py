@@ -43,6 +43,71 @@ class Replay(live.PhoneServer):
         if 'na_openen' in schema['required']:result['na_openen']=''
         return json.dumps(result)
 
+class Shield(live.PhoneServer):
+    calls=[]
+    def structured(self,r,images,cancel,schema,effort='low'):
+        n=r['beurt']
+        self.calls.append(copy.deepcopy(r))
+        result=dict(action='choose' if n==1 else 'done',index=1 if n==1 else 0,
+            answer='Verder' if n==1 else 'Tarieven 1 en 2.',bewijs=[1,0] if n==1 else [1,2])
+        if n==1:result.update(doelen=[item(),item()],eindplek='')
+        if 'x' in schema['required']:result.update(x=0,y=0)
+        if 'value' in schema['required']:result['value']=''
+        if 'na_openen' in schema['required']:result['na_openen']=''
+        return json.dumps(result)
+
+class ShieldTests(unittest.TestCase):
+    def send(self,b,n,**changes):
+        args=dict(apps=['Noord'],goal='Vergelijk twee tarieven in de dienstregeling van Noord.',
+            options=[dict(type='nav',label='Overzicht')],fastView=True,ahead=True)
+        args.update(changes)
+        return b.step(packet(n,**args),[bytes([n])*32],lambda:False)
+
+    def test_new_verdict_no_replay(self):
+        Shield.calls=[]
+        brain=live.Brain(Shield)
+        try:
+            self.assertEqual(self.send(brain,1)['action'],'choose')
+            self.assertTrue(brain.progress.pending)
+            brain.server.ahead=object()
+            brain.server.listing=object()
+            brain.task.pending_detail=True
+            brain.task.pending_target=True
+            after=self.send(brain,2,afterShield=True,last='De gebruiker heeft hervat.')
+            self.assertEqual(after['action'],'done')
+            current=Shield.calls[-1]
+            self.assertFalse(brain.progress.confirmed)
+            self.assertFalse(brain.task.clicked)
+            self.assertIsNone(brain.task.open_detail)
+            self.assertEqual([x['beurt'] for x in Shield.calls],[1,2])
+            self.assertIn('onderbreking',current)
+            self.assertNotIn('vervolgstap',current)
+            facts=current['resultaatcontrole']['waarnemingen']
+            self.assertTrue(facts['2']['actie_niet_bevestigd'])
+            self.assertNotIn('navigatie',facts['2'])
+            self.assertNotIn('actie',facts['2'])
+            self.assertEqual(current['eerdere_leesregels'][0]['beurt'],1)
+            self.assertEqual(brain.server.objectives.proofs,[1,2])
+        finally:brain.close()
+
+    def test_invalid_transitions(self):
+        for changed in (dict(afterShield=1),dict(afterShield=False),dict(current=1),dict(tick=3),
+                        dict(apps=['Anders']),dict(goal='Ander doel'),dict(clarify='ja'),
+                        dict(terminalRefresh=True),dict(run='f'*32)):
+            brain=live.Brain(Shield)
+            try:
+                self.send(brain,1)
+                changes=dict(afterShield=True)
+                changes.update(changed)
+                n=changes.pop('tick',2)
+                with self.assertRaises(live.InvalidObservation):
+                    self.send(brain,n,**changes)
+            finally:brain.close()
+        brain=live.Brain(Shield)
+        try:
+            with self.assertRaises(live.InvalidObservation):self.send(brain,1,afterShield=True)
+        finally:brain.close()
+
 class ReadoutTests(unittest.TestCase):
     def test_strict_channel(self):
         for changes in (dict(mode='watch',options=[],task=False),dict(task=False),dict(vision=False),

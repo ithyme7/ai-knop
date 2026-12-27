@@ -920,6 +920,41 @@ class Brain:
                 if plan is not facts:plan.forget_images()
                 self.server.objectives=plan
                 self.server.instructions=RULES+INSTRUCTIONS
+    def after_shield(self,request,op):
+        # Android explicitly resumed a single, previously shared task after
+        # two fresh privacy checks. No content from the blocked view exists.
+        # Keep prior receipts and observations, but invalidate every pending
+        # action, comparison, detail assumption and forecast across the gap.
+        pending=self.progress.pending
+        check(op['afterShield'] is True and self.tick>0 and request['beeld'] and self.task
+              and len(request['gekozen_apps'])==1 and not request.get('eerder')
+              and not self.task.pending and not self.task.answers and 'clarify' not in op
+              and 'pageRead' not in op and self.reader is None and not op.get('instant')
+              and not op.get('terminalRefresh') and pending
+              and pending[1] in ('nav','named','review','scroll','search','back'))
+        self.progress.pending=None
+        self.progress.pending_term=self.progress.search_term=''
+        self.progress.last_terms=self.progress.last_frame=None
+        self.progress.visits.clear()
+        self.progress.visual_hops.clear()
+        self.task.pending_target=self.task.pending_detail=False
+        self.task.pending_rows=self.task.original_rows=frozenset()
+        self.task.open_detail=self.task.deferred_detail=None
+        self.task.search_pending.clear()
+        self.route=self.followup=self.opening=self.itinerary=None
+        self.draft_grant=''
+        if self.details:
+            self.details.pending=self.details.loading=None
+        if isinstance(self.server,Server):
+            self.server.ahead=self.server.listing=None
+            if self.server.group:
+                self.server.group.clear()
+                self.server.group=None
+            if self.server.tools:self.server.tools.sync_history=True
+        request['onderbreking']=('De vorige actie is gestart. De uitkomst was afgeschermd. '
+            'De gebruiker heeft de taak hervat. Behoud eerdere feiten. Controleer het huidige '
+            'scherm en kies opnieuw. Trek geen conclusies over het afgeschermde scherm.')
+
     def step(self,op,images,cancel):
         try:
             # A new command cannot inherit even pure text predicates.
@@ -971,6 +1006,7 @@ class Brain:
                 if isinstance(self.server,Server):self.server.ahead=None
             self.awaiting_image=False
             check(key==self.active and op['tick']==self.tick+1 and not self.expired())
+            if 'afterShield' in op:self.after_shield(request,op)
             if 'clarify' in op:
                 check(self.task and valid(op['clarify'],120) and self.task.clarify(op['clarify']))
                 # An explicit user choice can invalidate the whole strategy.
@@ -1066,7 +1102,7 @@ class Brain:
                 if self.task and self.server.agent:
                     self.server.observed.typed=True
                     self.server.observed.receipt(request,self.progress)
-                self.server.allow_ahead=self.accelerate and op.get('ahead') is True and (
+                self.server.allow_ahead=self.accelerate and 'afterShield' not in op and op.get('ahead') is True and (
                     immediate or bool(self.task and key[3] and op.get('fastView') is True))
                 if self.draft_grant and (self.draft_grant!=live_draft_route.grant(op,request) or
                         self.task.answer or self.task.pending or self.task.answers or not self.task.writing):
@@ -1092,7 +1128,7 @@ class Brain:
                 if self.route and self.route.diverted and request['vorige_stap'].startswith((NO_EFFECT,STALE,REJECTED)):
                     diverted=self.route
                 self.route=self.followup=None
-            initial=(live_ahead.first_choice(request,self.task) if self.accelerate and op.get('ahead') is True
+            initial=(live_ahead.first_choice(request,self.task) if self.accelerate and 'afterShield' not in op and op.get('ahead') is True
                 and (immediate or key[3] and op.get('fastView') is True) else None)
             repair_option=None;replan=False
             chain_pending=isinstance(forecast,live_verified.Chain)

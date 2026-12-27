@@ -301,6 +301,11 @@ final class LiveScreen {
         private int round;
         private String key;
         private ArrayList<Rect> masks;
+        static Recheck afterReturn(){
+            Recheck gate=new Recheck();
+            gate.round=1;
+            return gate;
+        }
         boolean expired(){return SystemClock.elapsedRealtime()>=end;}
         int rejected(String error){
             int reason=privacyIssue(error);

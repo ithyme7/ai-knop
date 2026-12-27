@@ -2038,6 +2038,75 @@ public class TestLiveRunner {
     AccessibilityNodeInfo n=result(text,y);n.clickable=false;
     return n;
  }
+ static void retainedPauseTests(){
+    int start=checks;
+    for(String mode:new String[]{"ok","hint","expire","still","secret","password","stop","switch",
+       "differentWindow","sameBounds","scope","disconnected","off","lostLease","stillPrivate","mask",
+       "lateStop","lateSecret","normalPause","lateWindow","again","resumeStop","samePage","afterClick"}){
+        reset();ModelLink.signals.clear();
+        c.root.role="android.webkit.WebView";
+        AccessibilityNodeInfo control=result("Wandelen tussen bomen",280);
+        passive("Eerder gelezen erfgoed",470);
+        c.live.startTask("Bekijk de resultaten in Reader",new Phone.Entry[]{reader},true,false,null);
+        time(600);expect(ModelLink.calls==1&&ModelLink.tick==1);
+        String id=ModelLink.lastId;
+        if(mode.equals("normalPause")){
+            c.live.primary();time(500);c.live.primary();time(700);
+            expect(ModelLink.tick==1&&!id.equals(ModelLink.lastId)&&control.clicks==0);
+            continue;
+        }
+        AccessibilityNodeInfo blocked=new AccessibilityNodeInfo("Inloggen",540);
+        blocked.parent=c.root;
+        if(mode.matches("hint|afterClick")){blocked.text="";blocked.hint="Pincode";}
+        if(mode.equals("mask")){blocked.editable=true;blocked.clipped=true;blocked.text="";}
+        if(mode.equals("secret"))blocked.sensitive=true;
+        if(mode.equals("password"))blocked.password=true;
+        control.change=()->c.root.children.add(blocked);
+        choose(1);time(4250);
+        expect(control.clicks==1&&blocked.clicks==0&&ModelLink.calls==1&&LiveImage.calls==1);
+        if(mode.matches("secret|password|mask")){
+            expect(!c.live.active());continue;
+        }
+        if(!c.live.paused())throw new AssertionError(mode+" missing pause "+c.reason+" status "+c.status);
+        expect(c.status.contains("Afgeschermd")&&!c.status.contains("Inloggen")&&!c.status.contains("Pincode"));
+        int drops=c.drops;time(2600);
+        expect(c.drops==drops&&ModelLink.calls==1&&LiveImage.calls==1);
+        if(mode.equals("expire"))time(66000);
+        if(mode.equals("stop"))c.cancel("STOP");
+        if(mode.matches("stop|expire")){
+            expect(!c.live.active()&&control.clicks==1&&LiveImage.calls==1&&ModelLink.calls==1);
+            continue;
+        }
+        if(!mode.matches("still|stillPrivate"))c.root.children.remove(blocked);
+        if(!mode.equals("samePage"))control.text="Nieuwe wandelingen";
+        if(mode.equals("switch"))c.root.pkg=other.pkg;
+        if(mode.equals("differentWindow"))c.targetId++;
+        if(mode.equals("sameBounds"))c.targetBounds.top++;
+        if(mode.equals("scope"))c.enabled=false;
+        if(mode.equals("disconnected"))ModelLink.connected=false;
+        if(mode.equals("off"))c.visible=false;
+        if(mode.equals("lostLease"))ModelLink.continuable=false;
+        c.live.primary();time(310);
+        if(mode.equals("lateStop"))c.cancel("STOP");
+        if(mode.equals("lateSecret"))c.root.password=true;
+        if(mode.equals("lateWindow"))c.targetId++;
+        if(mode.equals("resumeStop"))LiveImage.onTake=()->{LiveImage.onTake=null;c.cancel("STOP");};
+        time(4400);
+        ModelLink.continuable=true;
+        boolean ok=mode.matches("ok|hint|samePage|again|afterClick");
+        expect(ModelLink.calls==(ok?2:1)&&LiveImage.calls==(ok||mode.equals("resumeStop")?2:1));
+        expect(control.clicks==1&&blocked.clicks==0);
+        if(!ok){expect(!c.live.active());continue;}
+        expect(id.equals(ModelLink.lastId)&&ModelLink.tick==2&&ModelLink.params.contains("afterShield=true"));
+        expect(!ModelLink.params.contains("Pincode")&&!ModelLink.params.contains("Inloggen"));
+        expect(signal(RunSignals.VIEW_SAFE)&&c.drops>=drops+2);
+        if(mode.equals("again")){
+            choose(1);time(4800);
+            expect(!c.live.active()&&ModelLink.calls==2&&LiveImage.calls==2);
+        }else{reply("done",0,"");time(200);expect(c.result&&c.steps==1);}
+    }
+    System.out.println("Return from protected page • "+(checks-start)+" checks, no dispatch or capture during pause, same scope, explicit return, STOP, timeout and changed focus");
+ }
  static void readoutTests(){
     int start=checks;
     for(String mode:new String[]{"ok","watch","noImage","plain","scale","unstable","secret",
@@ -2232,7 +2301,7 @@ public class TestLiveRunner {
  public static void main(String[] args){
   if(args.length==1&&args[0].equals("interruptions")){longRouteInterruptions();return;}
   if(args.length==1&&args[0].equals("permutations")){menuPermutations();return;}
-  readoutTests();maskedInsertionTests();visualInsertionTests();browserPlanTests();
+  retainedPauseTests();readoutTests();maskedInsertionTests();visualInsertionTests();browserPlanTests();
   verifiedMenuTests();
   crowdedTests();scrollTests();mixedSurfaces();seekTests();pageReaderTests();contextTests();
   redrawTests();
