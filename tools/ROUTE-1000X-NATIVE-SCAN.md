@@ -91,3 +91,40 @@ leave the candidate uncalled until native and owner verification.
 The existing signed device-study gate remains unchanged. Neither 20×
 nor 1000× end-to-end is established. The existing conditional 220 ms
 automatic-arm/preview schedule floor and physical screen costs remain.
+
+## Paired native component result: reject the speed candidate
+
+The first comparison run [52051850201](https://github.com/ithyme7/ai-knop/actions/runs/52051850201)
+failed before any scan after its emulator dropped offline. It contributes
+zero measured pairs and is not treated as a successful trial. The retry
+used full non-incremental APK installs and 3072 MB emulator memory.
+
+[Run 52052385636](https://github.com/ithyme7/ai-knop/actions/runs/52052385636),
+job 160946259704 at `15b1dc61057479b764c61d2a9ee2215f7b411bde`,
+passed seven native scanner controls for each lane and all two warm-up
+plus twelve measured proof pairs. All scene profiles matched within and
+between modes. Complete raw measured and warm-up pair times:
+[`paired-emulator.json`](route20x/exact-scan/results/paired-emulator.json).
+
+| Stratum | General two-scan total | Proof-only total | General / proof-only |
+|---|---:|---:|---:|
+| All 12 measured pairs | 667.343 ms | 933.577 ms | 0.715× |
+| Small (6 pairs) | 269.716 ms | 429.581 ms | 0.628× |
+| Dense (6 pairs) | 397.627 ms | 503.996 ms | 0.789× |
+| General lane runs first (6 pairs) | 572.630 ms | 178.379 ms | 3.210× |
+| Proof-only lane runs first (6 pairs) | 94.713 ms | 755.198 ms | 0.125× |
+
+The proof-only scanner used **39.9% more aggregate time** and was faster
+in only 5/12 pairs. The lane running second was faster in 11/12 pairs.
+The raw data indicates a strong order/startup/scheduling effect; it
+does not identify the cause nor establish a stable speed advantage.
+Do not promote this candidate into the owner. Its stricter proof shape
+may be useful for diagnostics, but it does not justify a performance
+claim. The next valid scanner experiment should break time into root
+acquisition, worker queue, cache refresh, traversal, classification,
+source refresh and callback and distinguish first-on-scene from
+fully settled repeated observations. No privacy or STOP checks are to
+be removed.
+
+This is still emulator-only component evidence, not actual end-to-end
+Jarvis tasks or real model calls. No physical device was used.

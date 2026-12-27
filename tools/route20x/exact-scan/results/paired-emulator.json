@@ -1,0 +1,442 @@
+{
+  "run": 52052385636,
+  "job": 160946259704,
+  "head": "15b1dc61057479b764c61d2a9ee2215f7b411bde",
+  "measurement": "actual emulator component only, general experimental exact-read versus proof-only scanner",
+  "warmup_pairs": 2,
+  "paired_controls": 14,
+  "measured_pairs": 12,
+  "all": {
+    "pairs": 12,
+    "general_total_ms": 667.343028,
+    "local_total_ms": 933.577381,
+    "ratio": 0.7148234753558153,
+    "local_faster": 5
+  },
+  "general_first": {
+    "pairs": 6,
+    "general_total_ms": 572.630227,
+    "local_total_ms": 178.379047,
+    "ratio": 3.2101877245705883,
+    "local_faster": 5
+  },
+  "local_first": {
+    "pairs": 6,
+    "general_total_ms": 94.712801,
+    "local_total_ms": 755.198334,
+    "ratio": 0.12541447290851676,
+    "local_faster": 0
+  },
+  "second_faster": 11,
+  "physical_device_runs": 0,
+  "actual_model_calls": 0,
+  "jarvis_task_runs": 0,
+  "pairs": [
+    {
+      "pair": 0,
+      "warmup": true,
+      "scene": "small",
+      "order": [
+        "general",
+        "local"
+      ],
+      "general": {
+        "first_ns": 45835708,
+        "second_ns": 141162758,
+        "total_ns": 186998466,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      },
+      "local": {
+        "first_ns": 20122562,
+        "second_ns": 23800110,
+        "total_ns": 43922672,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "pair": 1,
+      "warmup": true,
+      "scene": "dense",
+      "order": [
+        "general",
+        "local"
+      ],
+      "general": {
+        "first_ns": 223394438,
+        "second_ns": 20851372,
+        "total_ns": 244245810,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      },
+      "local": {
+        "first_ns": 26764923,
+        "second_ns": 31044964,
+        "total_ns": 57809887,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      }
+    },
+    {
+      "pair": 2,
+      "warmup": false,
+      "scene": "small",
+      "order": [
+        "local",
+        "general"
+      ],
+      "local": {
+        "first_ns": 10473792,
+        "second_ns": 27685096,
+        "total_ns": 38158888,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      },
+      "general": {
+        "first_ns": 11390366,
+        "second_ns": 19644964,
+        "total_ns": 31035330,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "pair": 3,
+      "warmup": false,
+      "scene": "dense",
+      "order": [
+        "local",
+        "general"
+      ],
+      "local": {
+        "first_ns": 118751229,
+        "second_ns": 16458764,
+        "total_ns": 135209993,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      },
+      "general": {
+        "first_ns": 5678023,
+        "second_ns": 5206208,
+        "total_ns": 10884231,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      }
+    },
+    {
+      "pair": 4,
+      "warmup": false,
+      "scene": "small",
+      "order": [
+        "general",
+        "local"
+      ],
+      "general": {
+        "first_ns": 8720950,
+        "second_ns": 52509725,
+        "total_ns": 61230675,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      },
+      "local": {
+        "first_ns": 5032065,
+        "second_ns": 8867358,
+        "total_ns": 13899423,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "pair": 5,
+      "warmup": false,
+      "scene": "dense",
+      "order": [
+        "general",
+        "local"
+      ],
+      "general": {
+        "first_ns": 133644834,
+        "second_ns": 49532118,
+        "total_ns": 183176952,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      },
+      "local": {
+        "first_ns": 4941892,
+        "second_ns": 6242533,
+        "total_ns": 11184425,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      }
+    },
+    {
+      "pair": 6,
+      "warmup": false,
+      "scene": "small",
+      "order": [
+        "local",
+        "general"
+      ],
+      "local": {
+        "first_ns": 7790371,
+        "second_ns": 117492245,
+        "total_ns": 125282616,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      },
+      "general": {
+        "first_ns": 4699427,
+        "second_ns": 6137102,
+        "total_ns": 10836529,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "pair": 7,
+      "warmup": false,
+      "scene": "dense",
+      "order": [
+        "local",
+        "general"
+      ],
+      "local": {
+        "first_ns": 188965114,
+        "second_ns": 5175097,
+        "total_ns": 194140211,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      },
+      "general": {
+        "first_ns": 8011259,
+        "second_ns": 5194445,
+        "total_ns": 13205704,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      }
+    },
+    {
+      "pair": 8,
+      "warmup": false,
+      "scene": "small",
+      "order": [
+        "general",
+        "local"
+      ],
+      "general": {
+        "first_ns": 11650370,
+        "second_ns": 4787263,
+        "total_ns": 16437633,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      },
+      "local": {
+        "first_ns": 117116673,
+        "second_ns": 4617551,
+        "total_ns": 121734224,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "pair": 9,
+      "warmup": false,
+      "scene": "dense",
+      "order": [
+        "general",
+        "local"
+      ],
+      "general": {
+        "first_ns": 132779778,
+        "second_ns": 7214378,
+        "total_ns": 139994156,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      },
+      "local": {
+        "first_ns": 5022240,
+        "second_ns": 6002188,
+        "total_ns": 11024428,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      }
+    },
+    {
+      "pair": 10,
+      "warmup": false,
+      "scene": "small",
+      "order": [
+        "local",
+        "general"
+      ],
+      "local": {
+        "first_ns": 6366222,
+        "second_ns": 115516518,
+        "total_ns": 121882740,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      },
+      "general": {
+        "first_ns": 4823837,
+        "second_ns": 5030223,
+        "total_ns": 9854060,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "pair": 11,
+      "warmup": false,
+      "scene": "dense",
+      "order": [
+        "local",
+        "general"
+      ],
+      "local": {
+        "first_ns": 134144054,
+        "second_ns": 6379832,
+        "total_ns": 140523886,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      },
+      "general": {
+        "first_ns": 8320858,
+        "second_ns": 10576089,
+        "total_ns": 18896947,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      }
+    },
+    {
+      "pair": 12,
+      "warmup": false,
+      "scene": "small",
+      "order": [
+        "general",
+        "local"
+      ],
+      "general": {
+        "first_ns": 8610718,
+        "second_ns": 131710860,
+        "total_ns": 140321578,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      },
+      "local": {
+        "first_ns": 4730759,
+        "second_ns": 3892322,
+        "total_ns": 8623081,
+        "shape": [
+          6,
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "pair": 13,
+      "warmup": false,
+      "scene": "dense",
+      "order": [
+        "general",
+        "local"
+      ],
+      "general": {
+        "first_ns": 9114303,
+        "second_ns": 22354930,
+        "total_ns": 31469233,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      },
+      "local": {
+        "first_ns": 6248934,
+        "second_ns": 5664532,
+        "total_ns": 11913466,
+        "shape": [
+          15,
+          15,
+          6
+        ]
+      }
+    }
+  ]
+}
