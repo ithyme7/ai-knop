@@ -40,6 +40,7 @@ def instruction(req):
             'Kies één vaste marker uit '+', '.join(anchors)+'. Gebruik diezelfde marker in elke stap. '
             'Neem een algemene hulpfunctie of ander vast onderdeel dat in elk submenu blijft staan. '
             'Sla de huidige knop en andere rubrieken van dit niveau over als marker. '
+            'Plan één aaneengesloten route. Voeg geen alternatieven achteraan toe. '
             'Een ontbrekende knop geeft jou meteen de nieuwe waarneming. [] als er geen vervolgstap is.')
 
 @dataclass(frozen=True)
@@ -168,13 +169,17 @@ class Chain:
         if not self.steps or req['beeld'] or len(req['gekozen_apps'])!=1:return False
         step=self.steps[0]
         if (not step.through or step.marker not in self.old_names or step.marker in self.visited
-                or not unique(req,step.marker) or any(row['type'] not in ('nav','back') for row in req['opties'])):
-            return False
+                or any(row['type'] not in ('nav','back') for row in req['opties'])):return False
         labels=[row['label'] for row in req['opties'] if row['type']=='nav']
-        if len(labels)!=2 or any(s.label in labels for s in self.steps):return False
-        other=next((x for x in labels if x!=step.marker),None)
-        return bool(other in PAGES and other not in self.old_names and other not in self.visited
-                    and unique(req,other) and self.fresh_menu(req,plan,progress,window,other))
+        # The whole plan was discarded. A later label occurring out of
+        # order is a reason to consult the planner, never to skip ahead.
+        # Require one surviving landmark and one new control. The original
+        # predicted marker is still mandatory for local execution in resolve.
+        if (len(labels)!=2 or step.label in labels or self.visited.intersection(labels)
+                or not all(x in PAGES and unique(req,x) for x in labels)):return False
+        new=set(labels)-self.old_names
+        if len(new)!=1:return False
+        return self.fresh_menu(req,plan,progress,window,next(iter(new)))
 
     def repair_option(self,req,plan,progress,window):
         # A miss consumes the entire chain. A new model decision may name

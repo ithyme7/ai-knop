@@ -323,10 +323,10 @@ class Verified(unittest.TestCase):
                 raw=super().structured(req,images,cancel,schema,effort)
                 if req['beurt']!=2 or not req.get('route_opnieuw'):return raw
                 return json.dumps(dict(json.loads(raw),action='choose',index=1,vooruit=self.offer()))
-        def alternate(labels=('Meer opties','Help'),receipt=tap('Menu'),**changes):
+        def alternate(labels=('Meer opties','Help'),receipt=tap('Menu'),first=('Menu','Help'),**changes):
             self.b=live.Brain(NewPlan);self.addCleanup(self.b.close)
             self.base=dict(BASE,apps=['Atlas'],goal='Lees de rubriek bij Bibliotheek en Collecties. Kijk zo nodig bij Meer opties.')
-            self.step(1,[nav('Menu'),nav('Help')])
+            self.step(1,list(map(nav,first)))
             decision=self.step(2,list(map(nav,labels)),receipt,**changes)
             self.assertFalse(decision['local'])
             self.assertEqual(self.b.server.calls,2)
@@ -345,6 +345,18 @@ class Verified(unittest.TestCase):
                        dict(labels=('Meer opties','Kaart')),dict(labels=('Help','Help')),
                        dict(labels=('Meer opties','Help','Kaart'))):
             self.assertNotIn('route_opnieuw',alternate(**kwargs))
+        # Neither an out-of-order match nor a different surviving landmark
+        # authorizes a local click. The model must see the intervening menu.
+        NewPlan.offer=staticmethod(lambda:[dict(label=x,marker='Help',doorgang=True)
+                                          for x in ('Bibliotheek','Collecties','Meer opties')])
+        self.assertIn('route_opnieuw',alternate())
+        self.assertIsNone(self.b.server.ahead)  # repeating the current button is invalid
+        self.fallback(self.step(3,[nav('Bibliotheek'),nav('Help')],tap('Meer opties')))
+        wide=('Menu','Help','Overzicht')
+        self.assertIn('route_opnieuw',alternate(labels=('Meer opties','Overzicht'),first=wide))
+        for labels in [('Meer opties','Menu'),('Meer opties','Kaart'),('Help','Overzicht'),
+                       ('Bibliotheek','Overzicht'),('Meer opties','Meer opties')]:
+            self.assertNotIn('route_opnieuw',alternate(labels=labels,first=wide))
     def test_repair_needs_an_independent_decision_then_both_unique_controls(self):
         for labels in [('Overzicht','Help'),('Verkennen','Help')]:
             req=self.reroute(labels=labels)
