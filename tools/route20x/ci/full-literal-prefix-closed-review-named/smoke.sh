@@ -125,4 +125,5 @@ for side in a b; do "$adb" -s "$serial" install --no-incremental "$tmp/routeproe
 python3 tools/route20x/ci/full-study-navigation/test_grade.py
 python3 tools/route20x/ci/full-literal-entry/test_grade.py
 python3 tools/route20x/ci/full-literal-prefix/test_grade.py
-python3 tools/route20x/ci/full-literal-prefix/probe.py "$adb" "$serial" "$avd" "$tmp/baseline.apk" "$tmp/candidate.apk" "$tmp/observer.apk" "$tmp/peer.apk"
+python3 tools/route20x/ci/full-literal-prefix-closed-review-named/test_grade_regression.py
+python3 tools/route20x/ci/full-literal-prefix-closed-review-named/probe.py "$adb" "$serial" "$avd" "$tmp/baseline.apk" "$tmp/candidate.apk" "$tmp/observer.apk" "$tmp/peer.apk"
