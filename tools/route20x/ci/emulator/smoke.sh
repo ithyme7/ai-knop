@@ -105,5 +105,10 @@ case "${1:-fixtures}" in
     bash tools/route20x/ci/scanner/build.sh "$sdk" "$tmp"
     python3 tools/route20x/ci/scanner/probe.py "$adb" "$serial" "$avd" "$tmp/scanner.apk"
     ;;
+  link)
+    echo '=== Actual pinned private-file client and synthetic handshake peer ==='
+    bash tools/route20x/ci/link-peer/client/build.sh "$sdk" "$tmp"
+    python3 tools/route20x/ci/link-peer/handshake.py "$adb" "$serial" "$avd" "$tmp/client.apk" "$tmp/peer.apk"
+    ;;
   *) echo 'Unknown isolated smoke mode' >&2; exit 2 ;;
 esac
