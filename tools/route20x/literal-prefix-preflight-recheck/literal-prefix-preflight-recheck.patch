@@ -1,0 +1,130 @@
+--- a/ai-knop/LiveAgent.java
++++ b/ai-knop/LiveAgent.java
+@@ -27,7 +27,8 @@
+     private Object prefixLink;
+     private long prefixRevisionSeen=-1;
+     private boolean prefixStarted,prefixNamed,prefixReobserveUsed;
+-    private LiteralPrefixReobserve.Ticket prefixReobserve;
++    private LiteralPrefixReobserve.Ticket prefixReobserve,prefixPreflightReplacement;
++    private boolean prefixPreflightReplacementUsed;
+     private static final class PrefixContext {
+         final Object token;final long revision;
+         PrefixContext(Object token,long revision){this.token=token;this.revision=revision;}
+@@ -483,8 +484,8 @@
+     boolean prefixEnabled(){return prefixMemory!=null;}
+     void prefixPolicyChanged(long revision){
+         if(prefixMemory==null||revision<=prefixRevisionSeen)return;
+-        boolean pending=prefixReobserve!=null;
+-        prefixRevisionSeen=revision;prefixMemory.revoke();prefixSession=null;prefixOffer=null;prefixDecision=null;prefixReobserve=null;
++        boolean pending=prefixReobserve!=null||prefixPreflightReplacement!=null;
++        prefixRevisionSeen=revision;prefixMemory.revoke();prefixSession=null;prefixOffer=null;prefixDecision=null;prefixReobserve=null;prefixPreflightReplacement=null;
+         prefixNamed=false;prefixStarted=active();
+         if(pending&&active())c.cancel("Routegeheugen gewijzigd. Gestopt.");
+     }
+@@ -492,7 +493,7 @@
+         if(prefixMemory!=null&&prefixSession!=null){
+             if(reject)prefixMemory.reject(prefixSession);else prefixMemory.abort(prefixSession);
+         }
+-        prefixSession=null;prefixOffer=null;prefixDecision=null;prefixNamed=false;prefixReobserve=null;
++        prefixSession=null;prefixOffer=null;prefixDecision=null;prefixNamed=false;prefixReobserve=null;prefixPreflightReplacement=null;
+     }
+     private PrefixContext prefixContext(){
+         if(prefixMemory==null)return null;
+@@ -604,8 +605,62 @@
+             !prefixSceneCurrent(screen)||!prefixSame(context)){abortPrefix(true);return false;}
+         Live.Decision d=new Live.Decision("choose",choice,0,0,"","Ik herken deze eerder gecontroleerde route.",true,false,true);
+         if(!d.allowed(run.goal,screen.options,false,false)){abortPrefix(true);return false;}
+-        prefixOffer=proposal;prefixDecision=d;respond(screen,d);return true;
++        prefixOffer=proposal;prefixDecision=d;prefixPreflightReplacementUsed=false;respond(screen,d);return true;
+     }
++    // One replacement of a replay preflight, before claim or reservation.
++    // The failed observation is discarded. The original, unclaimed offer,
++    // comparison anchor and 250ms deadline remain; no permit is renewed.
++    private boolean retryPrefixPreflight(LiveScreen before,LiveScreen after,LiveScreen.Hit expected,LiveScreen.Hit hit,
++                                         Live.Decision decision,int resolved,boolean granted,LiveScreen anchor,int redraws){
++        if(!decision.literalPrefix||decision.literalReview||granted||prefixPreflightReplacementUsed||
++            prefixPreflightReplacement!=null||prefixReobserve!=null||prefixSession==null||prefixNamed||
++            prefixOffer==null||prefixDecision!=decision||resolved!=decision.index||before==null||after==null||
++            after.literalWindowEvents==literalWindowEvents&&after.literalContent==contentEvents||after.literalPrefixShape==null||
++            before.literalPrefixShape==null||!before.literalPrefixShape.equals(after.literalPrefixShape)||
++            !before.key().equals(after.key())||before.window!=after.window||before.movement!=after.movement||
++            !before.bounds.equals(after.bounds)||!hit.same(expected)||after.duplicates(hit)!=1)return false;
++        PrefixContext context=prefixContext();
++        if(context==null||prefixSession==null||prefixOffer==null||prefixDecision!=decision||
++            !sameWindow(after)||!literalAllowed()||after.literalStop!=c.gate.epoch()||
++            after.window!=c.targetId||after.movement!=movement||!after.bounds.equals(c.targetBounds)||
++            !after.pkg.equals(c.targetPackage)||!after.exactPrefixButton(hit,prefixOffer.label())||
++            hit.option.manual()||!hit.option.allowed(false,false)||!prefixSame(context))return false;
++        LiteralPrefixMemory.Offer original=prefixOffer;
++        if(!prefixMemory.canRecheck(prefixSession,run,context.token,context.revision,original,after.literalPrefixShape,now(),true))return false;
++        LiteralPrefixReobserve.Ticket t=LiteralPrefixReobserve.create(prefixStamp(context),after.literalPrefixShape,
++            after.literalScanTime,after.literalWindowEvents,after.literalContent,after.literalUnsafeWindows,after.literalUnsafeContents);
++        if(t==null)return false;
++        prefixPreflightReplacementUsed=true;prefixPreflightReplacement=t;
++        delay(PREVIEW,15,()->resumePrefixPreflight(t,original,before,expected,decision,anchor,redraws));
++        return true;
++    }
++    private void resumePrefixPreflight(LiteralPrefixReobserve.Ticket ticket,LiteralPrefixMemory.Offer offer,LiveScreen before,
++                                          LiveScreen.Hit expected,Live.Decision decision,LiveScreen anchor,int redraws){
++        if(prefixPreflightReplacement!=ticket)return;
++        PrefixContext context=prefixContext();
++        boolean root=context!=null&&prefixPreflightReplacement==ticket&&prefixOffer==offer&&prefixDecision==decision&&
++            literalAllowed()&&sameWindow(before)&&prefixSame(context)&&
++            prefixMemory.canRecheck(prefixSession,run,context.token,context.revision,offer,before.literalPrefixShape,now(),true);
++        if(prefixPreflightReplacement!=ticket||!ticket.start(prefixStamp(context),root)){
++            if(active())retry();return;
++        }
++        // Only the original dispatch's complete fresh scan may resolve the
++        // new Hit. The old Hit is a comparator, never the clicked node.
++        executeChecked(before,expected,decision,false,anchor,redraws);
++    }
++    private boolean finishPrefixPreflightReplacement(LiveScreen fresh,Live.Decision decision){
++        LiteralPrefixReobserve.Ticket ticket=prefixPreflightReplacement;
++        if(ticket==null)return true;
++        PrefixContext context=prefixContext();
++        boolean eligible=prefixPreflightReplacement==ticket&&decision.literalPrefix&&prefixDecision==decision&&
++            context!=null&&prefixOffer!=null&&prefixSceneCurrent(fresh)&&fresh.window==c.targetId&&fresh.movement==movement&&
++            fresh.bounds.equals(c.targetBounds)&&fresh.pkg.equals(c.targetPackage)&&prefixSame(context)&&
++            prefixMemory.canRecheck(prefixSession,run,context.token,context.revision,prefixOffer,fresh.literalPrefixShape,now(),true);
++        boolean accepted=ticket.complete(prefixStamp(context),fresh==null?null:fresh.literalPrefixShape,eligible);
++        prefixPreflightReplacement=null;
++        if(!accepted)abortPrefix(true);
++        return accepted;
++    }
+     private PrefixReceipt prefixPreflight(LiveScreen before,LiveScreen after,LiveScreen.Hit expected,LiveScreen.Hit hit,
+                                           Live.Decision decision,int resolved,boolean granted){
+         if(prefixSession==null||prefixNamed||before==null||after==null)return null;
+@@ -1106,7 +1161,7 @@
+     }
+     private void observe(){observe(false);}
+     private void observe(boolean redrawn){
+-        if(!active()||literalRecoveryTicket!=null||literalNamedPending!=null||literalNamedTicket!=null||prefixReobserve!=null)return;
++        if(!active()||literalRecoveryTicket!=null||literalNamedPending!=null||literalNamedTicket!=null||prefixReobserve!=null||prefixPreflightReplacement!=null)return;
+         if(fast!=null){if(fastIssued)verifyFast();else dispatchFast();return;}
+         if(run.turns()>=run.maxTurns){report="limiet";finish("Ik bereik het doel nog niet binnen de staplimiet.",false);return;}
+         if(arriving){
+@@ -1851,6 +1906,8 @@
+                 literalNamedPending=null;
+                 if(!authorized){retry();return;}
+             }
++            if(!finishPrefixPreflightReplacement(after,d)){if(active())retry();return;}
++            if(retryPrefixPreflight(before,after,expected,h,d,resolved,granted,anchor,redraws))return;
+             PrefixReceipt prefixReceipt=prefixPreflight(before,after,expected,h,d,resolved,granted);
+             if(d.literalPrefix&&(!prefixReceiptCurrent(prefixReceipt,false)||prefixReceipt.offer!=prefixOffer)){
+                 retry();return;
+--- a/ai-knop/LiteralPrefixMemory.java
++++ b/ai-knop/LiteralPrefixMemory.java
+@@ -153,6 +153,13 @@
+         if(!step.from.equals(freshScene)){close(s,true);return null;}
+         return s.offer=new Offer(s,freshScene,step.code,s.trace.size(),now);
+     }
++    // A replacement full scan can be requested only while the same offer
++    // remains unclaimed and within its original expiry. This check grants
++    // no action, creates no new offer and never extends the original TTL.
++    boolean canRecheck(Session s,Object owner,Object trustedScope,long policyRevision,Offer o,Fingerprint source,long now,boolean eligible){
++        return live(s,owner,trustedScope,policyRevision,now,eligible)&&o!=null&&o==s.offer&&o.session==s&&!s.claimed&&
++            sceneKey(source)&&source.equals(o.from)&&o.step==s.trace.size()&&age(now,o.issued,OFFER_MS);
++    }
+     // One-use proposal, checked before original action reservation. It is
+     // consumed whether it passes or fails. The original action gate stays.
+     boolean claim(Session s,Object owner,Object trustedScope,long policyRevision,Offer o,Fingerprint freshScene,long now,boolean eligible){
