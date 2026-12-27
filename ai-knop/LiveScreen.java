@@ -446,11 +446,13 @@ final class LiveScreen {
                 continue;
             }
             Rect box=position(n);
+            CharSequence cls=n.getClassName();
             if(box!=null){visible++;if(n.isClickable())clickable++;}
-            if(box!=null&&"android.webkit.WebView".equals(n.getClassName()))web=true;
+            if(box!=null&&"android.webkit.WebView".equals(cls))web=true;
             if(page!=null)page.visit(n,box!=null);
             if(secret(n))throw new Sensitive(PROTECTED_VIEW);
-            if(words.privateText(n.getContentDescription())||words.privateText(n.getHintText()))throw new Sensitive(HINT);
+            CharSequence descriptionText=n.getContentDescription();
+            if(words.privateText(descriptionText)||words.privateText(n.getHintText()))throw new Sensitive(HINT);
             if(n.isEditable()){
                 editable=true;
                 if(!watch&&!demo&&box!=null&&n.isFocused()){
@@ -473,16 +475,17 @@ final class LiveScreen {
                 }
                 continue;
             }
-            if(words.privateText(n.getText()))throw new Sensitive(TEXT);
+            CharSequence nodeText=n.getText();
+            if(words.privateText(nodeText))throw new Sensitive(TEXT);
             // Once ruled out, skip further menu classification. The full
             // privacy and content traversal always continues.
-            if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(n.getText())||!menuText(n.getContentDescription())))
+            if(!lookaheadContent&&box!=null&&(n.isCheckable()||!menuText(nodeText)||!menuText(descriptionText)))
                 lookaheadContent=true;
             if(box!=null){
                 // Local comparison only. A text replacement without a
                 // scroll event must not reuse a completed observation.
                 if(reading){
-                    CharSequence text=n.getText(),desc=n.getContentDescription();
+                    CharSequence text=nodeText,desc=descriptionText;
                     if(text!=null&&text.length()!=0||desc!=null&&desc.length()!=0){
                         readLayout=31*readLayout+(text==null?0:text.toString().hashCode());
                         readLayout=31*readLayout+(desc==null?0:desc.toString().hashCode());
@@ -491,13 +494,13 @@ final class LiveScreen {
                     }
                 }
                 if(!loadingText&&!demo&&!watch&&!n.isClickable()&&!n.isCheckable()){
-                    loadingText=placeholder(n.getText())||placeholder(n.getContentDescription());
+                    loadingText=placeholder(nodeText)||placeholder(descriptionText);
                     loader=loader||loadingText||
-                        "android.widget.ProgressBar".equals(n.getClassName())&&n.getRangeInfo()==null;
+                        "android.widget.ProgressBar".equals(cls)&&n.getRangeInfo()==null;
                 }
-                evidence.see(n.getText(),false);
-                evidence.see(n.getContentDescription(),false);
-                if(!demo){literal(n,n.getText());literal(n,n.getContentDescription());}
+                evidence.see(nodeText,false);
+                evidence.see(descriptionText,false);
+                if(!demo){literal(n,nodeText);literal(n,descriptionText);}
             }
             if(box==null||!n.isEnabled())continue;
             if(!watch&&!demo&&n.isScrollable()){
@@ -513,14 +516,14 @@ final class LiveScreen {
             // The complete tree and the privacy masks are still checked.
             // No other control or field is an action in read-only mode.
             if(reading||n.isCheckable())continue;
-            String name=words.label(n.getText()),description=words.label(n.getContentDescription());
-            if(name.isEmpty()&&n.getText()!=null&&n.getText().length()>0)continue;
-            if(description.isEmpty()&&n.getContentDescription()!=null&&n.getContentDescription().length()>0)continue;
+            String name=words.label(nodeText),description=words.label(descriptionText);
+            if(name.isEmpty()&&nodeText!=null&&nodeText.length()>0)continue;
+            if(description.isEmpty()&&descriptionText!=null&&descriptionText.length()>0)continue;
             if(name.isEmpty())name=description;
             // A seek bar and its elapsed time are not action targets. A
             // running player updates these repeatedly while the playback
             // controls stay in the same position.
-            if(PhoneUI.playbackProgress(n.getClassName(),name))continue;
+            if(PhoneUI.playbackProgress(cls,name))continue;
             if(name.isEmpty()){
                 if(vision&&!demo&&!watch&&n.isClickable()&&n.getChildCount()==0&&
                     !n.isScrollable()&&later.size()<20&&!box.isEmpty())
@@ -538,10 +541,11 @@ final class LiveScreen {
             Rect b=position(button);
             if(b==null||!b.contains(box.centerX(),box.centerY()))continue;
             if(!button.equals(n)){
-                String other=words.label(button.getContentDescription());
-                if(button.getContentDescription()!=null&&button.getContentDescription().length()>0&&
+                CharSequence buttonDescription=button.getContentDescription(),buttonText=button.getText();
+                String other=words.label(buttonDescription);
+                if(buttonDescription!=null&&buttonDescription.length()>0&&
                    (other.isEmpty()||!name.equalsIgnoreCase(other)))continue;
-                if(button.getText()!=null&&button.getText().length()>0&&!name.equalsIgnoreCase(words.label(button.getText())))continue;
+                if(buttonText!=null&&buttonText.length()>0&&!name.equalsIgnoreCase(words.label(buttonText)))continue;
                 if(button.getChildCount()>2)approved=null;
             }
             track(approved!=null?approved:name,button);
