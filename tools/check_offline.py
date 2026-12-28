@@ -25,6 +25,27 @@ def main():
         (root / '.local/bin').symlink_to(root / 'termux/bin', target_is_directory=True)
         (root / 'bin').symlink_to(root / 'termux/bin', target_is_directory=True)
         env = dict(os.environ, HOME=str(root), PYTHONDONTWRITEBYTECODE='1')
+        # The generated Aliases.java must match termux/phone.py, and the
+        # table-trial receipt parser must reject invalid receipts. Both
+        # checks already run in tools/check.py; this harness skipped them.
+        aliases = subprocess.run(
+            [sys.executable, '-B', 'make_aliases.py'], cwd=root / 'ai-knop',
+            env=env, text=True, capture_output=True, timeout=30,
+        )
+        if aliases.returncode or (root / 'ai-knop/Aliases.java').read_bytes() != (ROOT / 'ai-knop/Aliases.java').read_bytes():
+            failures.append(('aliases', aliases.stderr or aliases.stdout or 'Aliases.java is out of sync with termux/phone.py'))
+            print('FAIL aliases', flush=True)
+        else:
+            print('OK aliases', flush=True)
+        trial = subprocess.run(
+            [sys.executable, '-B', str(ROOT / 'tools' / 'test_table_trial.py')],
+            cwd=root / 'ai-knop', env=env, text=True, capture_output=True, timeout=30,
+        )
+        if trial.returncode:
+            failures.append(('table_trial', trial.stderr or trial.stdout))
+            print('FAIL table_trial', flush=True)
+        else:
+            print('OK table_trial', flush=True)
         for name in CHECKS:
             try:
                 result = subprocess.run(
@@ -40,7 +61,8 @@ def main():
             print('FAIL' if result.returncode else 'OK', name, flush=True)
     for name, message in failures:
         print('\n--- ' + name + ' ---\n' + message, file=sys.stderr)
-    print(f'{len(CHECKS)-len(failures)}/{len(CHECKS)} controles geslaagd.')
+    total = len(CHECKS) + 2
+    print(f'{total-len(failures)}/{total} controles geslaagd.')
     return bool(failures)
 
 
