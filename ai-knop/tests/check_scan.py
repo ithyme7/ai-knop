@@ -119,3 +119,20 @@ for extra in ('Scrol eenmaal.','Tik op de eerste.','Lees alleen dit scherm.', 'S
     b.close()
 print('Visual scope • STOP, latency, duplicate scenes, missing movement, conditional commands and no tap from a group OK')
 
+
+class PartialAgent(Agent):
+    def __init__(self):
+        super().__init__();self.marks=[]
+    def structured(self,data,imgs,cancel,form,effort='low'):
+        if 'schermdelen' in data:
+            self.marks.append('onvolledig' in data['schermdelen']['instructie'])
+        return super().structured(data,imgs,cancel,form,effort)
+for n,expected in [(9,[False]),(12,[True,False]),(20,[True,True,False])]:
+    agent=PartialAgent();b=live.Brain(lambda:agent)
+    try:
+        for i in range(1,n+1):
+            t=go(b,i,n,options=op(i,n)['options'][:-1])
+            assert t['action']==('done' if i==n else 'choose'),(n,i,t)
+        assert agent.marks==expected,(n,agent.marks)
+    finally:b.close()
+print('Flushed reading groups are marked possibly incomplete, final groups are not OK')
