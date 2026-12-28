@@ -866,7 +866,7 @@ class Brain:
                         'Als verder lezen nodig is en je niets hoeft te activeren, kies dan opnieuw '
                         'Omlaag met na_openen "Lees verder" zodra die mogelijkheid wordt aangeboden.')
                 try:
-                    if grouped:live_scan.attach(current,grouped)
+                    if grouped:live_scan.attach(current,grouped,partial=bool(group is not None and group.partial))
                     try:
                         result=self.server.ask(current,[*grouped,*images] if grouped else images,lambda:cancel() or self.expired())
                     finally:
