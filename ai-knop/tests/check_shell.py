@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as d:
             print('Long goals passed intact, oversize stopped, read-only diagnostics and STOP OK')
             assert receive(post('link',client=19))['kind']=='ready'
             with patch.dict(os.environ,HOME=d):
-                assert 'Python' in chat('shell: python --version')
+                assert 'Python' in chat('shell: python3 --version')
                 path=home/'AI-werk'/'demo.txt'
                 raw='shell: printf werkt > demo.txt'
                 prompt=chat(raw);assert 'Typ ' in prompt and not path.exists()
