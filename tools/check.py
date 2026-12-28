@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OFFLINE = (
     "availability", "live", "route", "supervisor", "objectives", "limits",
     "rank", "return", "view_path", "replan", "completion", "pages", "scan", "scan_after", "trace", "opening", "jarvis", "visual_itinerary", "phone", "prompt_pipe", "server_stream", "runtime", "valid_text", "long_input",
+    "media", "taps", "shell",
 )
 
 

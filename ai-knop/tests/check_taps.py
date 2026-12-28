@@ -1,5 +1,5 @@
 from pathlib import Path
-import tempfile, subprocess, shutil, os, pty, termios, select
+import tempfile, subprocess, shutil, os, pty, termios, select, sys
 script=Path('../bin/termux-file-editor').resolve()
 with tempfile.TemporaryDirectory() as h:
     home=Path(h)
@@ -7,14 +7,14 @@ with tempfile.TemporaryDirectory() as h:
     file=home/'downloads'/'test.png'
     subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i','color=blue:s=360x780','-frames:v','1',str(file)],check=True)
     fake=home/'codex'
-    fake.write_text('#!'+shutil.which('python')+'\nimport sys,pathlib\nassert pathlib.Path(sys.argv[sys.argv.index("-i")+1]).is_file()\npathlib.Path("result").write_text(repr(sys.argv))')
+    fake.write_text('#!'+(shutil.which('python') or shutil.which('python3'))+'\nimport sys,pathlib\nassert pathlib.Path(sys.argv[sys.argv.index("-i")+1]).is_file()\npathlib.Path("result").write_text(repr(sys.argv))')
     fake.chmod(0o700)
     for key in [b'0',b'\n',b'3',b'4',b'1',b'2']:
         m,s=pty.openpty()
         old=termios.tcgetattr(s)
         log=home/'result'
         log.unlink(missing_ok=True)
-        proc=subprocess.Popen([str(script),str(file)],stdin=s,stdout=s,stderr=s,env=dict(os.environ,HOME=h,PATH=h+':'+os.environ['PATH']))
+        proc=subprocess.Popen([sys.executable,str(script),str(file)],stdin=s,stdout=s,stderr=s,env=dict(os.environ,HOME=h,PATH=h+':'+os.environ['PATH']))
         def wait_for(prompt):
             buf=b''
             while prompt not in buf:
