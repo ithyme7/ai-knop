@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = '''advice ahead availability completion context device_tools draft_route extreme field
 followup goal_scope jarvis lifecycle limits live live_cancel long_input objectives opening outcome pages phone
 preference prompt_pipe rank reconnect replan return route runtime scan scroll server_stream
-session speed supervisor targets trace traffic valid_text view_path visual_itinerary'''.split()
+session speed supervisor targets trace traffic valid_text view_path visual_itinerary brief_tty computer_use details idle images inline itinerary long_task museum phone_link photo plan prompt roundtrip screen_changes search_continuation send shell_recovery soak trace_cost transfer_goal'''.split()
 
 
 def main():
